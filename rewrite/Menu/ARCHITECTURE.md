@@ -187,6 +187,7 @@ a bug; a slice that needs a new one adds it here first.
 |---|---|---|---|
 | Slide-in | 0.016 s steps for 0.3 s, once at start | the bar comes down from above the screen in whole pixels (Q088) | Bar UI |
 | Title blink | 0.15 s, once | the title of a menu whose item a key equivalent chose is highlighted for a moment (Q231) | Bar UI |
+| Status items slide | 1/60 s for 0.45 s, only while items slide, in the default, event tracking and modal panel modes | items slide to new places when the group changes or a Command-drag ends (Q386) | Status items host |
 | Clock | to the next minute (or second when seconds show) | the clock status item | status item |
 | Status item refresh | per item, at most once a second, only while shown | battery, CPU, network values that nothing pushes | status items base |
 | Media expected state | 2 s, once per command | the state a command asked for shows until the player confirms it | Media status item |

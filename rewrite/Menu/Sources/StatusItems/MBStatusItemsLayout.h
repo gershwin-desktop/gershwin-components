@@ -42,3 +42,30 @@ NSDictionary *MBStatusItemsMigratedKeys(NSDictionary *oldDomain, NSArray *instal
    for this run only, without changing what is saved.  An item made by a
    bundle is named after the bundle ("<name>" or "<name> Item-n"). */
 BOOL MBStatusItemShownInSession(NSString *name, NSArray *sessionList);
+
+/* Where a dragged item lands: the number of the other shown items whose
+   middle (centers, left to right) lies left of x. */
+NSUInteger MBStatusItemsDropSlot(NSArray *centers, CGFloat x);
+
+/* Whether a drag ended off the bar: the pointer more than a bar's
+   thickness below it (y in the bar window, 0 at its bottom). */
+BOOL MBStatusItemsDraggedOff(CGFloat y, CGFloat thickness);
+
+/* The order of every item (order, hidden ones too, left to right) after
+   the person dropped dragged right before the item named before, or,
+   when before is nil, right after the one named after (nil too: the
+   order stays). */
+NSArray *MBStatusItemsMoved(NSArray *order, NSString *dragged, NSString *before, NSString *after);
+
+/* The old menu extras' enabled list once the person removed the item
+   named removed: the pane still reads and writes that list, so it shows
+   the item unticked.  saved is the list as saved (nil when never saved,
+   then the installed items stand for it). */
+NSArray *MBStatusItemsEnabledWithout(id saved, NSArray *installed, NSString *removed);
+
+/* The share of a slide still to go after t seconds: a damped spring that
+   overshoots once and is at rest after about 0.45 s (Q386). */
+CGFloat MBStatusItemsSlideRemaining(NSTimeInterval t);
+
+/* How long a slide runs. */
+extern const NSTimeInterval MBStatusItemsSlideDuration;

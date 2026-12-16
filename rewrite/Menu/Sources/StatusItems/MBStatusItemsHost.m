@@ -9,6 +9,7 @@
 #import "MBBarMenuView.h"
 #import "StatusBarHost.h"
 #include <limits.h>
+#include <math.h>
 #include <stdlib.h>
 
 /* The room at the bar's right end, as the bar controller keeps it. */
@@ -24,6 +25,9 @@ static const NSUInteger MBSearchDepth = 3;
 static NSString *const MBMovedKey = @"StatusItem Settings Moved";
 /* Where the old Menu keeps its settings. */
 static NSString *const MBOldMenuDomain = @"io.github.gershwin-desktop.Menu";
+/* What the Menu preference pane posts after it changed the enabled items
+   (Q377). */
+static NSString *const MBItemsChangedNotification = @"io.github.gershwin-desktop.Menu.ExtrasChanged";
 
 static NSArray *MBStatusItemsModes(void)
 {
@@ -51,22 +55,256 @@ static NSArray *MBStatusItemsModes(void)
     return MAX(0.0, _itemWidth - chrome);
 }
 
+/* Each rep tinted by itself, so the icon stays sharp at every scale. */
+static NSImage *MBTintedImage(NSImage *image, NSColor *color)
+{
+    NSColor *rgb = [color colorUsingColorSpaceName:NSDeviceRGBColorSpace];
+    NSImage *tinted = [[NSImage alloc] initWithSize:[image size]];
+    for (NSBitmapImageRep *source in [NSBitmapImageRep imageRepsWithData:[image TIFFRepresentation]]) {
+        NSBitmapImageRep *rep = [[NSBitmapImageRep alloc]
+            initWithBitmapDataPlanes:NULL pixelsWide:[source pixelsWide]
+                          pixelsHigh:[source pixelsHigh] bitsPerSample:8 samplesPerPixel:4
+                            hasAlpha:YES isPlanar:NO colorSpaceName:NSDeviceRGBColorSpace
+                         bytesPerRow:0 bitsPerPixel:0];
+        for (NSInteger y = 0; y < [source pixelsHigh]; y++) {
+            for (NSInteger x = 0; x < [source pixelsWide]; x++) {
+                CGFloat alpha = [[source colorAtX:x y:y] alphaComponent];
+                [rep setColor:[rgb colorWithAlphaComponent:[rgb alphaComponent] * alpha] atX:x y:y];
+            }
+        }
+        [rep setSize:[source size]];
+        [tinted addRepresentation:rep];
+    }
+    return tinted;
+}
+
+/* A highlighted item shows its alternate image, else its image in the
+   theme's highlighted text color (Q363).  Only named images are tinted
+   (cached by name): those are the monochrome icons items register; an
+   application's icon would flatten to a silhouette.  The theme draws the
+   entry's image itself, so the entry (ours, made per build) carries the
+   image the highlight needs. */
+- (void)setHighlighted:(BOOL)flag
+{
+    static NSMutableDictionary *tinted;
+    [super setHighlighted:flag];
+    NSMenuItem *entry = [self menuItem];
+    id status = [entry representedObject];
+    if (![status isKindOfClass:[NSStatusItem class]]) {
+        return;
+    }
+    NSImage *image = [[status button] image];
+    NSString *name = [image name];
+    if (flag && [[status button] alternateImage] != nil) {
+        image = [[status button] alternateImage];
+    } else if (flag && name != nil) {
+        tinted = tinted ?: [NSMutableDictionary dictionary];
+        if (tinted[name] == nil) {
+            tinted[name] = MBTintedImage(image, [NSColor selectedMenuItemTextColor]);
+        }
+        image = tinted[name];
+    }
+    if ([entry image] != image) {
+        [entry setImage:image];
+    }
+}
+
 @end
+
+/* Tells a status item's menu delegate that its menu opens or closes: the
+   toolkit sends neither for a menu of a horizontal menu view, and items
+   read their values then (the documented interface promises both). */
+static void MBTellMenuDelegate(NSMenu *menu, BOOL opens)
+{
+    id<NSMenuDelegate> delegate = [menu delegate];
+    if (opens && [delegate respondsToSelector:@selector(menuWillOpen:)]) {
+        [delegate menuWillOpen:menu];
+    } else if (!opens && [delegate respondsToSelector:@selector(menuDidClose:)]) {
+        [delegate menuDidClose:menu];
+    }
+}
 
 /* The strip's menu view: a click on an item without a menu that wants
    its action on mouse down, or that only looks disabled (it still acts),
    is the item's at once; anything else is the theme's tracking, as for
    the titles. */
 @interface MBStatusItemsMenuView : MBBarMenuView
+/* The person dropped a Command-dragged item right before another, or
+   after one, or off the bar. */
+@property (nonatomic, copy) void (^dropped)(NSStatusItem *item, NSStatusItem *before,
+                                            NSStatusItem *after, BOOL off);
+- (CGFloat)restingXOfItemAtIndex:(NSInteger)index;
+- (NSRect)restingRectOfItemAtIndex:(NSInteger)index;
+- (CGFloat)slideStartOfItemAtIndex:(NSInteger)index;
+@property (nonatomic, readonly) NSDate *slideBegan;
+- (void)slideFrom:(NSArray *)starts began:(NSDate *)began;
+- (void)stopSlide;
+- (void)statusMenuClosed;
+/* While a Command-drag runs the strip is not built again: the dragged
+   entry belongs to this view. */
+@property (nonatomic, readonly, getter=isDragging) BOOL dragging;
 @end
 
 @implementation MBStatusItemsMenuView
+{
+    NSArray *_starts;
+    NSTimer *_slideTimer;
+    NSInteger _dragged;
+    CGFloat _dragOffset;
+    /* The status item menu hanging open off this view. */
+    NSMenu *_opened;
+}
+
+- (instancetype)initWithFrame:(NSRect)frame
+{
+    self = [super initWithFrame:frame];
+    if (self) {
+        _dragged = -1;
+    }
+    return self;
+}
+
+- (NSRect)restingRectOfItemAtIndex:(NSInteger)index
+{
+    return [super rectOfItemAtIndex:index];
+}
+
+- (CGFloat)restingXOfItemAtIndex:(NSInteger)index
+{
+    return [self convertPoint:[self restingRectOfItemAtIndex:index].origin toView:nil].x;
+}
+
+- (CGFloat)slideStartOfItemAtIndex:(NSInteger)index
+{
+    return _slideTimer != nil && index >= 0 && (NSUInteger)index < [_starts count]
+               ? [_starts[(NSUInteger)index] doubleValue] : 0.0;
+}
+
+/* Drawing and hit testing see an item where its slide or the drag has
+   got it, not where it rests. */
+- (NSRect)rectOfItemAtIndex:(NSInteger)index
+{
+    NSRect rect = [super rectOfItemAtIndex:index];
+    rect.origin.x += [self slideStartOfItemAtIndex:index]
+                     * MBStatusItemsSlideRemaining(-[_slideBegan timeIntervalSinceNow]);
+    if (index == _dragged) {
+        rect.origin.x += _dragOffset;
+    }
+    return rect;
+}
+
+/* The slide's frames run in every mode a menu or a drag tracks in, and
+   only while a slide runs (ARCHITECTURE "Timers"). */
+- (void)slideFrom:(NSArray *)starts began:(NSDate *)began
+{
+    _starts = [starts copy];
+    _slideBegan = began;
+    if (_slideTimer == nil) {
+        _slideTimer = [NSTimer timerWithTimeInterval:1.0 / 60.0 target:self
+                                            selector:@selector(slideTick:) userInfo:nil
+                                             repeats:YES];
+        for (NSString *mode in MBStatusItemsModes()) {
+            [[NSRunLoop currentRunLoop] addTimer:_slideTimer forMode:mode];
+        }
+    }
+    [self setNeedsDisplay:YES];
+}
+
+- (void)slideTick:(NSTimer *)timer
+{
+    (void)timer;
+    if (-[_slideBegan timeIntervalSinceNow] >= MBStatusItemsSlideDuration) {
+        [self stopSlide];
+    }
+    [self setNeedsDisplay:YES];
+}
+
+- (void)stopSlide
+{
+    [_slideTimer invalidate];
+    _slideTimer = nil;
+    _slideBegan = nil;
+}
+
+- (void)attachSubmenuForItemAtIndex:(NSInteger)index
+{
+    NSArray *entries = [[self menu] itemArray];
+    NSMenuItem *entry = index >= 0 && (NSUInteger)index < [entries count] ? entries[index] : nil;
+    NSMenu *sub = [entry submenu];
+    if (sub != _opened) {
+        [self statusMenuClosed];
+        if ([[entry representedObject] isKindOfClass:[NSStatusItem class]] && sub != nil) {
+            _opened = sub;
+            MBTellMenuDelegate(sub, YES);
+        }
+    }
+    [super attachSubmenuForItemAtIndex:index];
+}
+
+- (void)detachSubmenu
+{
+    [super detachSubmenu];
+    [self statusMenuClosed];
+}
+
+- (void)statusMenuClosed
+{
+    NSMenu *closed = _opened;
+    _opened = nil;
+    if (closed != nil) {
+        MBTellMenuDelegate(closed, NO);
+    }
+}
+
+/* Command-drag (STATUS-ITEMS.md "Reordering and removing"): the item
+   follows the pointer along the bar until the button goes up; where it
+   is then decides its new place, or its removal off the bar. */
+- (void)dragItemAtIndex:(NSInteger)index from:(NSEvent *)event
+{
+    CGFloat startX = [event locationInWindow].x;
+    NSEvent *current = event;
+    _dragged = index;
+    _dragging = YES;
+    while ([current type] != NSLeftMouseUp) {
+        current = [NSApp nextEventMatchingMask:NSLeftMouseDraggedMask | NSLeftMouseUpMask
+                                     untilDate:[NSDate distantFuture]
+                                        inMode:NSEventTrackingRunLoopMode dequeue:YES];
+        _dragOffset = [current locationInWindow].x - startX;
+        [self setNeedsDisplay:YES];
+        [[self window] displayIfNeeded];
+    }
+    NSArray *entries = [[self menu] itemArray];
+    CGFloat center = NSMidX([self restingRectOfItemAtIndex:index]) + _dragOffset;
+    NSMutableArray *others = [NSMutableArray array];
+    NSMutableArray *centers = [NSMutableArray array];
+    for (NSUInteger i = 0; i < [entries count]; i++) {
+        id status = [entries[i] representedObject];
+        if ((NSInteger)i != index && [status isKindOfClass:[NSStatusItem class]]) {
+            [others addObject:status];
+            [centers addObject:@(NSMidX([self restingRectOfItemAtIndex:(NSInteger)i]))];
+        }
+    }
+    NSUInteger slot = MBStatusItemsDropSlot(centers, center);
+    BOOL off = MBStatusItemsDraggedOff([current locationInWindow].y, NSHeight([self bounds]));
+    _dragging = NO;
+    if (_dropped != nil) {
+        _dropped([entries[(NSUInteger)index] representedObject],
+                 slot < [others count] ? others[slot] : nil, [others lastObject], off);
+    }
+    _dragged = -1;
+    _dragOffset = 0.0;
+}
 
 - (void)mouseDown:(NSEvent *)event
 {
     NSInteger index = [self indexOfItemAtPoint:[self convertPoint:[event locationInWindow]
                                                          fromView:nil]];
     id status = index >= 0 ? [[[self menu] itemAtIndex:index] representedObject] : nil;
+    if ([status isKindOfClass:[NSStatusItem class]]
+        && ([event modifierFlags] & NSCommandKeyMask) != 0) {
+        [self dragItemAtIndex:index from:event];
+        return;
+    }
     if ([status isKindOfClass:[NSStatusItem class]] && [status menu] == nil
         && (SBStatusItemActsOnMouseDown(status) || [[status button] appearsDisabled]
             || [event clickCount] > 1)) {
@@ -82,6 +320,8 @@ static NSArray *MBStatusItemsModes(void)
 @property (nonatomic, copy) NSArray *items;
 @property (nonatomic) BOOL frozen;
 @property (nonatomic, readonly) MBStatusItemsMenuView *menuView;
+@property (nonatomic, copy) void (^dropped)(NSStatusItem *item, NSStatusItem *before,
+                                            NSStatusItem *after, BOOL off);
 - (CGFloat)widthOfItem:(NSStatusItem *)item;
 @end
 
@@ -92,6 +332,10 @@ static NSArray *MBStatusItemsModes(void)
     CGFloat _leading;
     NSUInteger _folded;
     BOOL _dirty;
+    /* Where the items were before the strip was built again, so they can
+       slide from there to their new places (Q386). */
+    NSMapTable *_before;
+    NSDate *_beganBefore;
 }
 
 - (BOOL)isOpaque
@@ -200,8 +444,58 @@ static NSArray *MBStatusItemsModes(void)
     _widths = widths;
 }
 
+/* Each shown item's resting x in the window, how far off it the item is
+   drawn now (a slide or the drag), and its running slide's start. */
+- (void)rememberPlaces
+{
+    _before = [NSMapTable mapTableWithKeyOptions:NSMapTableObjectPointerPersonality
+                                    valueOptions:NSMapTableStrongMemory];
+    _beganBefore = [_menuView slideBegan];
+    NSArray *entries = [[_menuView menu] itemArray];
+    for (NSUInteger i = 0; i < [entries count]; i++) {
+        id status = [entries[i] representedObject];
+        if ([status isKindOfClass:[NSStatusItem class]]) {
+            CGFloat resting = [_menuView restingXOfItemAtIndex:(NSInteger)i];
+            CGFloat shown = [_menuView convertPoint:[_menuView rectOfItemAtIndex:(NSInteger)i].origin
+                                             toView:nil].x;
+            [_before setObject:@[ @(resting), @(shown - resting),
+                                  @([_menuView slideStartOfItemAtIndex:(NSInteger)i]) ]
+                        forKey:status];
+        }
+    }
+}
+
+/* Every item whose place moved slides there from where it was drawn; a
+   build that moved nothing leaves a running slide as it was, since
+   starting it again from where the items got to would stutter. */
+- (void)slideFromRememberedPlaces
+{
+    NSArray *entries = [[_menuView menu] itemArray];
+    NSMutableArray *starts = [NSMutableArray array];
+    NSMutableArray *running = [NSMutableArray array];
+    BOOL moved = NO;
+    for (NSUInteger i = 0; i < [entries count]; i++) {
+        NSArray *was = [_before objectForKey:[entries[i] representedObject]];
+        CGFloat delta = [was[0] doubleValue] - [_menuView restingXOfItemAtIndex:(NSInteger)i];
+        moved = moved || (was != nil && fabs(delta) >= 0.5);
+        [starts addObject:@(was != nil ? delta + [was[1] doubleValue] : 0.0)];
+        [running addObject:was != nil ? was[2] : @0];
+    }
+    _before = nil;
+    if (moved) {
+        [_menuView slideFrom:starts began:[NSDate date]];
+    } else if (_beganBefore != nil) {
+        [_menuView slideFrom:running began:_beganBefore];
+    }
+}
+
 - (void)buildFolding:(NSUInteger)folded
 {
+    if (_menuView != nil) {
+        [self rememberPlaces];
+    }
+    [_menuView statusMenuClosed];
+    [_menuView stopSlide];
     [self releaseMenusOf:[_menuView menu]];
     for (NSStatusItem *status in _items) {
         [[status view] removeFromSuperview];
@@ -244,6 +538,7 @@ static NSArray *MBStatusItemsModes(void)
         [widths addObject:@([self requestedWidthOf:status])];
     }
     _menuView = [self viewWithMenu:menu widths:widths];
+    [_menuView setDropped:_dropped];
     NSArray *entries = [menu itemArray];
     for (NSUInteger i = 0; i < [entries count]; i++) {
         NSView *custom = [[entries[i] representedObject] view];
@@ -257,7 +552,7 @@ static NSArray *MBStatusItemsModes(void)
 
 - (CGFloat)trailingWidthForBarWidth:(CGFloat)barWidth titleWidths:(NSArray *)titleWidths
 {
-    if (!_frozen) {
+    if (!_frozen && ![_menuView isDragging]) {
         if (_dirty) {
             [self measure];
         }
@@ -275,7 +570,7 @@ static NSArray *MBStatusItemsModes(void)
         _dirty = NO;
     }
     NSInteger count = (NSInteger)[[[_menuView menu] itemArray] count];
-    CGFloat width = count > 0 ? NSMaxX([_menuView rectOfItemAtIndex:count - 1]) : 0.0;
+    CGFloat width = count > 0 ? NSMaxX([_menuView restingRectOfItemAtIndex:count - 1]) : 0.0;
     [_menuView setFrame:NSMakeRect(0, 0, width, NSHeight([self bounds]))];
     return width;
 }
@@ -284,6 +579,9 @@ static NSArray *MBStatusItemsModes(void)
 {
     [super setFrame:frame];
     [_menuView setFrame:NSMakeRect(0, 0, NSWidth(frame), NSHeight(frame))];
+    if (_before != nil) {
+        [self slideFromRememberedPlaces];
+    }
 }
 
 - (void)closeDropdown
@@ -292,6 +590,7 @@ static NSArray *MBStatusItemsModes(void)
     if (open != nil && [[open window] isVisible]) {
         [_menuView detachSubmenu];
     }
+    [_menuView statusMenuClosed];
     [_menuView setHighlightedItemIndex:-1];
 }
 
@@ -302,7 +601,11 @@ static NSArray *MBStatusItemsModes(void)
     MBBarController *_bar;
     MBStatusItemsStrip *_strip;
     NSMutableDictionary *_loaded;
-    NSMutableArray *_instances;
+    NSMutableDictionary *_instances;
+    /* Every installed bundle (identifier -> path), in loading order. */
+    NSArray *_installed;
+    NSDictionary *_paths;
+    NSMenu *_poppedUp;
     BOOL _scheduled;
     BOOL _tracking;
     BOOL _pending;
@@ -314,7 +617,7 @@ static NSArray *MBStatusItemsModes(void)
     if (self) {
         _bar = bar;
         _loaded = [NSMutableDictionary dictionary];
-        _instances = [NSMutableArray array];
+        _instances = [NSMutableDictionary dictionary];
         _oldSettingsDomain = MBOldMenuDomain;
         _strip = [[MBStatusItemsStrip alloc] initWithFrame:NSMakeRect(0, 0, 0, 22)];
         NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
@@ -326,6 +629,13 @@ static NSArray *MBStatusItemsModes(void)
                    name:NSMenuDidBeginTrackingNotification object:nil];
         [nc addObserver:self selector:@selector(endedTracking:)
                    name:NSMenuDidEndTrackingNotification object:nil];
+        [[NSDistributedNotificationCenter defaultCenter]
+            addObserver:self selector:@selector(itemsChangedElsewhere:)
+                   name:MBItemsChangedNotification object:nil];
+        __weak MBStatusItemsHost *weakSelf = self;
+        _strip.dropped = ^(NSStatusItem *item, NSStatusItem *before, NSStatusItem *after, BOOL off) {
+            [weakSelf dropped:item before:before after:after off:off];
+        };
         [_bar setTrailingView:_strip];
     }
     return self;
@@ -334,6 +644,7 @@ static NSArray *MBStatusItemsModes(void)
 - (void)dealloc
 {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [[NSDistributedNotificationCenter defaultCenter] removeObserver:self];
 }
 
 - (NSView<MBBarTrailingView> *)strip
@@ -408,30 +719,68 @@ static void MBCollectBundles(NSString *folder, NSUInteger depth, NSMutableSet *s
     [defaults synchronize];
 }
 
-- (void)loadBundles
+/* The installed bundles, the lowest priority last: before anything is
+   saved, the loading order gives the first order, so it stands leftmost
+   (Q392). */
+- (void)findBundles
 {
-    /* Before anything is saved, the bundles' priorities give the first
-       order: the lowest priority is loaded last and so stands leftmost
-       (Q392). */
     NSMutableArray *bundles = [NSMutableArray array];
-    NSMutableArray *installed = [NSMutableArray array];
     for (NSString *path in [self bundlePaths]) {
         NSBundle *bundle = [NSBundle bundleWithPath:path];
         if (bundle != nil) {
             [bundles addObject:bundle];
-            [installed addObject:[bundle bundleIdentifier] ?: [path lastPathComponent]];
         }
     }
-    [self moveOldSettingsForInstalled:installed];
     NSArray *ordered = [bundles sortedArrayWithOptions:NSSortStable
                                        usingComparator:^NSComparisonResult(id a, id b) {
         id pa = [[a infoDictionary] objectForKey:@"GSMenuExtraPriority"] ?: @100;
         id pb = [[b infoDictionary] objectForKey:@"GSMenuExtraPriority"] ?: @100;
         return [@([pb integerValue]) compare:@([pa integerValue])];
     }];
+    NSMutableArray *installed = [NSMutableArray array];
+    NSMutableDictionary *paths = [NSMutableDictionary dictionary];
     for (NSBundle *bundle in ordered) {
-        [self loadBundleAtPath:[bundle bundlePath]];
+        NSString *identifier = [bundle bundleIdentifier] ?: [[bundle bundlePath] lastPathComponent];
+        if (paths[identifier] == nil) {
+            [installed addObject:identifier];
+            paths[identifier] = [bundle bundlePath];
+        }
     }
+    _installed = installed;
+    _paths = paths;
+}
+
+- (NSArray *)sessionList
+{
+    return [[[NSUserDefaults standardUserDefaults] volatileDomainForName:NSArgumentDomain]
+        objectForKey:@"GSMenuExtraEnabled"];
+}
+
+/* Every bundle is loaded, its item hidden or not, as the old Menu does:
+   a bundle may serve more than its item (the notifications server runs
+   while the bell is hidden).  A hidden item costs no refresh, since the
+   refresh follows `visible`. */
+- (void)loadNewBundles
+{
+    for (NSString *identifier in _installed) {
+        if (_loaded[identifier] == nil) {
+            [self loadBundleAtPath:_paths[identifier]];
+        }
+    }
+}
+
+- (void)loadBundles
+{
+    [self findBundles];
+    [self moveOldSettingsForInstalled:_installed];
+    [self loadNewBundles];
+}
+
+static BOOL MBItemOfBundle(NSStatusItem *item, NSString *identifier)
+{
+    NSString *name = SBStatusItemSavedName(item);
+    return [name isEqualToString:identifier]
+           || [name hasPrefix:[identifier stringByAppendingString:@" Item-"]];
 }
 
 - (BOOL)loadBundleAtPath:(NSString *)path
@@ -456,8 +805,95 @@ static void MBCollectBundles(NSString *folder, NSUInteger depth, NSMutableSet *s
     if (instance == nil) {
         return NO;
     }
-    [_instances addObject:instance];
+    _instances[identifier] = instance;
+    /* Menu's own items can be taken off the bar by the person, as every
+       item the pane lists can be unticked there; the pane brings them
+       back.  A program's items keep the behavior it chose. */
+    for (NSStatusItem *item in SBStatusBarItems([NSStatusBar systemStatusBar])) {
+        if (MBItemOfBundle(item, identifier)) {
+            [item setBehavior:[item behavior] | NSStatusItemBehaviorRemovalAllowed];
+        }
+    }
     return YES;
+}
+
+#pragma mark - Changes made elsewhere
+
+/* The Menu preference pane wrote the enabled items (still as the old
+   menu extras' list) and posted its notification (Q377).  GNUstep caches
+   defaults per process, so they are read afresh first.  The folders are
+   searched again too (Q382): no poll, this is when bundles come or go. */
+- (void)itemsChangedElsewhere:(NSNotification *)notification
+{
+    (void)notification;
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults synchronize];
+    [self findBundles];
+    /* A bundle gone only takes its items off the bar: its code stays
+       loaded, as GNUstep cannot unload it (Q383). */
+    for (NSString *identifier in [_loaded allKeys]) {
+        if (_paths[identifier] != nil) {
+            continue;
+        }
+        for (NSStatusItem *item in SBStatusBarItems([NSStatusBar systemStatusBar])) {
+            if (MBItemOfBundle(item, identifier)) {
+                [[NSStatusBar systemStatusBar] removeStatusItem:item];
+            }
+        }
+        [_loaded removeObjectForKey:identifier];
+        [_instances removeObjectForKey:identifier];
+    }
+    id enabled = [[defaults persistentDomainForName:_oldSettingsDomain] objectForKey:@"GSMenuExtraEnabled"];
+    NSDictionary *keys = [enabled isKindOfClass:[NSArray class]]
+        ? MBStatusItemsMigratedKeys(@{@"GSMenuExtraEnabled": enabled}, _installed) : @{};
+    for (NSString *key in keys) {
+        NSString *name = [key substringFromIndex:[SBStatusItemVisibleKeyPrefix length]];
+        NSStatusItem *shown = nil;
+        for (NSStatusItem *item in SBStatusBarItems([NSStatusBar systemStatusBar])) {
+            shown = [SBStatusItemSavedName(item) isEqualToString:name] ? item : shown;
+        }
+        if (shown != nil) {
+            [shown setVisible:[keys[key] boolValue]];
+        } else {
+            [defaults setObject:keys[key] forKey:key];
+        }
+    }
+    [defaults synchronize];
+    [self loadNewBundles];
+}
+
+/* A Command-drag ended: the item moves to its new place, saved under the
+   autosave names, or leaves the bar when dropped off it and its behavior
+   allows that; otherwise it springs back to its place. */
+- (void)dropped:(NSStatusItem *)item before:(NSStatusItem *)before after:(NSStatusItem *)after
+            off:(BOOL)off
+{
+    if (off && SBStatusItemRemoveByUser(item)) {
+        /* The pane still shows the old menu extras' list: it shows the
+           item unticked, and ticking it brings the item back. */
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        NSMutableDictionary *domain = [[defaults persistentDomainForName:_oldSettingsDomain]
+            mutableCopy] ?: [NSMutableDictionary dictionary];
+        domain[@"GSMenuExtraEnabled"] = MBStatusItemsEnabledWithout(domain[@"GSMenuExtraEnabled"],
+                                                                    _installed,
+                                                                    SBStatusItemSavedName(item));
+        [defaults setPersistentDomain:domain forName:_oldSettingsDomain];
+        [defaults synchronize];
+    } else if (!off) {
+        NSArray *items = [self orderedItems];
+        NSMutableArray *names = [NSMutableArray array];
+        NSMutableDictionary *byName = [NSMutableDictionary dictionary];
+        for (NSStatusItem *one in items) {
+            [names addObject:SBStatusItemSavedName(one)];
+            byName[SBStatusItemSavedName(one)] = one;
+        }
+        NSArray *order = MBStatusItemsMoved(names, SBStatusItemSavedName(item),
+                                            SBStatusItemSavedName(before), SBStatusItemSavedName(after));
+        for (NSUInteger i = 0; i < [order count]; i++) {
+            SBStatusItemSavePosition(byName[order[i]], (NSInteger)i);
+        }
+    }
+    [self layoutNow];
 }
 
 #pragma mark - Layout
@@ -500,12 +936,14 @@ static void MBCollectBundles(NSString *folder, NSUInteger depth, NSMutableSet *s
     return result;
 }
 
+/* An item this session's list leaves out is hidden for the session, so
+   its `visible` is NO and its refresh stops, while what is saved for it
+   stays as it was. */
 - (BOOL)shows:(NSStatusItem *)item
 {
-    NSArray *session = [[[NSUserDefaults standardUserDefaults]
-        volatileDomainForName:NSArgumentDomain] objectForKey:@"GSMenuExtraEnabled"];
-    return [item isVisible] && SBStatusItemRequestedWidth(item) != 0.0
-           && MBStatusItemShownInSession(SBStatusItemSavedName(item), session);
+    SBStatusItemHideForSession(item, !MBStatusItemShownInSession(SBStatusItemSavedName(item),
+                                                                 [self sessionList]));
+    return [item isVisible] && SBStatusItemRequestedWidth(item) != 0.0;
 }
 
 - (void)layoutNow
@@ -542,6 +980,8 @@ static void MBCollectBundles(NSString *folder, NSUInteger depth, NSMutableSet *s
     }
     NSPoint at = index >= 0 ? [_strip.menuView rectOfItemAtIndex:index].origin : NSZeroPoint;
     if (_strip.menuView != nil && [menu supermenu] == nil) {
+        MBTellMenuDelegate(menu, YES);
+        _poppedUp = menu;
         [menu popUpMenuPositioningItem:nil atLocation:NSMakePoint(at.x, 0)
                                 inView:_strip.menuView];
     }
@@ -563,6 +1003,10 @@ static void MBCollectBundles(NSString *folder, NSUInteger depth, NSMutableSet *s
    the stack: the rest waits for the run loop. */
 - (void)endedTracking:(NSNotification *)notification
 {
+    if (_poppedUp != nil && [notification object] == _poppedUp) {
+        _poppedUp = nil;
+        MBTellMenuDelegate([notification object], NO);
+    }
     if (_tracking && [notification object] == [_strip.menuView menu]) {
         [self performSelector:@selector(trackingEnded) withObject:nil afterDelay:0
                       inModes:MBStatusItemsModes()];

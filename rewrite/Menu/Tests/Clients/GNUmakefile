@@ -15,7 +15,8 @@ gs-client_PRINCIPAL_CLASS = NSApplication
 gs-client_RESOURCE_FILES =
 gs-client_APPLICATION_ICON =
 
-TOOL_NAME = nomenu-client dbusmenu-client mpris-client native-player
+TOOL_NAME = nomenu-client dbusmenu-client mpris-client native-player pane-client
+pane-client_OBJC_FILES = pane-client.m
 nomenu-client_C_FILES = nomenu-client.c
 nomenu-client_TOOL_LIBS = -lX11
 dbusmenu-client_C_FILES = dbusmenu-client.c

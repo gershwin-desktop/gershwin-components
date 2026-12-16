@@ -15,6 +15,7 @@
     NSView *_customView;
     CGFloat _width;
     BOOL _shown;
+    BOOL _sessionHidden;
     NSStatusItemBehavior _itemBehavior;
     /* The program's own autosave name, nil while the automatic one is
        used. */
@@ -96,7 +97,7 @@
 
 - (BOOL)isVisible
 {
-    return _shown;
+    return _shown && !_sessionHidden;
 }
 
 - (void)setVisible:(BOOL)visible
@@ -108,6 +109,17 @@
     _shown = visible;
     [self didChangeValueForKey:@"visible"];
     [self save];
+    [self changed];
+}
+
+- (void)hideForSession:(BOOL)hidden
+{
+    if (hidden == _sessionHidden) {
+        return;
+    }
+    [self willChangeValueForKey:@"visible"];
+    _sessionHidden = hidden;
+    [self didChangeValueForKey:@"visible"];
     [self changed];
 }
 

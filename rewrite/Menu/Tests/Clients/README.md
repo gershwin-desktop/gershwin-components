@@ -143,6 +143,15 @@ stdout: `ready`, `command METHOD`, `subscribed NAME`, `told NAME`; stdin:
 in a session, `xdotool key XF86AudioPlay` with either running prints
 `command PlayPause` (`command playPause` for the native one).
 
+## pane-client (GNUstep tool, `obj/pane-client`)
+
+The Menu preference pane ticking items, without its window: `pane-client
+ID...` writes the old menu extras' identifiers given as Menu's
+`GSMenuExtraEnabled` (and `GSMenuExtraOrder`, as the pane does) and posts
+the pane's distributed notification `io.github.gershwin-desktop.Menu.ExtrasChanged`.
+Both Menus show the ticked items and hide the others (QUIRKS Q377); the
+`status-items` scenario uses it.
+
 ## Notes for the other cards
 
 `GNUmakefile` builds every stand-in; add a program to `APP_NAME` or

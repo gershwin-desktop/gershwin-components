@@ -134,6 +134,12 @@ NSArray *SBStatusBarItems(NSStatusBar *bar)
 void SBStatusBarSetNameScope(NSString *scope)
 {
     SBNameScope = [scope length] > 0 ? [scope copy] : nil;
+    /* A scope's count starts again each time it is set: a bundle made
+       afresh (installed again while Menu runs) gets back its names, and
+       with them its saved places. */
+    if (SBNameScope != nil) {
+        [SBNamesMade removeObjectForKey:SBNameScope];
+    }
 }
 
 NSString *SBStatusItemSavedName(NSStatusItem *item)
@@ -195,6 +201,13 @@ BOOL SBStatusItemActsOnMouseDown(NSStatusItem *item)
     }
     NSInteger mask = [(SBStatusItem *)item actionMask];
     return (mask & NSLeftMouseDownMask) != 0 && (mask & NSLeftMouseUpMask) == 0;
+}
+
+void SBStatusItemHideForSession(NSStatusItem *item, BOOL hidden)
+{
+    if ([item isKindOfClass:[SBStatusItem class]]) {
+        [(SBStatusItem *)item hideForSession:hidden];
+    }
 }
 
 BOOL SBStatusItemRemoveByUser(NSStatusItem *item)

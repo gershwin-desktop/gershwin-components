@@ -28,6 +28,7 @@
 - (void)buttonChanged;
 - (void)save;
 - (NSInteger)actionMask;
+- (void)hideForSession:(BOOL)hidden;
 @end
 
 /* The item's button: every change of how it looks is the item's change. */

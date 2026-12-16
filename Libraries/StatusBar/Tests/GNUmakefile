@@ -24,7 +24,9 @@ ADDITIONAL_INCLUDE_DIRS += -I$(LIB_DIR)
 ADDITIONAL_OBJCFLAGS += -fobjc-runtime=gnustep-2.0 -Wall -Wextra -Wno-unused-parameter
 # GNUstep.sh puts the installed libraries in LD_LIBRARY_PATH, which beats
 # a DT_RUNPATH but not a DT_RPATH, hence --disable-new-dtags.
-ADDITIONAL_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(LIB_DIR)/obj
+# -L here too: gnustep-make puts the domains' folders first, where an
+# installed older library would be found.
+ADDITIONAL_LDFLAGS += -L$(LIB_DIR)/obj -Wl,--disable-new-dtags -Wl,-rpath,$(LIB_DIR)/obj
 
 t_StatusBar_OBJC_FILES = t_StatusBar.m
 t_StatusBar_TOOL_LIBS += -L$(LIB_DIR)/obj -lStatusBar -lgnustep-gui

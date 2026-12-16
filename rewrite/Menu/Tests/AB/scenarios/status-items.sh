@@ -17,7 +17,8 @@
 # from item to item, as the keyboard moves between the titles' menus; the
 # keyboard item's menu switches the layout with Down and Return.
 # Battery, Brightness and Bluetooth show only where the computer has them.
-# QUIRKS: Q373, Q384, Q387, Q392 (order kept by the saved places).
+# S14: the Menu pane's choice reaches the bar (Q377).
+# QUIRKS: Q373, Q377, Q384, Q387, Q392 (order kept by the saved places).
 . "$(dirname "$0")/../lib.sh"
 
 # shows_item NAME: an item whose identifier ends in .NAME is shown (the
@@ -110,6 +111,29 @@ if [ -x "$mpris" ]; then
   expect "the player quit: the media item leaves the bar" hides_item media
 else
   note "skipped the media item: build mpris-client (gmake in Tests/Clients)"
+fi
+
+# S14: the Menu pane unticks the CPU item and ticks it again (its write
+# and notification, Tests/Clients/pane-client): the bar follows within a
+# second.  Command-drag is not compared: the old Menu has none.
+pane=$ab_clients/obj/pane-client
+if [ -x "$pane" ]; then
+  # The items chosen at the start.
+  ticked=""
+  for kind in clock keyboard notifications wlan buildmonitor media cpu ram sound battery \
+              brightness bluetooth; do
+    ticked="$ticked io.github.gershwin-desktop.menuextra.$kind"
+  done
+  # shellcheck disable=SC2086
+  "$pane" $(echo "$ticked" | sed 's/ [^ ]*\.cpu / /')
+  wait_for 1 hides_item cpu
+  expect "the pane unticks the CPU item: it leaves the bar" hides_item cpu
+  # shellcheck disable=SC2086
+  "$pane" $ticked
+  wait_for 1 shows_item cpu
+  expect "the pane ticks it again: it is back" shows_item cpu
+else
+  note "skipped the pane: build pane-client (gmake in Tests/Clients)"
 fi
 
 # S12: the values of CPU, RAM, sound and keyboard, and every item's menu.

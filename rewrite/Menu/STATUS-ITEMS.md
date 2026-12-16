@@ -82,6 +82,13 @@ out items.
   along the bar; dragging it off the bar removes it if `RemovalAllowed`
   is set (and quits the program if `TerminationOnRemoval` is set), else it
   springs back. This is the classic desktop's behavior.
+- **Menu's own items:** the items of the bundles Menu loads may be
+  removed by the person (`NSStatusItemBehaviorRemovalAllowed`), as each
+  can be unticked in the Menu preference pane, which brings them back.
+  Removing one also unticks it in the pane's list.
+- **Left out for one run:** a list of items given to Menu on its command
+  line hides the others for that run only: their `visible` reads NO (so
+  their refreshes stop) while their saved visibility stays.
 - **What `autosaveName` stores:** visibility and the position among the
   items, in Menu's defaults domain under
   `StatusItem Visible <name>` and `StatusItem Position <name>`. The keys of

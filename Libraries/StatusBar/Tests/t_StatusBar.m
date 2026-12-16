@@ -162,6 +162,12 @@ int main(void)
     PASS(watcher->visibleChanges == 1, "the same value again tells no one");
     [item setVisible:YES];
     PASS([defaults boolForKey:VisibleKey(@"Item-1")], "showing it again is saved too");
+    SBStatusItemHideForSession(item, YES);
+    PASS(![item isVisible] && watcher->visibleChanges == 3,
+         "hidden for the session it reads as hidden, and its observers are told");
+    PASS([defaults boolForKey:VisibleKey(@"Item-1")], "while its saved visibility stays");
+    SBStatusItemHideForSession(item, NO);
+    PASS([item isVisible] && watcher->visibleChanges == 4, "and it shows again after");
     [item removeObserver:watcher forKeyPath:@"visible"];
     NSStatusItem *third = [bar statusItemWithLength:NSVariableStatusItemLength];
     PASS(![third isVisible], "an item made under a saved hidden name starts hidden");
@@ -198,6 +204,12 @@ int main(void)
     PASS([[second autosaveName] isEqualToString:@"org.example.clock Item-2"],
          "and counts the scope's items");
     PASS([[own autosaveName] isEqualToString:@"Item-4"], "the program's own count goes on");
+    SBStatusBarSetNameScope(@"org.example.clock");
+    NSStatusItem *again = [bar statusItemWithLength:NSVariableStatusItemLength];
+    SBStatusBarSetNameScope(nil);
+    PASS([[again autosaveName] isEqualToString:@"org.example.clock"],
+         "a scope set again counts from its first name (a bundle made afresh)");
+    [bar removeStatusItem:again];
     END_SET("the autosave name")
 
     START_SET("behavior and removal by the person")

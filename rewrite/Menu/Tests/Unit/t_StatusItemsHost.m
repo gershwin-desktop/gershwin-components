@@ -10,7 +10,11 @@
    widths as the items ask, hidden and zero-length items left out (Q373),
    order kept by the saved places, overflow (Q374), nothing rebuilt while
    a strip menu tracks (Q378), the session's own list, a click's action,
-   the inspector's report, and the Clock in the old extra's German.  Starts a private Xvfb (the toolkit needs a
+   the inspector's report, the Clock in the old extra's German, and S14:
+   the highlight's image (Q363), the menu delegate told of opening and
+   closing, Command-drag moving an item, springing back and removing it
+   (with its slide, Q386), the session's list hiding items without saving,
+   and the Menu pane's choice (Q377).  Starts a private Xvfb (the toolkit needs a
    display for its menus). */
 
 #import <AppKit/AppKit.h>
@@ -57,6 +61,46 @@
     count++;
 }
 @end
+
+/* The strip's own menu view answers where an item rests apart from where
+   its slide has got it. */
+@interface NSMenuView (Resting)
+- (NSRect)restingRectOfItemAtIndex:(NSInteger)index;
+@end
+
+@interface MenuWatcher : NSObject
+{
+@public
+    NSUInteger opened;
+    NSUInteger closed;
+}
+@end
+
+@implementation MenuWatcher
+- (void)menuWillOpen:(NSMenu *)menu
+{
+    opened++;
+}
+- (void)menuDidClose:(NSMenu *)menu
+{
+    closed++;
+}
+@end
+
+static NSEvent *Mouse(NSEventType type, NSView *view, NSPoint at, NSUInteger flags)
+{
+    return [NSEvent mouseEventWithType:type location:[view convertPoint:at toView:nil]
+                         modifierFlags:flags timestamp:0 windowNumber:0 context:nil
+                           eventNumber:0 clickCount:1 pressure:1.0];
+}
+
+/* Command-drags the entry at index of the strip to the point to. */
+static void CommandDrag(NSMenuView *view, NSInteger index, NSPoint to)
+{
+    NSRect rect = [view rectOfItemAtIndex:index];
+    [NSApp postEvent:Mouse(NSLeftMouseUp, view, to, NSCommandKeyMask) atStart:NO];
+    [view mouseDown:Mouse(NSLeftMouseDown, view, NSMakePoint(NSMidX(rect), 10), NSCommandKeyMask)];
+}
 
 static NSMenuView *StripView(MBStatusItemsHost *host)
 {
@@ -127,6 +171,8 @@ int main(void)
     PASS([[clock autosaveName] isEqualToString:@"io.github.gershwin-desktop.statusitem.clock"],
          "named after the bundle");
     PASS(IsTime([[clock button] title]), "showing the time");
+    PASS(([clock behavior] & NSStatusItemBehaviorRemovalAllowed) != 0,
+         "Menu's own items may be taken off the bar by the person");
     PASS([clock length] > 0.0, "at a fixed width, so the bar does not move each minute");
     [host layoutNow];
     NSMenuItem *entry = EntryFor(host, clock);
@@ -252,12 +298,117 @@ int main(void)
     PASS([[EntryFor(host, clock) title] isEqualToString:@"12:01"], "and the change shows");
     END_SET("an open menu")
 
+    START_SET("a highlighted item")
+    NSStatusItem *alpha = [SBStatusBarItems(statusBar) objectAtIndex:1];
+    NSImage *icon = [[[NSImage alloc] initWithSize:NSMakeSize(8, 8)] autorelease];
+    [icon lockFocus];
+    [[NSColor blackColor] set];
+    NSRectFill(NSMakeRect(2, 2, 4, 4));
+    [icon unlockFocus];
+    [icon setName:@"t_StatusItemsHost icon"];
+    [[alpha button] setImage:icon];
+    [host layoutNow];
+    NSMenuView *view = StripView(host);
+    NSInteger index = [[view menu] indexOfItem:EntryFor(host, alpha)];
+    [view setHighlightedItemIndex:index];
+    NSImage *lit = [EntryFor(host, alpha) image];
+    PASS(lit != nil && lit != icon, "a highlighted item's named image is tinted (Q363)");
+    NSColor *pixel = [[[lit representations] objectAtIndex:0] colorAtX:3 y:3];
+    NSColor *wanted = [[NSColor selectedMenuItemTextColor] colorUsingColorSpaceName:NSDeviceRGBColorSpace];
+    PASS(fabs([pixel redComponent] - [wanted redComponent]) < 0.02
+         && fabs([pixel blueComponent] - [wanted blueComponent]) < 0.02,
+         "in the theme's highlighted text color");
+    [view setHighlightedItemIndex:-1];
+    PASS([EntryFor(host, alpha) image] == icon, "and shown as it is again without the highlight");
+    NSImage *other = [[[NSImage alloc] initWithSize:NSMakeSize(8, 8)] autorelease];
+    [[alpha button] setAlternateImage:other];
+    [host layoutNow];
+    view = StripView(host);
+    [view setHighlightedItemIndex:index];
+    PASS([EntryFor(host, alpha) image] == other, "an alternate image is shown while highlighted");
+    [view setHighlightedItemIndex:-1];
+    [[alpha button] setAlternateImage:nil];
+    [[alpha button] setImage:other];
+    [host layoutNow];
+    view = StripView(host);
+    [view setHighlightedItemIndex:index];
+    PASS([EntryFor(host, alpha) image] == other, "an image without a name is left alone");
+    [view setHighlightedItemIndex:-1];
+    [[alpha button] setImage:nil];
+    END_SET("a highlighted item")
+
+    START_SET("the menu's delegate")
+    NSStatusItem *alpha = [SBStatusBarItems(statusBar) objectAtIndex:1];
+    MenuWatcher *watcher = [[MenuWatcher new] autorelease];
+    NSMenu *menu = [[[NSMenu alloc] initWithTitle:@"Alpha"] autorelease];
+    [menu addItemWithTitle:@"One" action:NULL keyEquivalent:@""];
+    [menu setDelegate:watcher];
+    [alpha setMenu:menu];
+    [host layoutNow];
+    NSMenuView *view = StripView(host);
+    [view attachSubmenuForItemAtIndex:[[view menu] indexOfItem:EntryFor(host, alpha)]];
+    PASS(watcher->opened == 1 && watcher->closed == 0, "an item's menu opening tells its delegate");
+    [view detachSubmenu];
+    [view detachSubmenu];
+    PASS(watcher->opened == 1 && watcher->closed == 1, "and its closing, once");
+    [alpha setMenu:nil];
+    [host layoutNow];
+    [alpha popUpStatusItemMenu:menu];
+    PASS(watcher->opened == 2, "a menu popped up under the item tells it too");
+    [[NSNotificationCenter defaultCenter] postNotificationName:NSMenuDidEndTrackingNotification
+                                                        object:menu];
+    PASS(watcher->closed == 2, "and when it is done");
+    [menu close];
+    END_SET("the menu's delegate")
+
+    START_SET("Command-drag")
+    NSStatusItem *clock = [SBStatusBarItems(statusBar) objectAtIndex:0];
+    NSStatusItem *alpha = [SBStatusBarItems(statusBar) objectAtIndex:1];
+    host.oldSettingsDomain = @"org.example.Pane";
+    [defaults setPersistentDomain:@{@"GSMenuExtraEnabled": @[ @"org.example.alpha", @"other" ]}
+                          forName:@"org.example.Pane"];
+    [host layoutNow];
+    NSMenuView *view = StripView(host);
+    PASS([[Entries(host) objectAtIndex:0] representedObject] == alpha, "alpha stands left of the clock");
+    CommandDrag(view, 0, NSMakePoint(NSMaxX([view rectOfItemAtIndex:1]) + 10, 10));
+    PASS([[Entries(host) objectAtIndex:1] representedObject] == alpha,
+         "dragged past the clock with Command it stands right of it");
+    PASS([SBStatusItemSavedPosition(alpha) integerValue] > [SBStatusItemSavedPosition(clock) integerValue],
+         "and its place is saved, so it keeps it after a restart");
+    view = StripView(host);
+    PASS(fabs(NSMinX([view rectOfItemAtIndex:1]) - NSMinX([view restingRectOfItemAtIndex:1])) > 0.5,
+         "it slides from where it was dropped (Q386)");
+    [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:0.6]];
+    PASS(fabs(NSMinX([view rectOfItemAtIndex:1]) - NSMinX([view restingRectOfItemAtIndex:1])) < 0.5,
+         "and comes to rest at its place");
+    /* The strip may have been built again meanwhile (the clock ticked). */
+    view = StripView(host);
+    [clock setBehavior:0];
+    CommandDrag(view, 0, NSMakePoint(NSMidX([view rectOfItemAtIndex:0]), -60));
+    [clock setBehavior:NSStatusItemBehaviorRemovalAllowed];
+    PASS([clock isVisible] && [Entries(host) count] == 2,
+         "an item whose behavior does not allow removal springs back");
+    [alpha setBehavior:NSStatusItemBehaviorRemovalAllowed];
+    view = StripView(host);
+    CommandDrag(view, 1, NSMakePoint(NSMidX([view rectOfItemAtIndex:1]), -60));
+    PASS(![alpha isVisible] && EntryFor(host, alpha) == nil,
+         "one that allows it leaves the bar when dragged off");
+    PASS([[[defaults persistentDomainForName:@"org.example.Pane"] objectForKey:@"GSMenuExtraEnabled"]
+             isEqual:@[ @"other" ]],
+         "and the pane's list shows it unticked");
+    [alpha setVisible:YES];
+    [alpha setBehavior:0];
+    [host layoutNow];
+    END_SET("Command-drag")
+
     START_SET("the session's own list")
     NSDictionary *arguments = [defaults volatileDomainForName:NSArgumentDomain];
     [defaults removeVolatileDomainForName:NSArgumentDomain];
     [defaults setVolatileDomain:@{@"GSMenuExtraEnabled": @[]} forName:NSArgumentDomain];
     [host layoutNow];
     PASS([Entries(host) count] == 0, "an empty list on the command line shows no items");
+    PASS(![[SBStatusBarItems(statusBar) objectAtIndex:0] isVisible],
+         "their items read as hidden, so their refreshes stop");
     PASS([[defaults persistentDomainForName:[[NSProcessInfo processInfo] processName]]
              objectForKey:@"StatusItem Visible org.example.alpha"] == nil
          || [defaults boolForKey:@"StatusItem Visible org.example.alpha"],
@@ -286,8 +437,31 @@ int main(void)
     [host loadBundles];
     PASS([defaults integerForKey:placeKey] == 0, "only once");
     PASS([SBStatusBarItems(statusBar) count] == loadedBefore, "a bundle already loaded is not loaded again");
-    [defaults removePersistentDomainForName:@"org.example.OldMenu"];
     END_SET("moving the old settings")
+
+    START_SET("the pane's choice (Q377)")
+    NSString *cpu = @"io.github.gershwin-desktop.statusitem.cpu";
+    NSStatusItem *item = nil;
+    for (NSStatusItem *one in SBStatusBarItems(statusBar)) {
+        item = [SBStatusItemSavedName(one) isEqualToString:cpu] ? one : item;
+    }
+    NSUInteger loaded = [SBStatusBarItems(statusBar) count];
+    if (item == nil) {
+        printf("SKIP: the pane's choice needs CPU.bundle installed\n");
+    } else {
+        [defaults setPersistentDomain:@{@"GSMenuExtraEnabled": @[ @"io.github.gershwin-desktop.menuextra.clock" ]}
+                              forName:@"org.example.OldMenu"];
+        [host performSelector:@selector(itemsChangedElsewhere:) withObject:nil];
+        PASS(![item isVisible], "an item the pane unticked is hidden");
+        [defaults setPersistentDomain:@{@"GSMenuExtraEnabled": @[ @"io.github.gershwin-desktop.menuextra.cpu" ]}
+                              forName:@"org.example.OldMenu"];
+        [host performSelector:@selector(itemsChangedElsewhere:) withObject:nil];
+        PASS([item isVisible], "one it ticked shows");
+        PASS([SBStatusBarItems(statusBar) count] == loaded, "and the folders searched again load nothing twice (Q382)");
+    }
+    [defaults removePersistentDomainForName:@"org.example.OldMenu"];
+    [defaults removePersistentDomainForName:@"org.example.Pane"];
+    END_SET("the pane's choice (Q377)")
 
     [defaults removePersistentDomainForName:[[NSProcessInfo processInfo] processName]];
     [host release];

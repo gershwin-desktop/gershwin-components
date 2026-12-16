@@ -35,7 +35,8 @@ NSArray *SBStatusBarItems(NSStatusBar *bar);
 /* Items made while a scope is set are named after it automatically
    (the scope, then "<scope> Item-2" and on), so a host that loads several
    bundles keeps each bundle's items apart; nil goes back to the program's
-   own count ("Item-1", "Item-2", ...). */
+   own count ("Item-1", "Item-2", ...).  Setting a scope starts its count
+   again. */
 void SBStatusBarSetNameScope(NSString *scope);
 
 /* The name the item is saved under: its autosave name or the automatic
@@ -61,6 +62,12 @@ BOOL SBStatusItemSendAction(NSStatusItem *item, NSInteger clickCount);
 /* Whether the item asked for its action on mouse down rather than up
    (-sendActionOn:). */
 BOOL SBStatusItemActsOnMouseDown(NSStatusItem *item);
+
+/* Hides the item for this run only (YES) or ends that (NO): `visible`
+   reads NO meanwhile, observers are told, and nothing is saved, so the
+   item's saved visibility is what it was.  For a host told on its command
+   line to leave items out. */
+void SBStatusItemHideForSession(NSStatusItem *item, BOOL hidden);
 
 /* The person took the item off the bar.  Allowed only with
    NSStatusItemBehaviorRemovalAllowed: then the item becomes invisible

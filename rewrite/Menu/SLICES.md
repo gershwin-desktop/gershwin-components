@@ -1803,3 +1803,144 @@ Left:
   `Shared/*.lproj`, would translate them the same way.
 - S13's items could use `StatusItemMake`, `StatusItemShow` and
   `StatusItemAddLine` and drop their own menu guard.
+
+## S14: status items, the host's remaining behavior
+
+MenuNext's status items host now does what the old extras host did beyond
+showing the items, as the QUIRKS dispositions say, plus the documented
+reordering and removal the old Menu never had.
+
+- Command-drag (STATUS-ITEMS.md "Reordering and removing"): a press with
+  Command on an item of the strip runs a small tracking loop in the
+  strip's menu view; the item follows the pointer along the bar, the
+  strip is not built again meanwhile. Released on the bar, it stands
+  before the item whose middle it did not pass (`MBStatusItemsDropSlot`,
+  `MBStatusItemsMoved`: hidden items keep their places among the others)
+  and every item's `StatusItem Position` is saved under its autosave
+  name, so the order holds after a restart. Released more than a bar's
+  thickness below the bar (`MBStatusItemsDraggedOff`), the item is
+  removed when its behavior has `NSStatusItemBehaviorRemovalAllowed`
+  (`SBStatusItemRemoveByUser`: `visible` NO, saved) and springs back
+  otherwise. Menu's own items (those of the bundles it loads) get
+  `RemovalAllowed`, as the pane can untick each; a removed item also
+  leaves the pane's `GSMenuExtraEnabled` list
+  (`MBStatusItemsEnabledWithout`), so the pane shows it unticked and
+  ticking it there brings it back.
+- The pane's change (Q377): the host observes the pane's distributed
+  notification `io.github.gershwin-desktop.Menu.ExtrasChanged`,
+  synchronizes the defaults, and applies the pane's list (still the old
+  extras' identifiers, `menuextra` -> `statusitem`) as the items'
+  `visible` (Q368 and Q371 as at the first move). The same notification
+  searches the folders again (Q382, disposition "push instead of poll":
+  no 10 s poll): a new bundle is loaded, the items of a bundle gone leave
+  the bar and its instance is dropped; its code stays loaded (Q383).
+  libStatusBar now starts a name scope's count again each time the scope
+  is set, so a bundle made afresh gets its names, and saved places, back.
+- The highlight (Q363): the strip's cell shows an item's alternate image
+  while highlighted, else its named image tinted in the theme's
+  `selectedMenuItemTextColor` (each rep by itself, cached by name);
+  images without a name (programs' icons) are left alone. No method
+  exchange on the toolkit's cell: the entry is ours, built per strip.
+- The slide (Q386): when the strip is built again, every item whose place
+  moved slides there from where it was drawn (the damped spring of the old
+  `GSExtrasMenuView`, 0.45 s, one overshoot, `MBStatusItemsSlideRemaining`);
+  a build that moves nothing leaves a running slide alone. Its 60 Hz timer
+  runs only during a slide, in the three run loop modes (ARCHITECTURE
+  "Timers": Status items slide).
+- The menu's delegate: the toolkit sends neither `menuWillOpen:` nor
+  `menuDidClose:` for a menu hanging off a horizontal menu view, so the
+  strip's menu view sends them when it attaches an item's menu (mouse or
+  keyboard) and when the menu is detached or tracking ends, once each;
+  `-popUpStatusItemMenu:` tells the delegate before it pops up and when
+  that menu's tracking ends. WLAN's read on opening and the Clock's world
+  clock now run in MenuNext.
+- Idle cost (DIFFERENCES.md, V1): items left out by the session's list
+  (`-GSMenuExtraEnabled '()'`) were only kept off the strip, so their
+  refreshes ran (WLAN's nmcli every 10 s). The host now hides them for the
+  run through libStatusBar (`SBStatusItemHideForSession`): `visible` reads
+  NO, observers are told, nothing is saved; the refresh base stops.
+  Every bundle is still loaded, as the old Menu loads every extra whether
+  enabled or not: the notifications bundle serves
+  `org.freedesktop.Notifications` while its bell is hidden.
+- Linking: gnustep-make puts the domains' library folders ahead of a
+  makefile's `-L`, so with libStatusBar installed the older installed copy
+  was linked; MenuNext, t_StatusItemsHost and t_StatusBar add the tree's
+  folder to their LDFLAGS too.
+
+Differs from the old Menu:
+- The old Menu has no dragging of its extras at all (neither moving nor
+  removing; `GSExtrasMenuView` only slides them, its comment's "drag" is
+  menu tracking): order and choice come only from the pane. Command-drag
+  is new, as the documented interface describes it.
+- The old Menu polls the extras folders every 10 s; MenuNext searches
+  them at start and on the pane's notification only (Q382 disposition).
+- The old Menu tints highlighted named icons in its extras' own menus
+  too (method exchange on every menu item cell); MenuNext only on the
+  strip (Q363 disposition).
+- The old slide reaches out left of the group for an item coming from
+  further left than the group now starts; MenuNext's strip clips that
+  item until it is inside the strip.
+- Not done: menus of items folded into the overflow item get no
+  `menuWillOpen:`/`menuDidClose:` (the toolkit's own menu view opens
+  them); a popped-up menu dismissed without tracking gets no
+  `menuDidClose:`.
+
+Files: `Sources/StatusItems/MBStatusItemsHost.{h,m}`,
+`MBStatusItemsLayout.{h,m}`; `Libraries/StatusBar/` (`SBStatusBar.m`,
+`SBStatusItem.m`, `SBStatusItemPrivate.h`, `StatusBarHost.h`,
+`Tests/t_StatusBar.m`, `Tests/GNUmakefile`); `GNUmakefile` (LDFLAGS);
+`Tests/Unit/t_StatusItemsHost.m`, `t_StatusItemsLayout.m`, `GNUmakefile`;
+`Tests/Clients/pane-client.m` (new), `GNUmakefile`, `README.md`;
+`Tests/AB/scenarios/status-items.sh`; `ARCHITECTURE.md` (timer row);
+`STATUS-ITEMS.md` (Menu's own items, left out for one run).
+
+Lines (`Tools/loc.sh -f`):
+
+| Module | Files | Lines | Budget |
+|---|---|---|---|
+| Status items host | MBStatusItemsHost 875 + 12, MBStatusItemsLayout 151 + 13 | 1,051 (S11: 624) | 500 (650 with 30 %) |
+| Status bar library | SBStatusBar 181, SBStatusItem 321, headers 54 | 556 (S11: 534) | 600 |
+| Stand-in | pane-client 23 | 23 | - |
+
+The host is 401 lines over its 650. What the 427 new lines are, roughly:
+the slide about 100 (menu view frames and timer, the strip's memory of
+places), Command-drag about 85 (tracking loop, drop, saving, the pure
+rules), the pane's change and the rescan about 75 (the installed list,
+applying the pane's list, items of a gone bundle, Menu's items made
+removable, the pane's list after a removal), the delegate calls about 40,
+the highlight about 45, the session's hiding and wiring the rest. The
+slide and the highlight are "Bar UI" in their QUIRKS dispositions (Q363,
+Q386); moved to a file of their own there they would leave the host at
+about 900. The old extras host for the same behavior: MenuExtraManager
+1,419, GSExtrasMenuView 410, TintedMenuItemCell 145 lines (raw).
+
+Checked:
+- `gmake` in `Libraries/StatusBar` and its `Tests`, `gmake -j2` in
+  `rewrite/Menu`, `gmake -j1` in `Tests/Unit`: zero warnings;
+  `sh rewrite/Menu/Tests/ci-build.sh` exits 0 without warnings.
+- `t_StatusBar` 74 (session hiding, a scope set again);
+  `t_StatusItemsLayout` 36 (drop slot, off the bar, the move, the pane's
+  list after a removal, the slide); `t_StatusItemsHost` 63 (Menu's items
+  removable, the highlight's tint and alternate image and unnamed images
+  left alone, the delegate on open and close and on pop-up, Command-drag
+  moving with its slide and the saved places, springing back, removal and
+  the pane's list, the session's list hiding without saving, the pane's
+  choice); every other tool of `Tests/Unit` passes as before.
+- On `:257` (`Tests/AB/session.sh`, MenuNext from the build copy with
+  the copy's libStatusBar preloaded, `AB_EXTRAS=1`, private HOME), with
+  xdotool (GNUstep's Command is Alt here): the clock Command-dragged to
+  the left end stays there after a restart; the sound item dragged off
+  leaves the bar and the pane's list, and comes back 0.16 s after the
+  pane's write and notification (`Tests/Clients/pane-client`); WLAN
+  dragged off stays off after a restart and comes back from the pane; a
+  pane change hiding CPU shows in 0.17 s; a clicked item's icon shows
+  white on the highlight; opening WLAN's menu runs its read at once.
+- `ab.sh run` of `status-items` on `:257`, old Menu (installed) and
+  MenuNext (build copy): every expect holds on both, the two new pane
+  steps included.
+- Idle (60 s after 20 s, ticks from /proc/PID/stat, no stand-ins):
+  status items off 8 ticks before, 2 after; on 13 before, 17 after (the
+  CPU and RAM items refresh every second; one run each, so within
+  noise). RSS: off 61.8 MB before, 62.6 MB after; on 62.0 MB, 62.9 MB
+  (single runs; the after runs map the build copy's library by
+  LD_PRELOAD).

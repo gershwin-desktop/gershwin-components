@@ -157,6 +157,9 @@ MenuNext_OBJC_FILES += \
 	$(OLD)/MenuBarLayout.m
 ADDITIONAL_INCLUDE_DIRS += -ISources/StatusItems -I$(STATUSBAR)
 ADDITIONAL_LIB_DIRS += $(if $(wildcard $(STATUSBAR)/obj/libStatusBar.so),-L$(STATUSBAR)/obj)
+# Also ahead of the domains' folders, which gnustep-make puts first: an
+# installed older copy would otherwise be linked.
+ADDITIONAL_LDFLAGS += $(if $(wildcard $(STATUSBAR)/obj/libStatusBar.so),-L$(STATUSBAR)/obj)
 ADDITIONAL_GUI_LIBS += -lStatusBar
 # All but the Clock share StatusItems/Shared (Shared.make): the refresh,
 # the menu, the strings, the icons rendered as Menu's.

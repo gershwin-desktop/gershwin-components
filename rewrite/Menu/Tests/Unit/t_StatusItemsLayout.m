@@ -7,11 +7,13 @@
 /* The pure rules of the status items host (S11): the order kept by the
    autosave names, new items at the left, what folds when the bar is full,
    the one-time move of the old menu extras' keys and the session's own
-   list.  Headless. */
+   list, where a Command-dragged item lands and
+   the slide.  Headless. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "MBStatusItemsLayout.h"
+#include <math.h>
 
 static NSString *const Clock = @"io.github.gershwin-desktop.statusitem.clock";
 static NSString *const Battery = @"io.github.gershwin-desktop.statusitem.battery";
@@ -84,6 +86,40 @@ int main(void)
          "a bundle's further items go with it");
     PASS(!MBStatusItemShownInSession(Battery, @[ OldClock ]), "other items stay off");
     END_SET("the session's own list")
+
+    START_SET("Command-drag")
+    PASS(MBStatusItemsDropSlot((@[ @10, @50, @90 ]), 5) == 0
+         && MBStatusItemsDropSlot((@[ @10, @50, @90 ]), 60) == 2
+         && MBStatusItemsDropSlot((@[ @10, @50, @90 ]), 200) == 3,
+         "an item lands after every item whose middle it passed");
+    PASS(!MBStatusItemsDraggedOff(-10, 22) && MBStatusItemsDraggedOff(-23, 22)
+         && !MBStatusItemsDraggedOff(5, 22),
+         "off the bar is more than a bar's thickness below it");
+    NSArray *order = @[ @"a", @"h", @"b", @"c" ];
+    PASS([MBStatusItemsMoved(order, @"c", @"a", @"b") isEqual:(@[ @"c", @"a", @"h", @"b" ])],
+         "dropped before an item it stands there");
+    PASS([MBStatusItemsMoved(order, @"a", nil, @"c") isEqual:(@[ @"h", @"b", @"c", @"a" ])],
+         "dropped past the last it stands right of it");
+    PASS([MBStatusItemsMoved(order, @"a", @"b", @"c") isEqual:(@[ @"h", @"a", @"b", @"c" ])],
+         "hidden items keep their places among the others");
+    PASS([MBStatusItemsMoved(order, @"a", nil, nil) isEqual:order], "alone on the bar nothing moves");
+    NSArray *list = MBStatusItemsEnabledWithout(@[ OldClock, OldBattery ], @[ Clock, Battery ], Clock);
+    PASS([list isEqual:(@[ OldBattery ])], "an item dragged off leaves the pane's enabled list");
+    list = MBStatusItemsEnabledWithout(nil, @[ Clock, Battery ], Battery);
+    PASS([list isEqual:(@[ OldClock ])], "a list never saved starts from the installed items");
+    END_SET("Command-drag")
+
+    START_SET("slide")
+    PASS(MBStatusItemsSlideRemaining(0) == 1.0, "a slide starts where the item was");
+    BOOL overshoot = NO;
+    for (NSTimeInterval t = 0.0; t < MBStatusItemsSlideDuration; t += 0.01) {
+        overshoot = overshoot || MBStatusItemsSlideRemaining(t) < -0.01;
+    }
+    PASS(overshoot, "overshoots its place once");
+    PASS(fabs(MBStatusItemsSlideRemaining(MBStatusItemsSlideDuration - 0.01)) < 0.05
+         && MBStatusItemsSlideRemaining(MBStatusItemsSlideDuration) == 0.0,
+         "and is at rest after the duration (Q386)");
+    END_SET("slide")
 
     [pool release];
     return 0;

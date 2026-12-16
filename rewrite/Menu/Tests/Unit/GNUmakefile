@@ -258,7 +258,9 @@ t_StatusItemsHost_OBJC_FILES = t_StatusItemsHost.m $(SRC)/StatusItems/MBStatusIt
 t_StatusItemsHost_INCLUDE_DIRS += -I$(SRC)/StatusItems -I$(STATUSBAR)
 t_StatusItemsHost_LIB_DIRS += -L$(STATUSBAR)/obj
 t_StatusItemsHost_TOOL_LIBS += -lStatusBar -lgnustep-gui -lX11 -lXrandr
-t_StatusItemsHost_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj
+# -L here too: gnustep-make puts the domains' folders ahead of the tool's,
+# and an installed older library would be linked.
+t_StatusItemsHost_LDFLAGS += -L$(STATUSBAR)/obj -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj
 
 # The status items of S13: each loads its bundle built in
 # ../../StatusItems/<Name> (gmake in rewrite/Menu first) on a private Xvfb;

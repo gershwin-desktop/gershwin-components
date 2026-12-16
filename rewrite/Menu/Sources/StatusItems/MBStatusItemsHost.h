@@ -25,7 +25,9 @@
 
 /* Moves the old menu extras' settings over once, then loads the bundles
    of the StatusItems folders (System, Local, User; the first of one
-   identifier wins, Q383). */
+   identifier wins, Q383) whose item is to be shown.  The Menu preference
+   pane's notification (Q377) applies its choice and searches the folders
+   again (Q382); Command-drag moves an item or takes it off the bar. */
 - (void)loadBundles;
 
 /* The defaults domain the old Menu kept the menu extras' settings in,
