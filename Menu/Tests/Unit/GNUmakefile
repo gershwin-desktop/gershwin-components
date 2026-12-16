@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState
+TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_MenuExtraEnabledPreference t_CrashHandler t_MenuTerminationSignals
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -101,6 +101,15 @@ t_MenuQuitPolicy_OBJC_FILES = t_MenuQuitPolicy.m ../../MenuQuitPolicy.m
 t_MenuQuitPolicy_TOOL_LIBS += -lgnustep-gui
 t_MenuProcessLiveness_OBJC_FILES = t_MenuProcessLiveness.m ../../MenuProcessLiveness.m
 t_MenuDOWorker_OBJC_FILES = t_MenuDOWorker.m ../../MenuDOWorker.m
+# Which extras are shown, and that a list from the command line is not saved.
+t_MenuExtraEnabledPreference_OBJC_FILES = t_MenuExtraEnabledPreference.m ../../MenuExtraEnabledPreference.m
+../../MenuExtraEnabledPreference.m_FILE_FLAGS += $(ARCFLAGS)
+# Crash reports, from copies of the tool that crash.
+t_CrashHandler_OBJC_FILES = t_CrashHandler.m ../../CrashHandler.m
+../../CrashHandler.m_FILE_FLAGS += $(ARCFLAGS)
+# TERM and INT while Menu starts.
+t_MenuTerminationSignals_OBJC_FILES = t_MenuTerminationSignals.m ../../MenuTerminationSignals.m
+../../MenuTerminationSignals.m_FILE_FLAGS += $(ARCFLAGS)
 ../../MenuDOWorker.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../MenuQuitPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
@@ -289,7 +298,8 @@ t_MenuWindowMemory_OBJC_FILES = t_MenuWindowMemory.m ../../MenuWindowMemory.m
 ../../MenuWindowMemory.m_FILE_FLAGS += $(ARCFLAGS)
 
 # How often pushed menus are applied.
-t_MenuPushGate_OBJC_FILES = t_MenuPushGate.m ../../MenuPushGate.m
+t_MenuPushGate_OBJC_FILES = t_MenuPushGate.m ../../MenuPushGate.m ../../MenuProcessLiveness.m
+t_MenuPushGate_TOOL_LIBS += -ldispatch
 ../../MenuPushGate.m_FILE_FLAGS += $(ARCFLAGS)
 
 # The power key: a short press asks, holding it shuts down.

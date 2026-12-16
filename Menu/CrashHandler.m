@@ -8,6 +8,7 @@
 
 #import <execinfo.h>
 #import <fcntl.h>
+#import <pthread.h>
 #import <signal.h>
 #import <stdarg.h>
 #import <stdbool.h>
@@ -133,7 +134,18 @@ static void menuFatalSignalHandler(int sig, siginfo_t *info, void *context)
 
     menuSafeWriteString("=== End fatal signal report ===\n");
 
-    signal(sig, SIG_DFL);
+    /* End by the signal itself, so the kernel may write a core and whoever
+       waits for Menu sees a crash: the default action back, and the signal,
+       held while its handler runs, let through before it is raised. */
+    struct sigaction defaultAction;
+    memset(&defaultAction, 0, sizeof(defaultAction));
+    defaultAction.sa_handler = SIG_DFL;
+    sigemptyset(&defaultAction.sa_mask);
+    sigaction(sig, &defaultAction, NULL);
+    sigset_t thisSignal;
+    sigemptyset(&thisSignal);
+    sigaddset(&thisSignal, sig);
+    pthread_sigmask(SIG_UNBLOCK, &thisSignal, NULL);
     raise(sig);
     _exit(128 + sig);
 }
@@ -213,6 +225,26 @@ static void menuInstallFatalSignalHandlers(void)
     }
 }
 
+/* /tmp is shared: the log is opened without following a link and kept only
+   when it is a file of this user, so nobody can make Menu append to another
+   file.  It is closed in the programs Menu starts. */
+static int menuOpenCrashLog(const char *path)
+{
+    int fd = open(path, O_CREAT | O_APPEND | O_WRONLY | O_NOFOLLOW | O_CLOEXEC, 0644);
+    struct stat info;
+
+    if (fd >= 0 && (fstat(fd, &info) != 0 || !S_ISREG(info.st_mode)
+                    || info.st_uid != geteuid())) {
+        close(fd);
+        fd = -1;
+    }
+    if (fd < 0) {
+        menuSafeWriteString("Menu.app: the crash log cannot be used safely; reporting to stderr\n");
+        return STDERR_FILENO;
+    }
+    return fd;
+}
+
 void MenuInstallCrashHandlers(void)
 {
     const char *path = getenv("MENU_CRASH_LOG");
@@ -221,10 +253,7 @@ void MenuInstallCrashHandlers(void)
         path = "/tmp/Menu.app.crash.log";
     }
 
-    gCrashLogFD = open(path, O_CREAT | O_APPEND | O_WRONLY, 0644);
-    if (gCrashLogFD < 0) {
-        gCrashLogFD = STDERR_FILENO;
-    }
+    gCrashLogFD = menuOpenCrashLog(path);
 
     menuLogLine("Installing crash handlers (log=%s)", path);
 

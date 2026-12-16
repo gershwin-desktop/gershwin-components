@@ -5,6 +5,8 @@
  */
 
 #import <Foundation/Foundation.h>
+#include <dispatch/dispatch.h>
+#include <sys/types.h>
 
 /* Programs push their menus to Menu, some of them thousands of times a
  * second, and each push costs a rebuild.  The gate lets one push per
@@ -36,6 +38,17 @@ typedef NS_ENUM(NSInteger, MenuPushVerdict) {
 
 /* Whether ticket names the newest push from source. */
 - (BOOL)ticket:(NSUInteger)ticket isLatestFrom:(id<NSCopying>)source;
+
+/* A push from source, now: YES to apply it at once.  One that must wait
+   runs `again` on queue when its time comes, unless a newer push from
+   source came meanwhile or the program that sent it has ended (program
+   names its pid, 0 when not known; asked only then): a program that
+   crashed right after a push would otherwise have its forgotten menus
+   registered again.  A push whose data cannot be kept passes nil. */
+- (BOOL)passPushFrom:(id<NSCopying>)source
+             program:(pid_t (^)(void))program
+               queue:(dispatch_queue_t)queue
+               again:(void (^)(void))again;
 
 /* Sources the gate keeps. */
 @property (nonatomic, readonly) NSUInteger sourceCount;

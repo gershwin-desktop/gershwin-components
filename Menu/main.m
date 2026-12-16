@@ -13,6 +13,7 @@
 #import "CrashHandler.h"
 #import "MenuInstanceTakeover.h"
 #import "MenuXErrorTrap.h"
+#import "MenuTerminationSignals.h"
 #import <signal.h>
 #import <sys/types.h>
 #import <unistd.h>
@@ -31,6 +32,9 @@ static int menuXErrorHandler(Display *display, XErrorEvent *event)
 
 int main(int __attribute__((unused)) argc, const char * __attribute__((unused)) argv[])
 {
+    // Held until MenuApplication puts in its own handlers; the toolkit's
+    // TERM handler, in place before that, ends Menu inside a signal handler.
+    MenuHoldTerminationSignals();
     MenuInstallCrashHandlers();
 
     // Initialize X11 threading support
@@ -49,6 +53,12 @@ int main(int __attribute__((unused)) argc, const char * __attribute__((unused)) 
     if (!MenuTakeOverDisplay()) {
         return 1;
     }
+    // A Menu that takes the bar later ends this one; TERM goes through
+    // Menu's own handler, as from the session (held until it is in place).
+    MenuWatchDisplayTakeover(^{
+        NSLog(@"Menu.app: another Menu took over this display; quitting");
+        kill(getpid(), SIGTERM);
+    });
     
     @autoreleasepool {
         @try {

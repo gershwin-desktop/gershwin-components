@@ -16,7 +16,13 @@ NSString *MenuExecutablePathFromLink(NSString *link);
 // (process gone, other user, no procfs).
 NSString *MenuExecutablePathForProcess(pid_t pid);
 
-// The process a newly started Menu may terminate, or 0.
+// Whether two executables are the same program: the same file, or Menu and
+// MenuNext, each in its bundle (Menu.app/Menu, MenuNext.app/MenuNext),
+// wherever installed or built.
+BOOL MenuIsSameProgram(NSString *path, NSString *other);
+
+// The process a newly started Menu may terminate, or 0: the selection
+// owner when it runs the same program (MenuIsSameProgram).
 // ownerPID is the _NET_WM_PID of the previous owner of this display's
 // _MENU_S<n> selection (0 when there was none), so a Menu serving
 // another display is never a candidate even when it runs the same program as
@@ -35,3 +41,9 @@ void MenuTerminateProcess(pid_t pid);
 // registration stays open for the life of the process: the selection is
 // released when it closes.
 BOOL MenuTakeOverDisplay(void);
+
+// Calls lost, once, on a thread of its own, when another Menu takes the
+// selection MenuTakeOverDisplay registered this process with (ICCCM: the
+// owner that loses a manager selection goes away). Two Menus started
+// together then do not both stay.
+void MenuWatchDisplayTakeover(void (^lost)(void));

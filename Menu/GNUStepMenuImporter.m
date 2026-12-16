@@ -43,6 +43,19 @@ static void GNUStepInlineInfoSubmenu(NSMenu *bar)
     }
 }
 
+static NSString *const kGershwinMenuClientNamePrefix = @"io.github.gershwin-desktop.MenuClient";
+
+/* The pid in a menu client's name (<prefix>.<pid>), 0 for another name. */
+static pid_t MenuPushClientPID(id clientName)
+{
+    if (![clientName isKindOfClass:[NSString class]]
+        || ![clientName hasPrefix:[kGershwinMenuClientNamePrefix stringByAppendingString:@"."]]) {
+        return 0;
+    }
+    return (pid_t)[[clientName substringFromIndex:[kGershwinMenuClientNamePrefix length] + 1]
+                      integerValue];
+}
+
 /* Gates for the pushes programs send (see MenuPushGate.h).  GWorkspace can
    push thousands of times per second, and each full push serialises a
    property list.  Menu updates pass every 100 ms per source, enabled and
@@ -65,26 +78,17 @@ static MenuPushGate *MenuPushGateFor(NSString *kind)
 
 /* Whether a push from source passes the gate of kind now.  One that must
    wait runs `again` on the main queue when its time comes, unless a newer
-   push from source came meanwhile; a push whose data is a proxy cannot
-   wait, so pass nil. */
-static BOOL MenuPushPasses(NSString *kind, id<NSCopying> source, void (^again)(void))
+   push from source came meanwhile or the program named by clientName has
+   ended since; a push whose data is a proxy cannot wait, so pass nil. */
+static BOOL MenuPushPasses(NSString *kind, id<NSCopying> source, id clientName,
+                           void (^again)(void))
 {
-    MenuPushGate *gate = MenuPushGateFor(kind);
-    NSUInteger ticket = 0;
-    NSTimeInterval delay = 0;
-    if ([gate offerPushFrom:source at:MenuPushGateNow() ticket:&ticket delay:&delay]
-        == MenuPushApplyNow) {
-        return YES;
-    }
-    if (again) {
-        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)),
-                       dispatch_get_main_queue(), ^{
-            if ([gate ticket:ticket isLatestFrom:source]) {
-                again();
-            }
-        });
-    }
-    return NO;
+    return [MenuPushGateFor(kind) passPushFrom:source
+                                       program:^pid_t {
+                                           return MenuPushClientPID(clientName);
+                                       }
+                                         queue:dispatch_get_main_queue()
+                                         again:again];
 }
 
 /* The source a window push comes from. */
@@ -168,7 +172,6 @@ static BOOL MenuPushDataKeepable(id menuData)
 static NSMutableDictionary *_materializationTimeByWindow;
 
 static NSString *const kGershwinMenuServerName = @"io.github.gershwin-desktop.MenuServer";
-static NSString *const kGershwinMenuClientNamePrefix = @"io.github.gershwin-desktop.MenuClient";
 
 @interface GNUStepMenuImporter ()
 @property (nonatomic, strong) NSMutableDictionary *menusByWindow;
@@ -986,7 +989,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                         clientName:(bycopy NSString *)clientName
 {
     /* Early gate: no work for pushes that come too fast. */
-    if (!MenuPushPasses(@"windowMenu", MenuPushWindowSource(windowId),
+    if (!MenuPushPasses(@"windowMenu", MenuPushWindowSource(windowId), clientName,
                         MenuPushDataKeepable(menuData) ? ^{
                             [self updateMenuForWindow:windowId menuData:menuData clientName:clientName];
                         } : nil)) {
@@ -1353,7 +1356,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                              clientName:(bycopy NSString *)clientName
 {
     /* Early gate: no work for pushes that come too fast. */
-    if (!MenuPushPasses(@"applicationMenu", MenuPushClientSource(clientName),
+    if (!MenuPushPasses(@"applicationMenu", MenuPushClientSource(clientName), clientName,
                         MenuPushDataKeepable(menuData) ? ^{
                             [self updateMenuForApplication:menuData clientName:clientName];
                         } : nil)) {
@@ -1444,7 +1447,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                                         clientName:(bycopy NSString *)clientName
 {
     /* Early gate: as for the window-level state path. */
-    if (!MenuPushPasses(@"applicationState", MenuPushClientSource(clientName),
+    if (!MenuPushPasses(@"applicationState", MenuPushClientSource(clientName), clientName,
                         MenuPushDataKeepable(menuData) ? ^{
                             [self updateApplicationMenuEnabledStates:menuData clientName:clientName];
                         } : nil)) {
@@ -2139,7 +2142,7 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
        the user within one 50 ms window, which is indistinguishable from instant.
        The on-demand pull path (menuWillOpen: → refreshMenuStateForWindow:) ensures
        states are always fresh by the time the user actually opens a submenu. */
-    if (!MenuPushPasses(@"windowState", MenuPushWindowSource(windowId),
+    if (!MenuPushPasses(@"windowState", MenuPushWindowSource(windowId), clientName,
                         MenuPushDataKeepable(menuData) ? ^{
                             [self updateMenuEnabledStatesForWindow:windowId
                                                           menuData:menuData

@@ -12,6 +12,7 @@
 #import "GSMenuExtraBundle.h"
 #import "GSMenuExtraInstance.h"
 #import "MenuExtrasPrefPanel.h"
+#import "MenuExtraEnabledPreference.h"
 #import <dispatch/dispatch.h>
 #import <AppKit/NSMenuView.h>
 #import <GNUstepGUI/GSTheme.h>
@@ -47,7 +48,6 @@ static NSMutableDictionary<NSString *, GSMenuExtraInstance *> *GSMenuExtraInstan
 
 #pragma mark - MenuExtraManager
 
-static NSString *const GSMenuExtraEnabledKey = @"GSMenuExtraEnabled";
 static NSString *const GSMenuExtraOrderKey = @"GSMenuExtraOrder";
 /* Posted by the Menu pane in System Preferences after it wrote the enabled
    extras into our defaults domain. */
@@ -1215,7 +1215,10 @@ static NSString *const GSMenuExtrasChangedNotification =
     for (GSMenuExtraInstance * item in _menuExtras) {
         [enabled addObject:[item identifier]];
     }
-    [[NSUserDefaults standardUserDefaults] setObject:enabled forKey:GSMenuExtraEnabledKey];
+    /* A list given on the command line is for this run only. */
+    if (!MenuExtraEnabledFromArguments([NSUserDefaults standardUserDefaults])) {
+        [[NSUserDefaults standardUserDefaults] setObject:enabled forKey:MenuExtraEnabledKey];
+    }
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
 
@@ -1228,33 +1231,8 @@ static NSString *const GSMenuExtrasChangedNotification =
 
 - (NSSet *)loadEnabledPreference
 {
-    NSArray *saved = [[NSUserDefaults standardUserDefaults] arrayForKey:GSMenuExtraEnabledKey];
-    if (![saved isKindOfClass:[NSArray class]]) return nil;
-
-    NSMutableSet *enabled = [NSMutableSet setWithArray:saved];
-    /* An extra that asked to be there from the start (MediaExtra, which a
-       media key acts on) is put into the saved set the first time it is
-       seen, so that it appears in the menu bar without the user having to
-       go looking for it.  It is added to the user's own set, not shown in
-       spite of it: unticking it afterwards removes it for good, exactly as
-       unticking any other extra does. */
-    BOOL addedAny = NO;
-    NSUInteger addedCount = 0;
-    for (NSString *identifier in [self defaultsEnabledExtraIdentifiers]) {
-        if (![enabled containsObject:identifier]) {
-            [enabled addObject:identifier];
-            addedCount++;
-            addedAny = YES;
-        }
-    }
-    if (addedAny) {
-        [[NSUserDefaults standardUserDefaults] setObject:[enabled allObjects]
-                                                  forKey:GSMenuExtraEnabledKey];
-        [[NSUserDefaults standardUserDefaults] synchronize];
-        NSLog(@"GSMenuExtra: added %lu default-enabled extra(s) to the saved set (%lu enabled in all)",
-              (unsigned long)addedCount, (unsigned long)[enabled count]);
-    }
-    return enabled;
+    return MenuExtraEnabledSet([NSUserDefaults standardUserDefaults],
+                               [self defaultsEnabledExtraIdentifiers]);
 }
 
 /* The identifiers of the loaded extras that asked to be enabled by default.

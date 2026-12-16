@@ -5,6 +5,7 @@
  */
 
 #import "MenuPushGate.h"
+#import "MenuProcessLiveness.h"
 #import <time.h>
 
 /* Sources are forgotten once quiet for this long, when many are kept. */
@@ -99,6 +100,33 @@ static const NSTimeInterval MenuPushGateMargin = 0.01;
         MenuPushSource *s = [_sources objectForKey:source];
         return s != nil && s->latestTicket == ticket;
     }
+}
+
+- (BOOL)passPushFrom:(id<NSCopying>)source
+             program:(pid_t (^)(void))program
+               queue:(dispatch_queue_t)queue
+               again:(void (^)(void))again
+{
+    NSUInteger ticket = 0;
+    NSTimeInterval delay = 0;
+    if ([self offerPushFrom:source at:MenuPushGateNow() ticket:&ticket delay:&delay]
+        == MenuPushApplyNow) {
+        return YES;
+    }
+    if (again) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)),
+                       queue, ^{
+            if (![self ticket:ticket isLatestFrom:source]) {
+                return;
+            }
+            pid_t pid = program ? program() : 0;
+            if (pid > 0 && !MenuProcessIsAlive(pid)) {
+                return;
+            }
+            again();
+        });
+    }
+    return NO;
 }
 
 @end
