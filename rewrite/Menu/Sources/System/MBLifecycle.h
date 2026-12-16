@@ -1,0 +1,41 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+
+@class MBXThread;
+
+/* How MenuNext lives and ends (S10): the run loop modes its timers and
+ * pipes follow, the signals it ignores, and the way a quit request or
+ * another Menu taking over the display ends it in order. */
+
+/* The main run loop modes everything of MenuNext is scheduled in: a menu
+   being tracked or a modal panel does not stop a timer or a pipe
+   (Q435). */
+NSArray *MBRunLoopModes(void);
+
+/* A closed stdout and a terminal hangup do not end MenuNext (Q429).
+   TERM and INT wait until MBLifecycleCatchTermination: the toolkit's
+   backend puts in a handler of its own when it starts, which quits the
+   application inside the signal handler and can corrupt the heap. */
+void MBLifecycleIgnoreSignals(void);
+
+/* SIGTERM and SIGINT reach the main run loop through a pipe read in
+   modes, so a quit is handled while a menu is open (Q430); quit runs
+   there with the signal.  From the first signal on, MenuNext has 3 s to
+   end (alarm), and a second signal ends it at once.  NO when the pipe
+   cannot be made. */
+BOOL MBLifecycleCatchTermination(NSArray *modes, void (^quit)(int signal));
+
+/* Arms the 3 s bound of an orderly quit that did not come from a signal
+   (another Menu took over the display). */
+void MBLifecycleBoundQuit(void);
+
+/* Wires the above into MenuNext: signals and losing the display's Menu
+   selection (the takeover, Q428) call -[NSApp terminate:] within the
+   bound; the X thread moves the selection to its own connection when it
+   starts.  Call before -[MBXThread start]. */
+void MBLifecycleWatch(MBXThread *xThread);

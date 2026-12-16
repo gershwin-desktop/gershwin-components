@@ -274,6 +274,9 @@ static void DrainPipe(int fd)
             }
             break;
         default:
+            if (_otherEvents != nil) {
+                _otherEvents(event);
+            }
             break;
     }
 }

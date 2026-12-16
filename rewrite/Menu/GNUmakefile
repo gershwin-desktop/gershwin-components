@@ -108,6 +108,16 @@ ifeq ($(UNAME_S),OpenBSD)
 ADDITIONAL_GUI_LIBS += -L/usr/local/lib -lintl
 endif
 
+# Takeover, crash handler, start and exit (S10).  The BSDs keep
+# backtrace() in libexecinfo.
+MenuNext_OBJC_FILES += \
+	Sources/System/MBLifecycle.m \
+	Sources/System/MBTakeover.m \
+	Sources/System/MBCrashHandler.m
+ifneq ($(filter FreeBSD NextBSD OpenBSD,$(UNAME_S)),)
+ADDITIONAL_GUI_LIBS += -lexecinfo
+endif
+
 # The search (S7); the focus rule of its box and the windowless program
 # brought forward are shared with the old Menu.
 MenuNext_OBJC_FILES += \

@@ -11,6 +11,7 @@
 #import "MBRunningApplications.h"
 #import "MBXThread.h"
 #import "MBDOThread.h"
+#import "MBLifecycle.h"
 #import "AboutComputerInfo.h"
 #import "EnergyPMSet.h"
 
@@ -29,11 +30,6 @@ static NSString *const MBPMSetPath = @"/usr/bin/pmset";
 @implementation MBSystemHost
 {
     BOOL _sourceSet;
-}
-
-static NSArray *AllModes(void)
-{
-    return @[ NSDefaultRunLoopMode, NSModalPanelRunLoopMode, NSEventTrackingRunLoopMode ];
 }
 
 - (void)runBlock:(void (^)(void))block
@@ -77,7 +73,7 @@ static NSArray *AllModes(void)
 {
     NSTimer *timer = [NSTimer timerWithTimeInterval:delay target:self selector:@selector(timerFired:)
                                            userInfo:[block copy] repeats:NO];
-    for (NSString *mode in AllModes()) {
+    for (NSString *mode in MBRunLoopModes()) {
         [[NSRunLoop currentRunLoop] addTimer:timer forMode:mode];
     }
 }
@@ -168,7 +164,7 @@ static NSArray *AllModes(void)
             answered(asked);
         };
         [self performSelectorOnMainThread:@selector(runBlock:) withObject:[deliver copy]
-                            waitUntilDone:NO modes:AllModes()];
+                            waitUntilDone:NO modes:MBRunLoopModes()];
     }];
 }
 

@@ -7,6 +7,7 @@
 #import "MBBarController.h"
 #import "MBBarWindow.h"
 #import "MBBarMenuView.h"
+#import "MBLifecycle.h"
 #import "MenuBarGeometry.h"
 #import "PrimaryMonitor.h"
 #import <GNUstepGUI/GSTheme.h>
@@ -244,11 +245,14 @@ static CGFloat MBGlobalScale(void)
     /* A run loop timer, never the main dispatch queue, which does not
        drain before the run loop runs on FreeBSD (Q087). */
     _slideStart = [NSDate timeIntervalSinceReferenceDate];
-    _slideTimer = [NSTimer scheduledTimerWithTimeInterval:MBSlideInFrame
-                                                   target:self
-                                                 selector:@selector(slideStep:)
-                                                 userInfo:nil
-                                                  repeats:YES];
+    _slideTimer = [NSTimer timerWithTimeInterval:MBSlideInFrame target:self
+                                        selector:@selector(slideStep:) userInfo:nil
+                                         repeats:YES];
+    /* A menu opened during the slide does not stop the bar half way
+       (Q435). */
+    for (NSString *mode in MBRunLoopModes()) {
+        [[NSRunLoop currentRunLoop] addTimer:_slideTimer forMode:mode];
+    }
 }
 
 - (void)slideStep:(NSTimer *)timer

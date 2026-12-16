@@ -219,4 +219,23 @@ t_MediaHub_OBJC_FILES = t_MediaHub.m $(SRC)/Media/MBMediaHub.m $(SRC)/Media/MBMP
 t_MediaHub_TOOL_LIBS += -lgnustep-gui -ldbus-1
 t_MediaHub_LDFLAGS += -Wl,--export-dynamic
 
+# Takeover, crash handler, start and exit (S10).  The tools run copies
+# of themselves; t_Takeover starts a private Xvfb.
+TEST_TOOL_NAME += t_Takeover t_CrashHandler t_Lifecycle
+$(SRC)/System/MBTakeover.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/System/MBCrashHandler.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/System/MBLifecycle.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_Takeover_OBJC_FILES = t_Takeover.m $(SRC)/System/MBTakeover.m
+t_Takeover_TOOL_LIBS += -lX11
+
+t_CrashHandler_OBJC_FILES = t_CrashHandler.m $(SRC)/System/MBCrashHandler.m
+ifneq ($(filter FreeBSD NextBSD OpenBSD,$(shell uname -s)),)
+t_CrashHandler_TOOL_LIBS += -L/usr/local/lib -lexecinfo
+endif
+
+t_Lifecycle_OBJC_FILES = t_Lifecycle.m $(SRC)/System/MBLifecycle.m $(SRC)/System/MBTakeover.m \
+	$(SRC)/X/MBXThread.m $(SRC)/X/MBXFocus.m $(SRC)/X/MBXErrorTrap.m
+t_Lifecycle_TOOL_LIBS += -lgnustep-gui -lX11
+
 include $(GNUSTEP_MAKEFILES)/test-tool.make

@@ -62,6 +62,11 @@
    start. */
 @property (nonatomic, strong) id<MBXKeyHandler> keyHandler;
 
+/* Gets, on the X thread, the events the thread does not handle itself
+   (another Menu taking the display's Menu selection, S10); set before
+   start. */
+@property (nonatomic, copy) void (^otherEvents)(XEvent *event);
+
 /* Further descriptors to wait on beside the connection (the power key's
    input devices, which need no thread of their own); handler runs on the
    X thread with poll()'s revents for each that is ready and returns NO for

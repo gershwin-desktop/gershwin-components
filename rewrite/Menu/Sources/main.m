@@ -29,6 +29,9 @@
 #import "MBMPRIS.h"
 #import "MBSearchPanel.h"
 #import "MenuApplicationActivation.h"
+#import "MBLifecycle.h"
+#import "MBTakeover.h"
+#import "MBCrashHandler.h"
 #import "MenuInspector.h"
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -59,13 +62,6 @@
 @property (nonatomic, copy) NSArray *shownNodes;
 @property (nonatomic, copy) NSString *shownTitle;
 @end
-
-/* The main run loop modes MenuNext follows its threads in: a menu or a
-   panel open does not stop the bar. */
-static NSArray *MBRunLoopModes(void)
-{
-    return @[ NSDefaultRunLoopMode, NSEventTrackingRunLoopMode, NSModalPanelRunLoopMode ];
-}
 
 @implementation MBAppDelegate
 
@@ -152,6 +148,9 @@ static NSArray *MBRunLoopModes(void)
             }];
         });
     }];
+    /* A quit request, or another Menu taking over the display, ends
+       MenuNext in order (S10). */
+    MBLifecycleWatch(self.xThread);
     if (![self.xThread start]) {
         NSLog(@"MenuNext: no X connection of its own; the bar follows no window");
     }
@@ -195,6 +194,16 @@ static NSArray *MBRunLoopModes(void)
     self.mediaKeys.transport = ^(NSString *command) {
         [hub send:command];
     };
+}
+
+/* In order (Q427): status items (none yet), then the X thread, which
+   ends the power key's reading, and whose closed connection releases the
+   key grabs and the display's Menu selection.  The Distributed Objects
+   thread never ends (S07); the process ends with it. */
+- (void)applicationWillTerminate:(NSNotification *)notification
+{
+    (void)notification;
+    [self.xThread stop];
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender
@@ -576,9 +585,17 @@ int main(int argc, const char *argv[])
 {
     (void)argc;
     (void)argv;
+    /* First, so even a failure at start leaves a report (Q434). */
+    MBCrashHandlerInstall();
+    MBLifecycleIgnoreSignals();
     /* The X thread has a connection of its own next to the backend's. */
     if (!XInitThreads()) {
         fprintf(stderr, "MenuNext: no X11 thread support\n");
+        return 1;
+    }
+    /* One Menu per display: the one there ends before this one puts up
+       its bar and asks for the names (Q428). */
+    if (!MBTakeOverDisplay()) {
         return 1;
     }
     @autoreleasepool {
