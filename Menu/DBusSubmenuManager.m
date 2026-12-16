@@ -131,8 +131,11 @@ static NSMutableSet *refreshedByAboutToShow = nil;
         return;
     }
     
-    // Check if this menu was already refreshed by AboutToShow to avoid duplicate calls
-    NSString *itemIdKey = [NSString stringWithFormat:@"refreshed_%@", self.itemId];
+    // Check if this menu was already refreshed by AboutToShow to avoid duplicate calls.
+    // Every program numbers its items on its own, so two programs share ids:
+    // keyed by id alone, one program's refresh skipped another's AboutToShow.
+    NSString *itemIdKey = [NSString stringWithFormat:@"refreshed_%@_%@_%@",
+                           self.serviceName, self.objectPath, self.itemId];
     if ([refreshedByAboutToShow containsObject:itemIdKey]) {
         NSDebugLog(@"DBusSubmenuDelegate: Menu already refreshed by AboutToShow, skipping duplicate refresh");
         [refreshedByAboutToShow removeObject:itemIdKey];
