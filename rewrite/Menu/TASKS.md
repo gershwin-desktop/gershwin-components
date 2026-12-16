@@ -1116,3 +1116,38 @@ Do not:    edit Menu/ (old Menu) or the status item bundles
            (StatusItems/*, another agent); install to /System only from
            your copy and say when (another agent tests the installed
            MenuNext). Build in /gershwin/tmp/wa/s14, -j2.
+
+### R1 Regressions of V1: late D-Bus export, first menu after start, inspector parity
+Goal:      The regressions DIFFERENCES.md lists outside the status items
+           host are gone, each with a test that failed before:
+           - dbusmenu-late-export-3000 and -600: MenuNext shows the menus
+             of a program that exports its menu late 1.2 s (0.25 s) later
+             than the old Menu, and never after about 6 s. Find what the
+             old Menu does that MenuNext's DBusMenu source does not (the
+             retry schedule is the same, Q155: look for another trigger,
+             e.g. a re-ask on focus, on NameOwnerChanged, on the
+             registrar's signals, on the layout or property signals) and
+             do it as the QUIRKS disposition allows, unbounded in time
+             without polling for ever.
+           - start_to_first_menu_ms: the first menu follows the bar by
+             55-66 ms in MenuNext against 3-7 ms in the old Menu; find why
+             (start order in main.m, the core waiting for a first focus
+             report, the X thread's first read) and make the first menu
+             follow at once.
+           - The A/B suite's unexplained differences that are not
+             visible: the inspector's `source` of the application menu
+             Menu adds and the grab width with status items on
+             (DIFFERENCES.md explains both). Make MenuNext's inspector
+             report what the old one reports where the old one is right,
+             or teach `ab.sh compare` to treat the difference as explained
+             where MenuNext is right (say which and why), so a clean
+             compare means no unexplained step.
+Done when: zero warnings, every unit test passes; `ab.sh compare` of the
+           two late-export scenarios shows MenuNext no later than the old
+           Menu in 5 of 5 runs each; perf start_to_first_menu_ms of
+           MenuNext no worse than the old Menu's (two runs each, nothing
+           else building meanwhile); the stand-in tier with status items
+           off has no unexplained step.
+Do not:    edit Menu/ (old), Sources/StatusItems, StatusItems/ or
+           Libraries/StatusBar (other agents). Build in
+           /gershwin/tmp/wa/r1, -j2; displays 243 and 245.
