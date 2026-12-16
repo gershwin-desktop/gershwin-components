@@ -33,6 +33,12 @@ static NSString *SoundVolumeTitle(int pct)
     GSMenuExtraContext *_context;
     id<SoundBackend> _backend;
     JackSupervisor *_jack;
+    /* Every use of the backend runs here, one at a time: it shells out to
+       mixer tools, which must not hold up the menu bar, and it is not safe
+       to use from two threads at once. */
+    dispatch_queue_t _backendQueue;
+    /* A read is on its way back, so the next tick need not ask again. */
+    BOOL _readPending;
 }
 
 - (void)dealloc
@@ -48,25 +54,64 @@ static NSString *SoundVolumeTitle(int pct)
     _context = context;
 }
 
-- (void)updateState
+/* Takes a reading of the backend, on the main thread, and asks for a
+   redraw when it changes what the menu bar shows. */
+- (void)showAvailable:(BOOL)available volume:(float)volume muted:(BOOL)muted
 {
-    float oldVolume = _volume;
-    BOOL oldMuted = _muted;
-    BOOL wasAvailable = _backendAvailable;
-    _backendAvailable = [_backend isAvailable];
-    if (!_backendAvailable) {
-        _volume = 0.0f;
-        _muted = NO;
-        if (wasAvailable || oldVolume != _volume || oldMuted != _muted) {
-            [_context invalidatePresentation];
-        }
-        return;
+    if (!available) {
+        volume = 0.0f;
+        muted = NO;
     }
-    _volume = [_backend outputVolume];
-    _muted = [_backend isOutputMuted];
-    if (oldVolume != _volume || oldMuted != _muted) {
+    BOOL changed = (available != _backendAvailable || volume != _volume || muted != _muted);
+    _backendAvailable = available;
+    _volume = volume;
+    _muted = muted;
+    if (changed) {
         [_context invalidatePresentation];
     }
+}
+
+/* Reads the backend on its queue and shows the answer on the main thread.
+   Nothing waits for it. */
+- (void)updateState
+{
+    id<SoundBackend> backend = _backend;
+    dispatch_queue_t queue = _backendQueue;
+    if (backend == nil || queue == nil) {
+        return;
+    }
+    _readPending = YES;
+    dispatch_async(queue, ^{
+        @autoreleasepool {
+            BOOL available = [backend isAvailable];
+            float volume = available ? [backend outputVolume] : 0.0f;
+            BOOL muted = available ? [backend isOutputMuted] : NO;
+            dispatch_async(dispatch_get_main_queue(), ^{
+                self->_readPending = NO;
+                if (!self->_running || self->_backend != backend) {
+                    return;   // unloaded, or another backend since
+                }
+                [self showAvailable:available volume:volume muted:muted];
+            });
+        }
+    });
+}
+
+/* Runs `change` on the backend's queue, then reads the backend again so
+   the menu bar shows what the change did. */
+- (void)changeBackend:(void (^)(id<SoundBackend> backend))change
+{
+    id<SoundBackend> backend = _backend;
+    dispatch_queue_t queue = _backendQueue;
+    if (backend == nil || queue == nil) {
+        return;
+    }
+    dispatch_async(queue, ^{
+        @autoreleasepool {
+            change(backend);
+        }
+    });
+    [self updateState];
 }
 
 - (NSString *)volumeLabel
@@ -179,6 +224,8 @@ static NSString *SoundVolumeTitle(int pct)
 {
     @try {
         _running = YES;
+        _backendQueue = dispatch_queue_create("io.github.gershwin-components.Menu.SoundExtra",
+                                              DISPATCH_QUEUE_SERIAL);
         /* Menu runs for the whole session, so it is the one place that can
            keep jackd and its bridges going while the user has JACK on. */
         _jack = [[JackSupervisor alloc] init];
@@ -204,7 +251,7 @@ static NSString *SoundVolumeTitle(int pct)
    shows its icon at once and its state when the answer is there. */
 - (void)createBackendInBackground
 {
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
+    dispatch_async(_backendQueue, ^{
         @autoreleasepool {
             id<SoundBackend> backend = SoundBackendCreateDefault();
             BOOL available = [backend isAvailable];
@@ -230,13 +277,27 @@ static NSString *SoundVolumeTitle(int pct)
     [self updateState];
 }
 
+/* The menu that opens shows the volume as it is now, so this one read
+   waits for its answer, behind whatever the queue is doing. */
 - (void)menuExtraWillOpenMenu
 {
-    _backendAvailable = [_backend isAvailable];
-    if (_backendAvailable) {
-        _volume = [_backend outputVolume];
-        _muted = [_backend isOutputMuted];
+    id<SoundBackend> backend = _backend;
+    if (backend == nil || _backendQueue == nil) {
+        return;
     }
+    __block BOOL available = NO;
+    __block float volume = 0.0f;
+    __block BOOL muted = NO;
+    dispatch_sync(_backendQueue, ^{
+        @autoreleasepool {
+            available = [backend isAvailable];
+            volume = available ? [backend outputVolume] : 0.0f;
+            muted = available ? [backend isOutputMuted] : NO;
+        }
+    });
+    _backendAvailable = available;
+    _volume = volume;
+    _muted = muted;
 }
 
 - (void)refreshMenuItems:(NSMenu *)submenu
@@ -274,24 +335,16 @@ static NSString *SoundVolumeTitle(int pct)
     DESTROY(_backend);
 }
 
-- (void)refreshTimerFired:(NSTimer *)timer
+/* The manager's two-second tick.  Another program (a mixer, the Sound
+   pane, a key Menu does not handle) can change the volume without telling
+   this extra, so it reads the backend again on every tick; the read runs
+   on the backend's queue and the bar is redrawn only when it changed. */
+- (void)tick
 {
-    if (!_running) return;
-    (void)timer;
-    BOOL wasAvailable = _backendAvailable;
-    _backendAvailable = [_backend isAvailable];
-    if (!_backendAvailable) {
-        _volume = 0.0f;
-        if (wasAvailable) {
-            [_context invalidatePresentation];
-        }
+    if (!_running || _readPending) {
         return;
     }
-    float newVolume = [_backend outputVolume];
-    if (newVolume != _volume) {
-        _volume = newVolume;
-        [_context invalidatePresentation];
-    }
+    [self updateState];
 }
 
 #pragma mark - Actions
@@ -299,28 +352,35 @@ static NSString *SoundVolumeTitle(int pct)
 - (void)toggleMute:(id)sender
 {
     (void)sender;
-    [_backend setOutputMuted:![_backend isOutputMuted]];
-    [self updateState];
+    [self changeBackend:^(id<SoundBackend> backend) {
+        [backend setOutputMuted:![backend isOutputMuted]];
+    }];
 }
 
 - (void)volUp:(id)sender
 {
     (void)sender;
-    float vol = [_backend outputVolume];
-    vol += (1.0f - 0.01f) / 7.0f;
-    if (vol > 1.0f) vol = 1.0f;
-    [_backend setOutputVolume:vol];
-    [self updateState];
+    [self changeBackend:^(id<SoundBackend> backend) {
+        float vol = [backend outputVolume];
+        vol += (1.0f - 0.01f) / 7.0f;
+        if (vol > 1.0f) {
+            vol = 1.0f;
+        }
+        [backend setOutputVolume:vol];
+    }];
 }
 
 - (void)volDown:(id)sender
 {
     (void)sender;
-    float vol = [_backend outputVolume];
-    vol -= (1.0f - 0.01f) / 7.0f;
-    if (vol < 0.01f) vol = 0.01f;
-    [_backend setOutputVolume:vol];
-    [self updateState];
+    [self changeBackend:^(id<SoundBackend> backend) {
+        float vol = [backend outputVolume];
+        vol -= (1.0f - 0.01f) / 7.0f;
+        if (vol < 0.01f) {
+            vol = 0.01f;
+        }
+        [backend setOutputVolume:vol];
+    }];
 }
 
 @end

@@ -46,6 +46,18 @@ static NSString *playerTitle = nil;
 static NSString *playerArtist = nil;
 static NSUInteger playCount = 0, pauseCount = 0, playPauseCount = 0;
 static NSUInteger stopCount = 0, nextCount = 0, previousCount = 0;
+/* How often the player interface was read whole, so the test knows when the
+   controller last read the bus over and its next timed read is far off. */
+static NSUInteger playerReads = 0;
+
+static NSUInteger PlayerReadCount(void)
+{
+    NSUInteger value = 0;
+    [stateLock lock];
+    value = playerReads;
+    [stateLock unlock];
+    return value;
+}
 
 static NSUInteger CommandCount(void)
 {
@@ -184,6 +196,38 @@ static void AnnouncePlaybackStatus(DBusConnection *connection, NSString *newStat
     dbus_message_unref(signal);
 }
 
+/* What some players do instead: name PlaybackStatus in the invalidated
+   list and send no value, so a client has to ask for it. */
+static void InvalidatePlaybackStatus(DBusConnection *connection, NSString *newStatus)
+{
+    [stateLock lock];
+    [playerStatus release];
+    playerStatus = [newStatus copy];
+    [stateLock unlock];
+
+    if (connection == NULL) return;
+
+    DBusMessage *signal = dbus_message_new_signal(kPlayerPath,
+                                                  kPropertiesInterface,
+                                                  "PropertiesChanged");
+    if (signal == NULL) return;
+
+    DBusMessageIter iter, changed, invalidated;
+    const char *interface = kPlayerInterface;
+    const char *name = "PlaybackStatus";
+    dbus_message_iter_init_append(signal, &iter);
+    dbus_message_iter_append_basic(&iter, DBUS_TYPE_STRING, &interface);
+    dbus_message_iter_open_container(&iter, DBUS_TYPE_ARRAY, "{sv}", &changed);
+    dbus_message_iter_close_container(&iter, &changed);
+    dbus_message_iter_open_container(&iter, DBUS_TYPE_ARRAY, "s", &invalidated);
+    dbus_message_iter_append_basic(&invalidated, DBUS_TYPE_STRING, &name);
+    dbus_message_iter_close_container(&iter, &invalidated);
+
+    dbus_connection_send(connection, signal, NULL);
+    dbus_connection_flush(connection);
+    dbus_message_unref(signal);
+}
+
 #pragma mark - The player
 
 /* Its dispatch loop, so that a command sent to it is answered while the
@@ -192,6 +236,9 @@ typedef struct {
     DBusConnection *connection;
     pthread_t thread;
     volatile int running;
+    /* Set by the test: the player's own thread sends the invalidation, as
+       a connection another thread polls starves a second sender. */
+    volatile int invalidateToPlaying;
 } FakeRunLoop;
 
 static FakeRunLoop *theRunLoop = NULL;
@@ -266,6 +313,7 @@ static DBusHandlerResult FakeObjectMessage(DBusConnection *connection,
         if (strcmp(wanted, kRootInterface) == 0) {
             AppendStringProperty(&dict, "Identity", "Fake Test Player");
         } else if (strcmp(wanted, kPlayerInterface) == 0) {
+            [stateLock lock]; playerReads++; [stateLock unlock];
             AppendStringProperty(&dict, "PlaybackStatus", [StatusOf() UTF8String]);
             AppendMetadataProperty(&dict);
         }
@@ -289,6 +337,10 @@ static void *FakePlayerThread(void *context)
 {
     FakeRunLoop *loop = (FakeRunLoop *)context;
     while (loop->running) {
+        if (loop->invalidateToPlaying) {
+            loop->invalidateToPlaying = 0;
+            InvalidatePlaybackStatus(loop->connection, @"Playing");
+        }
         dbus_connection_read_write(loop->connection, 50);
         while (dbus_connection_get_dispatch_status(loop->connection) == DBUS_DISPATCH_DATA_REMAINS) {
             dbus_connection_dispatch(loop->connection);
@@ -542,6 +594,33 @@ int main(void)
         [controller sendCommand:@"Stop" toPlayerWithBusName:busName];
         PASS(WaitFor(5.0, ^BOOL{ return CounterOf(3) > before; }),
              "and Stop");
+    }
+
+    /* --- a change named only in the invalidated list --- */
+    if (player != nil) {
+        NSString *busName = [NSString stringWithUTF8String:kPlayerBusName];
+        PASS(WaitFor(5.0, ^BOOL{
+            return [StatusOfPlayer(controller, busName) isEqualToString:@"Stopped"];
+        }), "the player is stopped before it invalidates its state");
+
+        /* A read of the whole bus is asked for and waited for, so the
+           controller's own timed read is five seconds off and cannot be
+           what shows the change below. */
+        NSUInteger reads = PlayerReadCount();
+        [controller requestRefresh];
+        PASS(WaitFor(5.0, ^BOOL{ return PlayerReadCount() > reads; }),
+             "the controller reads the player over when asked");
+        /* The read seen may have been a timed one already under way, with
+           the asked one right behind it; both are over after a moment. */
+        WaitFor(0.5, ^BOOL{ return NO; });
+
+        FakeRunLoop *loop = theRunLoop;
+        if (loop != NULL) {
+            loop->invalidateToPlaying = 1;
+        }
+        PASS(WaitFor(2.0, ^BOOL{
+            return [StatusOfPlayer(controller, busName) isEqualToString:@"Playing"];
+        }), "a state named only as invalidated is read again at once (S22)");
     }
 
     /* --- what must not be sent --- */

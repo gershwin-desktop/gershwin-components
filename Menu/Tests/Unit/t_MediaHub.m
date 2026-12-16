@@ -32,6 +32,7 @@
 @public
     NSString *status;
     NSUInteger plays, pauses, playPauses, stops, nexts, previouss;
+    NSUInteger subscriptions;
 }
 - (void)setStatus:(NSString *)newStatus;
 @end
@@ -105,6 +106,15 @@
     return YES;
 }
 
+/* Counted, so the test can tell whether the hub asked this player, and not
+   only an earlier one under the same name, to push its changes. */
+- (BOOL)subscribeWatcher:(bycopy NSString *)serviceName
+{
+    (void)serviceName;
+    subscriptions++;
+    return YES;
+}
+
 @end
 
 /* Registered under a name of its own: the hub looks up whatever name it is
@@ -159,6 +169,67 @@ static MediaPlayerEntry *PlayerNamed(NSString *identifier, MediaHub *hub)
         }
     }
     return nil;
+}
+
+#pragma mark - Another program of the session
+
+/* What a program that is not Menu can do with a name Media serves: calls
+   it, on a thread of its own, while the main thread turns the run loop the
+   hub serves its names in. */
+@interface RemoteProbe : NSObject
+{
+@public
+    NSString *name;
+    volatile BOOL done;
+    BOOL reached;
+    BOOL shutdownRefused;
+    BOOL answersAfter;
+}
+@end
+
+@implementation RemoteProbe
+
+- (void)probe:(id)unused
+{
+    NSAutoreleasePool *inner = [NSAutoreleasePool new];
+    @try {
+        NSDistantObject *proxy = [NSConnection rootProxyForConnectionWithRegisteredName:name
+                                                                                 host:nil];
+        [[proxy connectionForProxy] setRequestTimeout:3.0];
+        [[proxy connectionForProxy] setReplyTimeout:3.0];
+        reached = (proxy != nil);
+        if (proxy != nil) {
+            @try {
+                [(id)proxy shutdown];
+                shutdownRefused = NO;
+            } @catch (NSException *e) {
+                shutdownRefused = YES;
+            }
+            @try {
+                [(id)proxy respondsToSelector:@selector(description)];
+                answersAfter = YES;
+            } @catch (NSException *e) {
+                answersAfter = NO;
+            }
+        }
+    } @catch (NSException *e) {
+        reached = NO;
+    }
+    done = YES;
+    [inner release];
+}
+
+@end
+
+/* Calls -shutdown on `serviceName` as another program would.  Answers the
+   probe, done or not, for the caller to read. */
+static RemoteProbe *ProbeShutdown(NSString *serviceName)
+{
+    RemoteProbe *probe = [[[RemoteProbe alloc] init] autorelease];
+    probe->name = serviceName;
+    [NSThread detachNewThreadSelector:@selector(probe:) toTarget:probe withObject:nil];
+    WaitFor(10.0, ^BOOL{ return probe->done; });
+    return probe;
 }
 
 #pragma mark - The test
@@ -302,9 +373,61 @@ int main(void)
              "picking the one that is there is accepted");
     }
 
+    /* --- a player that quits and starts again --- */
+    PASS(WaitFor(5.0, ^BOOL{ return player->subscriptions == 1; }),
+         "the hub asks the running player to push its changes");
+
+    /* Player quits: its name goes, and so does its port, so the hub's next
+       call to it fails and the hub drops it. */
+    [connection registerName:nil];
+    [[connection receivePort] invalidate];
+    [connection invalidate];
+    [connection release];
+    connection = nil;
+    PASS(WaitFor(8.0, ^BOOL{ return PlayerNamed(kFakeNativeName, hub) == nil; }),
+         "a player that quit leaves the list");
+
+    /* And starts again under the same name: a new program, which has never
+       been asked to push anything, so the hub must ask it again rather than
+       remember that the one before said yes. */
+    FakeNativePlayer *restarted = [[FakeNativePlayer alloc] init];
+    NSConnection *restartedConnection = [[NSConnection alloc] init];
+    [restartedConnection setRootObject:restarted];
+    PASS([restartedConnection registerName:kFakeNativeName],
+         "the restarted player registers the same name");
+    [hub refresh];
+    PASS(WaitFor(5.0, ^BOOL{ return PlayerNamed(kFakeNativeName, hub) != nil; }),
+         "the hub finds the restarted player");
+    PASS(WaitFor(5.0, ^BOOL{ return restarted->subscriptions == 1; }),
+         "and asks it to push its changes too, instead of polling it (S20)");
+
+    /* --- what another program may ask of the hub --- */
+    RemoteProbe *service = ProbeShutdown(GSMediaControlServiceName);
+    PASS(service->done && service->reached, "another program reaches the hub's name");
+    PASS(service->shutdownRefused,
+         "but cannot stop the hub through it: only the media interface is served (S23)");
+    PASS(service->answersAfter, "and the name still answers afterwards");
+
+    NSString *watcherName = [NSString stringWithFormat:@"%@.Watcher.%d",
+                             GSMediaControlServiceName, (int)getpid()];
+    RemoteProbe *watcher = ProbeShutdown(watcherName);
+    PASS(watcher->done && watcher->reached, "another program reaches the hub's watcher name");
+    PASS(watcher->shutdownRefused,
+         "but cannot stop the hub through that either: it takes state changes only");
+
+    /* The hub still runs: what the player does is still found out. */
+    [restarted setStatus:GSMediaPlayer2Playing];
+    PASS(WaitFor(5.0, ^BOOL{
+        return [[PlayerNamed(kFakeNativeName, hub) playbackStatus]
+                   isEqualToString:GSMediaPlayer2Playing];
+    }), "and the hub still follows the player");
+
     /* --- with no player at all --- */
     [hub shutdown];
-    [connection release];
+    [restartedConnection registerName:nil];
+    [restartedConnection invalidate];
+    [restartedConnection release];
+    [restarted release];
 
     /* A hub with nothing to steer answers NO rather than raising, which is
        what a program with no media playing will ask it. */

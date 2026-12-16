@@ -155,14 +155,20 @@ static const BOOL kShowTextInMenuBar = NO;
     DESTROY(_backend);
 }
 
-- (void)refreshTimerFired:(NSTimer *)timer
+/* The manager's two-second tick.  The brightness also changes without
+   this extra hearing of it (the Display pane, a key the firmware handles,
+   another program), so it is read again on every tick; the read is a
+   sysfs file or an ioctl, quick enough for the main thread, and the bar is
+   redrawn only when the value changed. */
+- (void)tick
 {
     @try {
-        if (!_running) return;
-        (void)timer;
+        if (!_running) {
+            return;
+        }
         [self refreshBrightnessPresentation];
     } @catch (NSException *e) {
-        NSLog(@"BrightnessExtra: exception in refreshTimerFired:: %@", e);
+        NSLog(@"BrightnessExtra: exception in tick: %@", e);
     }
 }
 
