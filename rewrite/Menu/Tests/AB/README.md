@@ -51,6 +51,12 @@ are reported, never compared. The tree is exact (keys sorted, no times,
 pids, window ids or status items); the pixels are the bar's own part of the
 screen (from the left edge to the status items) at device scale 1, exact.
 
+The late export scenarios note how many milliseconds after the program's
+export the bar showed its menus, on the inspector's clock
+(`menus_after_export`, from dbusmenu-client's `exported-at` line): the step
+times are rounded to the 0.2 s polling and cannot tell two Menus apart
+there.
+
 ## Expects and known bugs
 
 The rewrite must not reproduce bugs of the old Menu. Besides comparing, a
@@ -110,6 +116,8 @@ stand-in shows.
   program).
 - `note TEXT`: a line in the result (waits that time out add one).
 - `expect NAME COMMAND...` and `bug ID`, see above.
+- `menus_after_export` notes the time from the last dbusmenu-client's export
+  to the bar's first `windowMenus` state for its window.
 - Waiting and asking: `wait_for SECONDS COMMAND...`, `wait_shows STATE`,
   `wait_title TITLE`, `is_shows`, `has_title`, `in_menu MENU ITEM`,
   `is_disabled`, `bar_window_is`, `alive PID`, `states_after_first STATE`.

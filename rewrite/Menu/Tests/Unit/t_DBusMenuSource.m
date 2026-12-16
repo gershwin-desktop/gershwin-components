@@ -7,8 +7,8 @@
 /* The D-Bus module and the DBusMenu source live, on a private bus
    (dbus-daemon started here) and a private Xvfb, against
    Tests/Clients/dbusmenu-client in each mode the A/B scenarios use:
-   default, children on AboutToShow, late export after 600 and 3000 ms,
-   layout update, no Quit, properties only; and the wrapper's own rules:
+   default, children on AboutToShow, late export after 600 and 3000 ms
+   (and of the window in front, R1), layout update, no Quit, properties only; and the wrapper's own rules:
    calls served while a reply is pending, unknown methods answered at once,
    the 2 s bound, wrong argument types.  With MB_DBUS_TREES=DIR each
    mode's menus are written there as the inspector describes them, after
@@ -547,6 +547,65 @@ int main(int argc, char **argv)
             Stop(client);
         }
     END_SET("late export (Q155)")
+
+    START_SET("late export of the window in front (Q155, R1)")
+        /* The window is in front while its program has not exported: the
+           user waits for the menus, which must come right after the export,
+           not at the next step of the backoff (0.2, 0.6, 1.4 s after the
+           registration: an export at 1 s waited 0.4 s). */
+        Client *client = Start(@[ @"--late-export", @"1000" ]);
+        [source windowCameForward:client.window];
+        PASS(Wait(^BOOL { return [client said:@"exported"]; }, 5), "the program exports");
+        NSDate *exported = [NSDate date];
+        MBDBusMenuEvent *event = MenusOfClient(client, 5);
+        NSTimeInterval after = [[NSDate date] timeIntervalSinceDate:exported];
+        PASS(event != nil && after < 0.2,
+             "the menus come within 0.2 s of the export (%.0f ms)", after * 1000.0);
+        Stop(client);
+
+        /* In the background the backoff alone asks: no reading every
+           0.05 s for a window nobody looks at. */
+        [source windowCameForward:0];
+        client = Start(@[ @"--late-export", @"1000" ]);
+        PASS(Wait(^BOOL { return [client said:@"exported"]; }, 5), "another program exports");
+        exported = [NSDate date];
+        event = MenusOfClient(client, 5);
+        after = [[NSDate date] timeIntervalSinceDate:exported];
+        PASS(event != nil && after > 0.15,
+             "a window in the background waits for the backoff (%.0f ms)", after * 1000.0);
+        Stop(client);
+
+        /* A program that exports after the backoff gave up (6.2 s) gets its
+           menus when its window comes forward, at once: the wait is bounded
+           per coming forward, not in time. */
+        client = Start(@[ @"--late-export", @"7000" ]);
+        PASS(Wait(^BOOL { return [client said:@"exported"]; }, 10), "a program exports late");
+        PASS(!Wait(^BOOL { return MenuOf(client) != nil; }, 0.8),
+             "in the background, after the backoff, nobody asks");
+        [source windowCameForward:client.window];
+        exported = [NSDate date];
+        event = MenusOfClient(client, 5);
+        after = [[NSDate date] timeIntervalSinceDate:exported];
+        PASS(event != nil && after < 0.2,
+             "coming forward, its menus are read at once (%.0f ms)", after * 1000.0);
+        Stop(client);
+
+        /* In front, the 0.05 s readings stop after lateExportWait, then the
+           backoff takes over; coming forward again starts them again. */
+        source.lateExportWait = 0.3;
+        client = Start(@[ @"--late-export", @"9000" ]);
+        [source windowCameForward:client.window];
+        PASS(Wait(^BOOL { return [client said:@"exported"]; }, 12), "a program exports very late");
+        PASS(!Wait(^BOOL { return MenuOf(client) != nil; }, 0.5),
+             "after the wait and the backoff, nobody asks even in front");
+        [source windowCameForward:0];
+        [source windowCameForward:client.window];
+        event = MenusOfClient(client, 2);
+        PASS(event != nil, "coming forward again asks again");
+        source.lateExportWait = 10.0;
+        [source windowCameForward:0];
+        Stop(client);
+    END_SET("late export of the window in front (Q155, R1)")
 
     START_SET("no quit")
         Client *client = Start(@[ @"--no-quit" ]);

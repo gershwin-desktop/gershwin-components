@@ -351,6 +351,22 @@ record() {
   echo "$1" >> "$AB_RESULT/steps"
 }
 
+# menus_after_export: notes how many milliseconds after the last started
+# dbusmenu-client exported (its "exported-at" line) the bar first showed its
+# window's menus, both on the inspector's clock.  The step times are rounded
+# to the scenarios' 0.2 s polling; this is not.
+menus_after_export() {
+  at=$(sed -n 's/^exported-at //p' "$CLIENT_LOG" | sed -n 1p)
+  win=$(printf '%d' "$CLIENT_WIN")
+  shown=$("$inspect" lines 2> /dev/null | awk -v w="$win" '
+    $2 == "state" && / shows=windowMenus( |$)/ && $0 ~ (" window=" w "( |$)") { print $1; exit }')
+  if [ -n "$at" ] && [ -n "$shown" ]; then
+    note "menus $(awk -v a="$at" -v b="$shown" 'BEGIN { printf "%d", b - a }') ms after the export"
+  else
+    note "menus after the export: not measured"
+  fi
+}
+
 # states_after_first STATE: the bar states recorded after the first time it
 # was in STATE, one per line (what flickers when the menu is up).
 states_after_first() {

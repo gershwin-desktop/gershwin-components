@@ -16,4 +16,6 @@ wait_for 10 grep -q '^exported' "$CLIENT_LOG"
 activate_until "$CLIENT_PID" windowMenus
 wait_title View 10
 record shown
+# The step time is rounded to the polling; the inspector's clock is not (R1).
+menus_after_export
 expect "full menu once the program has exported" has_title View

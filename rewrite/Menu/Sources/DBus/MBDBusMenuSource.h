@@ -54,8 +54,11 @@ typedef NS_ENUM(NSInteger, MBDBusMenuEventKind) {
  * ItemsPropertiesUpdated) or registers again; a program that leaves the
  * bus takes its registrations along (NameOwnerChanged, Q161).  Nothing is
  * polled.  The one fallback is for programs that register before they
- * export (Q155): a refused reading is asked again when the bus name gets
- * an owner, and after 0.2, 0.4, 0.8, 1.6 and 3.2 s, then no more.
+ * export (Q155), since exporting sends nothing on the bus: a refused
+ * reading is asked again when the bus name gets an owner, every 0.05 s
+ * while the window is in front (for at most lateExportWait each time it
+ * comes forward, so a program that never exports is not asked for ever),
+ * and otherwise after 0.2, 0.4, 0.8, 1.6 and 3.2 s, then no more.
  * Everything runs on the main run loop with the bus (MBDBus). */
 @interface MBDBusMenuSource : NSObject
 
@@ -71,6 +74,9 @@ typedef NS_ENUM(NSInteger, MBDBusMenuEventKind) {
 @property (nonatomic, copy) void (^xCommand)(void (^command)(Display *display));
 /* Whether Menu owns the registrar name now (the inspector may show it). */
 @property (nonatomic, readonly) BOOL ownsRegistrar;
+/* How long a window in front whose menu is not exported yet is read every
+   0.05 s after it came forward (default 10 s; the tests shorten it). */
+@property (nonatomic, assign) NSTimeInterval lateExportWait;
 
 /* Asks for the registrar name, serves it, follows the signals, and tells
    programs on the root window that global menus are served (Q138). */
@@ -80,6 +86,12 @@ typedef NS_ENUM(NSInteger, MBDBusMenuEventKind) {
    not read yet is read now, and a window that never registered is read
    from its X properties (Q152). */
 - (void)requestMenuForWindow:(unsigned long)window;
+
+/* The window in front changed (every focus report, 0 for none).  A
+   registration of it whose menu is not exported yet is read at once and
+   then every 0.05 s while it stays in front, for at most lateExportWait;
+   coming forward again starts that wait again (Q155, R1). */
+- (void)windowCameForward:(unsigned long)window;
 
 /* Sends Event "clicked" for item (signature isvu, Q142) with the X server
    time of the choice (Q164), to the program that has window's

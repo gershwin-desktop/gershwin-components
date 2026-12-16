@@ -81,7 +81,8 @@ standard properties and Introspect). Menus: File (New, Open, a separator,
 Quit), Edit (Cut, Copy, Paste), View (Zoom In, Zoom Out); New, Open, Quit
 and the Edit items carry a Control shortcut. Uses the session bus of
 `DBUS_SESSION_BUS_ADDRESS`. Prints, one line each and flushed: `window ID`
-(decimal), `service NAME`, `ready`, `exported`, `about-to-show ID`,
+(decimal), `service NAME`, `ready`, `exported` and `exported-at MS` (the
+export's CLOCK_MONOTONIC milliseconds, the inspector's clock), `about-to-show ID`,
 `activated ID` (an Event "clicked": a click reached the program),
 `event ID TYPE`, `layout-updated`, `active ID` and `juggle begin`/`juggle end`
 (only with `--focus-juggle`). Runs until the window is closed or SIGTERM.
@@ -91,7 +92,7 @@ and the Edit items carry a Control shortcut. Uses the session bus of
 | (none) | properties and `RegisterWindow` at once, interface answering | `windowMenus`, window = the program's window, application name "dbusmenu-client"; menus: Dbusmenu Client (Quit Dbusmenu Client), File (New, Open), Edit, View. Menu moves the program's Quit into the application menu and drops the separator; a click on it sends Event for item 13 |
 | `--no-quit` | no Quit and no separator in File | same tree: Menu adds its own "Quit Dbusmenu Client", which ends the program without any Event |
 | `--props-only` | only the X properties, no `RegisterWindow` | same as the default: Menu finds the menu when the window is activated |
-| `--late-export MS` | sets the properties and registers at once, answers every call with an "unknown object" error until MS ms have passed, then prints `exported` | the full menu once the program has exported (Menu retries with growing delays, 0.2 s to 3.2 s) |
+| `--late-export MS` | sets the properties and registers at once, answers every call with an "unknown object" error until MS ms have passed, then prints `exported` | the full menu once the program has exported (MenuNext asks every 0.05 s while the window is in front, for up to 10 s each time it comes forward, else with growing delays, 0.2 s to 3.2 s; the old Menu every 0.1 s for 1.5 s after each focus event) |
 | `--children-on-about-to-show` | submenus have `children-display=submenu` and no children until AboutToShow for that item; answers AboutToShow with "no update needed" as Electron does | full tree: Menu calls AboutToShow and GetLayout for items 1, 2 and 3 itself while loading |
 | `--layout-update-after S` | after S seconds renames Open to "Open Changed", disables Copy, bumps the revision and emits `LayoutUpdated` | both changes show about half a second later, without a window switch |
 | `--focus-juggle` | when its window becomes the active one, maps a helper window ("DBusMenu Client Helper", own class), makes it the active window 100 ms later, 40 ms after that the program's window again, then unmaps it | the bar keeps `windowMenus` throughout: the helper names the same program (`_NET_WM_PID`), as every toolkit does on all its windows (QUIRKS S03) |

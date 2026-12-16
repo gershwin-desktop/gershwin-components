@@ -63,6 +63,8 @@
    first), and the bar menu's title. */
 @property (nonatomic, copy) NSArray *shownNodes;
 @property (nonatomic, copy) NSString *shownTitle;
+/* The window the last focus report named. */
+@property (nonatomic, assign) unsigned long frontWindow;
 @end
 
 @implementation MBAppDelegate
@@ -181,6 +183,7 @@
         };
         self.dbusSource.delegate = self;
         [self.dbusSource start];
+        [self.dbusSource windowCameForward:self.frontWindow];
     }
     /* The system menu went up before the X thread was there. */
     [self grabShortcuts];
@@ -244,7 +247,9 @@ static void MBNoteSources(NSMenu *bar, NSString *source)
 
 - (void)xThreadReportedFocus:(MBFocusReport *)report
 {
+    self.frontWindow = report.window;
     [self.search activeWindowChanged:report.window pid:(pid_t)[report.record[@"pid"] intValue]];
+    [self.dbusSource windowCameForward:report.window];
     [self.core handleFocusReport:report];
 }
 

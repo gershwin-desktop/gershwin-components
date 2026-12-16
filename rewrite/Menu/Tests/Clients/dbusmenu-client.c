@@ -15,6 +15,7 @@
  *   service NAME         the bus name of this process
  *   ready                everything is set up (late export excepted)
  *   exported             the interface now answers (after --late-export)
+ *   exported-at MS       when, in CLOCK_MONOTONIC milliseconds
  *   about-to-show ID     AboutToShow arrived for an item
  *   activated ID         Event "clicked" arrived for the item
  *   event ID TYPE        any other Event
@@ -663,7 +664,28 @@ int main(int argc, char **argv)
 
     while (!quit_requested) {
         struct pollfd fds[2] = { { x_fd, POLLIN, 0 }, { dbus_fd, POLLIN, 0 } };
-        poll(fds, 2, 20);
+        /* The export happens on time and before the calls that woke the
+           program are answered: a call that comes after the export time
+           is answered, whoever asks and however often.  Exported only
+           after dispatching, a call arriving in the poll gap was refused
+           and set the export moment itself, which favored a Menu that asks
+           twice in a row (R1). */
+        int timeout = 20;
+        if (!late_done) {
+            long left = opt_late_export_ms - (now_ms() - start);
+            if (left < timeout) {
+                timeout = left > 0 ? (int)left : 0;
+            }
+        }
+        poll(fds, 2, timeout);
+        if (!late_done && now_ms() - start >= opt_late_export_ms) {
+            late_done = 1;
+            exported = 1;
+            say("exported");
+            /* When, on the inspector's clock (CLOCK_MONOTONIC), so a
+               scenario can tell how long the menus took after it. */
+            say("exported-at %ld", now_ms());
+        }
 
         dbus_connection_read_write(bus, 0);
         while (dbus_connection_dispatch(bus) == DBUS_DISPATCH_DATA_REMAINS) {
@@ -691,11 +713,6 @@ int main(int argc, char **argv)
         }
 
         long t = now_ms() - start;
-        if (!late_done && t >= opt_late_export_ms) {
-            late_done = 1;
-            exported = 1;
-            say("exported");
-        }
         if (!update_done && t >= opt_layout_update_after * 1000L) {
             update_done = 1;
             /* A changed label and a disabled item: both must reach the bar. */

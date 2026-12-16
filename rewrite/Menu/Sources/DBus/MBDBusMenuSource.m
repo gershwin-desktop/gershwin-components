@@ -10,14 +10,25 @@
 #import "MBDBusRegistry.h"
 #import "MBMenuNode.h"
 #include <X11/Xatom.h>
+#include <time.h>
 
 NSString *const MBDBusMenuRegistrarName = @"com.canonical.AppMenu.Registrar";
 static NSString *const MBRegistrarPath = @"/com/canonical/AppMenu/Registrar";
 static NSString *const MBMenuInterface = @"com.canonical.dbusmenu";
 static NSString *const MBBusName = @"org.freedesktop.DBus";
 
-/* Readings refused while a program has not exported yet (Q155). */
+/* Readings refused while a program has not exported yet (Q155): the
+   backoff's attempts, and the interval while the window is in front (the
+   old Menu's await tick asked as often). */
 enum { MBLateExportAttempts = 5 };
+static const NSTimeInterval MBLateExportInterval = 0.05;
+
+static NSTimeInterval MBNow(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (NSTimeInterval)now.tv_sec + (NSTimeInterval)now.tv_nsec / 1e9;
+}
 /* Activations kept while a reading is in flight. */
 enum { MBWaitingLimit = 4 };
 
@@ -52,6 +63,8 @@ static NSString *const MBRegistrarXML =
     MBDBusShortcutMemory *_shortcuts;
     /* unique name -> pid, asked once per program */
     NSMutableDictionary *_pids;
+    /* The window in front, as the last focus report named it. */
+    unsigned long _front;
 }
 
 - (instancetype)initWithBus:(MBDBus *)bus
@@ -62,6 +75,7 @@ static NSString *const MBRegistrarXML =
         _shortcuts = [[MBDBusShortcutMemory alloc] init];
         _pids = [NSMutableDictionary dictionary];
         _runLoopModes = @[ NSDefaultRunLoopMode ];
+        _lateExportWait = 10.0;
     }
     return self;
 }
@@ -253,6 +267,9 @@ static NSString *const MBRegistrarXML =
             XFlush(display);
         });
     }
+    if (window == _front) {
+        registration.eagerUntil = MBNow() + self.lateExportWait;
+    }
     [self read:registration];
 }
 
@@ -295,21 +312,31 @@ static NSString *const MBRegistrarXML =
 }
 
 /* A reading failed.  A program that registered before it exported is
-   asked again a few times (Q155); one that had shown its menus keeps
-   them. */
+   asked again (Q155): every 0.05 s while its window is in front and the
+   user waits for the menus, else a few times by the backoff; one that had
+   shown its menus keeps them. */
 - (void)refused:(MBDBusRegistration *)registration
 {
-    if (registration.layout == nil && registration.attempts < MBLateExportAttempts) {
-        NSTimeInterval delay = 0.2 * (double)(1u << registration.attempts);
-        registration.attempts++;
-        [self performSelector:@selector(retry:) withObject:registration afterDelay:delay
-                      inModes:self.runLoopModes];
+    if (registration.layout == nil && !registration.retryPending) {
+        NSTimeInterval delay = 0;
+        if (registration.window == _front && MBNow() < registration.eagerUntil) {
+            delay = MBLateExportInterval;
+        } else if (registration.attempts < MBLateExportAttempts) {
+            delay = 0.2 * (double)(1u << registration.attempts);
+            registration.attempts++;
+        }
+        if (delay > 0) {
+            registration.retryPending = YES;
+            [self performSelector:@selector(retry:) withObject:registration afterDelay:delay
+                          inModes:self.runLoopModes];
+        }
     }
     [self runWaitingOf:registration];
 }
 
 - (void)retry:(MBDBusRegistration *)registration
 {
+    registration.retryPending = NO;
     if ([_registry isCurrent:registration] && registration.layout == nil) {
         [self read:registration];
     }
@@ -455,6 +482,27 @@ static NSString *const MBRegistrarXML =
 }
 
 #pragma mark - What the bar asks
+
+- (void)windowCameForward:(unsigned long)window
+{
+    _front = window;
+    MBDBusRegistration *registration = window != 0 ? [_registry registrationForWindow:window] : nil;
+    if (registration == nil || registration.layout != nil) {
+        return;
+    }
+    registration.eagerUntil = MBNow() + self.lateExportWait;
+    if (registration.loading) {
+        /* Its refusal asks again at the shorter interval. */
+        return;
+    }
+    if (registration.retryPending) {
+        /* A backoff retry seconds away gives way to a reading now. */
+        [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(retry:)
+                                                   object:registration];
+        registration.retryPending = NO;
+    }
+    [self read:registration];
+}
 
 - (void)requestMenuForWindow:(unsigned long)window
 {

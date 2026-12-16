@@ -33,6 +33,13 @@
 @property (nonatomic, assign) BOOL stale;
 /* Readings refused so far because the menu is not exported yet (Q155). */
 @property (nonatomic, assign) NSUInteger attempts;
+/* A retry of a refused reading is on its way: one at a time, however
+   many things asked meanwhile. */
+@property (nonatomic, assign) BOOL retryPending;
+/* Until then (monotonic seconds) a refused reading is asked again every
+   0.1 s, not by the backoff: the window is in front while its menu is not
+   exported, so the user waits for it (Q155, R1). */
+@property (nonatomic, assign) NSTimeInterval eagerUntil;
 @property (nonatomic, assign) pid_t pid;
 /* Activations that wait for the reading in flight. */
 @property (nonatomic, strong) NSMutableArray *waiting;
