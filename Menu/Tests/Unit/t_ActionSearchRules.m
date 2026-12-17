@@ -129,6 +129,24 @@ int main(void)
     }
     END_SET("PATH commands");
 
+    START_SET("box width");
+    {
+        /* At scale 2 a list fitting its rows is the box, its border of two
+           units and a point of two units wider; shown at every key, it must
+           not widen the box each time. */
+        CGFloat box = 400;
+        for (int key = 0; key < 5; key++) {
+            box = ActionSearchBoxWidthForList(box, box + 2 + 2, 2, 2);
+        }
+        PASS(box == 400, "a list as wide as the box needs leaves the box at scale 2");
+        PASS(ActionSearchBoxWidthForList(200, 202, 1, 1) == 200,
+             "a list as wide as the box needs leaves the box at scale 1");
+        PASS(ActionSearchBoxWidthForList(200, 393, 1, 1) == 393, "a wider list widens the box");
+        PASS(ActionSearchBoxWidthForList(393, 250, 1, 1) == 393,
+             "a narrower list leaves the box while results are shown");
+    }
+    END_SET("box width");
+
     [pool release];
     return 0;
 }

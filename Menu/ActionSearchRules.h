@@ -31,3 +31,12 @@ NSArray *ActionSearchPathCommands(NSString *path, NSString *query, NSArray *excl
                                   NSUInteger limit,
                                   NSArray *(^contents)(NSString *folder),
                                   BOOL (^isCommand)(NSString *file));
+
+/* The width of the search box once the results list below it is shown,
+   in window units: the list's width when the list is wider than the box,
+   else the box's.  A list is never narrower than the box, its own border
+   (listBorder) and, rounded, one point (pointWidth, two units at scale 2);
+   a list only that much wider widens nothing, or the box would grow at
+   every key. */
+CGFloat ActionSearchBoxWidthForList(CGFloat boxWidth, CGFloat listWidth,
+                                    CGFloat listBorder, CGFloat pointWidth);

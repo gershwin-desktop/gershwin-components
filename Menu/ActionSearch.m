@@ -167,6 +167,10 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
    the keyboard with nobody; it is handed back to this window. */
 @property (nonatomic, assign) unsigned long previousFrontmostWindow;
 
+/* The box's width without results, in window units: the results widen it
+   while they are shown, and it goes back to this when they are not. */
+@property (nonatomic, assign) CGFloat narrowWidth;
+
 - (void)cancelSearch;
 @end
 
@@ -396,6 +400,8 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [[self.searchPanel contentView] addSubview:bg];
     [[self.searchPanel contentView] addSubview:self.searchField];
 
+    self.narrowWidth = NSWidth([self.searchPanel frame]);
+
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Created search panel (no padding)");
 }
 
@@ -431,9 +437,9 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
        again, so the size is moved off and back to make the backend measure it
        anew. */
     CGFloat itemHeight = [[GSTheme theme] menuItemHeight];
-    NSSize content = [[self.searchPanel contentView] frame].size;
-    [self.searchPanel setContentSize:NSMakeSize(content.width, itemHeight + 1.0)];
-    [self.searchPanel setContentSize:NSMakeSize(content.width, itemHeight)];
+    [self.searchPanel setContentSize:NSMakeSize(kSearchFieldWidth, itemHeight + 1.0)];
+    [self.searchPanel setContentSize:NSMakeSize(kSearchFieldWidth, itemHeight)];
+    self.narrowWidth = NSWidth([self.searchPanel frame]);
     NSRect field = [self.searchField frame];
     field.origin.y = 0;
     field.size.height = itemHeight;
@@ -457,6 +463,7 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [self collectMenuItems];
     [self.searchField setStringValue:@""];
     [self.filteredResults removeAllObjects];
+    [self restoreNarrowWidth];
 
     // Position panel at the given point, constrained to the primary
     // monitor, which is where the menu bar opening it lives
@@ -548,11 +555,23 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [self closeAllMenuWindows];
 
     [self.searchPanel orderOut:nil];
+    [self restoreNarrowWidth];
     [[X11ShortcutManager sharedManager] resumeKeyGrabs];
     if (wasShown && returnKeyboard) {
         [MenuFocusReturn returnKeyboardToWindow:previousWindow];
     }
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Hiding search popup");
+}
+
+/* The box without results is as wide as when it was made: a box kept as
+   wide as the longest results of an earlier query never shrank. */
+- (void)restoreNarrowWidth
+{
+    NSRect frame = [self.searchPanel frame];
+    if (self.narrowWidth > 0 && NSWidth(frame) != self.narrowWidth) {
+        frame.size.width = self.narrowWidth;
+        [self.searchPanel setFrame:frame display:[self.searchPanel isVisible]];
+    }
 }
 
 - (void)cancelSearch
@@ -862,6 +881,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
         /* No match - hide the results menu so a stale, emptied window does not
            stay mapped as a blank rectangle below the search box. */
         [self closeResultsMenuWindow];
+        [self restoreNarrowWidth];
         return;
     }
 
@@ -1146,12 +1166,20 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
        window is sized by popUpMenuPositioningItem: above, so read its frame
        now and match the panel to it. */
     NSWindow *menuWindow = [self.resultsMenu window];
-    if (menuWindow) {
+    NSMenuView *menuView = [self.resultsMenu menuRepresentation];
+    if (menuWindow && menuView) {
         NSRect menuFrame = [menuWindow frame];
-        CGFloat menuWidth = NSWidth(menuFrame);
         NSRect panelFrame = [self.searchPanel frame];
-        if (menuWidth > 1 && fabs(menuWidth - NSWidth(panelFrame)) > 1) {
-            panelFrame.size.width = menuWidth;
+        /* Window frames are in window units and the menu view's bounds in
+           points, which differ at a scale factor other than 1. */
+        NSRect viewInWindow = [menuView convertRect:[menuView bounds] toView:nil];
+        CGFloat border = NSWidth(menuFrame) - NSWidth(viewInWindow);
+        CGFloat point = NSWidth([menuView bounds]) > 0
+            ? NSWidth(viewInWindow) / NSWidth([menuView bounds]) : 1;
+        CGFloat width = ActionSearchBoxWidthForList(NSWidth(panelFrame), NSWidth(menuFrame),
+                                                    border, point);
+        if (width != NSWidth(panelFrame)) {
+            panelFrame.size.width = width;
             [self.searchPanel setFrame:panelFrame display:YES];
         }
     }
@@ -1163,7 +1191,6 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
        How many separators a query produces varies, so trim the window to the
        height the menu view really occupies and hang it right under the search
        field. */
-    NSMenuView *menuView = [self.resultsMenu menuRepresentation];
     if (menuView && menuWindow) {
         NSRect panelFrame = [self.searchPanel frame];
         /* Window frames are in base coordinates, the menu view's frame is in

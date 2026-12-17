@@ -73,3 +73,12 @@ NSArray *ActionSearchPathCommands(NSString *path, NSString *query, NSArray *excl
     }
     return commands;
 }
+
+CGFloat ActionSearchBoxWidthForList(CGFloat boxWidth, CGFloat listWidth,
+                                    CGFloat listBorder, CGFloat pointWidth)
+{
+    if (listWidth - boxWidth > listBorder + pointWidth + 0.5) {
+        return listWidth;
+    }
+    return boxWidth;
+}
