@@ -29,6 +29,7 @@ ADDITIONAL_OBJCFLAGS += -fobjc-runtime=gnustep-2.0 -Wall -Wextra -Wno-unused-par
 ADDITIONAL_LDFLAGS += -L$(LIB_DIR)/obj -Wl,--disable-new-dtags -Wl,-rpath,$(LIB_DIR)/obj
 
 t_StatusBar_OBJC_FILES = t_StatusBar.m
-t_StatusBar_TOOL_LIBS += -L$(LIB_DIR)/obj -lStatusBar -lgnustep-gui
+# libStatusBar uses dispatch_once; FreeBSD's linker wants the library named.
+t_StatusBar_TOOL_LIBS += -L$(LIB_DIR)/obj -lStatusBar -lgnustep-gui -ldispatch
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make
