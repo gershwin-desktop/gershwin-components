@@ -146,6 +146,10 @@ extern NSString * const MenuShortcutDidChooseItemNotification;
 /* System submenu actions */
 - (void)openSystemPreferences:(NSMenuItem *)sender;
 - (void)openApplicationBundle:(NSMenuItem *)sender;
+/* Opens the application bundle at path in a process of its own, from the
+   main thread, and brings it forward when it runs already without a
+   window; the search's Run results use it too. */
+- (void)openApplicationAtPath:(NSString *)path;
 - (void)openPrefPane:(NSMenuItem *)sender;
 
 /* Populate the System Preferences submenu with one item per installed

@@ -12,8 +12,9 @@
 #import "MenuFocusReturn.h"
 #import "ActionSearchFocus.h"
 #import "ActionSearchBox.h"
+#import "ActionSearchRules.h"
+#import "MenuLaunch.h"
 #import "PrimaryMonitor.h"
-#import <X11/Xatom.h>
 #import "WindowMonitor.h"
 #import "DBusConnection.h"
 #import <GNUstepGUI/GSTheme.h>
@@ -166,6 +167,10 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
    the keyboard with nobody; it is handed back to this window. */
 @property (nonatomic, assign) unsigned long previousFrontmostWindow;
 
+/* The box's width without results, in window units: the results widen it
+   while they are shown, and it goes back to this when they are not. */
+@property (nonatomic, assign) CGFloat narrowWidth;
+
 - (void)cancelSearch;
 @end
 
@@ -236,8 +241,13 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     }
 }
 
-- (void)_deferredFocusToSearchField
+- (void)_deferredFocusToSearchFieldForShowing:(NSUInteger)showing
 {
+    /* The tries are made for one showing; the box may have closed since,
+       when a result was chosen right away, and is not brought back. */
+    if (!ActionSearchRefocusApplies(self.phase, showing, self.showings)) {
+        return;
+    }
     /* Opening the search while another app has the focus (the global
        Alt+Space grab fires regardless of the frontmost app) can defer the
        panel ordering: GNUstep then flags the panel visible while its X11
@@ -309,21 +319,9 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     CGFloat searchFieldHeight = [[GSTheme theme] menuItemHeight];
     NSRect panelRect = NSMakeRect(0, 0, kSearchFieldWidth, searchFieldHeight);
 
-    self.searchPanel = [[ActionSearchPanel alloc] initWithContentRect:panelRect
-                                                            styleMask:NSBorderlessWindowMask
-                                                              backing:NSBackingStoreBuffered
-                                                                defer:YES];
-    /* Closed nearly all the time: do not keep its X window and pixmap. */
-    [self.searchPanel setOneShot:YES];
-    [self.searchPanel setLevel:NSStatusWindowLevel];
-    [self.searchPanel setHasShadow:NO];
-    [self.searchPanel setOpaque:NO];
-    [self.searchPanel setBackgroundColor:[NSColor clearColor]];
-    [self.searchPanel setReleasedWhenClosed:NO];
-    /* Never let the activation cycle hide and re-show the box: it is closed
-       explicitly (hideSearchPopup), and being remembered across a deactivate
-       would reopen it the moment the user clicks back on the menu bar. */
-    [self.searchPanel setHidesOnDeactivate:NO];
+    /* Typed as a dock window, so the results list stays above it (see
+       ActionSearchMakeBoxWindow). */
+    self.searchPanel = ActionSearchMakeBoxWindow([ActionSearchPanel class], panelRect);
 
     // Search field inset 4px from the left/right edges of the background rect
     // so the field's rounded corners sit inside the panel backdrop.
@@ -358,28 +356,6 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
        search box can stretch to match the results menu below it. */
     [self.searchField setAutoresizingMask:NSViewWidthSizable];
 
-    /* The window manager restacks this application's windows whenever one of
-       them is raised, and it does so in a fixed order: dock windows first,
-       then the popups belonging to a dock's application.  Left untyped, the
-       box and the results window are both popups and their order is decided
-       by chance, so the box lands on top of its own results and draws its
-       drop shadow across them.  As a dock window the box is restacked in the
-       earlier pass and left out of the popup pass, which puts the results
-       above it for good.  The window manager reads the type when the window
-       is first mapped, and the box is not mapped yet. */
-    {
-        Display *display = [MenuUtils sharedDisplay];
-        Window panelXid = (Window)(uintptr_t)[self.searchPanel windowRef];
-        if (display && panelXid) {
-            Atom typeAtom = XInternAtom(display, "_NET_WM_WINDOW_TYPE", False);
-            Atom dockAtom = XInternAtom(display, "_NET_WM_WINDOW_TYPE_DOCK",
-                                        False);
-            XChangeProperty(display, panelXid, typeAtom, XA_ATOM, 32,
-                            PropModeReplace, (unsigned char *)&dockAtom, 1);
-            XFlush(display);
-        }
-    }
-
     NSAttributedString *placeholder = [[NSAttributedString alloc]
         initWithString:NSLocalizedString(@"Search menus...", @"Action search: placeholder of the search field")
         attributes:@{
@@ -394,6 +370,8 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [bg setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     [[self.searchPanel contentView] addSubview:bg];
     [[self.searchPanel contentView] addSubview:self.searchField];
+
+    self.narrowWidth = NSWidth([self.searchPanel frame]);
 
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Created search panel (no padding)");
 }
@@ -430,9 +408,9 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
        again, so the size is moved off and back to make the backend measure it
        anew. */
     CGFloat itemHeight = [[GSTheme theme] menuItemHeight];
-    NSSize content = [[self.searchPanel contentView] frame].size;
-    [self.searchPanel setContentSize:NSMakeSize(content.width, itemHeight + 1.0)];
-    [self.searchPanel setContentSize:NSMakeSize(content.width, itemHeight)];
+    [self.searchPanel setContentSize:NSMakeSize(kSearchFieldWidth, itemHeight + 1.0)];
+    [self.searchPanel setContentSize:NSMakeSize(kSearchFieldWidth, itemHeight)];
+    self.narrowWidth = NSWidth([self.searchPanel frame]);
     NSRect field = [self.searchField frame];
     field.origin.y = 0;
     field.size.height = itemHeight;
@@ -456,6 +434,7 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [self collectMenuItems];
     [self.searchField setStringValue:@""];
     [self.filteredResults removeAllObjects];
+    [self restoreNarrowWidth];
 
     // Position panel at the given point, constrained to the primary
     // monitor, which is where the menu bar opening it lives
@@ -491,8 +470,11 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [self.searchPanel makeFirstResponder:self.searchField];
     [self.searchField selectText:nil];
 
+    self.phase = ActionSearchPhaseSettling;
+    NSUInteger showing = ++self.showings;
+
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.01 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self _deferredFocusToSearchField];
+        [self _deferredFocusToSearchFieldForShowing:showing];
     });
 
     [NSApp activateIgnoringOtherApps:YES];
@@ -500,14 +482,11 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [self.searchPanel makeFirstResponder:self.searchField];
     [self.searchField selectText:nil];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self _deferredFocusToSearchField];
+        [self _deferredFocusToSearchFieldForShowing:showing];
     });
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self _deferredFocusToSearchField];
+        [self _deferredFocusToSearchFieldForShowing:showing];
     });
-
-    self.phase = ActionSearchPhaseSettling;
-    NSUInteger showing = ++self.showings;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(ActionSearchSettleTime * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (self.showings == showing && self.phase == ActionSearchPhaseSettling
             && [self.searchPanel isVisible]) {
@@ -547,11 +526,23 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [self closeAllMenuWindows];
 
     [self.searchPanel orderOut:nil];
+    [self restoreNarrowWidth];
     [[X11ShortcutManager sharedManager] resumeKeyGrabs];
     if (wasShown && returnKeyboard) {
         [MenuFocusReturn returnKeyboardToWindow:previousWindow];
     }
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Hiding search popup");
+}
+
+/* The box without results is as wide as when it was made: a box kept as
+   wide as the longest results of an earlier query never shrank. */
+- (void)restoreNarrowWidth
+{
+    NSRect frame = [self.searchPanel frame];
+    if (self.narrowWidth > 0 && NSWidth(frame) != self.narrowWidth) {
+        frame.size.width = self.narrowWidth;
+        [self.searchPanel setFrame:frame display:[self.searchPanel isVisible]];
+    }
 }
 
 - (void)cancelSearch
@@ -638,11 +629,11 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     }
 
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Collecting items from: %@", [currentMenu title]);
-    [self collectItemsFromMenu:currentMenu withPath:@""];
+    [self collectItemsFromMenu:currentMenu withPath:@"" topMenu:nil];
     NSDebugLLog(@"gwcomp", @"ActionSearchController: Collected %lu menu items", (unsigned long)[self.allMenuItems count]);
 }
 
-- (void)collectItemsFromMenu:(NSMenu *)menu withPath:(NSString *)path
+- (void)collectItemsFromMenu:(NSMenu *)menu withPath:(NSString *)path topMenu:(NSString *)topMenu
 {
     if (!menu) return;
 
@@ -668,10 +659,13 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
             itemPath = itemTitle;
         }
 
+        /* An item of the bar itself is its own top-level menu. */
+        NSString *itemTopMenu = topMenu ?: ([item title] ?: @"");
         if ([item hasSubmenu]) {
-            [self collectItemsFromMenu:[item submenu] withPath:itemPath];
+            [self collectItemsFromMenu:[item submenu] withPath:itemPath topMenu:itemTopMenu];
         } else if ([item action] != nil) {
             ActionSearchResult *result = [[ActionSearchResult alloc] initWithMenuItem:item path:itemPath];
+            result.topMenu = itemTopMenu;
             [self.allMenuItems addObject:result];
         }
     }
@@ -694,6 +688,7 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
 /* List of application bundle names (e.g. "TextEdit.app") in the standard app
    directories.  Cached briefly so typing does not rescan every keystroke. */
 static NSArray *s_eau_cachedAppNames = nil;
+static NSDictionary *s_eau_cachedAppPaths = nil;
 static NSTimeInterval s_eau_appCacheStamp = 0;
 static const NSTimeInterval kAppNameCacheTTL = 30.0;
 
@@ -703,46 +698,34 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     if (s_eau_cachedAppNames == nil || now - s_eau_appCacheStamp > kAppNameCacheTTL)
       {
         NSMutableArray *names = [NSMutableArray array];
+        NSMutableDictionary *paths = [NSMutableDictionary dictionary];
         for (NSString *dir in NSStandardApplicationPaths())
           {
             NSArray *contents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:NULL];
             for (NSString *name in contents)
               {
-                if ([name hasSuffix:@".app"]) {
-                  [names addObject:[name stringByDeletingPathExtension]];
+                NSString *appName = [name stringByDeletingPathExtension];
+                /* The first applications folder with a name wins. */
+                if ([name hasSuffix:@".app"] && [paths objectForKey:appName] == nil) {
+                  [names addObject:appName];
+                  [paths setObject:[dir stringByAppendingPathComponent:name] forKey:appName];
                 }
               }
           }
         [names sortUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
         s_eau_cachedAppNames = [names copy];
+        s_eau_cachedAppPaths = [paths copy];
         s_eau_appCacheStamp = now;
       }
     return s_eau_cachedAppNames;
 }
 
-/* Directory entries under `dir` whose names begin with `prefix`.  Used for
-   path (Go To) completion and suggestions. */
+/* The paths a path query completes to, for Go To. */
 - (NSArray *)completionsForPathQuery:(NSString *)query
 {
-    if ([query length] == 0) return @[];
-
-    NSString *expanded = [query stringByExpandingTildeInPath];
-    NSString *parent = [expanded stringByDeletingLastPathComponent];
-    NSString *last = [expanded lastPathComponent];
-    if ([parent length] == 0) parent = @"/";
-
-    NSArray *contents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:parent error:NULL];
-    NSMutableArray *matches = [NSMutableArray array];
-    NSString *lowerPrefix = [last lowercaseString];
-    for (NSString *name in contents)
-      {
-        if ([[name lowercaseString] hasPrefix:lowerPrefix])
-          {
-            NSString *full = [parent stringByAppendingPathComponent:name];
-            [matches addObject:full];
-          }
-      }
-    return matches;
+    return ActionSearchPathCompletions(query, ^NSArray *(NSString *folder) {
+        return [[NSFileManager defaultManager] contentsOfDirectoryAtPath:folder error:NULL] ?: @[];
+    });
 }
 
 /* Suggest Run / Go To results for a query that has no (or few) menu matches.
@@ -775,8 +758,9 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
       {
         if ([[app lowercaseString] hasPrefix:lowerQuery])
           {
+            NSString *bundle = [s_eau_cachedAppPaths objectForKey:app] ?: app;
             ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
-              [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"), app] target:app];
+              [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"), app] target:bundle];
             r.kind = @"run";
             r.group = @"app";
             [self.filteredResults addObject:r];
@@ -788,29 +772,25 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     if ([self.filteredResults count] < kMaxResultsShown)
       {
         NSString *pathEnv = [[[NSProcessInfo processInfo] environment] objectForKey:@"PATH"];
-        for (NSString *dir in [pathEnv componentsSeparatedByString:@":"])
+        NSFileManager *fm = [NSFileManager defaultManager];
+        NSArray *commands = ActionSearchPathCommands(pathEnv, lowerQuery, [self applicationBundleNames],
+            (NSUInteger)kMaxResultsShown - [self.filteredResults count],
+            ^NSArray *(NSString *folder) {
+                return [fm contentsOfDirectoryAtPath:folder error:NULL] ?: @[];
+            },
+            ^BOOL(NSString *file) {
+                BOOL isDir = NO;
+                return [fm isExecutableFileAtPath:file]
+                    && [fm fileExistsAtPath:file isDirectory:&isDir] && !isDir;
+            });
+        for (NSString *full in commands)
           {
-            if ([dir length] == 0) continue;
-            NSArray *contents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:NULL];
-            for (NSString *name in contents)
-              {
-                if ([[name lowercaseString] hasPrefix:lowerQuery]
-                    && ![[self applicationBundleNames] containsObject:name])
-                  {
-                    NSString *full = [dir stringByAppendingPathComponent:name];
-                    if ([[NSFileManager defaultManager] isExecutableFileAtPath:full])
-                      {
-                        ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
-                          [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"), name] target:full];
-
-                        r.kind = @"run";
-                        r.group = @"command";
-                        [self.filteredResults addObject:r];
-                        if ([self.filteredResults count] >= kMaxResultsShown) break;
-                      }
-                  }
-              }
-            if ([self.filteredResults count] >= kMaxResultsShown) break;
+            ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
+              [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"),
+                  [full lastPathComponent]] target:full];
+            r.kind = @"run";
+            r.group = @"command";
+            [self.filteredResults addObject:r];
           }
       }
 }
@@ -879,6 +859,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
         /* No match - hide the results menu so a stale, emptied window does not
            stay mapped as a blank rectangle below the search box. */
         [self closeResultsMenuWindow];
+        [self restoreNarrowWidth];
         return;
     }
 
@@ -1088,38 +1069,24 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
             NSMakeRange(rowsThatFit, [self.filteredResults count] - rowsThatFit)];
     }
 
-    NSString *previousTopLevelMenu = @"";
-    NSString *previousGroup = nil;
-    for (NSUInteger i = 0; i < [self.filteredResults count]; i++) {
-        ActionSearchResult *result = [self.filteredResults objectAtIndex:i];
-
-        /* Separators go between result GROUPS (menu entries, app bundles,
-           PATH commands, filesystem paths) - never between individual items
-           of the same group (e.g. each PATH command). */
+    /* Separators go between result groups (menu entries, app bundles,
+       PATH commands, filesystem paths) and between the top-level menus of
+       menu entries - never between the items of one group. */
+    NSMutableArray *groups = [NSMutableArray array];
+    NSMutableArray *topMenus = [NSMutableArray array];
+    for (ActionSearchResult *result in self.filteredResults) {
         NSString *group = [result.group length] ? result.group
                            : (([result.kind length] == 0
                                || [result.kind isEqualToString:@"menu"]) ? @"menu" : @"other");
-        BOOL addSeparator = NO;
-        if (previousGroup != nil && ![group isEqualToString:previousGroup]) {
-            addSeparator = YES;
-        } else if ([group isEqualToString:@"menu"] && i > 0) {
-            /* Within the menu group, separate different top-level menus. */
-            NSString *topLevelMenu = result.path;
-            NSRange firstSpace = [topLevelMenu rangeOfString:@" "];
-            if (firstSpace.location != NSNotFound) {
-                topLevelMenu = [topLevelMenu substringToIndex:firstSpace.location];
-            }
-            topLevelMenu = [topLevelMenu stringByReplacingOccurrencesOfString:@" \u25B7" withString:@""];
-            if (![topLevelMenu isEqual:previousTopLevelMenu]) {
-                addSeparator = YES;
-            }
-            previousTopLevelMenu = topLevelMenu;
-        }
-
-        if (addSeparator) {
+        [groups addObject:group];
+        [topMenus addObject:result.topMenu ?: @""];
+    }
+    NSIndexSet *separatorRows = ActionSearchSeparatorRows(groups, topMenus);
+    for (NSUInteger i = 0; i < [self.filteredResults count]; i++) {
+        ActionSearchResult *result = [self.filteredResults objectAtIndex:i];
+        if ([separatorRows containsIndex:i]) {
             [self.resultsMenu addItem:[NSMenuItem separatorItem]];
         }
-        previousGroup = group;
 
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:[result path]
                                                        action:@selector(resultMenuItemClicked:)
@@ -1177,12 +1144,20 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
        window is sized by popUpMenuPositioningItem: above, so read its frame
        now and match the panel to it. */
     NSWindow *menuWindow = [self.resultsMenu window];
-    if (menuWindow) {
+    NSMenuView *menuView = [self.resultsMenu menuRepresentation];
+    if (menuWindow && menuView) {
         NSRect menuFrame = [menuWindow frame];
-        CGFloat menuWidth = NSWidth(menuFrame);
         NSRect panelFrame = [self.searchPanel frame];
-        if (menuWidth > 1 && fabs(menuWidth - NSWidth(panelFrame)) > 1) {
-            panelFrame.size.width = menuWidth;
+        /* Window frames are in window units and the menu view's bounds in
+           points, which differ at a scale factor other than 1. */
+        NSRect viewInWindow = [menuView convertRect:[menuView bounds] toView:nil];
+        CGFloat border = NSWidth(menuFrame) - NSWidth(viewInWindow);
+        CGFloat point = NSWidth([menuView bounds]) > 0
+            ? NSWidth(viewInWindow) / NSWidth([menuView bounds]) : 1;
+        CGFloat width = ActionSearchBoxWidthForList(NSWidth(panelFrame), NSWidth(menuFrame),
+                                                    border, point);
+        if (width != NSWidth(panelFrame)) {
+            panelFrame.size.width = width;
             [self.searchPanel setFrame:panelFrame display:YES];
         }
     }
@@ -1194,7 +1169,6 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
        How many separators a query produces varies, so trim the window to the
        height the menu view really occupies and hang it right under the search
        field. */
-    NSMenuView *menuView = [self.resultsMenu menuRepresentation];
     if (menuView && menuWindow) {
         NSRect panelFrame = [self.searchPanel frame];
         /* Window frames are in base coordinates, the menu view's frame is in
@@ -1273,24 +1247,33 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     }
 }
 
-/* Launch an app (by name or path) or a command, asynchronously so the search
-   box closes without blocking. */
+/* Launch an application bundle or a command, each in a process of its own
+   that nothing waits for, so the search box closes without blocking. */
 - (void)launchTarget:(NSString *)target
 {
     if ([target length] == 0) return;
     NSDebugLog(@"ActionSearchController: Launching %@", target);
 
-    [NSThread detachNewThreadWithBlock: ^{
-        if ([target hasSuffix:@".app"] || [target hasPrefix:@"/"]) {
-            if ([[NSWorkspace sharedWorkspace] launchApplication:target]) return;
+    /* A command of PATH runs as it is.  Asking the workspace to launch it
+       by name first started the Workspace program when none ran, and the
+       bar waited for it. */
+    if ([target hasPrefix:@"/"] && ![[target pathExtension] isEqualToString:@"app"]) {
+        MenuLaunchProcess(@[ target ]);
+        return;
+    }
+
+    /* An application opens in a process of its own, started from here, as
+       from the Applications menu: the workspace called on a thread of the
+       bar could deadlock it with the main thread. */
+    if ([[target pathExtension] isEqualToString:@"app"]) {
+        if ([self.appMenuWidget respondsToSelector:@selector(openApplicationAtPath:)]) {
+            [self.appMenuWidget openApplicationAtPath:target];
+        } else {
+            MenuOpenPath(target);
         }
-        /* Try name-based launch (app bundle in a standard dir). */
-        NSString *name = [target lastPathComponent];
-        if ([name hasSuffix:@".app"]) name = [name stringByDeletingPathExtension];
-        if ([[NSWorkspace sharedWorkspace] launchApplication:name]) return;
-        /* Fall back to executing a bare command. */
-        [NSTask launchedTaskWithLaunchPath:target arguments:@[]];
-    }];
+        return;
+    }
+    NSLog(@"ActionSearchController: %@ is neither an application nor a command", target);
 }
 
 /* Open a folder path in the Workspace. */
@@ -1311,12 +1294,21 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
                                                        interface:@"org.freedesktop.FileManager1"
                                                        arguments:@[@[uri], @""]];
             if (!result) {
-                [[NSWorkspace sharedWorkspace] openURL:fileURL];
+                [self openPathFromMainThread:expanded];
             }
         } @catch (NSException *e) {
-            [[NSWorkspace sharedWorkspace] openURL:fileURL];
+            [self openPathFromMainThread:expanded];
         }
     }];
+}
+
+/* With no file manager on the bus, the folder opens in a process of its
+   own, started from the main thread (see launchTarget:). */
+- (void)openPathFromMainThread:(NSString *)path
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MenuOpenPath(path);
+    });
 }
 
 /* Open an index search hit: folders in the Workspace, other files with their
@@ -1334,10 +1326,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
         return;
     }
 
-    NSURL *url = [NSURL fileURLWithPath:expanded];
-    [NSThread detachNewThreadWithBlock: ^{
-        [[NSWorkspace sharedWorkspace] openURL:url];
-    }];
+    MenuOpenPath(expanded);
 }
 
 #pragma mark - NSTextFieldDelegate

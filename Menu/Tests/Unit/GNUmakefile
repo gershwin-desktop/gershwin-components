@@ -325,7 +325,17 @@ t_ActionSearchFocus_OBJC_FILES = t_ActionSearchFocus.m ../../ActionSearchFocus.m
 TEST_TOOL_NAME += t_ActionSearchBox
 t_ActionSearchBox_OBJC_FILES = t_ActionSearchBox.m ../../ActionSearchBox.m
 ../../ActionSearchBox.m_FILE_FLAGS += $(ARCFLAGS)
-t_ActionSearchBox_TOOL_LIBS += -lgnustep-gui
+t_ActionSearchBox_TOOL_LIBS += -lgnustep-gui -lX11
+
+# What the search lists for a query and how the list is laid out; headless.
+TEST_TOOL_NAME += t_ActionSearchRules
+t_ActionSearchRules_OBJC_FILES = t_ActionSearchRules.m ../../ActionSearchRules.m
+../../ActionSearchRules.m_FILE_FLAGS += $(ARCFLAGS)
+
+# Starting programs from the bar and its search; headless.
+TEST_TOOL_NAME += t_MenuLaunch
+t_MenuLaunch_OBJC_FILES = t_MenuLaunch.m ../../MenuLaunch.m
+../../MenuLaunch.m_FILE_FLAGS += $(ARCFLAGS)
 
 # The menu bar's widget reaches every menu protocol handler.
 t_MenuProtocolManager_OBJC_FILES = t_MenuProtocolManager.m ../../MenuProtocolManager.m ../../MenuInspector.m

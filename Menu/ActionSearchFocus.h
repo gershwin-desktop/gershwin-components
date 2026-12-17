@@ -35,3 +35,10 @@ extern const NSTimeInterval ActionSearchSettleTime;
    is open, which takes the key window from the panel while the user picks. */
 BOOL ActionSearchClosesOnFocusLoss(ActionSearchPhase phase, ActionSearchFocusLoss loss,
                                    BOOL choosingResult);
+
+/* Whether a late try to give the box the keyboard, made for the showing
+   counted scheduledShowing, may still act: only while that showing is
+   still up.  A box closed meanwhile (a result chosen with Return right
+   after a quick query) must not be ordered front again. */
+BOOL ActionSearchRefocusApplies(ActionSearchPhase phase, NSUInteger scheduledShowing,
+                                NSUInteger currentShowing);
