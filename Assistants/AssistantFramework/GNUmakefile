@@ -48,6 +48,7 @@ GSAssistantFramework_HEADER_FILES_INSTALL_DIR = GSAssistantFramework
 
 # Resource files to include in the framework.
 GSAssistantFramework_RESOURCE_FILES = \
+	Resources/Background.png \
 	Resources/check.png \
 	Resources/cross.png
 

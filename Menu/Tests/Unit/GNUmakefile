@@ -116,6 +116,10 @@ t_MenuExtraEnabledPreference_OBJC_FILES = t_MenuExtraEnabledPreference.m ../../M
 # Crash reports, from copies of the tool that crash.
 t_CrashHandler_OBJC_FILES = t_CrashHandler.m ../../CrashHandler.m
 ../../CrashHandler.m_FILE_FLAGS += $(ARCFLAGS)
+# backtrace() is in libexecinfo on the BSDs, in libc on Linux.
+ifneq ($(filter FreeBSD NextBSD OpenBSD,$(shell uname -s)),)
+t_CrashHandler_TOOL_LIBS += -L/usr/local/lib -lexecinfo
+endif
 # TERM and INT while Menu starts.
 t_MenuTerminationSignals_OBJC_FILES = t_MenuTerminationSignals.m ../../MenuTerminationSignals.m
 ../../MenuTerminationSignals.m_FILE_FLAGS += $(ARCFLAGS)

@@ -36,7 +36,7 @@ InstallDevuanRuntime_OBJC_FILES = \
 InstallDevuanRuntime_RESOURCE_FILES = \
 	Resources/debian \
 	Resources/install-debian-runtime.png \
-	Resources/background.png
+	Resources/Background.png
 
 # Each language keeps its own table in English.lproj and German.lproj.
 InstallDevuanRuntime_LANGUAGES = English German
