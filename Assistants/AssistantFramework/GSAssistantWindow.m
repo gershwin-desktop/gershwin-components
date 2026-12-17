@@ -1117,35 +1117,57 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     // The first row starts level with the top of the content card
     CGFloat rowTop = NSHeight([_sidebarView frame]) - GSAssistantInstallerCardTopInset;
     CGFloat rowHeight = 24.0;
-    CGFloat stepPitch = rowHeight + 2.0;
+    CGFloat rowGap = 2.0;
+    CGFloat bulletSize = 16.0;
+    CGFloat bulletX = 4.0;
+    CGFloat labelX = bulletX + bulletSize + METRICS_SPACE_8;
+    CGFloat rowWidth = GSAssistantInstallerSidebarWidth - 8;
+    CGFloat labelWidth = rowWidth - labelX;
+    NSFont *labelFont = METRICS_FONT_SYSTEM_REGULAR_13;
+    // The current step is shown in bold, which is wider
+    NSFont *widestFont = METRICS_FONT_SYSTEM_BOLD_13;
+    // What the text field keeps free left and right of its text
+    CGFloat labelTextInsets = 4.0;
 
     for (NSInteger i = 0; i < (NSInteger)_stepsArray.count; i++) {
         id<GSAssistantStepProtocol> step = _stepsArray[i];
+        NSString *title = [step stepTitle];
+        CGFloat lineHeight = [title sizeWithAttributes:@{NSFontAttributeName: labelFont}].height;
+        // A name too long for one line gets a second one rather than an
+        // ellipsis; its row grows by that line
+        BOOL wraps = [title sizeWithAttributes:@{NSFontAttributeName: widestFont}].width + labelTextInsets
+                     > labelWidth;
+        CGFloat stepRowHeight = wraps ? rowHeight + lineHeight : rowHeight;
 
-        // Row uses the whole sidebar width; the label gets everything the
-        // bullet leaves over so a translated step name is not sliced off.
-        NSRect stepFrame = NSMakeRect(4, rowTop - rowHeight - (i * stepPitch),
-                                      GSAssistantInstallerSidebarWidth - 8, rowHeight);
+        NSRect stepFrame = NSMakeRect(4, rowTop - stepRowHeight, rowWidth, stepRowHeight);
+        rowTop -= stepRowHeight + rowGap;
         NSView *stepRow = [[NSView alloc] initWithFrame:stepFrame];
 
-        // Bullet 16x16 at x=8
-        GSStepBulletView *bullet = [[GSStepBulletView alloc] initWithFrame:NSMakeRect(4, 5, 16, 16)];
+        // Bullet and first line share the middle of the top rowHeight
+        CGFloat firstLineMiddle = stepRowHeight - rowHeight / 2.0;
+        GSStepBulletView *bullet = [[GSStepBulletView alloc]
+            initWithFrame:NSMakeRect(bulletX, firstLineMiddle - bulletSize / 2.0, bulletSize, bulletSize)];
         [bullet setState:(i == 0 ? 1 : 0)];
 
-        // Label
-        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(22, 4, stepFrame.size.width - 26, 14)];
-        [label setStringValue:[step stepTitle]];
+        CGFloat labelHeight = wraps ? 2.0 * lineHeight : lineHeight;
+        NSTextField *label = [[NSTextField alloc]
+            initWithFrame:NSMakeRect(labelX,
+                                     [GSAssistantWindow labelOriginYCenteringFont:labelFont
+                                                                       height:labelHeight
+                                                                          atY:firstLineMiddle],
+                                     labelWidth, labelHeight)];
+        [label setStringValue:title];
         [label setBezeled:NO];
         [label setDrawsBackground:NO];
         [label setEditable:NO];
         [label setSelectable:NO];
         [label setBordered:NO];
-        [label setFont:[NSFont systemFontOfSize:11]];
+        [label setFont:labelFont];
         [label setTextColor:[NSColor colorWithCalibratedWhite:0.25 alpha:1.0]];
-        // One line only; anything that still does not fit ends in an ellipsis
-        // instead of being sliced off at the edge of the sidebar.
-        [[label cell] setWraps:NO];
-        [[label cell] setLineBreakMode:NSLineBreakByTruncatingTail];
+        [[label cell] setWraps:wraps];
+        // Whatever does not fit even then ends in an ellipsis instead of
+        // being sliced off at the edge of the sidebar
+        [[label cell] setLineBreakMode:(wraps ? NSLineBreakByWordWrapping : NSLineBreakByTruncatingTail)];
 
         [stepRow addSubview:bullet];
         [stepRow addSubview:label];
@@ -1154,6 +1176,17 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     }
 
     NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Created %lu step indicators", (unsigned long)_stepIndicatorViews.count);
+}
+
+/* Where a label of the given height goes so that the optical middle of its
+ * letters (halfway between the baseline and the mean of cap height and
+ * x-height) lies at y, which centering the line box would miss by the
+ * descender.  A text field draws its line at the top of its frame, so the
+ * baseline is one ascender below the frame's top edge. */
++ (CGFloat)labelOriginYCenteringFont:(NSFont *)font height:(CGFloat)height atY:(CGFloat)y {
+    CGFloat opticalAboveBaseline = ([font capHeight] + [font xHeight]) / 4.0;
+    CGFloat baseline = y - opticalAboveBaseline;
+    return baseline + [font ascender] - height;
 }
 
 - (void)updateInstallerStepIndicators {
@@ -1166,15 +1199,15 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
         if (i < _currentIndex) {
             [bullet setState:2];
             [label setTextColor:[NSColor colorWithCalibratedWhite:0.5 alpha:1.0]];
-            [label setFont:[NSFont systemFontOfSize:11]];
+            [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
         } else if (i == _currentIndex) {
             [bullet setState:(_errorStep != nil ? 3 : 1)];
             [label setTextColor:[NSColor blackColor]];
-            [label setFont:[NSFont boldSystemFontOfSize:11]];
+            [label setFont:METRICS_FONT_SYSTEM_BOLD_13];
         } else {
             [bullet setState:0];
             [label setTextColor:[NSColor colorWithCalibratedWhite:0.6 alpha:1.0]];
-            [label setFont:[NSFont systemFontOfSize:11]];
+            [label setFont:METRICS_FONT_SYSTEM_REGULAR_13];
         }
     }
 }
