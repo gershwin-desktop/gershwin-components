@@ -341,10 +341,12 @@ Threads: the old Menu 8, MenuNext 6.
   to 58000 and 58100 (without the Clock fix: 62788 and 62824 to 61024
   and 61132). Still 61036 and 61052 at 30 s, so nothing grows back.
 - Arenas: `MALLOC_ARENA_MAX=1` alone saved 1.2 MB, but on top of the trim
-  only about 100 KB, so there is no `mallopt`, and the names stay on
-  their thread (R1). What is left in the arenas is live data (the names
-  table) that the old Menu keeps in its main heap. MenuNext's heap plus
-  arenas (16060 KB) is now below the old Menu's (16280).
+  only about 100 KB 8 s after start, so at first there was no `mallopt`,
+  and the names stay on their thread (R1). What is left in the arenas is
+  live data (the names table) that the old Menu keeps in its main heap.
+  MenuNext's heap plus arenas (16060 KB) is now below the old Menu's
+  (16280). V2's perf runs found five arenas after the switches, so since
+  86d2d7c1 `main` limits glibc to two (`MBLifecycleLimitArenas`).
 - Status item bundles: both Menus load all twelve, and they make up
   less than 0.8 MB in each. They were never the difference.
 
@@ -352,6 +354,43 @@ Left: nothing worth chasing. MenuNext is within 0.1 MB of the old Menu
 (below it in both runs). The old Menu measured here was the one installed
 on 2026-12-16. The `Tests/Perf/perf.sh` numbers above predate both fixes;
 V2 below measured them with the fixed Clock bundle installed.
+
+After the switches (2026-12-17, `rewrite` at 86d2d7c1, two arenas):
+`perf.sh`'s `rss_kb_start` was 59228 KB against the old Menu's 58616,
+although both were level 8 s after start, so the 0.6 MB came with the
+work. `perf.sh` runs with a 10 s storm, `/proc/PID/smaps` 30 s into the
+idle minute and then `call malloc_trim(0)` through gdb: MenuNext went
+from 59228 to 58512 KB (540 KB from the second arena, which the worker
+threads share, 176 KB from the main heap), the old Menu from 58604 to
+58544. So it was freed memory again, left by the focus reports, menu
+reads and replies of the 600 switches after the one trim 3 s after
+start. MenuNext now gives freed memory back whenever the bar has been
+quiet for 3 s after activity (the start, a focus report, menus shown;
+`MBQuietMemoryRelease` in `Sources/System/MBLifecycle.m`, used in
+`Sources/main.m`; ARCHITECTURE "Freed memory release"). One one-shot
+timer at a time: during a storm it fires at most every 3 s, a quiet bar
+has none. In `perf.sh` the trim comes 2.9 s before the idle minute
+(strace), and a `malloc_trim(0)` at its end gives back only 20 to 40 KB.
+Four short runs then read 58192 to 58432 KB 57 s into the idle minute
+(the old Menu 58488 and 58656). Four full runs, alternating:
+
+| Run | rss_kb_start old / new | rss_kb_after_storm old / new | idle_wakeups_60s old / new | idle_cpu_ticks_60s old / new |
+| --- | --- | --- | --- | --- |
+| 1 | 58504 / 58868 | 58656 / 58808 | 356 / 126 | 4 / 2 |
+| 2 | 58592 / 58404 | 58752 / 58376 | 348 / 126 | 3 / 2 |
+| 3 | 58384 / 58324 | 58536 / 58264 | 353 / 126 | 5 / 2 |
+| 4 | 58620 / 58256 | 58804 / 58208 | 349 / 127 | 4 / 2 |
+
+Before: 58616 / 59228 and 58780 / 59228 (one run of each). MenuNext is
+now below the old Menu in three of four runs and 0.36 MB above it in
+run 1 (mean 58463 against 58525 KB before the storm, 58414 against
+58687 after it). Run 1's extra could not be traced (no smaps were taken
+in that run; runs 3 and 4 took them and were below). Idle and storm
+numbers did not get worse: a full run of the 86d2d7c1 build right after
+these (without the change) had 128 idle wakeups, 2 idle ticks, 258
+storm ticks and 37002 storm wakeups (new: 126 to 127, 2, 241 to 275,
+36648 to 36985); its `rss_kb_start` and `rss_kb_after_storm` were both
+58928.
 
 ## V2 (final)
 
@@ -568,7 +607,7 @@ Distributed Objects, D-Bus, names) have done their share of the work.
 
 | What | Cause | Proposed fix (not applied) |
 | --- | --- | --- |
-| (perf) `rss_kb_start` and `rss_kb_after_storm` 1.02 (+1.3 MB, +1.1 MB) | glibc gives each thread that allocates an arena of its own; MenuNext's worker threads fill five arenas (2.3 MB resident) that the single trim 3 s after start (`MBLifecycleReleaseFreedMemory`, `Sources/System/MBLifecycle.m` 161) comes too early for. The old Menu does the same work mostly on its main thread (two small arenas). | Limit the arenas before the first thread starts: `mallopt(M_ARENA_MAX, 2)` under `__GLIBC__` at the top of `main()` in `Sources/main.m` (the Memory section measured `MALLOC_ARENA_MAX=1` saving 1.2 MB at 8 s; with the switches it should save more). Measure with perf.sh; a second trim once the bar has been quiet for a while would also work but adds a timer (ARCHITECTURE timer rows). |
+| (perf) `rss_kb_start` and `rss_kb_after_storm` 1.02 (+1.3 MB, +1.1 MB) | Fixed (see Memory, "After the switches"). The worker threads' arenas: limited to two since 86d2d7c1 (1.01, +0.6 MB left, freed memory of the switches), and since then freed memory is given back after 3 s of quiet after activity, not only once after start. Four alternating runs: mean `rss_kb_start` 58463 against 58525 KB, `rss_kb_after_storm` 58414 against 58687 (0.999 and 0.995; below the old Menu in three of four runs). | `Sources/main.m`, `Sources/System/MBLifecycle.m` |
 
 No A/B scenario of either tier differs by a regression.
 
