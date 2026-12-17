@@ -332,6 +332,11 @@ TEST_TOOL_NAME += t_ActionSearchRules
 t_ActionSearchRules_OBJC_FILES = t_ActionSearchRules.m ../../ActionSearchRules.m
 ../../ActionSearchRules.m_FILE_FLAGS += $(ARCFLAGS)
 
+# Starting programs from the bar and its search; headless.
+TEST_TOOL_NAME += t_MenuLaunch
+t_MenuLaunch_OBJC_FILES = t_MenuLaunch.m ../../MenuLaunch.m
+../../MenuLaunch.m_FILE_FLAGS += $(ARCFLAGS)
+
 # The menu bar's widget reaches every menu protocol handler.
 t_MenuProtocolManager_OBJC_FILES = t_MenuProtocolManager.m ../../MenuProtocolManager.m ../../MenuInspector.m
 ../../MenuProtocolManager.m_FILE_FLAGS += $(ARCFLAGS)

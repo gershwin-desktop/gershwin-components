@@ -13,6 +13,7 @@
 #import "ActionSearchFocus.h"
 #import "ActionSearchBox.h"
 #import "ActionSearchRules.h"
+#import "MenuLaunch.h"
 #import "PrimaryMonitor.h"
 #import "WindowMonitor.h"
 #import "DBusConnection.h"
@@ -1245,6 +1246,14 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
 {
     if ([target length] == 0) return;
     NSDebugLog(@"ActionSearchController: Launching %@", target);
+
+    /* A command of PATH runs as it is.  Asking the workspace to launch it
+       by name first started the Workspace program when none ran, and the
+       bar waited for it. */
+    if ([target hasPrefix:@"/"] && ![[target pathExtension] isEqualToString:@"app"]) {
+        MenuLaunchProcess(@[ target ]);
+        return;
+    }
 
     [NSThread detachNewThreadWithBlock: ^{
         if ([target hasSuffix:@".app"] || [target hasPrefix:@"/"]) {

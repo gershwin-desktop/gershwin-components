@@ -66,6 +66,7 @@ Menu_OBJC_FILES = \
 	MenuProcessLiveness.m \
 	MenuDOWorker.m \
 	MenuApplicationActivation.m \
+	MenuLaunch.m \
 	MenuTransientOwner.m \
 	MenuBarStateMachine.m \
 	MenuItemsFolder.m \
@@ -138,6 +139,7 @@ Menu_HEADER_FILES = \
 	ActionSearchFocus.h \
 	ActionSearchBox.h \
 	ActionSearchRules.h \
+	MenuLaunch.h \
 	MenuDBusWakeups.h \
 	MenuTrackingKeyboard.h \
 	GTKMenuParser.h \
