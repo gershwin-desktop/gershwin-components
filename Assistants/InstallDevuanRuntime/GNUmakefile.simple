@@ -16,7 +16,7 @@ InstallDevuanRuntime_OBJC_FILES = \
 InstallDevuanRuntime_RESOURCE_FILES = \
 	Resources/debian \
 	Resources/Install\ Debian\ Runtime.png \
-	Resources/background.png \
+	Resources/Background.png \
 	Resources/check.png \
 	Resources/cross.png
 

@@ -8,6 +8,7 @@
 #import "GSAssistantFramework.h"
 #import "AppearanceMetrics.h"
 #import "GSAssistantLocalization.h"
+#import <GNUstepGUI/GSTheme.h>
 
 // Layout constants implementation
 const CGFloat GSAssistantDefaultWindowWidth = 700.0;
@@ -16,7 +17,14 @@ const CGFloat GSAssistantInstallerWindowWidth = 620.0;
 const CGFloat GSAssistantInstallerWindowHeight = 460.0;
 const CGFloat GSAssistantInstallerSidebarWidth = 170.0;
 const CGFloat GSAssistantInstallerButtonAreaHeight = 60.0;
-static const CGFloat GSAssistantWatermarkOpacity = 0.18;
+static const CGFloat GSAssistantBackgroundOpacity = 0.24;
+// An assistant's own background picture is fitted into a square of this
+// size (points).
+static const CGFloat GSAssistantBackgroundMaxSize = 320.0;
+// The shared picture is a figure cut at the chest: it spans the whole
+// height so the head is not cut off, and this part of its width lies left
+// of the window so it does not crowd the step list.
+static const CGFloat GSAssistantSharedBackgroundHiddenFraction = 0.4;
 // The step title is the topmost element of the content area and the card
 // starts a control gap below it; the step list lines up with the card.
 static const CGFloat GSAssistantInstallerTitleHeight = 26.0;
@@ -70,6 +78,71 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 }
 @end
 
+/* The window's content view, with the background picture in its lower left
+ * corner.  It is the content view rather than a sibling behind the steps
+ * because a view invalidated on its own (unhidden, say) is redrawn without
+ * the views lying on top of it: a sibling would paint over the step title,
+ * while every redraw of the content view repaints its subviews too. */
+@interface GSAssistantBackgroundView : NSView
+@property (nonatomic, strong) NSImage *image;
+@property (nonatomic, assign) BOOL isSharedImage;
+@property (nonatomic, assign) BOOL showsImage;
+@end
+
+@implementation GSAssistantBackgroundView
+- (BOOL)isOpaque {
+    return YES;
+}
+- (void)setShowsImage:(BOOL)showsImage {
+    if (showsImage != _showsImage) {
+        _showsImage = showsImage;
+        [self setNeedsDisplay:YES];
+    }
+}
+- (void)drawRect:(NSRect)dirtyRect {
+    // Drawing the translucent picture over what is already there would
+    // darken it a little more with every partial redraw
+    [[GSTheme theme] drawWindowBackground:dirtyRect view:self];
+    NSSize imageSize = [_image size];
+    if (!_showsImage || imageSize.width <= 0.0 || imageSize.height <= 0.0) {
+        return;
+    }
+    NSRect target;
+    if (_isSharedImage) {
+        CGFloat fit = NSHeight([self bounds]) / imageSize.height;
+        CGFloat width = imageSize.width * fit;
+        target = NSMakeRect(-width * GSAssistantSharedBackgroundHiddenFraction, 0.0,
+                            width, imageSize.height * fit);
+    } else {
+        CGFloat fit = MIN(GSAssistantBackgroundMaxSize / imageSize.width,
+                          GSAssistantBackgroundMaxSize / imageSize.height);
+        target = NSMakeRect(0.0, 0.0, imageSize.width * fit, imageSize.height * fit);
+    }
+    // Snapped to whole device pixels so the edges stay crisp at
+    // fractional scale factors such as 1.5
+    target = [self centerScanRect:target];
+    // The pulsing default button redraws its strip many times a second;
+    // scaling the large picture there for nothing would cost CPU
+    if (!NSIntersectsRect(target, dirtyRect)) {
+        return;
+    }
+    NSGraphicsContext *context = [NSGraphicsContext currentContext];
+    NSImageInterpolation oldInterpolation = [context imageInterpolation];
+    // The picture has many more pixels than it is drawn with even at
+    // scale 2; only the best filter downsamples it without aliasing
+    [context setImageInterpolation:NSImageInterpolationHigh];
+    [_image drawInRect:target
+              fromRect:NSZeroRect
+#if defined(NSCompositingOperationSourceOver)
+             operation:NSCompositingOperationSourceOver
+#else
+             operation:NSCompositeSourceOver
+#endif
+              fraction:GSAssistantBackgroundOpacity];
+    [context setImageInterpolation:oldInterpolation];
+}
+@end
+
 #import "GSStepBulletView.h"
 
 @interface GSAssistantWindow ()
@@ -109,7 +182,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
 // New: installer content card & watermark/title refs
 @property (nonatomic, strong) GSInstallerCardView *installerContentCardView;
-@property (nonatomic, strong) NSImageView *contentWatermarkImageView;
+@property (nonatomic, strong) GSAssistantBackgroundView *backgroundView;
 @property (nonatomic, strong) NSTextField *installerStepTitleField;
 @property (nonatomic, strong) NSTextField *installerStepDescriptionField;
 /* The view of a step that fills the window, while it is shown. */
@@ -352,7 +425,9 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     // Opaque window background so semi-transparent card views blend against it, not the desktop
     [window setBackgroundColor:[NSColor windowBackgroundColor]];
     
-    _contentView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, _windowWidth, _windowHeight)];
+    _backgroundView = [[GSAssistantBackgroundView alloc]
+                          initWithFrame:NSMakeRect(0, 0, _windowWidth, _windowHeight)];
+    _contentView = _backgroundView;
     window.contentView = _contentView;
     
     NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Window setup complete with layout style %ld, size: %.0fx%.0f", 
@@ -913,6 +988,27 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 
 #pragma mark - Installer Layout Methods
 
+/* An assistant shows its own Background.png from its Resources; all others
+ * share the framework's. */
+- (void)setupBackgroundImage {
+    NSString *path = [[NSBundle mainBundle] pathForResource:@"Background" ofType:@"png"];
+    if (path == nil) {
+        path = [[NSBundle bundleForClass:[GSAssistantWindow class]]
+                   pathForResource:@"Background" ofType:@"png"];
+        [_backgroundView setIsSharedImage:YES];
+    }
+    NSImage *image = [[NSImage alloc] initWithContentsOfFile:path];
+    if (image == nil) {
+        [NSException raise:NSInternalInconsistencyException
+                    format:@"Assistant background image missing (%@)", path];
+    }
+    // A cached copy would be made at the picture's own size and scaled a
+    // second time when drawn, which blurs it; draw from the pixels directly
+    [image setCacheMode:NSImageCacheNever];
+    [_backgroundView setImage:image];
+    [_backgroundView setShowsImage:YES];
+}
+
 - (void)setupInstallerSidebarView {
     NSRect sidebarFrame = NSMakeRect(0, GSAssistantInstallerButtonAreaHeight, 
                                    GSAssistantInstallerSidebarWidth, 
@@ -921,44 +1017,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
     // Sidebar should be visually flat: no colored background and no separator line here
     _sidebarView = [[NSView alloc] initWithFrame:sidebarFrame];
 
-    // Add a single watermark for the whole dialog, behind everything
-    if (_assistantIcon && !_contentWatermarkImageView) {
-        // Background area excludes window titlebar; position relative to contentView
-        CGFloat availableH = _windowHeight - GSAssistantInstallerButtonAreaHeight;
-        // Large but constrained size based on height
-        CGFloat wmSize = MIN(availableH * 0.80, 480.0);
-        CGFloat wmX = -80.0; // near window left edge
-        CGFloat wmY = GSAssistantInstallerButtonAreaHeight + (availableH - wmSize) / 2.0 - 40.0;
-        NSRect wmFrame = NSMakeRect(wmX, wmY, wmSize, wmSize);
-        _contentWatermarkImageView = [[NSImageView alloc] initWithFrame:wmFrame];
-        [_contentWatermarkImageView setImage:_assistantIcon];
-        [_contentWatermarkImageView setImageScaling:NSImageScaleProportionallyUpOrDown];
-        [_contentWatermarkImageView setImageAlignment:NSImageAlignCenter];
-        // The watermark lies under the step list, so it has to stay faint
-        // enough that the gray labels of upcoming steps remain readable.
-        // Composited into a new image because the view alpha is ignored.
-        NSImage *icon = _assistantIcon;
-        NSImage *faintIcon = [[NSImage alloc] initWithSize:[icon size]];
-        [faintIcon lockFocus];
-        [[NSColor colorWithCalibratedWhite:1.0 alpha:0.0] set];
-        NSRectFill(NSMakeRect(0,0,[icon size].width,[icon size].height));
-        [icon drawInRect:NSMakeRect(0,0,[icon size].width,[icon size].height)
-#if defined(NSCompositingOperationSourceOver)
-                fromRect:NSZeroRect
-                operation:NSCompositingOperationSourceOver
-#else
-                fromRect:NSZeroRect
-                operation:NSCompositeSourceOver
-#endif
-                fraction:GSAssistantWatermarkOpacity];
-        [faintIcon unlockFocus];
-        [_contentWatermarkImageView setImage:faintIcon];
-        [_contentWatermarkImageView setAlphaValue:1.0];
-        [_contentWatermarkImageView setAutoresizingMask:(NSViewMaxXMargin | NSViewMinYMargin | NSViewMaxYMargin)];
-        // Place at the very back so it shines through both sidebar and content card
-        [_contentView addSubview:_contentWatermarkImageView positioned:NSWindowBelow relativeTo:nil];
-        NSDebugLLog(@"gwcomp", @"[GSAssistantWindow] Global watermark added (whole dialog), frame %@", NSStringFromRect(wmFrame));
-    }
+    [self setupBackgroundImage];
 
     [_contentView addSubview:_sidebarView];
     
@@ -1145,7 +1204,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
                         && [shownStep stepFillsWindow]);
     [_sidebarView setHidden:fillsWindow];
     [_mainContentView setHidden:fillsWindow];
-    [_contentWatermarkImageView setHidden:fillsWindow];
+    [_backgroundView setShowsImage:!fillsWindow];
     if (fillsWindow) {
         if (_installerStepTitleField) { [_installerStepTitleField removeFromSuperview]; _installerStepTitleField = nil; }
         if (_installerStepDescriptionField) { [_installerStepDescriptionField removeFromSuperview]; _installerStepDescriptionField = nil; }
