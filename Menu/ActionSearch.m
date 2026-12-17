@@ -775,29 +775,25 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     if ([self.filteredResults count] < kMaxResultsShown)
       {
         NSString *pathEnv = [[[NSProcessInfo processInfo] environment] objectForKey:@"PATH"];
-        for (NSString *dir in [pathEnv componentsSeparatedByString:@":"])
+        NSFileManager *fm = [NSFileManager defaultManager];
+        NSArray *commands = ActionSearchPathCommands(pathEnv, lowerQuery, [self applicationBundleNames],
+            (NSUInteger)kMaxResultsShown - [self.filteredResults count],
+            ^NSArray *(NSString *folder) {
+                return [fm contentsOfDirectoryAtPath:folder error:NULL] ?: @[];
+            },
+            ^BOOL(NSString *file) {
+                BOOL isDir = NO;
+                return [fm isExecutableFileAtPath:file]
+                    && [fm fileExistsAtPath:file isDirectory:&isDir] && !isDir;
+            });
+        for (NSString *full in commands)
           {
-            if ([dir length] == 0) continue;
-            NSArray *contents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:NULL];
-            for (NSString *name in contents)
-              {
-                if ([[name lowercaseString] hasPrefix:lowerQuery]
-                    && ![[self applicationBundleNames] containsObject:name])
-                  {
-                    NSString *full = [dir stringByAppendingPathComponent:name];
-                    if ([[NSFileManager defaultManager] isExecutableFileAtPath:full])
-                      {
-                        ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
-                          [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"), name] target:full];
-
-                        r.kind = @"run";
-                        r.group = @"command";
-                        [self.filteredResults addObject:r];
-                        if ([self.filteredResults count] >= kMaxResultsShown) break;
-                      }
-                  }
-              }
-            if ([self.filteredResults count] >= kMaxResultsShown) break;
+            ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
+              [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"),
+                  [full lastPathComponent]] target:full];
+            r.kind = @"run";
+            r.group = @"command";
+            [self.filteredResults addObject:r];
           }
       }
 }

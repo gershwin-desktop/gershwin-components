@@ -45,3 +45,31 @@ NSArray *ActionSearchPathCompletions(NSString *query, NSArray *(^contents)(NSStr
     }
     return matches;
 }
+
+NSArray *ActionSearchPathCommands(NSString *path, NSString *query, NSArray *excluded,
+                                  NSUInteger limit,
+                                  NSArray *(^contents)(NSString *folder),
+                                  BOOL (^isCommand)(NSString *file))
+{
+    NSMutableArray *commands = [NSMutableArray array];
+    NSMutableSet *names = [NSMutableSet setWithArray:excluded ?: @[]];
+    for (NSString *folder in [path componentsSeparatedByString:@":"]) {
+        if ([folder length] == 0) {
+            continue;
+        }
+        for (NSString *name in contents(folder)) {
+            if ([commands count] >= limit) {
+                return commands;
+            }
+            if ([names containsObject:name] || ![[name lowercaseString] hasPrefix:query]) {
+                continue;
+            }
+            NSString *file = [folder stringByAppendingPathComponent:name];
+            if (isCommand(file)) {
+                [commands addObject:file];
+                [names addObject:name];
+            }
+        }
+    }
+    return commands;
+}

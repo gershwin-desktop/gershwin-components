@@ -76,6 +76,59 @@ int main(void)
     }
     END_SET("path completions");
 
+    START_SET("PATH commands");
+    {
+        /* A merged /usr: bin is a link to usr/bin. */
+        NSFileManager *fm = [NSFileManager defaultManager];
+        NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"t_ActionSearchRules-%d", getpid()]];
+        NSString *usrBin = [root stringByAppendingPathComponent:@"usr/bin"];
+        NSString *bin = [root stringByAppendingPathComponent:@"bin"];
+        NSString *local = [root stringByAppendingPathComponent:@"local"];
+        [fm createDirectoryAtPath:usrBin withIntermediateDirectories:YES attributes:nil error:NULL];
+        [fm createDirectoryAtPath:local withIntermediateDirectories:YES attributes:nil error:NULL];
+        [fm createSymbolicLinkAtPath:bin withDestinationPath:usrBin error:NULL];
+        NSDictionary *executable = [NSDictionary dictionaryWithObject:[NSNumber numberWithShort:0755]
+                                                               forKey:NSFilePosixPermissions];
+        NSArray *names = [NSArray arrayWithObjects:@"openssl", @"open", @"TextEdit", @"other", nil];
+        for (NSString *name in names) {
+            [fm createFileAtPath:[usrBin stringByAppendingPathComponent:name]
+                        contents:[@"#!/bin/sh\n" dataUsingEncoding:NSUTF8StringEncoding]
+                      attributes:executable];
+        }
+        [fm createFileAtPath:[local stringByAppendingPathComponent:@"opener"]
+                    contents:[NSData data] attributes:nil];
+        [fm createFileAtPath:[local stringByAppendingPathComponent:@"open"]
+                    contents:[@"#!/bin/sh\n" dataUsingEncoding:NSUTF8StringEncoding]
+                  attributes:executable];
+        [fm createDirectoryAtPath:[local stringByAppendingPathComponent:@"openfolder"]
+      withIntermediateDirectories:YES attributes:nil error:NULL];
+
+        NSArray *(^contents)(NSString *) = ^NSArray *(NSString *folder) {
+            return [[fm contentsOfDirectoryAtPath:folder error:NULL]
+                       sortedArrayUsingSelector:@selector(compare:)] ?: [NSArray array];
+        };
+        BOOL (^isCommand)(NSString *) = ^BOOL(NSString *file) {
+            BOOL isDir = NO;
+            return [fm isExecutableFileAtPath:file]
+                && [fm fileExistsAtPath:file isDirectory:&isDir] && !isDir;
+        };
+        NSString *path = [NSString stringWithFormat:@"%@:%@:%@::", usrBin, bin, local];
+        NSArray *found = ActionSearchPathCommands(path, @"open", nil, 15, contents, isCommand);
+        NSArray *wanted = [NSArray arrayWithObjects:[usrBin stringByAppendingPathComponent:@"open"],
+                           [usrBin stringByAppendingPathComponent:@"openssl"], nil];
+        PASS_EQUAL(found, wanted,
+                   "a command reached through two linked folders is listed once, the first folder's; "
+                   "files that cannot run and folders are left out");
+        found = ActionSearchPathCommands(path, @"o", nil, 1, contents, isCommand);
+        PASS([found count] == 1, "no more commands than asked for");
+        found = ActionSearchPathCommands(path, @"text", [NSArray arrayWithObject:@"TextEdit"],
+                                         15, contents, isCommand);
+        PASS([found count] == 0, "a name offered as an application is not offered again");
+        [fm removeItemAtPath:root error:NULL];
+    }
+    END_SET("PATH commands");
+
     [pool release];
     return 0;
 }
