@@ -688,6 +688,7 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
 /* List of application bundle names (e.g. "TextEdit.app") in the standard app
    directories.  Cached briefly so typing does not rescan every keystroke. */
 static NSArray *s_eau_cachedAppNames = nil;
+static NSDictionary *s_eau_cachedAppPaths = nil;
 static NSTimeInterval s_eau_appCacheStamp = 0;
 static const NSTimeInterval kAppNameCacheTTL = 30.0;
 
@@ -697,18 +698,23 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     if (s_eau_cachedAppNames == nil || now - s_eau_appCacheStamp > kAppNameCacheTTL)
       {
         NSMutableArray *names = [NSMutableArray array];
+        NSMutableDictionary *paths = [NSMutableDictionary dictionary];
         for (NSString *dir in NSStandardApplicationPaths())
           {
             NSArray *contents = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:dir error:NULL];
             for (NSString *name in contents)
               {
-                if ([name hasSuffix:@".app"]) {
-                  [names addObject:[name stringByDeletingPathExtension]];
+                NSString *appName = [name stringByDeletingPathExtension];
+                /* The first applications folder with a name wins. */
+                if ([name hasSuffix:@".app"] && [paths objectForKey:appName] == nil) {
+                  [names addObject:appName];
+                  [paths setObject:[dir stringByAppendingPathComponent:name] forKey:appName];
                 }
               }
           }
         [names sortUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
         s_eau_cachedAppNames = [names copy];
+        s_eau_cachedAppPaths = [paths copy];
         s_eau_appCacheStamp = now;
       }
     return s_eau_cachedAppNames;
@@ -752,8 +758,9 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
       {
         if ([[app lowercaseString] hasPrefix:lowerQuery])
           {
+            NSString *bundle = [s_eau_cachedAppPaths objectForKey:app] ?: app;
             ActionSearchResult *r = [ActionSearchResult runResultWithTitle:
-              [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"), app] target:app];
+              [NSString stringWithFormat:NSLocalizedString(@"Run %@", @"Action search: start a program"), app] target:bundle];
             r.kind = @"run";
             r.group = @"app";
             [self.filteredResults addObject:r];
@@ -1240,8 +1247,8 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
     }
 }
 
-/* Launch an app (by name or path) or a command, asynchronously so the search
-   box closes without blocking. */
+/* Launch an application bundle or a command, each in a process of its own
+   that nothing waits for, so the search box closes without blocking. */
 - (void)launchTarget:(NSString *)target
 {
     if ([target length] == 0) return;
@@ -1255,17 +1262,18 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
         return;
     }
 
-    [NSThread detachNewThreadWithBlock: ^{
-        if ([target hasSuffix:@".app"] || [target hasPrefix:@"/"]) {
-            if ([[NSWorkspace sharedWorkspace] launchApplication:target]) return;
+    /* An application opens in a process of its own, started from here, as
+       from the Applications menu: the workspace called on a thread of the
+       bar could deadlock it with the main thread. */
+    if ([[target pathExtension] isEqualToString:@"app"]) {
+        if ([self.appMenuWidget respondsToSelector:@selector(openApplicationAtPath:)]) {
+            [self.appMenuWidget openApplicationAtPath:target];
+        } else {
+            MenuOpenPath(target);
         }
-        /* Try name-based launch (app bundle in a standard dir). */
-        NSString *name = [target lastPathComponent];
-        if ([name hasSuffix:@".app"]) name = [name stringByDeletingPathExtension];
-        if ([[NSWorkspace sharedWorkspace] launchApplication:name]) return;
-        /* Fall back to executing a bare command. */
-        [NSTask launchedTaskWithLaunchPath:target arguments:@[]];
-    }];
+        return;
+    }
+    NSLog(@"ActionSearchController: %@ is neither an application nor a command", target);
 }
 
 /* Open a folder path in the Workspace. */
@@ -1286,12 +1294,21 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
                                                        interface:@"org.freedesktop.FileManager1"
                                                        arguments:@[@[uri], @""]];
             if (!result) {
-                [[NSWorkspace sharedWorkspace] openURL:fileURL];
+                [self openPathFromMainThread:expanded];
             }
         } @catch (NSException *e) {
-            [[NSWorkspace sharedWorkspace] openURL:fileURL];
+            [self openPathFromMainThread:expanded];
         }
     }];
+}
+
+/* With no file manager on the bus, the folder opens in a process of its
+   own, started from the main thread (see launchTarget:). */
+- (void)openPathFromMainThread:(NSString *)path
+{
+    dispatch_async(dispatch_get_main_queue(), ^{
+        MenuOpenPath(path);
+    });
 }
 
 /* Open an index search hit: folders in the Workspace, other files with their
@@ -1309,10 +1326,7 @@ static const NSTimeInterval kAppNameCacheTTL = 30.0;
         return;
     }
 
-    NSURL *url = [NSURL fileURLWithPath:expanded];
-    [NSThread detachNewThreadWithBlock: ^{
-        [[NSWorkspace sharedWorkspace] openURL:url];
-    }];
+    MenuOpenPath(expanded);
 }
 
 #pragma mark - NSTextFieldDelegate

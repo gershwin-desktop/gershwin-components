@@ -55,6 +55,35 @@ int main(void)
     }
     END_SET("commands");
 
+    START_SET("opening");
+    {
+        NSString *opener = [root stringByAppendingPathComponent:@"opener"];
+        [fm createFileAtPath:opener contents:[@"#!/bin/sh\n" dataUsingEncoding:NSUTF8StringEncoding]
+                  attributes:executable];
+        /* An application bundle as the toolkit lays one out. */
+        NSString *bundle = [root stringByAppendingPathComponent:@"Stand In.app"];
+        [fm createDirectoryAtPath:[bundle stringByAppendingPathComponent:@"Resources"]
+      withIntermediateDirectories:YES attributes:nil error:NULL];
+        [[NSDictionary dictionaryWithObject:@"StandIn" forKey:@"NSExecutable"]
+            writeToFile:[bundle stringByAppendingPathComponent:@"Resources/Info-gnustep.plist"]
+             atomically:YES];
+        NSString *bundleExecutable = [bundle stringByAppendingPathComponent:@"StandIn"];
+        [fm createFileAtPath:bundleExecutable
+                    contents:[@"#!/bin/sh\n" dataUsingEncoding:NSUTF8StringEncoding]
+                  attributes:executable];
+        NSString *missing = [root stringByAppendingPathComponent:@"no opener"];
+
+        PASS_EQUAL(MenuOpenCommand(bundle, opener), ([NSArray arrayWithObjects:opener, bundle, nil]),
+                   "an application opens through the opener, in a process of its own");
+        PASS_EQUAL(MenuOpenCommand(@"/a/folder", opener), ([NSArray arrayWithObjects:opener, @"/a/folder", nil]),
+                   "a folder or file opens through the opener");
+        PASS_EQUAL([[MenuOpenCommand(bundle, missing) lastObject] lastPathComponent], @"StandIn",
+                   "without the opener an application starts its own executable");
+        PASS(MenuOpenCommand(@"/a/folder", missing) == nil, "without the opener nothing opens a folder");
+        PASS(MenuOpenCommand(@"", opener) == nil, "nothing to open opens nothing");
+    }
+    END_SET("opening");
+
     [fm removeItemAtPath:root error:NULL];
     [pool release];
     return 0;

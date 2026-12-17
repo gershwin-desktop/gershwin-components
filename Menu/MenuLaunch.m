@@ -21,3 +21,32 @@ BOOL MenuLaunchProcess(NSArray *argv)
         return NO;
     }
 }
+
+static NSString *const MenuOpener = @"/System/Library/Tools/gopen";
+
+NSArray *MenuOpenCommand(NSString *path, NSString *opener)
+{
+    if ([path length] == 0) {
+        return nil;
+    }
+    if (opener != nil && [[NSFileManager defaultManager] isExecutableFileAtPath:opener]) {
+        return @[ opener, path ];
+    }
+    if ([[path pathExtension] isEqualToString:@"app"]) {
+        NSString *executable = [[NSBundle bundleWithPath:path] executablePath];
+        if (executable != nil && [[NSFileManager defaultManager] isExecutableFileAtPath:executable]) {
+            return @[ executable ];
+        }
+    }
+    return nil;
+}
+
+BOOL MenuOpenPath(NSString *path)
+{
+    NSArray *command = MenuOpenCommand(path, MenuOpener);
+    if (command == nil) {
+        NSLog(@"Menu: nothing opens %@", path);
+        return NO;
+    }
+    return MenuLaunchProcess(command);
+}

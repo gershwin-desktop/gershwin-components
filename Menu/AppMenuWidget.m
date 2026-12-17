@@ -13,6 +13,7 @@
 #import "MenuApplicationActivation.h"
 #import "MenuTransientOwner.h"
 #import "MenuInstanceTakeover.h"
+#import "MenuLaunch.h"
 #import "RunningApplicationList.h"
 #import "MenuQuitPolicy.h"
 #import "MenuItemsFolder.h"
@@ -2593,11 +2594,9 @@ static NSDate *FolderDate(NSString *path)
         [parentMenu performSelector:@selector(cancelTracking)];
     }
     NSLog(@"AppMenuWidget: Opening %@ from the Menu Items folder", path);
-    [NSThread detachNewThreadWithBlock:^{
-        if (![[NSWorkspace sharedWorkspace] openFile:path]) {
-            NSLog(@"AppMenuWidget: No application opens %@", path);
-        }
-    }];
+    /* In a process of its own, never through the workspace on a thread
+       (see openApplicationAtPath:). */
+    MenuOpenPath(path);
 }
 
 - (void)menuDidClose:(NSMenu *)menu
@@ -2990,12 +2989,18 @@ static NSDate *FolderDate(NSString *path)
     NSString *path = [sender representedObject];
     if (!path) return;
 
-    NSLog(@"AppMenuWidget: Launching application at %@", path);
-
     NSMenu *parentMenu = [sender menu];
     if (parentMenu && [parentMenu respondsToSelector:@selector(cancelTracking)]) {
         [parentMenu performSelector:@selector(cancelTracking)];
     }
+    [self openApplicationAtPath:path];
+}
+
+- (void)openApplicationAtPath:(NSString *)path
+{
+    if ([path length] == 0) return;
+
+    NSLog(@"AppMenuWidget: Launching application at %@", path);
 
     /* The program may run already, without a window (Terminal after its
        last window closed).  Launching it reaches the program but leaves the
@@ -3010,51 +3015,21 @@ static NSDate *FolderDate(NSString *path)
         MenuBundleExecutablePath(path), [self.protocolManager applicationMenuPIDs],
         owningWindows, ^NSString *(pid_t pid) { return MenuExecutablePathForProcess(pid); });
 
-    [NSThread detachNewThreadWithBlock: ^{
-        if (windowlessPID > 0) {
-            /* Told the program to come forward, the window manager makes it
-               the frontmost one, and the bar shows its menu. */
-            [[NSWorkspace sharedWorkspace] launchApplication:path];
-            dispatch_async(dispatch_get_main_queue(), ^{
-                MenuRequestApplicationActivation([MenuUtils sharedDisplay], windowlessPID);
-                [self displayApplicationMenuForPID:windowlessPID];
-            });
-            return;
-        }
-        NSWorkspace *ws = [NSWorkspace sharedWorkspace];
-        NSString *bundleName = [[path lastPathComponent] stringByDeletingPathExtension];
-
-        /* Try name-based lookup (works for apps in standard directories). */
-        BOOL launched = NO;
-        if (bundleName && [ws launchApplication:bundleName]) launched = YES;
-
-        /* Try full path (handles apps in subdirectories like Utilities/). */
-        if (!launched && [ws launchApplication:path]) launched = YES;
-
-        NSString *infoPath = [path stringByAppendingPathComponent:@"Contents/Info.plist"];
-        NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:infoPath];
-        NSString *bundleID = info[@"CFBundleIdentifier"];
-        if (!launched && bundleID && [ws launchApplication:bundleID]) launched = YES;
-
-        /* Launch directly via the executable inside the bundle. */
-        if (!launched) {
-            NSString *execName = info[@"CFBundleExecutable"];
-            if (execName)
-              {
-                NSString *execPath = [path stringByAppendingPathComponent:
-                  [@"Contents/MacOS/" stringByAppendingString: execName]];
-                if ([[NSFileManager defaultManager] isExecutableFileAtPath: execPath])
-                  {
-                    [NSTask launchedTaskWithLaunchPath: execPath arguments: @[]];
-                    launched = YES;
-                  }
-              }
-        }
-
-        if (!launched) {
-            NSLog(@"AppMenuWidget: Failed to launch application at %@", path);
-        }
-    }];
+    /* Opened by a process of its own, started from here: the toolkit's
+       workspace, called on a thread of the bar, posted a distributed
+       notification and waited for a Distributed Objects lock while the
+       main thread waited for the notification center's, and the bar froze
+       for good. */
+    if (!MenuOpenPath(path)) {
+        NSLog(@"AppMenuWidget: Failed to launch application at %@", path);
+        return;
+    }
+    if (windowlessPID > 0) {
+        /* Told the program to come forward, the window manager makes it
+           the frontmost one, and the bar shows its menu. */
+        MenuRequestApplicationActivation([MenuUtils sharedDisplay], windowlessPID);
+        [self displayApplicationMenuForPID:windowlessPID];
+    }
 }
 
 - (void)openFolderInWorkspace:(NSMenuItem *)sender
