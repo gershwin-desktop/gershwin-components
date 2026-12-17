@@ -19,3 +19,9 @@ BOOL ActionSearchClosesOnFocusLoss(ActionSearchPhase phase, ActionSearchFocusLos
     }
     return YES;
 }
+
+BOOL ActionSearchRefocusApplies(ActionSearchPhase phase, NSUInteger scheduledShowing,
+                                NSUInteger currentShowing)
+{
+    return phase != ActionSearchPhaseHidden && scheduledShowing == currentShowing;
+}

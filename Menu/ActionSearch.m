@@ -241,8 +241,13 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     }
 }
 
-- (void)_deferredFocusToSearchField
+- (void)_deferredFocusToSearchFieldForShowing:(NSUInteger)showing
 {
+    /* The tries are made for one showing; the box may have closed since,
+       when a result was chosen right away, and is not brought back. */
+    if (!ActionSearchRefocusApplies(self.phase, showing, self.showings)) {
+        return;
+    }
     /* Opening the search while another app has the focus (the global
        Alt+Space grab fires regardless of the frontmost app) can defer the
        panel ordering: GNUstep then flags the panel visible while its X11
@@ -499,8 +504,11 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [self.searchPanel makeFirstResponder:self.searchField];
     [self.searchField selectText:nil];
 
+    self.phase = ActionSearchPhaseSettling;
+    NSUInteger showing = ++self.showings;
+
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.01 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self _deferredFocusToSearchField];
+        [self _deferredFocusToSearchFieldForShowing:showing];
     });
 
     [NSApp activateIgnoringOtherApps:YES];
@@ -508,14 +516,11 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     [self.searchPanel makeFirstResponder:self.searchField];
     [self.searchField selectText:nil];
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self _deferredFocusToSearchField];
+        [self _deferredFocusToSearchFieldForShowing:showing];
     });
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        [self _deferredFocusToSearchField];
+        [self _deferredFocusToSearchFieldForShowing:showing];
     });
-
-    self.phase = ActionSearchPhaseSettling;
-    NSUInteger showing = ++self.showings;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(ActionSearchSettleTime * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         if (self.showings == showing && self.phase == ActionSearchPhaseSettling
             && [self.searchPanel isVisible]) {

@@ -5,7 +5,7 @@
  */
 
 /* When the search box under the menu bar closes because the focus went
-   elsewhere; headless. */
+   elsewhere, and when a late try to give it the keyboard acts; headless. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
@@ -40,6 +40,18 @@ int main(void)
         PASS(ActionSearchSettleTime > 0 && ActionSearchSettleTime < 0.5, "settling is brief");
     }
     END_SET("ActionSearchFocus");
+
+    START_SET("late keyboard tries");
+    {
+        PASS(ActionSearchRefocusApplies(ActionSearchPhaseSettling, 3, 3)
+                 && ActionSearchRefocusApplies(ActionSearchPhaseOpen, 3, 3),
+             "a try for the showing that is up acts");
+        PASS(!ActionSearchRefocusApplies(ActionSearchPhaseHidden, 3, 3),
+             "a box closed since (a result chosen at once) is not brought back");
+        PASS(!ActionSearchRefocusApplies(ActionSearchPhaseOpen, 3, 4),
+             "a try for an earlier showing does nothing to a later one");
+    }
+    END_SET("late keyboard tries");
     [pool release];
     return 0;
 }
