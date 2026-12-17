@@ -14,7 +14,6 @@
 #import "ActionSearchBox.h"
 #import "ActionSearchRules.h"
 #import "PrimaryMonitor.h"
-#import <X11/Xatom.h>
 #import "WindowMonitor.h"
 #import "DBusConnection.h"
 #import <GNUstepGUI/GSTheme.h>
@@ -319,21 +318,9 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     CGFloat searchFieldHeight = [[GSTheme theme] menuItemHeight];
     NSRect panelRect = NSMakeRect(0, 0, kSearchFieldWidth, searchFieldHeight);
 
-    self.searchPanel = [[ActionSearchPanel alloc] initWithContentRect:panelRect
-                                                            styleMask:NSBorderlessWindowMask
-                                                              backing:NSBackingStoreBuffered
-                                                                defer:YES];
-    /* Closed nearly all the time: do not keep its X window and pixmap. */
-    [self.searchPanel setOneShot:YES];
-    [self.searchPanel setLevel:NSStatusWindowLevel];
-    [self.searchPanel setHasShadow:NO];
-    [self.searchPanel setOpaque:NO];
-    [self.searchPanel setBackgroundColor:[NSColor clearColor]];
-    [self.searchPanel setReleasedWhenClosed:NO];
-    /* Never let the activation cycle hide and re-show the box: it is closed
-       explicitly (hideSearchPopup), and being remembered across a deactivate
-       would reopen it the moment the user clicks back on the menu bar. */
-    [self.searchPanel setHidesOnDeactivate:NO];
+    /* Typed as a dock window, so the results list stays above it (see
+       ActionSearchMakeBoxWindow). */
+    self.searchPanel = ActionSearchMakeBoxWindow([ActionSearchPanel class], panelRect);
 
     // Search field inset 4px from the left/right edges of the background rect
     // so the field's rounded corners sit inside the panel backdrop.
@@ -367,28 +354,6 @@ static const NSUInteger kIndexSearchMinQueryLength = 2;
     /* The field tracks the panel width (keeping the 4px side padding) so the
        search box can stretch to match the results menu below it. */
     [self.searchField setAutoresizingMask:NSViewWidthSizable];
-
-    /* The window manager restacks this application's windows whenever one of
-       them is raised, and it does so in a fixed order: dock windows first,
-       then the popups belonging to a dock's application.  Left untyped, the
-       box and the results window are both popups and their order is decided
-       by chance, so the box lands on top of its own results and draws its
-       drop shadow across them.  As a dock window the box is restacked in the
-       earlier pass and left out of the popup pass, which puts the results
-       above it for good.  The window manager reads the type when the window
-       is first mapped, and the box is not mapped yet. */
-    {
-        Display *display = [MenuUtils sharedDisplay];
-        Window panelXid = (Window)(uintptr_t)[self.searchPanel windowRef];
-        if (display && panelXid) {
-            Atom typeAtom = XInternAtom(display, "_NET_WM_WINDOW_TYPE", False);
-            Atom dockAtom = XInternAtom(display, "_NET_WM_WINDOW_TYPE_DOCK",
-                                        False);
-            XChangeProperty(display, panelXid, typeAtom, XA_ATOM, 32,
-                            PropModeReplace, (unsigned char *)&dockAtom, 1);
-            XFlush(display);
-        }
-    }
 
     NSAttributedString *placeholder = [[NSAttributedString alloc]
         initWithString:NSLocalizedString(@"Search menus...", @"Action search: placeholder of the search field")

@@ -5,12 +5,15 @@
  */
 
 /* The search box under the menu bar: the query it reports while the user
-   types and the results are shown at every key.  A real window and field
+   types and the results are shown at every key, and its window.  A real window and field
    in the desktop's theme, so DISPLAY must name a private Xvfb. */
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "ActionSearchBox.h"
+#import <GNUstepGUI/GSDisplayServer.h>
+#import <X11/Xlib.h>
+#import <X11/Xatom.h>
 
 /* Records what the search would search for at each key, the way the
    search box's delegate reads it, and shows results as the search does. */
@@ -47,6 +50,33 @@ static void Settle(NSTimeInterval seconds)
             [NSApp sendEvent:event];
         }
     }
+}
+
+/* The window type the window manager reads for window, or nil. */
+static NSString *WindowType(NSWindow *window)
+{
+    GSDisplayServer *server = GSServerForWindow(window);
+    Display *display = (Display *)[server serverDevice];
+    Window xid = (Window)(uintptr_t)[server windowDevice:(int)[window windowNumber]];
+    if (display == NULL || xid == None) {
+        return nil;
+    }
+    Atom type;
+    int format;
+    unsigned long count, after;
+    unsigned char *data = NULL;
+    NSString *name = nil;
+    if (XGetWindowProperty(display, xid, XInternAtom(display, "_NET_WM_WINDOW_TYPE", False),
+                           0, 1, False, XA_ATOM, &type, &format, &count, &after, &data) == Success
+        && data != NULL && count == 1) {
+        char *atomName = XGetAtomName(display, *(Atom *)data);
+        name = [NSString stringWithUTF8String:atomName];
+        XFree(atomName);
+    }
+    if (data != NULL) {
+        XFree(data);
+    }
+    return name;
 }
 
 int main(void)
@@ -116,6 +146,23 @@ int main(void)
                "a field not being edited reports its value");
 
     END_SET("ActionSearchBox");
+
+    START_SET("box window");
+    if (getenv("DISPLAY") == NULL) {
+        SKIP("no DISPLAY: the box is a real window, run under a private Xvfb")
+    }
+    NSWindow *box = ActionSearchMakeBoxWindow([NSWindow class], NSMakeRect(8, 700, 200, 22));
+    PASS_EQUAL(WindowType(box), @"_NET_WM_WINDOW_TYPE_DOCK", "the box is a dock window before it shows");
+    [box orderFront:nil];
+    Settle(0.2);
+    PASS_EQUAL(WindowType(box), @"_NET_WM_WINDOW_TYPE_DOCK", "the box shown is a dock window");
+    [box orderOut:nil];
+    Settle(0.2);
+    [box orderFront:nil];
+    Settle(0.2);
+    PASS_EQUAL(WindowType(box), @"_NET_WM_WINDOW_TYPE_DOCK", "the box shown again is a dock window");
+    PASS([box level] == NSStatusWindowLevel && ![box hidesOnDeactivate], "the box is at status level and stays");
+    END_SET("box window");
     [pool release];
     return 0;
 }

@@ -325,7 +325,7 @@ t_ActionSearchFocus_OBJC_FILES = t_ActionSearchFocus.m ../../ActionSearchFocus.m
 TEST_TOOL_NAME += t_ActionSearchBox
 t_ActionSearchBox_OBJC_FILES = t_ActionSearchBox.m ../../ActionSearchBox.m
 ../../ActionSearchBox.m_FILE_FLAGS += $(ARCFLAGS)
-t_ActionSearchBox_TOOL_LIBS += -lgnustep-gui
+t_ActionSearchBox_TOOL_LIBS += -lgnustep-gui -lX11
 
 # What the search lists for a query and how the list is laid out; headless.
 TEST_TOOL_NAME += t_ActionSearchRules
