@@ -280,6 +280,13 @@ to the SYSTEM domain unless noted.
 - `Console/Tests/Unit/`: `t_SyslogParse` (reading syslog lines) and
   `t_LogQuery` (a query from the New System Log Query panel, and kept in the
   defaults): `gmake`, then run `./obj/t_*`, headless.
+- `DirectoryServices/`: `Users.plist` holds no password hashes; they are in
+  the root-only `Passwords.plist` next to it (0600), written only through
+  `DSUserStore` (dscli, dshelper), read by nss_gershwin for root and by the
+  setuid `dschkpwd` for SudoAskPass. `cd DirectoryServices/nss_gershwin &&
+  gmake check` runs `dsdb_test` and `chkpwd_test`;
+  `gnustep-tests --sequential Tests` in `DirectoryServices` runs
+  `t_DSUserCheck` and `t_DSUserStore`; all headless.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
 - `Keyboard/Tests/Unit/`: `t_KeyboardFiles` (the login script, run

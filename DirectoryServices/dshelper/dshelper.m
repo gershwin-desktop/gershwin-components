@@ -3,6 +3,7 @@
 #endif
 
 #import "dshelper.h"
+#import "DSUserStore.h"
 #import <sys/socket.h>
 #import <sys/un.h>
 #import <sys/stat.h>
@@ -98,11 +99,16 @@ static int getpeereid(int sock, uid_t *euid, gid_t *egid) {
         return self.usersCache;
     }
 
-    self.usersCache = [NSDictionary dictionaryWithContentsOfFile:path];
+    // dscli rewrites Users.plist on every change, the hashes included, so
+    // its date covers Passwords.plist too. NextBSD never runs dshelper.
+    NSError *error = nil;
+    DSUserStore *store = [DSUserStore storeWithDirectory:[path stringByDeletingLastPathComponent]
+                                          splitPasswords:YES];
+    self.usersCache = [store loadUsersWithPasswords:YES error:&error];
     self.usersCacheDate = modDate;
 
     if (!self.usersCache) {
-        NSDebugLLog(@"gwcomp", @"dshelper: No users found at %@", path);
+        NSLog(@"dshelper: %@", [error localizedDescription]);
         self.usersCache = @{};
     } else {
         NSDebugLLog(@"gwcomp", @"dshelper: Loaded %lu users from %@", (unsigned long)[self.usersCache count], path);

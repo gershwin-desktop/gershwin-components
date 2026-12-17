@@ -33,6 +33,9 @@ static int checks;
 } while (0)
 
 static char root[256];
+
+static void	chmod_file(const char *, const char *, mode_t);
+static void	bump_mtime(const char *, const char *, int);
 static char local[300], network[300], etcgroup[300];
 
 static void
@@ -88,7 +91,7 @@ static const char users_v1[] =
 "    <key>gid</key><integer>1001</integer>\n"
 "    <key>realName</key><string>Jane &amp; Co &lt;j&gt; &#233;</string>\n"
 "    <key>shell</key><string>/bin/zsh</string>\n"
-"    <key>passwordHash</key><string>$6$rounds=5000$saltsalt$hashhash</string>\n"
+"    <key>passwordHash</key><string>$6$legacy$left-in-users-plist</string>\n"
 "  </dict>\n"
 "  <key>guest</key>\n"
 "  <dict>\n"
@@ -103,6 +106,19 @@ static const char users_v1[] =
 "  </dict>\n"
 "  <key>junk</key><string>not a record</string>\n"
 "  <key></key><dict><key>uid</key><integer>7</integer></dict>\n"
+"</dict>\n"
+"</plist>\n";
+
+/* guest has a stale hash: noPassword still wins. */
+static const char passwords_v1[] =
+"<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n"
+"<plist version=\"1.0\">\n"
+"<dict>\n"
+"  <key>jane</key><string>$6$rounds=5000$saltsalt$hashhash</string>\n"
+"  <key>guest</key><string>$6$stale$guest</string>\n"
+"  <key>ghost</key><string>$6$no$such-user</string>\n"
+"  <key>empty</key><string></string>\n"
+"  <key>odd</key><dict/>\n"
 "</dict>\n"
 "</plist>\n";
 
@@ -212,7 +228,6 @@ test_users(void)
 		CHECK(u->uid == 1001 && u->gid == 1001);
 		CHECK(strcmp(u->shell, "/bin/zsh") == 0);
 		CHECK(strcmp(u->real, "Jane & Co <j> \xc3\xa9") == 0);
-		CHECK(u->hash != NULL && strncmp(u->hash, "$6$", 3) == 0);
 		CHECK(u->nopass == 0);
 	}
 	CHECK(dsdb_user_by_uid(1002) != NULL && strcmp(dsdb_user_by_uid(1002)->name, "guest") == 0);
@@ -221,7 +236,7 @@ test_users(void)
 	if (u != NULL) {
 		CHECK(u->uid == DS_NOBODY_ID && u->gid == DS_NOBODY_ID);
 		CHECK(strcmp(u->shell, DS_DEFAULT_SHELL) == 0);
-		CHECK(u->real[0] == '\0' && u->hash == NULL && u->nopass == 1);
+		CHECK(u->real[0] == '\0' && u->nopass == 1);
 	}
 	CHECK(dsdb_user_by_name("nobody-here") == NULL);
 	CHECK(dsdb_user_by_uid(7) == NULL);
@@ -231,8 +246,15 @@ test_users(void)
 	CHECK(dsdb_user_at(2) != NULL && strcmp(dsdb_user_at(2)->name, "bare") == 0);
 	CHECK(dsdb_user_at(3) == NULL);
 
-	/* Packing: privileged callers see the hash, others "*". */
+	/* A passwordHash left in Users.plist is never handed out. */
 	u = dsdb_user_by_name("jane");
+	CHECK(dsdb_user_hash(u) == NULL);
+	CHECK(strcmp(dsdb_password_field(u, 1), "*") == 0);
+
+	/* Packing: privileged callers see the hash, others "*". */
+	CHECK(dsdb_refresh_passwords() == DSDB_OK);
+	CHECK(dsdb_user_hash(u) != NULL &&
+	    strcmp(dsdb_user_hash(u), "$6$rounds=5000$saltsalt$hashhash") == 0);
 	rv = dsdb_pack_passwd(u, 1, 0, &pwd, buf, sizeof(buf));
 	CHECK(rv == 0);
 	CHECK(strcmp(pwd.pw_name, "jane") == 0);
@@ -256,12 +278,76 @@ test_users(void)
 	u = dsdb_user_by_name("jane");
 	CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, 8) == ERANGE);
 	{
-		size_t need = strlen("jane") + 1 + strlen("*") + 1 + 1 +
+		size_t need = strlen("jane") + 1 + strlen("*") + 1 +
 		    strlen(u->real) + 1 + strlen("/Local/Users/jane") + 1 +
 		    strlen("/bin/zsh") + 1;
+#ifndef __linux__
+		need += 1;		/* the empty pw_class */
+#endif
 		CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, need) == 0);
 		CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, need - 1) == ERANGE);
 	}
+	dsdb_unlock();
+}
+
+static void
+test_passwords(void)
+{
+	const struct ds_user *u;
+
+	dsdb_lock();
+	CHECK(dsdb_refresh_users() == DSDB_OK);
+	CHECK(dsdb_refresh_passwords() == DSDB_OK);
+	u = dsdb_user_by_name("bare");
+	CHECK(u != NULL && dsdb_user_hash(u) == NULL);
+	u = dsdb_user_by_name("guest");
+	CHECK(u != NULL && strcmp(dsdb_password_field(u, 1), "") == 0);
+
+	/* No Passwords.plist: nobody has a password, the users still resolve. */
+	remove_file(local, DS_PASSWORDS_PLIST);
+	CHECK(dsdb_refresh_passwords() == DSDB_OK);
+	u = dsdb_user_by_name("jane");
+	CHECK(u != NULL && dsdb_user_hash(u) == NULL);
+	CHECK(strcmp(dsdb_password_field(u, 1), "*") == 0);
+
+	/* Unparsable: unavailable, and no stale hash is served. */
+	write_file(local, DS_PASSWORDS_PLIST, passwords_v1);
+	CHECK(dsdb_refresh_passwords() == DSDB_OK);
+	write_file(local, DS_PASSWORDS_PLIST, "<plist><dict><key>jane</key>");
+	bump_mtime(local, DS_PASSWORDS_PLIST, 5);
+	CHECK(dsdb_refresh_passwords() == DSDB_UNAVAIL);
+	CHECK(dsdb_user_hash(u) == NULL);
+
+	/* Unreadable (a normal user's view of the root-only file). */
+	if (geteuid() != 0) {
+		replace_file(local, DS_PASSWORDS_PLIST, passwords_v1);
+		chmod_file(local, DS_PASSWORDS_PLIST, 0);
+		CHECK(dsdb_refresh_passwords() == DSDB_UNAVAIL);
+		CHECK(dsdb_user_hash(u) == NULL);
+		chmod_file(local, DS_PASSWORDS_PLIST, 0600);
+	}
+	replace_file(local, DS_PASSWORDS_PLIST, passwords_v1);
+
+	/* A /Network user is checked against the /Network hashes only. */
+	write_file(network, DS_USERS_PLIST,
+	    "<plist><dict><key>jane</key><dict><key>uid</key><integer>1001</integer></dict></dict></plist>");
+	CHECK(dsdb_refresh_users() == DSDB_OK);
+	CHECK(dsdb_users_from_network() == 1);
+	CHECK(dsdb_refresh_passwords() == DSDB_OK);
+	u = dsdb_user_by_name("jane");
+	CHECK(u != NULL && dsdb_user_hash(u) == NULL);
+	write_file(network, DS_PASSWORDS_PLIST,
+	    "<plist><dict><key>jane</key><string>$6$net$jane</string></dict></plist>");
+	CHECK(dsdb_refresh_passwords() == DSDB_OK);
+	CHECK(dsdb_user_hash(u) != NULL &&
+	    strcmp(dsdb_user_hash(u), "$6$net$jane") == 0);
+	remove_file(network, DS_PASSWORDS_PLIST);
+	remove_file(network, DS_USERS_PLIST);
+	CHECK(dsdb_refresh_users() == DSDB_OK);
+	CHECK(dsdb_refresh_passwords() == DSDB_OK);
+	u = dsdb_user_by_name("jane");
+	CHECK(u != NULL && dsdb_user_hash(u) != NULL &&
+	    strcmp(dsdb_user_hash(u), "$6$rounds=5000$saltsalt$hashhash") == 0);
 	dsdb_unlock();
 }
 
@@ -360,6 +446,28 @@ test_membership(void)
 	dsdb_unlock();
 }
 
+/* OpenBSD names its system groups with a leading underscore. */
+static void
+test_openbsd_groups(void)
+{
+	char path[400];
+	gid_t gids[16];
+	int cnt, i, have = 0;
+
+	snprintf(path, sizeof(path), "%s/group.openbsd", root);
+	write_file(root, "group.openbsd", "wheel:*:0:root\n_saned:*:1500:\n");
+	dsdb_lock();
+	CHECK(dsdb_refresh_users() == DSDB_OK);
+	CHECK(dsdb_refresh_groups() == DSDB_OK);
+	CHECK(dsdb_membership("guest", 1002, gids, 16, &cnt, path) == 0);
+	for (i = 0; i < cnt && i < 16; i++)
+		if (gids[i] == 1500)
+			have++;
+	CHECK(have == 1);
+	dsdb_unlock();
+	remove_file(root, "group.openbsd");
+}
+
 static void
 test_admin_groups(void)
 {
@@ -401,6 +509,18 @@ test_admin_groups(void)
 	CHECK(dsdb_pack_admin_group("wheel", 0, etcgroup, &grp, buf,
 	    8) == ERANGE);
 	dsdb_unlock();
+}
+
+static void
+chmod_file(const char *dir, const char *name, mode_t mode)
+{
+	char path[600];
+
+	snprintf(path, sizeof(path), "%s/%s", dir, name);
+	if (chmod(path, mode) == -1) {
+		perror(path);
+		exit(2);
+	}
 }
 
 static void
@@ -503,18 +623,22 @@ main(void)
 	}
 	write_file(local, DS_USERS_PLIST, users_v1);
 	write_file(local, DS_GROUPS_PLIST, groups_v1);
+	write_file(local, DS_PASSWORDS_PLIST, passwords_v1);
 	write_file(root, "group", etc_group_text);
 	dsdb_set_dirs(local, network);
 
 	test_plist_reader();
 	test_users();
+	test_passwords();
 	test_groups();
 	test_membership();
 	test_admin_groups();
+	test_openbsd_groups();
 	test_cache_and_switching();
 
 	remove_file(local, DS_USERS_PLIST);
 	remove_file(local, DS_GROUPS_PLIST);
+	remove_file(local, DS_PASSWORDS_PLIST);
 	remove_file(root, "group");
 	(void)rmdir(local);
 	(void)rmdir(network);

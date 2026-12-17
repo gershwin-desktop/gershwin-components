@@ -95,11 +95,19 @@ struct ds_file {
 
 static struct ds_file users_file = { .base = DS_USERS_PLIST };
 static struct ds_file groups_file = { .base = DS_GROUPS_PLIST };
+static struct ds_file passwords_file = { .base = DS_PASSWORDS_PLIST };
+
+struct ds_pwent {
+	char	*name;
+	char	*hash;
+};
 
 static struct ds_user *users;
 static size_t nusers;
 static struct ds_group *groups;
 static size_t ngroups;
+static struct ds_pwent *pwents;
+static size_t npwents;
 
 void __no_lock_analysis
 dsdb_lock(void)
@@ -133,6 +141,7 @@ dsdb_set_dirs(const char *local, const char *network)
 	network_dir = network;
 	users_file.loaded = 0;
 	groups_file.loaded = 0;
+	passwords_file.loaded = 0;
 }
 #endif
 
@@ -147,7 +156,6 @@ free_users(void)
 		free(users[i].name);
 		free(users[i].real);
 		free(users[i].shell);
-		free(users[i].hash);
 	}
 	free(users);
 	users = NULL;
@@ -168,6 +176,20 @@ free_groups(void)
 	free(groups);
 	groups = NULL;
 	ngroups = 0;
+}
+
+static void
+free_pwents(void)
+{
+	size_t i;
+
+	for (i = 0; i < npwents; i++) {
+		free(pwents[i].name);
+		free(pwents[i].hash);
+	}
+	free(pwents);
+	pwents = NULL;
+	npwents = 0;
 }
 
 /*
@@ -227,10 +249,7 @@ build_users(const struct pl_node *root)
 		u->real = strdup(s != NULL ? s : "");
 		s = pl_dict_string(rec, "shell");
 		u->shell = strdup(s != NULL && s[0] != '\0' ? s : DS_DEFAULT_SHELL);
-		s = pl_dict_string(rec, "passwordHash");
-		u->hash = s != NULL ? strdup(s) : NULL;
-		if (u->name == NULL || u->real == NULL || u->shell == NULL ||
-		    (s != NULL && u->hash == NULL))
+		if (u->name == NULL || u->real == NULL || u->shell == NULL)
 			goto fail;
 		u->uid = id_from(rec, "uid", &id) == 0 ? (uid_t)id : DS_NOBODY_ID;
 		u->gid = id_from(rec, "gid", &id) == 0 ? (gid_t)id : DS_NOBODY_ID;
@@ -303,6 +322,41 @@ fail:
 	return (-1);
 }
 
+static int
+build_passwords(const struct pl_node *root)
+{
+	struct ds_pwent *list, *e;
+	const struct pl_node *rec;
+	size_t i, n = 0;
+
+	if (root->type != PL_DICT)
+		return (-1);
+	list = calloc(root->nchildren + 1, sizeof(*list));
+	if (list == NULL)
+		return (-1);
+	for (i = 0; i < root->nchildren; i++) {
+		rec = root->children[i];
+		if (rec->type != PL_STRING || rec->key == NULL ||
+		    rec->key[0] == '\0' || rec->str[0] == '\0')
+			continue;
+		e = &list[n];
+		e->name = strdup(rec->key);
+		e->hash = strdup(rec->str);
+		if (e->name == NULL || e->hash == NULL)
+			goto fail;
+		n++;
+	}
+	free_pwents();
+	pwents = list;
+	npwents = n;
+	return (0);
+fail:
+	npwents = n + 1;
+	pwents = list;
+	free_pwents();
+	return (-1);
+}
+
 /* ---- file selection and cache -------------------------------------------- */
 
 static int
@@ -336,36 +390,23 @@ unload(struct ds_file *f)
 	f->loaded = 0;
 	if (f == &users_file)
 		free_users();
-	else
+	else if (f == &groups_file)
 		free_groups();
+	else
+		free_pwents();
 }
 
-/*
- * Pick the file (the /Network copy when it exists), and reparse it when it
- * is not the one already cached. Every lookup calls this, so mounting or
- * unmounting /Network switches sources at once.
- */
+/* Reparse `path` into f unless it is the file already cached. */
 static enum dsdb_status
-refresh(struct ds_file *f)
+load(struct ds_file *f, const char *path, int network)
 {
 	struct stat st;
 	struct pl_node *root;
-	char path[PATH_MAX];
 	char *buf;
-	int fd, network, rv;
+	int fd, rv;
 
-	rv = snprintf(path, sizeof(path), "%s/%s", network_dir, f->base);
-	if (rv < 0 || (size_t)rv >= sizeof(path))
+	if (stat(path, &st) == -1 || !S_ISREG(st.st_mode))
 		goto unavail;
-	network = 1;
-	if (stat(path, &st) == -1 || !S_ISREG(st.st_mode)) {
-		rv = snprintf(path, sizeof(path), "%s/%s", local_dir, f->base);
-		if (rv < 0 || (size_t)rv >= sizeof(path))
-			goto unavail;
-		network = 0;
-		if (stat(path, &st) == -1 || !S_ISREG(st.st_mode))
-			goto unavail;
-	}
 	if (f->loaded && strcmp(path, f->path) == 0 && st.st_dev == f->dev &&
 	    st.st_ino == f->ino && st.st_size == f->size &&
 	    st.st_mtim.tv_sec == f->mtim.tv_sec &&
@@ -386,7 +427,12 @@ refresh(struct ds_file *f)
 	free(buf);
 	if (root == NULL)
 		goto unavail;
-	rv = (f == &users_file) ? build_users(root) : build_groups(root);
+	if (f == &users_file)
+		rv = build_users(root);
+	else if (f == &groups_file)
+		rv = build_groups(root);
+	else
+		rv = build_passwords(root);
 	pl_free(root);
 	if (rv == -1)
 		goto unavail;
@@ -403,6 +449,32 @@ unavail:
 	return (DSDB_UNAVAIL);
 }
 
+/*
+ * Pick the file (the /Network copy when it exists), and reparse it when it
+ * is not the one already cached. Every lookup calls this, so mounting or
+ * unmounting /Network switches sources at once.
+ */
+static enum dsdb_status
+refresh(struct ds_file *f)
+{
+	struct stat st;
+	char path[PATH_MAX];
+	int rv;
+
+	rv = snprintf(path, sizeof(path), "%s/%s", network_dir, f->base);
+	if (rv < 0 || (size_t)rv >= sizeof(path))
+		goto unavail;
+	if (stat(path, &st) == 0 && S_ISREG(st.st_mode))
+		return (load(f, path, 1));
+	rv = snprintf(path, sizeof(path), "%s/%s", local_dir, f->base);
+	if (rv < 0 || (size_t)rv >= sizeof(path))
+		goto unavail;
+	return (load(f, path, 0));
+unavail:
+	unload(f);
+	return (DSDB_UNAVAIL);
+}
+
 enum dsdb_status
 dsdb_refresh_users(void)
 {
@@ -413,6 +485,46 @@ enum dsdb_status
 dsdb_refresh_groups(void)
 {
 	return (refresh(&groups_file));
+}
+
+/*
+ * The hashes belong to the users plist in use, so the file is taken from
+ * the same directory rather than chosen on its own: a client must never
+ * check a /Network user against /Local hashes.
+ */
+enum dsdb_status
+dsdb_refresh_passwords(void)
+{
+	struct stat st;
+	char path[PATH_MAX];
+	int rv;
+
+	if (!users_file.loaded)
+		goto unavail;
+	rv = snprintf(path, sizeof(path), "%s/%s",
+	    users_file.network ? network_dir : local_dir, DS_PASSWORDS_PLIST);
+	if (rv < 0 || (size_t)rv >= sizeof(path))
+		goto unavail;
+	if (stat(path, &st) == -1 && errno == ENOENT) {
+		/* No account has a password yet (dscli init's admin has none). */
+		unload(&passwords_file);
+		return (DSDB_OK);
+	}
+	return (load(&passwords_file, path, users_file.network));
+unavail:
+	unload(&passwords_file);
+	return (DSDB_UNAVAIL);
+}
+
+const char *
+dsdb_user_hash(const struct ds_user *u)
+{
+	size_t i;
+
+	for (i = 0; i < npwents; i++)
+		if (strcmp(pwents[i].name, u->name) == 0)
+			return (pwents[i].hash);
+	return (NULL);
 }
 
 int
@@ -505,11 +617,14 @@ dsdb_admin_group(void)
 const char *
 dsdb_password_field(const struct ds_user *u, int privileged)
 {
+	const char *hash;
+
 	if (!privileged)
 		return ("*");
 	if (u->nopass)
 		return ("");
-	return (u->hash != NULL && u->hash[0] != '\0' ? u->hash : "*");
+	hash = dsdb_user_hash(u);
+	return (hash != NULL ? hash : "*");
 }
 
 /* Copy s into the buffer cursor; NULL when it does not fit. */
@@ -618,11 +733,13 @@ static const char *const hw_groups[] = {
 	 * which group gets the device: Debian, Ubuntu and Void grant
 	 * "scanner" (udev setfacl or GROUP=), Arch grants "saned" (its
 	 * 66-saned.rules setfacl), the FreeBSD port owns "saned" and our
-	 * devfs rules hand /dev/usb/ to it, and hplip gives HP all-in-ones
-	 * to "lp".
+	 * devfs rules hand /dev/usb/ to it, OpenBSD's port owns "_saned"
+	 * and SystemPrepare's rc.local hands it the ugen nodes, and hplip
+	 * gives HP all-in-ones to "lp".
 	 */
 	"scanner",
 	"saned",
+	"_saned",
 	"lp",
 };
 

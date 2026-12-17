@@ -87,7 +87,7 @@ lookup_passwd(enum lookup how, const char *name, uid_t uid,
               struct passwd *pwd, char *buffer, size_t buflen, int *err)
 {
     const struct ds_user *u;
-    int rv;
+    int privileged, rv;
 
     (void)pthread_once(&atfork_once, install_atfork);
     dsdb_lock();
@@ -112,7 +112,14 @@ lookup_passwd(enum lookup how, const char *name, uid_t uid,
         dsdb_unlock();
         return DS_NOTFOUND;
     }
-    rv = dsdb_pack_passwd(u, geteuid() == 0, dsdb_users_from_network(),
+    privileged = (geteuid() == 0);
+    if (privileged && dsdb_refresh_passwords() != DSDB_OK) {
+        if (how == LT_ALL)
+            pw_cursor--;
+        dsdb_unlock();
+        return DS_UNAVAIL;
+    }
+    rv = dsdb_pack_passwd(u, privileged, dsdb_users_from_network(),
                           pwd, buffer, buflen);
     if (rv != 0 && how == LT_ALL)
         pw_cursor--;            /* let the retry see this record */
@@ -337,6 +344,10 @@ _nss_gershwin_getspnam_r(const char *name, struct spwd *spw,
     if (u == NULL) {
         dsdb_unlock();
         return NSS_STATUS_NOTFOUND;
+    }
+    if (geteuid() == 0 && dsdb_refresh_passwords() != DSDB_OK) {
+        dsdb_unlock();
+        return NSS_STATUS_UNAVAIL;
     }
     hash = dsdb_password_field(u, geteuid() == 0);
     nlen = strlen(u->name) + 1;

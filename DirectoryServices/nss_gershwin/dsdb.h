@@ -53,6 +53,12 @@
 #define DS_NETWORK_DIR	"/Network/Library/DirectoryServices"
 #define DS_USERS_PLIST	"Users.plist"
 #define DS_GROUPS_PLIST	"Groups.plist"
+/*
+ * The password hashes, kept apart from Users.plist and readable by root
+ * only (FreeBSD's master.passwd next to passwd), so a normal user who
+ * resolves names cannot read anyone's hash. A dict of username to hash.
+ */
+#define DS_PASSWORDS_PLIST "Passwords.plist"
 #define DS_ETC_GROUP	"/etc/group"
 
 #define DS_NOBODY_ID	65534
@@ -64,7 +70,6 @@ struct ds_user {
 	char	*name;
 	char	*real;		/* realName, "" when absent */
 	char	*shell;		/* shell, DS_DEFAULT_SHELL when absent */
-	char	*hash;		/* passwordHash, NULL when absent */
 	uid_t	 uid;
 	gid_t	 gid;
 	int	 nopass;	/* noPassword */
@@ -90,6 +95,17 @@ void	dsdb_atfork_child(void);
 enum dsdb_status	dsdb_refresh_users(void);
 enum dsdb_status	dsdb_refresh_groups(void);
 
+/*
+ * Load the hashes of Passwords.plist next to the users plist in use (call
+ * dsdb_refresh_users first). A missing file means no account has a
+ * password. Only root can read it; nobody else needs to call this. Lock
+ * held.
+ */
+enum dsdb_status	dsdb_refresh_passwords(void);
+
+/* The user's hash from the last dsdb_refresh_passwords, or NULL. Lock held. */
+const char	*dsdb_user_hash(const struct ds_user *u);
+
 /* True when the /Network copy of that plist is the one in use. Lock held. */
 int	dsdb_users_from_network(void);
 
@@ -108,7 +124,8 @@ const struct ds_group	*dsdb_admin_group(void);
 
 /*
  * The password field a caller may see: the hash ("" for noPassword, "*"
- * when there is none) for a privileged caller, "*" for anyone else.
+ * when there is none) for a privileged caller, "*" for anyone else. A
+ * privileged caller refreshes the passwords first.
  */
 const char	*dsdb_password_field(const struct ds_user *u, int privileged);
 
