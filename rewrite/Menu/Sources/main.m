@@ -68,12 +68,15 @@
 /* Menu requests of the core made before the sources started:
    [window, pid] each. */
 @property (nonatomic, copy) NSArray *earlyRequests;
+/* Gives freed memory back once the bar is quiet after work. */
+@property (nonatomic, strong) MBQuietMemoryRelease *memoryRelease;
 @end
 
-/* Seconds after the start until the freed memory is given back: by then
-   the names thread, the status items' first refresh and the first D-Bus
-   and Distributed Objects replies are done. */
-static const NSTimeInterval MBStartMemoryDelay = 3.0;
+/* Seconds of quiet after activity until the freed memory is given back:
+   after the start, by then the names thread, the status items' first
+   refresh and the first D-Bus and Distributed Objects replies are done;
+   after window switches, the focus reports, menu reads and replies. */
+static const NSTimeInterval MBQuietMemoryDelay = 3.0;
 
 @implementation MBAppDelegate
 
@@ -239,14 +242,15 @@ static const NSTimeInterval MBStartMemoryDelay = 3.0;
     /* The start allocates and frees a lot (the status items' bundles, the
        names read on their thread, the first menus and replies); about 2 MB
        of it stayed resident as free heap pages.  Given back once that work
-       is done, as the old Menu does after its icons are read. */
-    [self performSelector:@selector(releaseStartMemory) withObject:nil
-               afterDelay:MBStartMemoryDelay inModes:MBRunLoopModes()];
-}
-
-- (void)releaseStartMemory
-{
-    MBLifecycleReleaseFreedMemory();
+       is done, as the old Menu does after its icons are read.  Window
+       switches leave about 0.7 MB more in the worker threads' arena, so
+       the same is done whenever the bar goes quiet after work. */
+    self.memoryRelease = [[MBQuietMemoryRelease alloc] initWithQuiet:MBQuietMemoryDelay
+                                                                modes:MBRunLoopModes()
+                                                              release:^{
+        MBLifecycleReleaseFreedMemory();
+    }];
+    [self.memoryRelease noteActivity];
 }
 
 /* In order (Q427): status items (none yet), then the X thread, which
@@ -291,6 +295,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
 - (void)xThreadReportedFocus:(MBFocusReport *)report
 {
     self.frontWindow = report.window;
+    [self.memoryRelease noteActivity];
     [self.search activeWindowChanged:report.window pid:(pid_t)[report.record[@"pid"] intValue]];
     [self.dbusSource windowCameForward:report.window];
     [self.core handleFocusReport:report];
@@ -308,6 +313,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
     self.shownNodes = nodes;
     self.shownTitle = title;
     self.search.menus = nodes;
+    [self.memoryRelease noteActivity];
     [self.bar showMenus:nodes title:title target:self action:@selector(chooseItem:)];
     [self grabShortcuts];
 }

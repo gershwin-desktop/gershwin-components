@@ -205,6 +205,7 @@ a bug; a slice that needs a new one adds it here first.
 | File search debounce | 0.15 s, once per pause in typing | the file search (mdfind) starts only once typing pauses; menus and programs are searched at each key (Q327) | Search |
 | Search settle | 0.05 s, once per opening | a focus loss right after the box opens is the window manager settling, not the user leaving (Q307) | Search |
 | Force Quit sampling | 1 s, while the panel is open | "not responding" needs a fresh sample; the same tick asks the X thread for the programs with windows (Q290, Q291) | Quit and Force Quit |
+| Freed memory release | 3 s after the last activity (the start, a focus report, menus shown), once; rescheduled for the rest of the interval while activity goes on, so at most once per 3 s during a storm and none on a quiet bar | glibc keeps the pages freed below a live block resident; the start and window switches leave about 2 MB and 0.7 MB of them (DIFFERENCES Memory) | System |
 | Instance takeover wait | 0.1 s steps, at most 5 s | the old instance must let go of the bar and the names | System |
 | Quit bound | 3 s, once, from a quit signal or a lost bar selection | a quit that hangs (a program or the X server not answering) must not keep the display's bar from the new Menu; a second signal ends at once (Q430) | System |
 | Power key long press | 5 s, once per press | held that long the power key shuts down without asking (Q407) | System |

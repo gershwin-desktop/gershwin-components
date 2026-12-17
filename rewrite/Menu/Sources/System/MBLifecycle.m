@@ -14,6 +14,7 @@
 #endif
 #include <pthread.h>
 #include <signal.h>
+#include <time.h>
 #include <unistd.h>
 
 /* The time an orderly quit has before it is cut short (Q430). */
@@ -161,6 +162,61 @@ void MBLifecycleReleaseFreedMemory(void)
     malloc_trim(0);
 #endif
 }
+
+static NSTimeInterval MBMonotonicNow(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return now.tv_sec + now.tv_nsec / 1e9;
+}
+
+@implementation MBQuietMemoryRelease {
+    NSTimeInterval _quiet;
+    NSArray *_modes;
+    void (^_release)(void);
+    NSTimeInterval _lastActivity;
+}
+
+- (instancetype)initWithQuiet:(NSTimeInterval)quiet modes:(NSArray *)modes
+                      release:(void (^)(void))release
+{
+    self = [super init];
+    if (self != nil) {
+        _quiet = quiet;
+        _modes = [modes copy];
+        _release = [release copy];
+    }
+    return self;
+}
+
+- (void)noteActivity
+{
+    _lastActivity = MBMonotonicNow();
+    if (!_pending) {
+        _pending = YES;
+        [self performSelector:@selector(quietCheck) withObject:nil afterDelay:_quiet
+                      inModes:_modes];
+    }
+}
+
+/* Rescheduled for the rest of the interval rather than cancelled and
+   made again at each event, which would cost a timer per window switch. */
+- (void)quietCheck
+{
+    NSTimeInterval left = _quiet - (MBMonotonicNow() - _lastActivity);
+    /* A timer may fire a little early; that much is quiet enough. */
+    if (left > 0.01) {
+        [self performSelector:@selector(quietCheck) withObject:nil afterDelay:left
+                      inModes:_modes];
+        return;
+    }
+    _pending = NO;
+    if (_release != nil) {
+        _release();
+    }
+}
+
+@end
 
 void MBLifecycleLimitArenas(void)
 {

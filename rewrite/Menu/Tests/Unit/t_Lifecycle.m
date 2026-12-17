@@ -8,8 +8,9 @@
    it (Q429); a quit request is handled while a menu is open, a second
    one ends it at once, and a quit that hangs ends after 3 s (Q430);
    timers run while a menu is tracked or a panel is modal (Q435); the
-   memory a burst freed is given back, and threads share two arenas.  The ways out run in copies of
-   this tool.  Headless. */
+   memory a burst freed is given back, also once the bar is quiet after
+   work, and threads share two arenas.  The ways out run in copies of this
+   tool.  Headless. */
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
@@ -170,6 +171,34 @@ static int ArenasAfterThreads(BOOL limited)
 }
 #endif
 
+/* A burst of small blocks on a thread of its own, all freed but the
+   last: the pages stay resident in that thread's arena, as a worker
+   thread's do during window switches. */
+static void *BurstWorker(void *survivor)
+{
+    enum { count = 8192, size = 1024 };
+    char **blocks = malloc(count * sizeof(char *));
+    for (int i = 0; i < count; i++) {
+        blocks[i] = malloc(size);
+        memset(blocks[i], i & 0xff, size);
+    }
+    for (int i = 0; i < count - 1; i++) {
+        free(blocks[i]);
+    }
+    *(char **)survivor = blocks[count - 1];
+    free(blocks);
+    return NULL;
+}
+
+/* Runs the default mode for seconds. */
+static void RunFor(NSTimeInterval seconds)
+{
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    while ([end timeIntervalSinceNow] > 0) {
+        [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode beforeDate:end];
+    }
+}
+
 int main(int argc, char **argv)
 {
 #ifdef __GLIBC__
@@ -280,6 +309,43 @@ int main(int argc, char **argv)
     free(blocks[count - 1]);
     free(blocks);
     END_SET("freed memory given back")
+
+    START_SET("freed memory given back once quiet")
+    /* Activity every 0.1 s for a second against a quiet interval of
+       0.3 s: nothing is released while it goes on, once 0.3 s after it,
+       and then no timer is left to wake an idle bar. */
+    __block int releases = 0;
+    MBQuietMemoryRelease *quiet = [[MBQuietMemoryRelease alloc]
+        initWithQuiet:0.3 modes:@[ NSDefaultRunLoopMode ] release:^{
+        releases++;
+        MBLifecycleReleaseFreedMemory();
+    }];
+    PASS(!quiet.pending, "no timer before any activity");
+    for (int i = 0; i < 10; i++) {
+        [quiet noteActivity];
+        RunFor(0.1);
+    }
+    PASS(releases == 0 && quiet.pending, "nothing given back while activity goes on (%d)", releases);
+    RunFor(0.5);
+    PASS(releases == 1 && !quiet.pending, "given back once after the quiet interval (%d)", releases);
+    RunFor(0.5);
+    PASS(releases == 1, "nothing more while the bar stays quiet (%d)", releases);
+#ifdef __GLIBC__
+    /* What a worker thread freed is given back too. */
+    char *survivor = NULL;
+    pthread_t worker;
+    pthread_create(&worker, NULL, BurstWorker, &survivor);
+    pthread_join(worker, NULL);
+    long before = ResidentKB();
+    [quiet noteActivity];
+    RunFor(0.5);
+    long after = ResidentKB();
+    PASS(releases == 2 && before > 0 && before - after >= 4096,
+         "a worker thread's freed burst leaves the resident set (%ld -> %ld KB)", before, after);
+    free(survivor);
+#endif
+    [quiet release];
+    END_SET("freed memory given back once quiet")
 
     START_SET("threads share two arenas")
 #ifndef __GLIBC__

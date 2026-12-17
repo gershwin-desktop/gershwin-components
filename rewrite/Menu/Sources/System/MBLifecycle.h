@@ -47,6 +47,26 @@ void MBLifecycleWatch(MBXThread *xThread);
    so there it does nothing. */
 void MBLifecycleReleaseFreedMemory(void);
 
+/* Calls release once the bar has been quiet for a while after activity
+ * (the start, window switches, menus shown), so what the worker threads
+ * and the main thread freed while working leaves the resident set.  One
+ * one-shot timer at a time: while activity goes on it fires at most once
+ * per quiet interval and finds the activity newer, and a quiet bar has no
+ * timer at all, so idle wakeups do not change. */
+@interface MBQuietMemoryRelease : NSObject
+
+- (instancetype)initWithQuiet:(NSTimeInterval)quiet modes:(NSArray *)modes
+                      release:(void (^)(void))release;
+
+/* Cheap enough for every event: a clock read, and a timer only when none
+   is waiting. */
+- (void)noteActivity;
+
+/* YES while a timer waits for the quiet. */
+@property (nonatomic, readonly) BOOL pending;
+
+@end
+
 /* Keeps glibc to two malloc arenas.  Each thread that allocates gets an
    arena of its own up to eight per core, and the pages a worker thread
    (names, D-Bus, Distributed Objects, the status items' reads) leaves in
