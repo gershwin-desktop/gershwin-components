@@ -102,6 +102,7 @@ SudoAskPass/Tests
 SystemProfiler/Tests/Unit
 Todo/Tests/Model
 UIBridge/Server/Tests/Unit
+Users/Tests
 Whisper/Tests/Unit
 Xephyr/Tests/Unit x
 appwrap/Tests/Unit x
