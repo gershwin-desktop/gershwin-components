@@ -161,3 +161,10 @@ void MBLifecycleReleaseFreedMemory(void)
     malloc_trim(0);
 #endif
 }
+
+void MBLifecycleLimitArenas(void)
+{
+#ifdef __GLIBC__
+    mallopt(M_ARENA_MAX, 2);
+#endif
+}

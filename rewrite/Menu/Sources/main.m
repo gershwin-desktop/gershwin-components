@@ -654,6 +654,7 @@ int main(int argc, const char *argv[])
     (void)argv;
     /* First, so even a failure at start leaves a report (Q434). */
     MBCrashHandlerInstall();
+    MBLifecycleLimitArenas();
     MBLifecycleIgnoreSignals();
     /* The X thread has a connection of its own next to the backend's. */
     if (!XInitThreads()) {

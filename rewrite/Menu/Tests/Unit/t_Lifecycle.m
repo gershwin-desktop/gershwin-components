@@ -8,7 +8,7 @@
    it (Q429); a quit request is handled while a menu is open, a second
    one ends it at once, and a quit that hangs ends after 3 s (Q430);
    timers run while a menu is tracked or a panel is modal (Q435); the
-   memory a burst freed is given back.  The ways out run in copies of
+   memory a burst freed is given back, and threads share two arenas.  The ways out run in copies of
    this tool.  Headless. */
 
 #import <AppKit/AppKit.h>
@@ -16,6 +16,10 @@
 #import "MBLifecycle.h"
 #include <errno.h>
 #include <limits.h>
+#ifdef __GLIBC__
+#include <malloc.h>
+#endif
+#include <pthread.h>
 #include <signal.h>
 #include <sys/wait.h>
 #include <time.h>
@@ -114,8 +118,69 @@ static void RunIn(NSString *mode, NSTimeInterval seconds)
 }
 @end
 
+#ifdef __GLIBC__
+enum { ArenaThreads = 6 };
+static pthread_barrier_t ArenaBarrier;
+/* Where the blocks are kept, so the compiler cannot drop the allocation. */
+static void *volatile ArenaBlocks[ArenaThreads];
+static int ArenaNext;
+
+/* Allocates while all the other threads are alive, so each would get an
+   arena of its own if glibc were free to make one. */
+static void *ArenaWorker(void *unused)
+{
+    (void)unused;
+    int slot = __atomic_fetch_add(&ArenaNext, 1, __ATOMIC_RELAXED);
+    pthread_barrier_wait(&ArenaBarrier);
+    ArenaBlocks[slot] = malloc(4096);
+    pthread_barrier_wait(&ArenaBarrier);
+    free(ArenaBlocks[slot]);
+    return NULL;
+}
+
+/* In a fresh copy of this tool (a forked child of a process that has
+   threads makes no new arenas): the number of heaps malloc_info reports
+   once the threads allocated. */
+static int ArenasAfterThreads(BOOL limited)
+{
+    if (limited) {
+        MBLifecycleLimitArenas();
+    }
+    pthread_t threads[ArenaThreads];
+    pthread_barrier_init(&ArenaBarrier, NULL, ArenaThreads + 1);
+    for (int i = 0; i < ArenaThreads; i++) {
+        pthread_create(&threads[i], NULL, ArenaWorker, NULL);
+    }
+    pthread_barrier_wait(&ArenaBarrier);
+    pthread_barrier_wait(&ArenaBarrier);
+    for (int i = 0; i < ArenaThreads; i++) {
+        pthread_join(threads[i], NULL);
+    }
+    char *text = NULL;
+    size_t length = 0;
+    FILE *f = open_memstream(&text, &length);
+    malloc_info(0, f);
+    fclose(f);
+    int heaps = 0;
+    for (char *at = text; (at = strstr(at, "<heap nr=")) != NULL; at++) {
+        heaps++;
+    }
+    free(text);
+    return heaps;
+}
+#endif
+
 int main(int argc, char **argv)
 {
+#ifdef __GLIBC__
+    /* Before anything else allocates on a thread of its own. */
+    if (argc > 1 && strcmp(argv[1], "arenas") == 0) {
+        return ArenasAfterThreads(NO);
+    }
+    if (argc > 1 && strcmp(argv[1], "arenas-limited") == 0) {
+        return ArenasAfterThreads(YES);
+    }
+#endif
     if (argc > 1) {
         NSAutoreleasePool *pool = [NSAutoreleasePool new];
         int result = Child(argv[1]);
@@ -215,6 +280,22 @@ int main(int argc, char **argv)
     free(blocks[count - 1]);
     free(blocks);
     END_SET("freed memory given back")
+
+    START_SET("threads share two arenas")
+#ifndef __GLIBC__
+    SKIP("only glibc keeps an arena per thread")
+#else
+    double seconds = 0;
+    int status = Run(self, "arenas", &seconds);
+    int unlimited = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    status = Run(self, "arenas-limited", &seconds);
+    int limited = WIFEXITED(status) ? WEXITSTATUS(status) : -1;
+    PASS(limited >= 1 && limited <= 2,
+         "%d allocating threads use at most two arenas (%d)", ArenaThreads, limited);
+    PASS(unlimited > limited,
+         "without the limit they use more (%d)", unlimited);
+#endif
+    END_SET("threads share two arenas")
 
     [pool release];
     return 0;

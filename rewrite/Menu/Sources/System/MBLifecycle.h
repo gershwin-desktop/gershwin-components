@@ -46,3 +46,11 @@ void MBLifecycleWatch(MBXThread *xThread);
    process; the allocators of the BSDs give such pages back on their own,
    so there it does nothing. */
 void MBLifecycleReleaseFreedMemory(void);
+
+/* Keeps glibc to two malloc arenas.  Each thread that allocates gets an
+   arena of its own up to eight per core, and the pages a worker thread
+   (names, D-Bus, Distributed Objects, the status items' reads) leaves in
+   its arena stay resident; two arenas are plenty for a program whose
+   threads mostly wait.  Call first in main, before any thread starts.  Does
+   nothing on the BSDs. */
+void MBLifecycleLimitArenas(void);
