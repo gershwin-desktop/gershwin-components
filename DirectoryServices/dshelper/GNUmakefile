@@ -11,9 +11,13 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 TOOL_NAME = dshelper
 
+# DSUserStore reads the users database the way dscli writes it.
 dshelper_OBJC_FILES = \
 	main.m \
-	dshelper.m
+	dshelper.m \
+	../dscli/DSUserStore.m
+
+ADDITIONAL_INCLUDE_DIRS += -I../dscli
 
 dshelper_HEADER_FILES = \
 	dshelper.h

@@ -14,6 +14,7 @@ TOOL_NAME = dscli
 dscli_OBJC_FILES = \
 	main.m \
 	DSUserCheck.m \
+	DSUserStore.m \
 	DSPlatform.m \
 	DSPlatformFreeBSD.m \
 	DSPlatformLinux.m
@@ -30,3 +31,14 @@ endif
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 include $(GNUSTEP_MAKEFILES)/tool.make
+
+# An older dscli left the password hashes in the world-readable Users.plist,
+# and nss_gershwin now reads them only from Passwords.plist: move them
+# before nss_gershwin (installed after dscli) is replaced. NextBSD keeps
+# them in Users.plist for its own NSS module.
+after-install::
+	@if [ ! -e /bin/nextbsd-version ] && \
+	    [ -f /Local/Library/DirectoryServices/Users.plist -o \
+	      -f /Network/Library/DirectoryServices/Users.plist ]; then \
+		$(GNUSTEP_SYSTEM_TOOLS)/dscli migrate; \
+	fi

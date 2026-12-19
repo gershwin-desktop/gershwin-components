@@ -9,13 +9,11 @@
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
 #include <fcntl.h>
+#include <signal.h>
 #include <unistd.h>
 #include <stdlib.h>
 #include <string.h>
 #include <security/pam_appl.h>
-#ifdef __linux__
-#include <crypt.h>
-#endif
 
 #import "AppearanceMetrics.h"
 
@@ -115,6 +113,9 @@ static const float kDisclosureSide = 13.0;
 // rule nss_gershwin applies.
 #define DS_NETWORK_USERS_PLIST @"/Network/Library/DirectoryServices/Users.plist"
 #define DS_LOCAL_USERS_PLIST @"/Local/Library/DirectoryServices/Users.plist"
+// The hashes are readable by root only; this setuid tool checks the
+// caller's own password against them (DirectoryServices/nss_gershwin).
+#define DS_CHKPWD_TOOL @"/System/Library/Tools/dschkpwd"
 
 /* Outcome of asking one authentication backend about a password.
  * "Unavailable" is distinct from "rejected": a backend that is not
@@ -123,7 +124,10 @@ static const float kDisclosureSide = 13.0;
 typedef enum {
     GWAuthAccepted,
     GWAuthRejected,
-    GWAuthUnavailable
+    GWAuthUnavailable,
+    /* The backend owns the account but cannot check it now: no other
+     * backend may answer for it, so sudo has to decide. */
+    GWAuthUndecided
 } GWAuthResult;
 
 /* Credentials handed to the PAM conversation callback. */
@@ -822,6 +826,9 @@ static int savedStdoutFd = -1;
 
     GWAuthResult ds = [self checkPassword:password
                 withDirectoryServicesUser:username];
+    if (ds == GWAuthUndecided) {
+        return YES;
+    }
     if (ds != GWAuthUnavailable) {
         return (ds == GWAuthAccepted);
     }
@@ -856,9 +863,9 @@ static int savedStdoutFd = -1;
     // account with no shadow entry. Local OS accounts are not in the plist
     // and fall through to PAM.
     //
-    // The hash is checked here rather than through PAM because nss_gershwin
-    // gives it only to root, and this dialog runs as the user. The rules are
-    // the ones dshelper's auth request used.
+    // Nor can PAM check the password here: running as the user, it gets no
+    // hash from nss_gershwin. dschkpwd (setuid root) reads the root-only
+    // hash, and only ever the calling user's.
     NSDictionary *record = [self directoryServicesRecordForUser:username];
     if (!record) {
         return GWAuthUnavailable;
@@ -869,16 +876,46 @@ static int savedStdoutFd = -1;
         return GWAuthAccepted;
     }
 
-    id hash = [record objectForKey:@"passwordHash"];
-    if (![hash isKindOfClass:[NSString class]] || [hash length] == 0) {
-        return GWAuthRejected;          // no password set: the account is locked
+    NSTask *task = [[NSTask alloc] init];
+    NSPipe *input = [NSPipe pipe];
+    [task setLaunchPath:DS_CHKPWD_TOOL];
+    [task setArguments:@[]];
+    [task setStandardInput:input];
+    // Whatever this process prints is the password sudo reads.
+    [task setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
+    @try {
+        [task launch];
+    } @catch (NSException *exception) {
+        NSLog(@"SudoAskPass: cannot run %@: %@", DS_CHKPWD_TOOL, [exception reason]);
+        [task release];
+        return GWAuthUndecided;
     }
+    // A helper that exits before reading must not kill the dialog with
+    // SIGPIPE; its exit status says what went wrong.
+    void (*previous)(int) = signal(SIGPIPE, SIG_IGN);
+    NSFileHandle *writer = [input fileHandleForWriting];
+    @try {
+        [writer writeData:[[password stringByAppendingString:@"\n"]
+                              dataUsingEncoding:NSUTF8StringEncoding]];
+    } @catch (NSException *exception) {
+    }
+    [writer closeFile];
+    signal(SIGPIPE, previous);
+    [task waitUntilExit];
+    int status = [task terminationStatus];
+    [task release];
 
-    const char *computed = crypt([password UTF8String], [hash UTF8String]);
-    if (computed && strcmp(computed, [hash UTF8String]) == 0) {
+    // Exit codes of DirectoryServices/nss_gershwin/chkpwd.h.
+    switch (status) {
+    case 0:
         return GWAuthAccepted;
+    case 1:
+        return GWAuthRejected;
+    default:
+        NSLog(@"SudoAskPass: %@ could not check the password (status %d)",
+              DS_CHKPWD_TOOL, status);
+        return GWAuthUndecided;
     }
-    return GWAuthRejected;
 }
 
 - (const char *)pamServiceName

@@ -4,6 +4,7 @@
 #import <grp.h>
 #import "DSPlatform.h"
 #import "DSUserCheck.h"
+#import "DSUserStore.h"
 
 // Network paths (checked first - used when mounted from server)
 #define DS_NETWORK_USERS_PLIST @"/Network/Library/DirectoryServices/Users.plist"
@@ -79,8 +80,10 @@ static void printUsage(const char *progname) {
     fprintf(stderr, "    --shell <shell>             Login shell (default: /bin/sh)\n");
     fprintf(stderr, "    --admin                     Add user to admin group\n");
     fprintf(stderr, "  user delete <username>        Delete a user\n");
+    fprintf(stderr, "    --remove-home               Also remove the home directory\n");
     fprintf(stderr, "  user passwd <username>        Set user password\n");
     fprintf(stderr, "    --no-prompt                 Read password from stdin (for scripts)\n");
+    fprintf(stderr, "    --clear                     Remove the password: log in without one\n");
     fprintf(stderr, "  user edit <username> [options] Modify user attributes\n");
     fprintf(stderr, "    --realname <name>           Change real name\n");
     fprintf(stderr, "    --shell <shell>             Change shell\n");
@@ -100,6 +103,7 @@ static void printUsage(const char *progname) {
     fprintf(stderr, "  passwd <username>             Set user password (alias for user passwd)\n");
     fprintf(stderr, "  verify <username>             Verify user can authenticate\n");
     fprintf(stderr, "  init                          Initialize directory structure\n");
+    fprintf(stderr, "  migrate                       Move password hashes out of Users.plist\n");
     fprintf(stderr, "  promote                       Promote to directory server (configure NFS)\n");
     fprintf(stderr, "  demote                        Demote from directory server\n");
     fprintf(stderr, "  join [server]                 Join a directory server (auto-discovers if omitted)\n");
@@ -113,6 +117,35 @@ static NSMutableDictionary *loadPlist(NSString *path) {
         dict = [NSMutableDictionary dictionary];
     }
     return dict;
+}
+
+// NextBSD's nss_directory_services reads the hashes from Users.plist itself.
+static DSUserStore *userStoreIn(NSString *directory) {
+    return [DSUserStore storeWithDirectory:directory splitPasswords:!isNextBSD()];
+}
+
+static DSUserStore *userStore(void) {
+    return userStoreIn([getUsersPlistPath() stringByDeletingLastPathComponent]);
+}
+
+// Only root can read the hashes, so listing commands do without them.
+static NSMutableDictionary *loadUsers(BOOL passwords) {
+    NSError *error = nil;
+    NSMutableDictionary *users = [userStore() loadUsersWithPasswords:passwords error:&error];
+    if (!users) {
+        fprintf(stderr, "%s\n", [[error localizedDescription] UTF8String]);
+        exit(1);
+    }
+    return users;
+}
+
+static BOOL saveUsers(NSDictionary *users) {
+    NSError *error = nil;
+    if (![userStore() saveUsers:users error:&error]) {
+        fprintf(stderr, "%s\n", [[error localizedDescription] UTF8String]);
+        return NO;
+    }
+    return YES;
 }
 
 static BOOL savePlist(NSDictionary *dict, NSString *path) {
@@ -286,7 +319,7 @@ static int cmdList(void) {
     }
 
     // Show users
-    NSDictionary *users = loadPlist(getUsersPlistPath());
+    NSDictionary *users = loadUsers(NO);
     printf("\n=== Users (%lu) ===\n", (unsigned long)[users count]);
     if ([users count] > 0) {
         printf("%-20s %-6s %-6s %s\n", "USERNAME", "UID", "GID", "REAL NAME");
@@ -339,7 +372,7 @@ static int cmdList(void) {
 #pragma mark - User Commands
 
 static int cmdUserList(void) {
-    NSDictionary *users = loadPlist(getUsersPlistPath());
+    NSDictionary *users = loadUsers(NO);
 
     if ([users count] == 0) {
         printf("No users defined.\n");
@@ -370,7 +403,7 @@ static int cmdUserList(void) {
 }
 
 static int cmdUserShow(NSString *username) {
-    NSDictionary *users = loadPlist(getUsersPlistPath());
+    NSDictionary *users = loadUsers(NO);
     NSDictionary *user = users[username];
 
     if (!user) {
@@ -383,7 +416,14 @@ static int cmdUserShow(NSString *username) {
     printf("GID:        %d\n", [user[@"gid"] intValue]);
     printf("Real Name:  %s\n", [user[@"realName"] UTF8String] ?: "");
     printf("Shell:      %s\n", [user[@"shell"] UTF8String] ?: "/usr/sbin/nologin");
-    printf("Password:   %s\n", user[@"passwordHash"] ? "set" : "not set");
+    // From Users.plist, so this works without root.
+    const char *password = "not set";
+    if ([user[@"noPassword"] boolValue]) {
+        password = "none required";
+    } else if ([user[DSHasPasswordKey] boolValue]) {
+        password = "set";
+    }
+    printf("Password:   %s\n", password);
 
     // Show group memberships
     NSDictionary *groups = loadPlist(getGroupsPlistPath());
@@ -409,7 +449,7 @@ static int cmdUserAdd(NSArray *args) {
     }
 
     NSString *username = args[0];
-    NSMutableDictionary *users = loadPlist(getUsersPlistPath());
+    NSMutableDictionary *users = loadUsers(YES);
     NSMutableDictionary *groups = loadPlist(getGroupsPlistPath());
 
     if (users[username]) {
@@ -511,7 +551,7 @@ static int cmdUserAdd(NSArray *args) {
     }
 
     // Save both files
-    if (!savePlist(users, getUsersPlistPath())) {
+    if (!saveUsers(users)) {
         return 1;
     }
     if (!savePlist(groups, getGroupsPlistPath())) {
@@ -546,8 +586,8 @@ static int cmdUserAdd(NSArray *args) {
     return 0;
 }
 
-static int cmdUserDelete(NSString *username) {
-    NSMutableDictionary *users = loadPlist(getUsersPlistPath());
+static int cmdUserDelete(NSString *username, BOOL removeHome) {
+    NSMutableDictionary *users = loadUsers(YES);
 
     if (!users[username]) {
         fprintf(stderr, "User not found: %s\n", [username UTF8String]);
@@ -564,7 +604,7 @@ static int cmdUserDelete(NSString *username) {
 
     [users removeObjectForKey:username];
 
-    if (!savePlist(users, getUsersPlistPath())) {
+    if (!saveUsers(users)) {
         return 1;
     }
 
@@ -588,18 +628,53 @@ static int cmdUserDelete(NSString *username) {
     }
 
     printf("User deleted: %s\n", [username UTF8String]);
-    printf("Note: Home directory was not removed.\n");
+    if (!removeHome) {
+        printf("Note: Home directory was not removed.\n");
+        return 0;
+    }
+
+    // The name comes from the database, but it ends up in a path that is
+    // removed recursively: never let it leave the Users folder.
+    if ([username length] == 0 || [username hasPrefix:@"."] ||
+        [username rangeOfString:@"/"].location != NSNotFound) {
+        fprintf(stderr, "Not removing a home for the name %s\n", [username UTF8String]);
+        return 1;
+    }
+    NSString *base = [getUsersPlistPath() hasPrefix:@"/Network/"] ? @"/Network/Users" : @"/Local/Users";
+    NSString *home = [base stringByAppendingPathComponent:username];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if ([fm fileExistsAtPath:home]) {
+        NSError *error = nil;
+        if (![fm removeItemAtPath:home error:&error]) {
+            fprintf(stderr, "Cannot remove %s: %s\n", [home UTF8String],
+                    [[error localizedDescription] UTF8String]);
+            return 1;
+        }
+        printf("Home directory removed: %s\n", [home UTF8String]);
+    }
 
     return 0;
 }
 
-static int cmdUserPasswd(NSString *username, BOOL noPrompt) {
-    NSMutableDictionary *users = loadPlist(getUsersPlistPath());
+static int cmdUserPasswd(NSString *username, BOOL noPrompt, BOOL clear) {
+    NSMutableDictionary *users = loadUsers(YES);
     NSMutableDictionary *user = [users[username] mutableCopy];
 
     if (!user) {
         fprintf(stderr, "User not found: %s\n", [username UTF8String]);
         return 1;
+    }
+
+    if (clear) {
+        // Log in without a password, as dscli init's admin does.
+        [user removeObjectForKey:DSPasswordHashKey];
+        user[@"noPassword"] = @YES;
+        users[username] = user;
+        if (!saveUsers(users)) {
+            return 1;
+        }
+        printf("Password cleared for user: %s\n", [username UTF8String]);
+        return 0;
     }
 
     NSString *pass1;
@@ -633,7 +708,7 @@ static int cmdUserPasswd(NSString *username, BOOL noPrompt) {
     [user removeObjectForKey:@"noPassword"];
     users[username] = user;
 
-    if (!savePlist(users, getUsersPlistPath())) {
+    if (!saveUsers(users)) {
         return 1;
     }
 
@@ -648,7 +723,7 @@ static int cmdUserEdit(NSArray *args) {
     }
 
     NSString *username = args[0];
-    NSMutableDictionary *users = loadPlist(getUsersPlistPath());
+    NSMutableDictionary *users = loadUsers(YES);
     NSMutableDictionary *user = [users[username] mutableCopy];
 
     if (!user) {
@@ -682,7 +757,7 @@ static int cmdUserEdit(NSArray *args) {
 
     users[username] = user;
 
-    if (!savePlist(users, getUsersPlistPath())) {
+    if (!saveUsers(users)) {
         return 1;
     }
 
@@ -819,7 +894,7 @@ static int cmdGroupAddMember(NSString *groupname, NSString *username) {
     }
 
     // Verify user exists
-    NSDictionary *users = loadPlist(getUsersPlistPath());
+    NSDictionary *users = loadUsers(NO);
     if (!users[username]) {
         fprintf(stderr, "User not found: %s\n", [username UTF8String]);
         return 1;
@@ -875,7 +950,7 @@ static int cmdGroupRemoveMember(NSString *groupname, NSString *username) {
 #pragma mark - Other Commands
 
 static int cmdVerify(NSString *username) {
-    NSDictionary *users = loadPlist(getUsersPlistPath());
+    NSDictionary *users = loadUsers(YES);
     NSDictionary *user = users[username];
 
     if (!user) {
@@ -1105,6 +1180,30 @@ static void configureNsswitch(void) {
     }
 }
 
+// An older dscli kept the hashes in the world-readable Users.plist; saving
+// the database again moves them into Passwords.plist and sets both modes.
+static BOOL migrateStore(DSUserStore *store) {
+    if (![[NSFileManager defaultManager] fileExistsAtPath:[store usersPath]]) {
+        return YES;
+    }
+    NSError *error = nil;
+    NSMutableDictionary *users = [store loadUsersWithPasswords:YES error:&error];
+    if (!users || ![store saveUsers:users error:&error]) {
+        fprintf(stderr, "%s\n", [[error localizedDescription] UTF8String]);
+        return NO;
+    }
+    printf("Password hashes kept in %s (root only)\n", [[store passwordsPath] UTF8String]);
+    return YES;
+}
+
+static int cmdMigrate(void) {
+    if (isNextBSD()) {
+        printf("NextBSD keeps the hashes in Users.plist; nothing to do.\n");
+        return 0;
+    }
+    return migrateStore(userStore()) ? 0 : 1;
+}
+
 static int cmdInit(void) {
     if (isNextBSD()) {
         printf("Directory Services: set up by NextBSD at boot; nothing to do.\n");
@@ -1166,7 +1265,12 @@ static int cmdInit(void) {
                 @"noPassword": @YES
             }
         };
-        savePlist(users, DS_LOCAL_USERS_PLIST);
+        NSError *saveError = nil;
+        if (![userStoreIn([DS_LOCAL_USERS_PLIST stringByDeletingLastPathComponent])
+                saveUsers:users error:&saveError]) {
+            fprintf(stderr, "%s\n", [[saveError localizedDescription] UTF8String]);
+            return 1;
+        }
         printf("Created: %s (with default admin user)\n", [DS_LOCAL_USERS_PLIST UTF8String]);
 
         // Create admin home directory
@@ -1184,6 +1288,8 @@ static int cmdInit(void) {
                 printf("Created: %s\n", [adminHome UTF8String]);
             }
         }
+    } else if (!migrateStore(userStoreIn([DS_LOCAL_USERS_PLIST stringByDeletingLastPathComponent]))) {
+        return 1;
     }
 
     if (![fm fileExistsAtPath:DS_LOCAL_GROUPS_PLIST]) {
@@ -1503,16 +1609,18 @@ int main(int argc, char *argv[]) {
         // Handle "passwd" as alias for "user passwd"
         if ([command isEqualToString:@"passwd"]) {
             if ([args count] < 2) {
-                fprintf(stderr, "Usage: dscli passwd <username> [--no-prompt]\n");
+                fprintf(stderr, "Usage: dscli passwd <username> [--no-prompt | --clear]\n");
                 return 1;
             }
-            BOOL noPrompt = NO;
+            BOOL noPrompt = NO, clear = NO;
             for (NSUInteger i = 2; i < [args count]; i++) {
                 if ([args[i] isEqualToString:@"--no-prompt"]) {
                     noPrompt = YES;
+                } else if ([args[i] isEqualToString:@"--clear"]) {
+                    clear = YES;
                 }
             }
-            return cmdUserPasswd(args[1], noPrompt);
+            return cmdUserPasswd(args[1], noPrompt, clear);
         }
 
         // Handle "verify"
@@ -1532,6 +1640,10 @@ int main(int argc, char *argv[]) {
         // Handle "init"
         if ([command isEqualToString:@"init"]) {
             return cmdInit();
+        }
+
+        if ([command isEqualToString:@"migrate"]) {
+            return cmdMigrate();
         }
 
         // Handle "promote"
@@ -1576,22 +1688,25 @@ int main(int argc, char *argv[]) {
                 return cmdUserAdd([args subarrayWithRange:NSMakeRange(2, [args count] - 2)]);
             } else if ([subcommand isEqualToString:@"delete"]) {
                 if ([args count] < 3) {
-                    fprintf(stderr, "Usage: dscli user delete <username>\n");
+                    fprintf(stderr, "Usage: dscli user delete <username> [--remove-home]\n");
                     return 1;
                 }
-                return cmdUserDelete(args[2]);
+                return cmdUserDelete(args[2], [args count] > 3 &&
+                                     [args[3] isEqualToString:@"--remove-home"]);
             } else if ([subcommand isEqualToString:@"passwd"]) {
                 if ([args count] < 3) {
-                    fprintf(stderr, "Usage: dscli user passwd <username> [--no-prompt]\n");
+                    fprintf(stderr, "Usage: dscli user passwd <username> [--no-prompt | --clear]\n");
                     return 1;
                 }
-                BOOL noPrompt = NO;
+                BOOL noPrompt = NO, clear = NO;
                 for (NSUInteger i = 3; i < [args count]; i++) {
                     if ([args[i] isEqualToString:@"--no-prompt"]) {
                         noPrompt = YES;
+                    } else if ([args[i] isEqualToString:@"--clear"]) {
+                        clear = YES;
                     }
                 }
-                return cmdUserPasswd(args[2], noPrompt);
+                return cmdUserPasswd(args[2], noPrompt, clear);
             } else if ([subcommand isEqualToString:@"edit"]) {
                 return cmdUserEdit([args subarrayWithRange:NSMakeRange(2, [args count] - 2)]);
             } else {

@@ -6,6 +6,7 @@ NSS module, management CLI and directory-server helper for users and groups kept
 
 - **nss_gershwin** - NSS module (`/System/Library/Libraries/nss_gershwin.so.1` on FreeBSD, `libnss_gershwin.so.2` on Linux). Reads the plists itself, so users and groups resolve with no daemon running.
 - **dscli** - User and group management CLI (`/System/Library/Tools/dscli`)
+- **dschkpwd** - Setuid-root password checker (`/System/Library/Tools/dschkpwd`) with which SudoAskPass checks the calling user's own password
 - **dshelper** - Directory server helper (`/System/Library/Tools/dshelper`). Runs only on a directory server, where it advertises the server so clients can find it with `dscli join`.
 
 ## Linux Packages
@@ -148,7 +149,7 @@ All clients must run `dscli leave` before a server can be demoted.
 dscli user list                     # List all users
 dscli user show <username>          # Show user details
 dscli user add <username> [options] # Add a new user
-dscli user delete <username>        # Delete a user
+dscli user delete <username> [--remove-home] # Delete a user (and its home)
 dscli user passwd <username>        # Set user password
 dscli user edit <username> [options] # Modify user attributes
 ```
@@ -165,6 +166,7 @@ Options for `user add` and `user edit`:
 Options for `user passwd`:
 ```
 --no-prompt           Read password from stdin (for scripts)
+--clear               Remove the password and set noPassword (log in without one)
 ```
 
 Example scripted password change:
@@ -188,6 +190,7 @@ dscli group removemember <group> <user> # Remove user from group
 ```sh
 dscli list              # List all users, groups, and status
 dscli init              # Initialize directory structure
+dscli migrate           # Move password hashes out of Users.plist
 dscli promote           # Promote to directory server
 dscli demote            # Demote from directory server
 dscli join              # Join a directory (auto-discovers)
@@ -297,7 +300,9 @@ group:  gershwin files
 
 The system looks up directory users first, then falls back to local files (`/etc/passwd`, `/etc/group`). This allows directory accounts to take precedence while still supporting local system accounts.
 
-Authentication works through standard `pam_unix`. nss_gershwin returns password hashes only to root callers, matching FreeBSD's `/etc/master.passwd` security model. No PAM configuration changes are required—pam_unix automatically uses NSS to resolve users, so directory users authenticate seamlessly. SudoAskPass, which runs as the user, checks a directory user's password against the plist itself.
+Authentication works through standard `pam_unix`. The password hashes are not in `Users.plist`, which every process reads to resolve names, but in `Passwords.plist` next to it (a dict of username to hash, root:root, mode 0600), as FreeBSD keeps `/etc/master.passwd` apart from `/etc/passwd`. dscli writes both files on every change, each with its mode set before it replaces the old one. nss_gershwin reads `Passwords.plist` only for root callers and hands the hashes only to them. No PAM configuration changes are required: pam_unix uses NSS to resolve users, so directory users authenticate seamlessly. SudoAskPass, which runs as the user, asks `dschkpwd` (setuid root, takes no account name, waits two seconds after a wrong password) to check the user's own password.
+
+An older dscli kept the hashes inside `Users.plist`; `dscli migrate` (run by `gmake install` and by `dscli init`) moves them out. NextBSD's own NSS module, nss_directory_services, still reads them from `Users.plist`, so dscli keeps them there on NextBSD.
 
 ## Admin Access
 
@@ -342,7 +347,9 @@ The directory structure is created even if sudo is not yet installed, so sudo wi
 | gid | yes | Primary group ID |
 | realName | no | GECOS field |
 | shell | no | Login shell (default: /usr/sbin/nologin) |
-| passwordHash | yes* | SHA-512 hash (*for login) |
+| passwordHash | yes* | SHA-512 hash (*for login); kept in `Passwords.plist`, not in `Users.plist` (except on NextBSD) |
+| hasPassword | no | true when the account has a hash; written by dscli, so programs running as the user can tell |
+| noPassword | no | true: log in without a password |
 
 Home directory is derived automatically: `/Local/Users/<username>` on server, `/Network/Users/<username>` on client.
 
@@ -361,7 +368,7 @@ Test NSS lookups:
 ```sh
 getent passwd testuser
 id testuser
-sudo getent passwd testuser   # as root, the password field is the hash
+sudo getent passwd testuser   # as root, the password field is the hash from Passwords.plist
 ```
 
 If a directory user does not resolve, check that `/etc/nsswitch.conf` has
