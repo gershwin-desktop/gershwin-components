@@ -294,6 +294,11 @@ t_MediaKeyTransport_OBJC_FILES = t_MediaKeyTransport.m ../../MediaKeyController.
 t_MediaKeyTransport_OBJCFLAGS += -I../../../MediaRemote -I../../../Sound -I../../../Network
 t_MediaKeyTransport_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 t_MediaKeyTransport_TOOL_LIBS += -ldbus-1 -ldispatch -lgnustep-gui -lX11
+# Off Linux the controller also makes the network backend (BSDBackend),
+# which the NetworkBackend library has.
+ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
+t_MediaKeyTransport_TOOL_LIBS += -lNetworkBackend
+endif
 
 # The Sound and Brightness extras on the manager's tick, with stand-in
 # backends and a stand-in JackSupervisor defined in the test.
