@@ -87,6 +87,30 @@ int main(void)
 
   END_SET("toggle-type and toggle-state");
 
+  START_SET("a program that numbers its items anew on each rebuild");
+  /* Chromium gives the items of a rebuilt menu new ids: a day of tab
+     changes must not keep a shortcut for every id it ever used. */
+  int round;
+  for (round = 0; round < 3000; round++)
+    {
+      NSAutoreleasePool *inner = [NSAutoreleasePool new];
+      NSDictionary *properties = [NSDictionary dictionaryWithObjectsAndKeys:
+        @"New Tab", @"label",
+        [NSArray arrayWithObject: [NSArray arrayWithObjects: @"Control", @"t", nil]],
+        @"shortcut", nil];
+      NSArray *layout = [NSArray arrayWithObjects: [NSNumber numberWithInt: 100 + round],
+                                  properties, [NSArray array], nil];
+      [DBusMenuParser createMenuItemFromLayoutItem: layout
+                                       serviceName: @":1.9"
+                                        objectPath: @"/menu/1"
+                                    dbusConnection: nil];
+      [inner release];
+    }
+  PASS([DBusMenuParser cachedShortcutCountForService: @":1.9"] <= 512,
+       "the shortcuts kept stay bounded (%lu)",
+       (unsigned long)[DBusMenuParser cachedShortcutCountForService: @":1.9"]);
+  END_SET("a program that numbers its items anew on each rebuild");
+
   [pool release];
   return 0;
 }

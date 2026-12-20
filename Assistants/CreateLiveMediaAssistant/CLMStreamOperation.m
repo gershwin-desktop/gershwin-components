@@ -12,6 +12,16 @@
 // Compressed file extensions that libarchive can handle
 static NSSet *compressedExtensions;
 
+/* Strictly below 1.0 until _finalizeDevice has synchronized and closed the
+ * device: theme progress bars play their completion sound at 100%. */
+static float CLMTransferProgress(int64_t done, int64_t total)
+{
+    if (total <= 0) {
+        return 0.0f;
+    }
+    return (float)MIN((double)done / (double)total, 0.9999);
+}
+
 @implementation CLMStreamOperation
 {
     NSURL *_url;
@@ -166,7 +176,7 @@ static NSSet *compressedExtensions;
             strongSelf->_totalBytes = total;
         }
         strongSelf->_bytesProcessed = received;
-        strongSelf->_progress = (total > 0) ? (float)received / (float)total : 0.0f;
+        strongSelf->_progress = CLMTransferProgress(received, total);
         [strongSelf _reportProgress];
     } completionCallback:^(NSError *error) {
         __strong typeof(weakSelf) strongSelf = weakSelf;
@@ -223,7 +233,10 @@ static NSSet *compressedExtensions;
         if (outSize > 0) {
             strongSelf->_bytesProcessed = strongSelf->_writer.bytesWritten;
             strongSelf->_totalBytes = outSize;
-            strongSelf->_progress = (float)strongSelf->_bytesProcessed / (float)outSize;
+            // Writing the last byte is not completion: the device still has
+            // to be synchronized and closed.  Theme progress bars play their
+            // completion sound at 100%, so only _finalizeDevice may reach it.
+            strongSelf->_progress = CLMTransferProgress(strongSelf->_bytesProcessed, outSize);
             static int64_t lastLoggedPct = -1;
             int64_t pct = (int64_t)(strongSelf->_progress * 100.0);
             if (pct >= lastLoggedPct + 10) {
@@ -265,7 +278,7 @@ static NSSet *compressedExtensions;
         // download progress only when the output size is unknown (gz/xz).
         if (strongSelf->_extractor.expectedOutputSize <= 0) {
             strongSelf->_bytesProcessed = received;
-            strongSelf->_progress = (total > 0) ? (float)received / (float)total : 0.0f;
+            strongSelf->_progress = CLMTransferProgress(received, total);
             [strongSelf _reportProgress];
         }
 
