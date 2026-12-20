@@ -93,7 +93,7 @@ NSString *const LibraryStoreDidUpdateCoversNotification = @"LibraryStoreDidUpdat
   NSMutableArray *missing = [NSMutableArray array];
   for (LibraryBook *b in _mutableBooks)
     {
-      if (!b.coverChecked)
+      if ([b needsCover])
         {
           [missing addObject:b];
         }

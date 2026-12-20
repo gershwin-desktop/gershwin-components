@@ -1,0 +1,6 @@
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+# The unit under test is compiled in, not linked from the pane.
+ADDITIONAL_INCLUDE_DIRS += -I..
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror
+t_WindowsPreferences_OBJC_FILES += ../WindowsPreferences.m

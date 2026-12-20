@@ -1,0 +1,15 @@
+# libarchive reads the containers; the test tool stays MRC as the
+# ObjectTesting macros expect, the unit under test gets ARC.
+ADDITIONAL_OBJCFLAGS += -Wno-protocol
+../../ComicArchive.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+t_ComicArchive_TOOL_LIBS += -larchive -lz
+../../ComicSpread.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../LibraryBook.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../EPUBBook.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../EPUBTOCEntry.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../EPUBArchive.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../EPUBParser.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../EPUBPageRenderer.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../EPUBPaginator.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+../../EPUBHTMLConverter.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+t_ComicCover_TOOL_LIBS += -larchive -lz -lgnustep-gui

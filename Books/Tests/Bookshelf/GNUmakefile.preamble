@@ -5,3 +5,6 @@ ADDITIONAL_OBJCFLAGS += -Wno-protocol
 ../../BookCoverThumbnails.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
 t_BookshelfLayout_TOOL_LIBS += -lgnustep-gui
 t_CoverThumbnails_TOOL_LIBS += -lgnustep-gui
+
+../../ComicArchive.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+t_BookshelfLayout_TOOL_LIBS += -larchive

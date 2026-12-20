@@ -47,6 +47,7 @@ Assistants/InstallDevuanRuntime/Tests/Unit
 Assistants/SetupAssistant/Tests/Unit
 Bluetooth/Tests
 Books/Tests/Archive
+Books/Tests/Comics x
 Books/Tests/Bookshelf x
 Books/Tests/OPDS
 Books/Tests/PageNumbers
@@ -104,6 +105,7 @@ SystemProfiler/Tests/Unit
 Todo/Tests/Model
 UIBridge/Server/Tests/Unit
 Whisper/Tests/Unit
+Windows/Tests
 Xephyr/Tests/Unit x
 appwrap/Tests/Unit x
 gershwin-session/Tests
