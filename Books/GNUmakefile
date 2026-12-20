@@ -21,6 +21,7 @@ Books_OBJC_FILES = \
 	BookshelfView.m \
 	BookCoverThumbnails.m \
 	BookReaderController.m \
+	BooksToolbarView.m \
 	ComicArchive.m \
 	ComicSpread.m \
 	ComicReaderController.m \
@@ -52,6 +53,7 @@ Books_HEADER_FILES = \
 	BookshelfView.h \
 	BookCoverThumbnails.h \
 	BookReaderController.h \
+	BooksToolbarView.h \
 	ComicArchive.h \
 	ComicSpread.h \
 	ComicReaderController.h \

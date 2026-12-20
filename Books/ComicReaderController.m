@@ -8,17 +8,23 @@
 #import "ComicArchive.h"
 #import "ComicSpread.h"
 #import "LibraryStore.h"
-#import "AppearanceMetrics.h"
+#import "BooksToolbarView.h"
 
 static const CGFloat PageGap = 4.0;
 
 // Draws the pages of the current spread; the document view of a scroll view.
 @interface ComicPageView : NSView
+{
+  NSPoint _pressPoint;
+  BOOL _dragged;
+}
 @property (nonatomic, copy) NSArray<NSImage *> *images;   // in reading order
 @property (nonatomic, assign) BOOL rightToLeft;
 @property (nonatomic, assign) NSInteger fit;
 @property (nonatomic, assign) NSSize available;           // the clip view's size
 @property (nonatomic, copy) void (^keyHandler)(NSEvent *);
+// A click without a drag: YES when it was on the left half of what is visible
+@property (nonatomic, copy) void (^clickHandler)(BOOL onLeftHalf);
 - (void)relayout;
 @end
 
@@ -26,6 +32,46 @@ static const CGFloat PageGap = 4.0;
 
 - (BOOL)isFlipped { return YES; }
 - (BOOL)acceptsFirstResponder { return YES; }
+
+// A click turns the page toward the side that was clicked, as in the EPUB
+// reader; a drag does nothing.  The halves are those of the visible part,
+// so they stay where the user sees them when the page is scrolled.
+- (void)mouseDown:(NSEvent *)event
+{
+  [[self window] makeFirstResponder:self];
+  _pressPoint = [event locationInWindow];
+  _dragged = NO;
+}
+
+// A drag pans a page larger than the window, as grabbing it would
+- (void)mouseDragged:(NSEvent *)event
+{
+  NSPoint now = [event locationInWindow];
+  CGFloat dx = now.x - _pressPoint.x;
+  CGFloat dy = now.y - _pressPoint.y;
+  if (!_dragged && fabs(dx) < 4.0 && fabs(dy) < 4.0)
+    {
+      return;
+    }
+  _dragged = YES;
+  NSClipView *clip = (NSClipView *)[self superview];
+  NSRect b = [clip bounds];
+  CGFloat x = MIN(MAX(0.0, b.origin.x - dx), MAX(0.0, [self frame].size.width - b.size.width));
+  CGFloat y = MIN(MAX(0.0, b.origin.y + dy), MAX(0.0, [self frame].size.height - b.size.height));
+  [clip scrollToPoint:NSMakePoint(x, y)];
+  [(NSScrollView *)[clip superview] reflectScrolledClipView:clip];
+  _pressPoint = now;
+}
+
+- (void)mouseUp:(NSEvent *)event
+{
+  NSPoint p = [self convertPoint:[event locationInWindow] fromView:nil];
+  NSRect visible = [self visibleRect];
+  if (!_dragged && _clickHandler != nil && NSPointInRect(p, visible))
+    {
+      _clickHandler(p.x < NSMidX(visible));
+    }
+}
 
 - (void)keyDown:(NSEvent *)event
 {
@@ -119,12 +165,14 @@ static const CGFloat PageGap = 4.0;
   NSUInteger _shown;                                     // pages on screen
   NSScrollView *_scroll;
   ComicPageView *_pageView;
+  BooksToolbarView *_toolbar;
   NSButton *_previousButton;
   NSButton *_nextButton;
-  NSTextField *_pageLabel;
+  NSTextField *_pageField;
+  NSSlider *_scrubber;
   NSPopUpButton *_fitPopUp;
-  NSButton *_twoPageCheck;
-  NSButton *_rightToLeftCheck;
+  NSButton *_twoPageButton;
+  NSButton *_rightToLeftButton;
 }
 
 @synthesize libraryBook = _libBook;
@@ -197,20 +245,10 @@ static const CGFloat PageGap = 4.0;
 
 #pragma mark - Window
 
-- (NSButton *)buttonWithTitle:(NSString *)title action:(SEL)action
-{
-  NSButton *b = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, 40, METRICS_BUTTON_HEIGHT)];
-  [b setTitle:title];
-  [b setBezelStyle:NSRoundedBezelStyle];
-  [b setTarget:self];
-  [b setAction:action];
-  return b;
-}
-
 - (void)buildWindow
 {
   NSRect screen = [[NSScreen mainScreen] frame];
-  CGFloat w = MIN(900.0, screen.size.width - 40.0);
+  CGFloat w = MIN(1000.0, screen.size.width - 40.0);
   CGFloat h = MIN(760.0, screen.size.height - 80.0);
   NSWindow *win = [[NSWindow alloc]
       initWithContentRect:NSMakeRect(0, 0, w, h)
@@ -219,15 +257,63 @@ static const CGFloat PageGap = 4.0;
                   backing:NSBackingStoreBuffered
                     defer:NO];
   [win setTitle:[_libBook displayTitle]];
-  [win setMinSize:NSMakeSize(520, 360)];
+  [win setMinSize:NSMakeSize(720, 360)];
   [win setDelegate:self];
   self.window = win;
 
-  CGFloat barH = METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_8;
+  CGFloat barH = [BooksToolbarView barHeight];
   NSView *content = [win contentView];
   NSRect bounds = [content bounds];
 
-  _scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, barH, bounds.size.width, bounds.size.height - barH)];
+  _toolbar = [[BooksToolbarView alloc] initWithFrame:NSMakeRect(0, bounds.size.height - barH,
+                                                                bounds.size.width, barH)];
+  [_toolbar setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin)];
+
+  _previousButton = [BooksToolbarView buttonWithTitle:@"<-" target:self
+                                               action:@selector(previousPage:) width:40];
+  _nextButton = [BooksToolbarView buttonWithTitle:@"->" target:self
+                                           action:@selector(nextPage:) width:40];
+  _fitPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(0, 9, 130, 26) pullsDown:NO];
+  [_fitPopUp addItemsWithTitles:@[ NSLocalizedString(@"Fit Window", nil),
+                                   NSLocalizedString(@"Fit Width", nil),
+                                   NSLocalizedString(@"Actual Size", nil) ]];
+  [_fitPopUp selectItemAtIndex:_libBook.comicFit];
+  [_fitPopUp setTarget:self];
+  [_fitPopUp setAction:@selector(changeFit:)];
+  _twoPageButton = [BooksToolbarView buttonWithTitle:NSLocalizedString(@"Two Pages", nil)
+                                              target:self action:@selector(toggleTwoPage:) width:100];
+  [_twoPageButton setButtonType:NSPushOnPushOffButton];
+  [_twoPageButton setState:_libBook.comicTwoPage ? NSOnState : NSOffState];
+  _rightToLeftButton = [BooksToolbarView buttonWithTitle:NSLocalizedString(@"Right to Left", nil)
+                                                  target:self action:@selector(toggleRightToLeft:) width:120];
+  [_rightToLeftButton setButtonType:NSPushOnPushOffButton];
+  [_rightToLeftButton setState:_libBook.comicRightToLeft ? NSOnState : NSOffState];
+
+  // Scrubber + page field: drag to move through the book, or type a page number.
+  _scrubber = [[NSSlider alloc] initWithFrame:NSMakeRect(0, 9, 140, 26)];
+  [_scrubber setTarget:self];
+  [_scrubber setAction:@selector(scrubberMoved:)];
+  [_scrubber setMinValue:1.0];
+  [_scrubber setMaxValue:MAX(2.0, (double)[self pageCount])];
+  [_scrubber setContinuous:NO];
+  _pageField = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 9, 90, 26)];
+  [_pageField setTarget:self];
+  [_pageField setAction:@selector(pageFieldEntered:)];
+  [_pageField setBezeled:YES];
+
+  for (NSView *v in @[ _previousButton, _nextButton, _fitPopUp, _twoPageButton,
+                       _rightToLeftButton, _scrubber, _pageField ])
+    {
+      [_toolbar addSubview:v];
+    }
+  _toolbar.groups = @[ @[ _previousButton, _nextButton ], @[ _fitPopUp ],
+                       @[ _twoPageButton, _rightToLeftButton ],
+                       @[ _scrubber, _pageField ] ];
+  [_toolbar layoutGroups];
+  [content addSubview:_toolbar];
+
+  _scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 0, bounds.size.width,
+                                                           bounds.size.height - barH)];
   [_scroll setHasVerticalScroller:YES];
   [_scroll setHasHorizontalScroller:YES];
   [_scroll setAutohidesScrollers:YES];
@@ -238,55 +324,22 @@ static const CGFloat PageGap = 4.0;
   _pageView = [[ComicPageView alloc] initWithFrame:[_scroll contentView].bounds];
   __weak ComicReaderController *weakSelf = self;
   _pageView.keyHandler = ^(NSEvent *e) { [weakSelf handleKey:e]; };
+  _pageView.clickHandler = ^(BOOL onLeftHalf) { [weakSelf clickedLeftHalf:onLeftHalf]; };
   [_scroll setDocumentView:_pageView];
   [content addSubview:_scroll];
   [[_scroll contentView] setPostsFrameChangedNotifications:YES];
   [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(clipResized:)
                                                name:NSViewFrameDidChangeNotification
                                              object:[_scroll contentView]];
+  [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(barResized:)
+                                               name:NSViewFrameDidChangeNotification
+                                             object:_toolbar];
+  [_toolbar setPostsFrameChangedNotifications:YES];
+}
 
-  NSView *bar = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, bounds.size.width, barH)];
-  [bar setAutoresizingMask:(NSViewWidthSizable | NSViewMaxYMargin)];
-  CGFloat x = METRICS_SPACE_12;
-  CGFloat y = METRICS_SPACE_8;
-  _previousButton = [self buttonWithTitle:@"<" action:@selector(previousPage:)];
-  _nextButton = [self buttonWithTitle:@">" action:@selector(nextPage:)];
-  [_previousButton setFrame:NSMakeRect(x, y, 40, METRICS_BUTTON_HEIGHT)];
-  x += 40;
-  [_nextButton setFrame:NSMakeRect(x, y, 40, METRICS_BUTTON_HEIGHT)];
-  x += 40 + METRICS_SPACE_12;
-  _pageLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(x, y, 110, METRICS_BUTTON_HEIGHT)];
-  [_pageLabel setEditable:NO];
-  [_pageLabel setBezeled:NO];
-  [_pageLabel setDrawsBackground:NO];
-  [_pageLabel setFont:METRICS_FONT_SYSTEM_REGULAR_11];
-  x += 110 + METRICS_SPACE_12;
-  _fitPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(x, y, 150, METRICS_BUTTON_HEIGHT) pullsDown:NO];
-  [_fitPopUp addItemsWithTitles:@[ NSLocalizedString(@"Fit Window", nil),
-                                   NSLocalizedString(@"Fit Width", nil),
-                                   NSLocalizedString(@"Actual Size", nil) ]];
-  [_fitPopUp selectItemAtIndex:_libBook.comicFit];
-  [_fitPopUp setTarget:self];
-  [_fitPopUp setAction:@selector(changeFit:)];
-  x += 150 + METRICS_SPACE_12;
-  _twoPageCheck = [[NSButton alloc] initWithFrame:NSMakeRect(x, y, 110, METRICS_BUTTON_HEIGHT)];
-  [_twoPageCheck setButtonType:NSSwitchButton];
-  [_twoPageCheck setTitle:NSLocalizedString(@"Two Pages", nil)];
-  [_twoPageCheck setState:_libBook.comicTwoPage ? NSOnState : NSOffState];
-  [_twoPageCheck setTarget:self];
-  [_twoPageCheck setAction:@selector(toggleTwoPage:)];
-  x += 110 + METRICS_SPACE_12;
-  _rightToLeftCheck = [[NSButton alloc] initWithFrame:NSMakeRect(x, y, 130, METRICS_BUTTON_HEIGHT)];
-  [_rightToLeftCheck setButtonType:NSSwitchButton];
-  [_rightToLeftCheck setTitle:NSLocalizedString(@"Right to Left", nil)];
-  [_rightToLeftCheck setState:_libBook.comicRightToLeft ? NSOnState : NSOffState];
-  [_rightToLeftCheck setTarget:self];
-  [_rightToLeftCheck setAction:@selector(toggleRightToLeft:)];
-  for (NSView *v in @[ _previousButton, _nextButton, _pageLabel, _fitPopUp, _twoPageCheck, _rightToLeftCheck ])
-    {
-      [bar addSubview:v];
-    }
-  [content addSubview:bar];
+- (void)barResized:(NSNotification *)note
+{
+  [_toolbar layoutGroups];
 }
 
 - (void)show
@@ -348,14 +401,11 @@ static const CGFloat PageGap = 4.0;
 - (void)reflectPage
 {
   NSUInteger count = [self pageCount];
-  NSString *label = _shown > 1
-      ? [NSString stringWithFormat:NSLocalizedString(@"Pages %lu-%lu of %lu", nil),
-            (unsigned long)_page + 1, (unsigned long)_page + _shown, (unsigned long)count]
-      : [NSString stringWithFormat:NSLocalizedString(@"Page %lu of %lu", nil),
-            (unsigned long)_page + 1, (unsigned long)count];
-  [_pageLabel setStringValue:label];
-  [_previousButton setEnabled:_page > 0];
-  [_nextButton setEnabled:_page + _shown < count];
+  [_pageField setStringValue:[NSString stringWithFormat:@"%lu / %lu",
+                              (unsigned long)_page + 1, (unsigned long)count]];
+  [_scrubber setDoubleValue:(double)_page + 1.0];
+  [_previousButton setEnabled:_libBook.comicRightToLeft ? _page + _shown < count : _page > 0];
+  [_nextButton setEnabled:_libBook.comicRightToLeft ? _page > 0 : _page + _shown < count];
   _libBook.lastSpreadIndex = _page;
 }
 
@@ -509,16 +559,50 @@ static const CGFloat PageGap = 4.0;
 
 - (void)toggleTwoPage:(id)sender
 {
-  _libBook.comicTwoPage = [_twoPageCheck state] == NSOnState;
+  _libBook.comicTwoPage = [_twoPageButton state] == NSOnState;
   [self showPage:_page];
   [self.window makeFirstResponder:_pageView];
 }
 
 - (void)toggleRightToLeft:(id)sender
 {
-  _libBook.comicRightToLeft = [_rightToLeftCheck state] == NSOnState;
+  _libBook.comicRightToLeft = [_rightToLeftButton state] == NSOnState;
   [self showPage:_page];
   [self.window makeFirstResponder:_pageView];
+}
+
+- (void)scrubberMoved:(id)sender
+{
+  [self showPage:(NSUInteger)MAX(1.0, round([_scrubber doubleValue])) - 1];
+  [self.window makeFirstResponder:_pageView];
+}
+
+- (void)pageFieldEntered:(id)sender
+{
+  NSInteger n = [_pageField integerValue];
+  if (n >= 1 && n <= (NSInteger)[self pageCount])
+    {
+      [self showPage:(NSUInteger)n - 1];
+    }
+  else
+    {
+      [self reflectPage];
+    }
+  [self.window makeFirstResponder:_pageView];
+}
+
+// The left half of the window turns toward the left: back, or forward when
+// the book reads from the right
+- (void)clickedLeftHalf:(BOOL)left
+{
+  if (left == !_libBook.comicRightToLeft)
+    {
+      [self goBack];
+    }
+  else
+    {
+      [self goForward];
+    }
 }
 
 #pragma mark - NSWindowDelegate

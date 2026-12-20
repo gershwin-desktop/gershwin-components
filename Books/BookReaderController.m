@@ -15,6 +15,7 @@
 #import "EPUBHTMLConverter.h"
 #import "EPUBPageLocator.h"
 #import "BookPageView.h"
+#import "BooksToolbarView.h"
 #import "TOCPanelController.h"
 #import "EPUBAnnotation.h"
 #import "AnnotationStore.h"
@@ -100,60 +101,9 @@
 @property (nonatomic, assign) NSInteger histPos;
 @property (nonatomic, strong) NSButton *backButton;
 @property (nonatomic, strong) NSButton *forwardButton;
-// Ordered groups of toolbar controls; each group is laid out touching (so the
-// theme renders it as one control) and separated from the next by a constant gap.
-@property (nonatomic, strong) NSArray<NSArray<NSView *> *> *toolbarGroups;
 // The toolbar bar itself, kept so layoutToolbar can right-align the trailing
 // group (the search field) to the bar's right edge.
-@property (nonatomic, strong) NSView *topBar;
-@end
-
-// Toolbar background: paints the same grey as the bottom pixel of the eau window
-// title-bar gradient (active: 0.83 -> 0.63, bottom row solid 0.63) so the app's
-// toolbar continues the system title bar seamlessly. A plain NSView has no
-// background-color property in GNUstep, hence the small drawRect override.
-@interface _BooksGrayBar : NSView
-@end
-@implementation _BooksGrayBar
-- (BOOL)isOpaque { return YES; }
-
-- (void)viewDidMoveToWindow
-{
-  [super viewDidMoveToWindow];
-  NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
-  [nc removeObserver:self name:NSWindowDidBecomeKeyNotification object:nil];
-  [nc removeObserver:self name:NSWindowDidResignKeyNotification object:nil];
-  NSWindow *win = [self window];
-  if (win != nil) {
-    [nc addObserver:self selector:@selector(_windowKeyChanged:)
-               name:NSWindowDidBecomeKeyNotification object:win];
-    [nc addObserver:self selector:@selector(_windowKeyChanged:)
-               name:NSWindowDidResignKeyNotification object:win];
-  }
-}
-
-- (void)_windowKeyChanged:(NSNotification *)note
-{
-  [self setNeedsDisplay:YES];
-}
-
-- (void)dealloc
-{
-  [[NSNotificationCenter defaultCenter] removeObserver:self];
-}
-
-- (void)drawRect:(NSRect)aRect
-{
-  // Match the bottom pixel of the eau window title-bar gradient so the toolbar
-  // continues the system title bar seamlessly. The theme paints the active
-  // (key) gradient 0.83 -> 0.63 (bottom row solid 0.63) and the inactive
-  // gradient 0.92 -> 0.83 (bottom row solid 0.83); isActive tracks the key
-  // window, exactly as the theme does (inputState == 0).
-  BOOL active = [[self window] isKeyWindow];
-  CGFloat g = active ? 0.63 : 0.83;
-  [[NSColor colorWithCalibratedRed:g green:g blue:g alpha:1.0] setFill];
-  NSRectFill(aRect);
-}
+@property (nonatomic, strong) BooksToolbarView *topBar;
 @end
 
 @implementation BookReaderController
@@ -679,7 +629,7 @@
 
   NSView *content = [win contentView];
   NSRect bar = NSMakeRect(0, r.size.height - 44, r.size.width, 44);
-  NSView *topBar = [[_BooksGrayBar alloc] initWithFrame:bar];
+  BooksToolbarView *topBar = [[BooksToolbarView alloc] initWithFrame:bar];
   self.topBar = topBar;
   [topBar setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin)];
 
@@ -759,7 +709,7 @@
   [self updatePagesButtonTitle];
 
   // Group the controls; touching controls form one visual group per the theme.
-  _toolbarGroups = @[
+  topBar.groups = @[
     @[contentsBtn, _backButton, _forwardButton],
     @[smallerBtn, largerBtn],
     @[_themeButton, _pagesButton],
@@ -808,56 +758,9 @@
   return b;
 }
 
-// Lay the toolbar groups out: every group except the last is packed from the
-// left edge, and the final group (the search field) is right-aligned to the
-// bar's right edge so it sits flush at the trailing end of the toolbar. Every
-// control shares the same height and baseline; within a group controls touch
-// exactly (no horizontal gap) so the theme treats them as one control, and
-// groups are separated by a constant gap.
 - (void)layoutToolbar
 {
-  CGFloat H = 26.0;
-  CGFloat Y = (44.0 - H) / 2.0;
-  CGFloat groupGap = 14.0;
-  CGFloat edge = 16.0;
-  NSArray<NSArray<NSView *> *> *groups = _toolbarGroups;
-  NSUInteger n = [groups count];
-  if (n == 0) return;
-
-  CGFloat barW = ([_topBar bounds].size.width > 0)
-    ? [_topBar bounds].size.width : 940.0;
-
-  // Pack all but the last group from the left edge.
-  CGFloat x = edge;
-  for (NSUInteger i = 0; i + 1 < n; i++)
-    {
-      for (NSView *v in groups[i])
-        {
-          NSRect f = [v frame];
-          f.origin.x = x;
-          f.origin.y = Y;
-          f.size.height = H;
-          [v setFrame:f];
-          x += f.size.width;
-        }
-      x += groupGap;
-    }
-
-  // The trailing group is right-aligned to the bar's right edge.
-  NSArray<NSView *> *last = groups[n - 1];
-  CGFloat lastW = 0.0;
-  for (NSView *v in last) lastW += [v frame].size.width;
-  CGFloat lastX = barW - edge - lastW;
-  if (lastX < x) lastX = x;   // keep clear of the packed groups if the bar is narrow
-  for (NSView *v in last)
-    {
-      NSRect f = [v frame];
-      f.origin.x = lastX;
-      f.origin.y = Y;
-      f.size.height = H;
-      [v setFrame:f];
-      lastX += f.size.width;
-    }
+  [_topBar layoutGroups];
 }
 
 - (void)showWithZoomFromRect:(NSRect)screenRect
