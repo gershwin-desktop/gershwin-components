@@ -7,6 +7,7 @@
 #import "MBBarController.h"
 #import "MBBarWindow.h"
 #import "MBBarMenuView.h"
+#import "MBBarSplit.h"
 #import "MBLifecycle.h"
 #import "MenuBarGeometry.h"
 #import "PrimaryMonitor.h"
@@ -54,11 +55,17 @@ static const CGFloat MBBarEdgeMargin = 8.0;
     return [_menuView menu];
 }
 
+/* Where the titles end and the status items begin, on a whole device pixel
+   (MBBarSplitX). */
+- (CGFloat)splitX
+{
+    return MBBarSplitX(_geometry.contentSize.width, MBBarEdgeMargin, _trailingWidth,
+                       [_window userSpaceScaleFactor]);
+}
+
 - (NSRect)menuViewFrame
 {
-    return NSMakeRect(0, 0,
-                      MAX(0.0, _geometry.contentSize.width - MBBarEdgeMargin - _trailingWidth),
-                      _geometry.contentSize.height);
+    return NSMakeRect(0, 0, [self splitX], _geometry.contentSize.height);
 }
 
 - (NSView<MBBarTrailingView> *)trailingView
@@ -92,8 +99,9 @@ static const CGFloat MBBarEdgeMargin = 8.0;
     CGFloat barWidth = _geometry.contentSize.width;
     _trailingWidth = _trailingView == nil ? 0.0
         : MAX(0.0, [_trailingView trailingWidthForBarWidth:barWidth titleWidths:titleWidths]);
-    [_trailingView setFrame:NSMakeRect(barWidth - MBBarEdgeMargin - _trailingWidth, 0,
-                                       _trailingWidth, _geometry.contentSize.height)];
+    CGFloat split = [self splitX];
+    [_trailingView setFrame:NSMakeRect(split, 0, barWidth - MBBarEdgeMargin - split,
+                                       _geometry.contentSize.height)];
     [_menuView setFrame:[self menuViewFrame]];
     [_view setNeedsDisplay:YES];
 }

@@ -322,6 +322,16 @@ int main(int argc, char **argv)
             PASS(YES, "requests to a dead client are dropped");
         END_SET("a hanging client")
 
+        START_SET("a program that is not one of ours")
+            /* A DBusMenu program (Brave) has a bus name, no object-service
+               connection and no pid in it: an opening menu of it must not
+               make the source think it is dead and forget its menus. */
+            [source menuBarBeganTrackingForWindow:20 client:@":1.1003"];
+            Wait(^BOOL { return NO; }, 1);
+            PASS(Find(MBNativeEventClientGone, 0, @":1.1003", nil) == nil,
+                 "an opening menu of a D-Bus program is not its end");
+        END_SET("a program that is not one of ours")
+
         START_SET("a dying client")
             NSTask *die = StartClient(tool, server, prefix, @"die");
             NSString *dying = [source clientForPID:[die processIdentifier]];
