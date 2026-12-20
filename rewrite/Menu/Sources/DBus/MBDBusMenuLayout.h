@@ -28,6 +28,20 @@ enum { MBDBusMenuMaxDepth = 6 };
 /* NO when nothing is remembered. */
 - (BOOL)recallService:(NSString *)service item:(NSNumber *)item key:(NSString **)key
             modifiers:(NSUInteger *)modifiers;
+
+/* The same with the item's title.  Ids are not stable between the windows
+   of a program (a window with other history entries numbers its items
+   differently), so an id's entry counts only for the title it was made
+   for, and an item whose id says nothing (or something else) is found by
+   its title. */
+- (void)rememberKey:(NSString *)key modifiers:(NSUInteger)modifiers
+            service:(NSString *)service item:(NSNumber *)item title:(NSString *)title;
+- (BOOL)recallService:(NSString *)service item:(NSNumber *)item title:(NSString *)title
+                  key:(NSString **)key modifiers:(NSUInteger *)modifiers;
+
+/* Counts the times something new or different was remembered, so a caller
+   can tell that menus it built earlier lack what is known now. */
+@property (nonatomic, readonly) NSUInteger changes;
 @end
 
 /* An item's properties (also from the older array of one-entry

@@ -136,6 +136,17 @@
     return found;
 }
 
+- (NSArray *)registrationsOfClient:(NSString *)client
+{
+    NSMutableArray *found = [NSMutableArray array];
+    for (MBDBusRegistration *registration in [_windows objectEnumerator]) {
+        if ([registration isFrom:client]) {
+            [found addObject:registration];
+        }
+    }
+    return found;
+}
+
 - (NSArray *)registrationsWaitingForName:(NSString *)name
 {
     NSMutableArray *found = [NSMutableArray array];

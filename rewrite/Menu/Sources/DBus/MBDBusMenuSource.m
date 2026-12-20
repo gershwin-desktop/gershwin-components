@@ -61,6 +61,7 @@ static NSString *const MBRegistrarXML =
     MBDBus *_bus;
     MBDBusRegistry *_registry;
     MBDBusShortcutMemory *_shortcuts;
+    BOOL _rebuildingSiblings;
     /* unique name -> pid, asked once per program */
     NSMutableDictionary *_pids;
     /* The window in front, as the last focus report named it. */
@@ -191,11 +192,25 @@ static NSString *const MBRegistrarXML =
         return;
     }
     registration.pid = (pid_t)[pid intValue];
+    NSUInteger known = _shortcuts.changes;
     MBMenuNode *menu = MBDBusMenuFromLayout(registration.layout, client, registration.path,
                                             _shortcuts);
     if (menu != nil) {
         [self post:MBDBusMenuEventMenu window:registration.window client:client
                pid:registration.pid menu:menu];
+    }
+    /* This window taught Menu shortcuts another window of the program
+       left out (Chromium leaves some out of some windows); that window's
+       menus were built before and would keep showing none until it is
+       read again, which may be never. */
+    if (_shortcuts.changes != known && !_rebuildingSiblings) {
+        _rebuildingSiblings = YES;
+        for (MBDBusRegistration *other in [_registry registrationsOfClient:client]) {
+            if (other != registration && other.layout != nil) {
+                [self postMenuOf:other];
+            }
+        }
+        _rebuildingSiblings = NO;
     }
 }
 

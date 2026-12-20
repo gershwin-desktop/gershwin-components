@@ -77,6 +77,8 @@
 /* The registrations a signal of sender (a unique name) on path is
    about. */
 - (NSArray *)registrationsOfSender:(NSString *)sender path:(NSString *)path;
+/* Every window of one program (its unique name). */
+- (NSArray *)registrationsOfClient:(NSString *)client;
 /* The registrations that call name and have no menu yet: asked again when
    name gets an owner (Q155). */
 - (NSArray *)registrationsWaitingForName:(NSString *)name;

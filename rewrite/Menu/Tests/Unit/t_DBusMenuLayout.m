@@ -124,6 +124,53 @@ int main(void)
              "at most 32 programs, the oldest forgotten");
     END_SET("shortcuts remembered (Q231)")
 
+    START_SET("shortcuts across windows of Chromium and Brave")
+        /* A window of the program that lists "Neuer Tab" with its key, and
+           others that leave it out, as Chromium does for some windows. */
+        NSArray *full = Item(0, @{}, @[ Item(13, @{ @"label": @"_Datei" }, @[
+            Item(1, @{ @"label": @"Neuer _Tab", @"shortcut": @[ @[ @"Control", @"t" ] ] }, nil),
+            Item(2, @{ @"label": @"_Neues Fenster", @"shortcut": @[ @[ @"Control", @"n" ] ] },
+                 nil),
+            Item(3, @{ @"label": @"_Downloads", @"shortcut": @[ @[ @"Control", @"j" ] ] },
+                 nil) ]) ]);
+        MBDBusShortcutMemory *memory = [[MBDBusShortcutMemory new] autorelease];
+        NSUInteger before = memory.changes;
+        MBDBusMenuFromLayout(full, @":1.7", @"/menu/1", memory);
+        PASS(memory.changes > before, "reading shortcuts is a change of what is known");
+        before = memory.changes;
+        MBDBusMenuFromLayout(full, @":1.7", @"/menu/3", memory);
+        PASS(memory.changes == before, "reading the same ones again is none");
+
+        /* The ids of the other window differ (it has other history items
+           ahead of them): the title says what an item is. */
+        NSArray *shifted = Item(0, @{}, @[ Item(13, @{ @"label": @"_Datei" }, @[
+            Item(21, @{ @"label": @"Neuer _Tab" }, nil),
+            Item(22, @{ @"label": @"_Neues Fenster" }, nil),
+            Item(3, @{ @"label": @"Show _full history" }, nil) ]) ]);
+        MBMenuNode *other = MBDBusMenuFromLayout(shifted, @":1.7", @"/menu/2", memory);
+        NSArray *items = [other.children[0] children];
+        PASS([[items[0] keyEquivalent] isEqual:@"t"] && [items[0] modifiers] == NSCommandKeyMask,
+             "Neuer Tab gets its key from its title when its id is another");
+        PASS([[items[1] keyEquivalent] isEqual:@"n"], "so does Neues Fenster");
+        PASS([[items[2] keyEquivalent] length] == 0,
+             "an id that was another item in the other window gives it no key");
+
+        /* The window read first had none and the program's other window,
+           read later, taught them: asking again gets them. */
+        MBDBusShortcutMemory *late = [[MBDBusShortcutMemory new] autorelease];
+        NSArray *bare = Item(0, @{}, @[ Item(13, @{ @"label": @"_Datei" }, @[
+            Item(1, @{ @"label": @"Neuer _Tab" }, nil) ]) ]);
+        MBMenuNode *first = MBDBusMenuFromLayout(bare, @":1.8", @"/menu/1", late);
+        PASS([[[first.children[0] children][0] keyEquivalent] length] == 0,
+             "nothing is known when the first window is read");
+        NSUInteger known = late.changes;
+        MBDBusMenuFromLayout(full, @":1.8", @"/menu/2", late);
+        PASS(late.changes != known, "the second window teaches the first one's key");
+        first = MBDBusMenuFromLayout(bare, @":1.8", @"/menu/1", late);
+        PASS([[[first.children[0] children][0] keyEquivalent] isEqual:@"t"],
+             "and the first window built again has it");
+    END_SET("shortcuts across windows of Chromium and Brave")
+
     START_SET("holes (Q156)")
         NSArray *layout = ClientLayout(YES);
         NSArray *holes = MBDBusLayoutHoles(layout, MBDBusMenuMaxDepth);

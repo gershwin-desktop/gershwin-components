@@ -10,6 +10,7 @@
 #import <AppKit/NSEvent.h>
 
 @implementation MBDBusShortcutMemory {
+    /* service -> @{ @"items": {id: [key, mods, title]}, @"titles": {title: [key, mods]} } */
     NSMutableDictionary *_services;
     NSMutableArray *_order;
 }
@@ -26,32 +27,66 @@
 - (void)rememberKey:(NSString *)key modifiers:(NSUInteger)modifiers
             service:(NSString *)service item:(NSNumber *)item
 {
+    [self rememberKey:key modifiers:modifiers service:service item:item title:nil];
+}
+
+- (void)rememberKey:(NSString *)key modifiers:(NSUInteger)modifiers
+            service:(NSString *)service item:(NSNumber *)item title:(NSString *)title
+{
     if (service == nil || item == nil || [key length] == 0) {
         return;
     }
-    NSMutableDictionary *items = _services[service];
-    if (items == nil) {
+    NSMutableDictionary *entry = _services[service];
+    if (entry == nil) {
         /* Programs come and go over a long session. */
         if ([_order count] >= 32) {
             [_services removeObjectForKey:_order[0]];
             [_order removeObjectAtIndex:0];
         }
-        items = [NSMutableDictionary dictionary];
-        _services[service] = items;
+        entry = [@{ @"items": [NSMutableDictionary dictionary],
+                    @"titles": [NSMutableDictionary dictionary] } mutableCopy];
+        _services[service] = entry;
         [_order addObject:service];
     }
-    items[item] = @[ key, @(modifiers) ];
+    NSArray *value = @[ key, @(modifiers), title ?: @"" ];
+    if (![entry[@"items"][item] isEqual:value]) {
+        entry[@"items"][item] = value;
+        _changes++;
+    }
+    if ([title length] > 0) {
+        NSArray *byTitle = @[ key, @(modifiers) ];
+        if (![entry[@"titles"][title] isEqual:byTitle]) {
+            entry[@"titles"][title] = byTitle;
+            _changes++;
+        }
+    }
 }
 
 - (BOOL)recallService:(NSString *)service item:(NSNumber *)item key:(NSString **)key
             modifiers:(NSUInteger *)modifiers
 {
-    NSArray *entry = service != nil && item != nil ? _services[service][item] : nil;
-    if (entry == nil) {
+    return [self recallService:service item:item title:nil key:key modifiers:modifiers];
+}
+
+- (BOOL)recallService:(NSString *)service item:(NSNumber *)item title:(NSString *)title
+                  key:(NSString **)key modifiers:(NSUInteger *)modifiers
+{
+    NSDictionary *entry = service != nil ? _services[service] : nil;
+    NSArray *found = item != nil ? entry[@"items"][item] : nil;
+    /* An entry made for another title is another item that had this id in
+       another window. */
+    if (found != nil && [title length] > 0 && [found[2] length] > 0
+        && ![found[2] isEqualToString:title]) {
+        found = nil;
+    }
+    if (found == nil && [title length] > 0) {
+        found = entry[@"titles"][title];
+    }
+    if (found == nil) {
         return NO;
     }
-    *key = entry[0];
-    *modifiers = [entry[1] unsignedIntegerValue];
+    *key = found[0];
+    *modifiers = [found[1] unsignedIntegerValue];
     return YES;
 }
 
@@ -170,8 +205,9 @@ static MBMenuNode *MBNodeFromItem(NSArray *item, NSArray *titles, NSString *serv
     NSString *key = nil;
     NSUInteger modifiers = 0;
     if (MBShortcutOf(properties, &key, &modifiers)) {
-        [memory rememberKey:key modifiers:modifiers service:service item:item[0]];
-    } else if (![memory recallService:service item:item[0] key:&key modifiers:&modifiers]) {
+        [memory rememberKey:key modifiers:modifiers service:service item:item[0] title:title];
+    } else if (![memory recallService:service item:item[0] title:title key:&key
+                            modifiers:&modifiers]) {
         key = nil;
     }
     /* A foreign program's Control shortcut is shown as Command, the key
