@@ -48,6 +48,7 @@ MenuNext_OBJC_FILES = \
 	Sources/BarUI/MBBarWindow.m \
 	Sources/BarUI/MBBarMenuView.m \
 	Sources/BarUI/MBBarController.m \
+	Sources/BarUI/MBBarSplit.m \
 	Sources/BarUI/MBMenuKeyboard.m \
 	Sources/System/MBSystemMenu.m \
 	$(SHARED_FILES)

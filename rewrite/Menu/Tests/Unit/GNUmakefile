@@ -21,7 +21,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 TEST_TOOL_NAME = t_BarState t_AppNames t_FocusWindows t_XErrorTrap \
-	t_NormalizeMenu t_MenuNode t_DOThread t_NativeSource
+	t_NormalizeMenu t_MenuNode t_DOThread t_NativeSource t_BarSplit
 
 SRC = ../../Sources
 OLD = ../../../../Menu
@@ -34,6 +34,8 @@ ARCFLAGS = -fobjc-arc -fobjc-arc-exceptions
 
 t_BarState_OBJC_FILES = t_BarState.m $(SRC)/Core/MBBarState.m
 $(SRC)/Core/MBBarState.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_BarSplit_OBJC_FILES = t_BarSplit.m $(SRC)/BarUI/MBBarSplit.m
 
 t_AppNames_OBJC_FILES = t_AppNames.m $(SRC)/Core/MBAppNames.m \
 	$(OLD)/MenuQuitPolicy.m $(OLD)/MenuDesktopEntryNames.m
