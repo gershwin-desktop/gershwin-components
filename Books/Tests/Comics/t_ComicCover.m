@@ -11,6 +11,7 @@
 #import <Foundation/Foundation.h>
 #include <unistd.h>
 #import "Testing.h"
+#import "ComicFixtures.h"
 #import "LibraryBook.h"
 
 int main(int argc, char **argv)
@@ -32,9 +33,8 @@ int main(int argc, char **argv)
   dir = [NSString stringWithUTF8String:getenv("T_COMICCOVER_HOME")];
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
 
-  NSTask *t = [NSTask launchedTaskWithLaunchPath:@"/usr/bin/python3"
-                                       arguments:@[ @"-I", @"make_fixtures.py", dir ]];
-  [t waitUntilExit];
+  BOOL made = ComicFixturesMake(dir);
+  PASS(made, "fixtures were made");
   NSString *full = [dir stringByAppendingPathComponent:@"sample.cbz"];
   NSData *whole = [NSData dataWithContentsOfFile:full];
   NSString *comic = [dir stringByAppendingPathComponent:@"Some_Comic_001.cbz"];

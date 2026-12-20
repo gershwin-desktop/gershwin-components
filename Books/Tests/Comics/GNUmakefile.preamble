@@ -2,7 +2,7 @@
 # ObjectTesting macros expect, the unit under test gets ARC.
 ADDITIONAL_OBJCFLAGS += -Wno-protocol
 ../../ComicArchive.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
-t_ComicArchive_TOOL_LIBS += -larchive
+t_ComicArchive_TOOL_LIBS += -larchive -lz
 ../../ComicSpread.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
 ../../LibraryBook.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
 ../../EPUBBook.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0

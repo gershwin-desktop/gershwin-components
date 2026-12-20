@@ -6,10 +6,11 @@
 
 /* t_ComicArchive.m - comic book archives: CBZ, CBR (RAR5), CB7, a ZIP named
  * .cbr, page order and filtering, ComicInfo title, damaged and page-less
- * files.  Headless.  Fixtures come from make_fixtures.py (run by the test). */
+ * files.  Headless.  The test writes its fixtures (ComicFixtures.m). */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
+#import "ComicFixtures.h"
 #import "ComicArchive.h"
 
 int main(int argc, char **argv)
@@ -17,10 +18,8 @@ int main(int argc, char **argv)
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:
                       [NSString stringWithFormat:@"t_ComicArchive-%d", (int)getpid()]];
-  NSTask *t = [NSTask launchedTaskWithLaunchPath:@"/usr/bin/python3"
-                                       arguments:@[ @"-I", @"make_fixtures.py", dir ]];
-  [t waitUntilExit];
-  PASS([t terminationStatus] == 0, "fixtures were made");
+  BOOL made = ComicFixturesMake(dir);
+  PASS(made, "fixtures were made");
 
   NSArray *expected = @[ @"page1.png", @"page2.png", @"page10.png", @"spread.png" ];
 
