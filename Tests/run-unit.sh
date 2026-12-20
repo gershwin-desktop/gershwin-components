@@ -103,6 +103,7 @@ SystemProfiler/Tests/Unit
 Todo/Tests/Model
 UIBridge/Server/Tests/Unit
 Whisper/Tests/Unit
+Windows/Tests
 Xephyr/Tests/Unit x
 appwrap/Tests/Unit x
 gershwin-session/Tests

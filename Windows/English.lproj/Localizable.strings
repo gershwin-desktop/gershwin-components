@@ -1,0 +1,5 @@
+/* The checkbox */
+"Snap windows to screen edges" = "Snap windows to screen edges";
+
+/* The explanation below the checkbox */
+"When on, dragging a window to the edge or corner of the screen resizes it to half or quarter of the screen, or fills the screen at the top edge." = "When on, dragging a window to the edge or corner of the screen resizes it to half or quarter of the screen, or fills the screen at the top edge.";
