@@ -184,10 +184,13 @@ static NSString *const MBRegistrarXML =
                  if (me == nil) {
                      return;
                  }
-                 me->_pids[client] = [answer isKindOfClass:[NSNumber class]] ? answer : @0;
-                 if ([me->_registry isCurrent:registration]) {
-                     [me postMenuOf:registration];
+                 /* A program that left meanwhile was forgotten with its
+                    pid; kept now, its entry would stay for good. */
+                 if (![me->_registry isCurrent:registration]) {
+                     return;
                  }
+                 me->_pids[client] = [answer isKindOfClass:[NSNumber class]] ? answer : @0;
+                 [me postMenuOf:registration];
              }];
         return;
     }
