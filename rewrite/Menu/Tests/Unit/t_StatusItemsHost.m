@@ -435,12 +435,25 @@ int main(void)
     NSString *clockName = @"io.github.gershwin-desktop.statusitem.clock";
     NSString *placeKey = [@"StatusItem Position " stringByAppendingString:clockName];
     host.oldSettingsDomain = @"org.example.OldMenu";
-    [defaults setPersistentDomain:@{@"GSMenuExtraOrder": @[ @"io.github.gershwin-desktop.menuextra.clock" ]}
+    NSString *cpuPlaceKey = @"StatusItem Position io.github.gershwin-desktop.statusitem.cpu";
+    NSString *cpuShownKey = @"StatusItem Visible io.github.gershwin-desktop.statusitem.cpu";
+    /* Earlier runs may have left these; the move starts from none saved. */
+    [defaults removeObjectForKey:placeKey];
+    [defaults removeObjectForKey:@"StatusItem Settings Moved"];
+    [defaults setObject:@7 forKey:cpuPlaceKey];
+    [defaults setBool:YES forKey:cpuShownKey];
+    [defaults setPersistentDomain:@{@"GSMenuExtraOrder": @[ @"io.github.gershwin-desktop.menuextra.clock",
+                                                             @"io.github.gershwin-desktop.menuextra.cpu" ],
+                                    @"GSMenuExtraEnabled": @[ @"io.github.gershwin-desktop.menuextra.clock" ]}
                           forName:@"org.example.OldMenu"];
     [host loadBundles];
     PASS([defaults objectForKey:placeKey] != nil && [defaults integerForKey:placeKey] == 0,
          "the old order is written as the status items' places");
+    PASS([defaults integerForKey:cpuPlaceKey] == 7 && [defaults boolForKey:cpuShownKey],
+         "a place or choice already saved under the status item's name stays as it is");
     PASS([defaults boolForKey:@"StatusItem Settings Moved"], "and noted as done");
+    [defaults removeObjectForKey:cpuPlaceKey];
+    [defaults removeObjectForKey:cpuShownKey];
     [defaults setPersistentDomain:@{@"GSMenuExtraOrder": @[ @"x", @"io.github.gershwin-desktop.menuextra.clock" ]}
                           forName:@"org.example.OldMenu"];
     /* Compared with the count before, since the installed items differ

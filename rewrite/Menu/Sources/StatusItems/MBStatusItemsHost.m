@@ -702,8 +702,9 @@ static void MBCollectBundles(NSString *folder, NSUInteger depth, NSMutableSet *s
 }
 
 /* The old menu extras' order and choice, moved to the status items' keys
-   once.  Read from the domain the old Menu saved them in, and from there
-   only, so a list given on the command line moves nothing (Q368). */
+   once, by whichever Menu starts first.  Read from the domain the old Menu
+   saved them in, and from there only, so a list given on the command line
+   moves nothing (Q368); a status item key already saved stays as it is. */
 - (void)moveOldSettingsForInstalled:(NSArray *)installed
 {
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
@@ -713,7 +714,9 @@ static void MBCollectBundles(NSString *folder, NSUInteger depth, NSMutableSet *s
     NSDictionary *old = [defaults persistentDomainForName:_oldSettingsDomain];
     NSDictionary *keys = MBStatusItemsMigratedKeys(old, installed);
     for (NSString *key in keys) {
-        [defaults setObject:keys[key] forKey:key];
+        if ([defaults objectForKey:key] == nil) {
+            [defaults setObject:keys[key] forKey:key];
+        }
     }
     [defaults setBool:YES forKey:MBMovedKey];
     [defaults synchronize];
