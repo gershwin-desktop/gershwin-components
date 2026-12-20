@@ -40,6 +40,11 @@ NSInteger PrimaryMonitorChooseIndex(const NSRect *xRects, NSUInteger count,
   return 0;
 }
 
+NSRect PrimaryMonitorClipToRoot(NSRect crtc, NSSize rootSize)
+{
+  return NSIntersectionRect(crtc, NSMakeRect(0, 0, rootSize.width, rootSize.height));
+}
+
 NSRect PrimaryMonitorFlipRect(NSRect rect, CGFloat rootHeight)
 {
   rect.origin.y = rootHeight - rect.origin.y - rect.size.height;
@@ -115,12 +120,14 @@ BOOL PrimaryMonitorQuery(Display *dpy, NSRect *xRect, NSSize *rootSize)
 
                   if (ci != NULL)
                     {
-                      if (ci->width > 0 && ci->height > 0)
+                      NSRect shown = PrimaryMonitorClipToRoot(
+                          NSMakeRect(ci->x, ci->y, ci->width, ci->height), size);
+
+                      if (!NSIsEmptyRect(shown))
                         {
                           if (res->outputs[i] == primary)
                             primaryIndex = (NSInteger)count;
-                          rects[count++] = NSMakeRect(ci->x, ci->y,
-                                                      ci->width, ci->height);
+                          rects[count++] = shown;
                         }
                       XRRFreeCrtcInfo(ci);
                     }
@@ -141,16 +148,6 @@ BOOL PrimaryMonitorQuery(Display *dpy, NSRect *xRect, NSSize *rootSize)
   if (rootSize != NULL)
     *rootSize = size;
   return YES;
-}
-
-NSRect PrimaryMonitorScreenFrame(Display *dpy)
-{
-  NSRect xRect;
-  NSSize rootSize;
-
-  if (!PrimaryMonitorQuery(dpy, &xRect, &rootSize))
-    return NSZeroRect;
-  return PrimaryMonitorFlipRect(xRect, rootSize.height);
 }
 
 /* Struts are whole pixels; a panel at a fractional scale must not reserve
