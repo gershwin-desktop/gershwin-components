@@ -22,11 +22,14 @@ VERSION = 1.0
 
 libStatusBar_OBJC_FILES = \
 	SBStatusBar.m \
-	SBStatusItem.m
+	SBStatusItem.m \
+	SBRemoteClient.m \
+	SBRemoteHost.m
 
 libStatusBar_HEADER_FILES = \
 	StatusBar.h \
-	StatusBarHost.h
+	StatusBarHost.h \
+	SBRemote.h
 
 libStatusBar_HEADER_FILES_INSTALL_DIR = StatusBar
 # SBStatusBar uses dispatch_once; linked here so programs that link only
@@ -37,3 +40,13 @@ libStatusBar_LIBRARIES_DEPEND_UPON = -lgnustep-gui -ldispatch $(FND_LIBS) $(OBJC
 libStatusBar_OBJCFLAGS += -Wall -Wextra -Werror -fobjc-arc -fobjc-arc-exceptions
 
 include $(GNUSTEP_MAKEFILES)/library.make
+
+# StatusItems.bundle links the library above, so it is made after it.
+after-all::
+	@$(MAKE) -C StatusItems MAKEFLAGS= all
+
+after-install::
+	@$(MAKE) -C StatusItems MAKEFLAGS= install
+
+after-clean::
+	@$(MAKE) -C StatusItems MAKEFLAGS= clean

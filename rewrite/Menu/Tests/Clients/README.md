@@ -189,3 +189,17 @@ private bus.
 
 `GNUmakefile` builds every stand-in; add a program to `APP_NAME` or
 `TOOL_NAME`. `check-common.sh` holds the helpers the `check-*.sh` share.
+
+## status-client (a program with status items, `obj/status-client`)
+
+`status-client stand` makes an item with a menu (First, a separator,
+More > Deep), `status-client plain` one with an action only; both print
+what reaches them (`chosen First`, `chosen Deep`, `menu-opened`,
+`clicked`). The items reach Menu only through StatusItems.bundle, so
+`check-status-client.sh` gives the default `-GSAppKitUserBundles` on the
+program's command line (nothing is saved anywhere; STATUS_BUNDLE names the
+bundle, default the installed one). It checks the item at the bar's right
+end, the menu, a chosen entry of the menu and of the submenu, a click,
+Menu restarting with the program running, and the item leaving when the
+program is killed. Needs libStatusBar, the bundle and MenuNext installed
+(SYSTEM).

@@ -28,6 +28,8 @@
 - (void)buttonChanged;
 - (void)save;
 - (NSInteger)actionMask;
+/* What the person or program chose, not counting a hiding for the session. */
+- (BOOL)isShown;
 - (void)hideForSession:(BOOL)hidden;
 @end
 

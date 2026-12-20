@@ -112,6 +112,11 @@
     [self changed];
 }
 
+- (BOOL)isShown
+{
+    return _shown;
+}
+
 - (void)hideForSession:(BOOL)hidden
 {
     if (hidden == _sessionHidden) {

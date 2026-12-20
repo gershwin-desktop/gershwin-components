@@ -15,7 +15,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_StatusBar
+TEST_TOOL_NAME = t_StatusBar t_StatusRemote
 
 LIB_DIR := $(CURDIR)/..
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
@@ -31,5 +31,10 @@ ADDITIONAL_LDFLAGS += -L$(LIB_DIR)/obj -Wl,--disable-new-dtags -Wl,-rpath,$(LIB_
 t_StatusBar_OBJC_FILES = t_StatusBar.m
 # libStatusBar uses dispatch_once; FreeBSD's linker wants the library named.
 t_StatusBar_TOOL_LIBS += -L$(LIB_DIR)/obj -lStatusBar -lgnustep-gui -ldispatch
+
+# The pair of a program's client and Menu's host, in one process; the
+# library's private header is read for a bar of its own.
+t_StatusRemote_OBJC_FILES = t_StatusRemote.m
+t_StatusRemote_TOOL_LIBS += -L$(LIB_DIR)/obj -lStatusBar -lgnustep-gui -ldispatch
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

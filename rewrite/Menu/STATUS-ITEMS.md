@@ -109,6 +109,26 @@ out items.
   program runs and disappear when it ends. They reach Menu whatever theme
   the program uses: the client is `StatusItems.bundle`, loaded through the
   `GSAppKitUserBundles` default, never part of a theme.
+- **How other programs' items travel:** the bundle links libStatusBar, so
+  in the program the items are the library's own; `SBRemoteClient` sends
+  the state of all of them (title, image, tool tip, length, enabled,
+  autosave name, behavior, action mask, menu with submenus) to Menu with
+  one oneway Distributed Objects message per run loop pass in which
+  anything changed. Menu (`SBRemoteHost`, served by the status items host
+  under `io.github.gershwin-desktop.StatusItems.<user>.<display>`) shows
+  each as an item named `<bundle identifier> <autosave name>` (the process
+  name for a program without a bundle; ` 2` and on when two running
+  programs would share a name). A click, a chosen menu entry (by its index
+  path), and the menu delegate's opening and closing travel back as oneway
+  messages; entries the delegate adds when the menu opens show the next
+  time it opens (Menu never changes a menu under the pointer). Nothing is
+  contacted until the program makes its first item. Items go when the
+  program's connection dies; Menu announces itself with a distributed
+  notification when it starts, and a program that has items connects again.
+  Menu's saved visibility wins when it first sees an item; after that
+  either side's change reaches the other, and removing an item that has
+  `NSStatusItemBehaviorTerminationOnRemoval` quits the program, not Menu.
+  Not carried: custom views and `-popUpStatusItemMenu:`.
 - **Other buttons and the wheel:** the right button opens an item's menu as
   the left one does. An item without a menu gets its action for the right
   or the other button only if it asked for them with `-sendActionOn:`

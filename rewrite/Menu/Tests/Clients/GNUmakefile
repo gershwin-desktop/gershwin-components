@@ -15,7 +15,7 @@ gs-client_PRINCIPAL_CLASS = NSApplication
 gs-client_RESOURCE_FILES =
 gs-client_APPLICATION_ICON =
 
-TOOL_NAME = nomenu-client dbusmenu-client mpris-client native-player pane-client tray-client
+TOOL_NAME = nomenu-client dbusmenu-client mpris-client native-player pane-client tray-client status-client
 pane-client_OBJC_FILES = pane-client.m
 nomenu-client_C_FILES = nomenu-client.c
 nomenu-client_TOOL_LIBS = -lX11
@@ -27,6 +27,10 @@ mpris-client_C_FILES = mpris-client.c
 mpris-client_TOOL_LIBS = -ldbus-1
 native-player_OBJC_FILES = native-player/main.m
 native-player_INCLUDE_DIRS = -I../../../../MediaRemote
+# A program with status items of its own (StatusItems.bundle sends them to
+# Menu); the toolkit's GUI library is linked by NSApplication use.
+status-client_OBJC_FILES = status-client.m
+status-client_TOOL_LIBS = -lgnustep-gui
 # A freedesktop tray item (StatusNotifierItem) with a DBusMenu menu.  The
 # library through pkg-config, which knows /usr/local on the BSDs.
 tray-client_C_FILES = tray-client.c

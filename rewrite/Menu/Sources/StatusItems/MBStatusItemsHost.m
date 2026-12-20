@@ -8,6 +8,7 @@
 #import "MBStatusItemsLayout.h"
 #import "MBBarMenuView.h"
 #import "StatusBarHost.h"
+#import "SBRemote.h"
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
@@ -684,6 +685,7 @@ static void MBTellMenuDelegate(NSMenu *menu, BOOL opens)
     BOOL _scheduled;
     BOOL _tracking;
     BOOL _pending;
+    SBRemoteHost *_remote;
 }
 
 - (instancetype)initWithBar:(MBBarController *)bar
@@ -847,8 +849,23 @@ static void MBCollectBundles(NSString *folder, NSUInteger depth, NSMutableSet *s
     }
 }
 
+/* Other programs' items (libStatusBar, SBRemote.h) are served before
+   anything else, so Menu's own bar is not sent to itself.  A name taken
+   by another Menu leaves this one without them. */
+- (void)serveFromPrograms
+{
+    if (_remote == nil) {
+        _remote = [[SBRemoteHost alloc] initWithName:SBRemoteServerName()];
+        if (![_remote start]) {
+            NSLog(@"Menu: the status items of other programs are not served: %@ is taken",
+                  SBRemoteServerName());
+        }
+    }
+}
+
 - (void)loadBundles
 {
+    [self serveFromPrograms];
     [self findBundles];
     [self moveOldSettingsForInstalled:_installed];
     [self loadNewBundles];
