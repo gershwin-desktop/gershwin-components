@@ -112,6 +112,19 @@ Menu_OBJC_FILES = \
 	MediaHub.m \
 	TintedMenuItemCell.m
 
+# The status items (PLAN.md "Status items" part 2) are shown by the host
+# MenuNext shows them with, compiled from the rewrite so both Menus run the
+# same code, over libStatusBar (the library built in this tree when there
+# is one, as MenuNext links it).
+REWRITE = ../rewrite/Menu/Sources
+STATUSBAR = ../Libraries/StatusBar
+Menu_OBJC_FILES += \
+	MenuStatusItemsBar.m \
+	$(REWRITE)/StatusItems/MBStatusItemsHost.m \
+	$(REWRITE)/StatusItems/MBStatusItemsLayout.m \
+	$(REWRITE)/BarUI/MBBarMenuView.m \
+	$(REWRITE)/Model/MBMenuNode.m
+
 # Header files
 Menu_HEADER_FILES = \
 	MenuRunLoopModes.h \
@@ -178,7 +191,8 @@ Menu_HEADER_FILES = \
 	MediaKeyController.h \
 	MPRISMediaController.h \
 	MediaHub.h \
-	TintedMenuItemCell.h
+	TintedMenuItemCell.h \
+	MenuStatusItemsBar.h
 
 # Resources.  The menu extra glyphs are rendered from Resources/Icons/<name>.svg
 # at build time (see the rules after application.make).
@@ -228,7 +242,10 @@ Menu_LOCALIZED_RESOURCE_FILES = Localizable.strings
 # Libraries and frameworks - configured by configure script
 DBUS_LIBS = -ldbus-1
 Menu_TOOL_LIBS += $(DBUS_LIBS) -lXrandr -lX11
-Menu_GUI_LIBS += -L/System/Library/Libraries -lgnustep-gui -lgnustep-base -lobjc -ldispatch -lSoundBackend -lNetworkBackend -lEnergyBackend
+Menu_GUI_LIBS += -L/System/Library/Libraries -lgnustep-gui -lgnustep-base -lobjc -ldispatch -lSoundBackend -lNetworkBackend -lEnergyBackend -lStatusBar
+# Ahead of the domains' folders, so an installed older libStatusBar is not
+# the one linked.
+Menu_LDFLAGS += $(if $(wildcard $(STATUSBAR)/obj/libStatusBar.so),-L$(STATUSBAR)/obj)
 Menu_LDFLAGS += -Wl,--export-dynamic -L/System/Library/Libraries -Wl,-rpath,/System/Library/Libraries -Wl,--no-as-needed
 
 # Compiler flags - Force use of /System GNUstep and objc2 with ARC
@@ -272,6 +289,7 @@ endif
 ../Processes/ProcessInfo.m_FILE_FLAGS += -DGS_WITH_ARC=1
 ../Processes/ProcessHealth.m_FILE_FLAGS += -DGS_WITH_ARC=1
 
+ADDITIONAL_OBJCFLAGS += -I$(REWRITE)/StatusItems -I$(REWRITE)/BarUI -I$(REWRITE)/Model -I$(STATUSBAR)
 ADDITIONAL_OBJCFLAGS += -I../Processes -I../Sound -I../Network -I../Energy -I../MediaRemote -I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend -I/System/Library/Headers/EnergyBackend
 # --as-needed avoids unnecessary libm dependency (needed on FreeBSD)
 ADDITIONAL_LDFLAGS = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && echo '-Wl,--as-needed' || echo '')

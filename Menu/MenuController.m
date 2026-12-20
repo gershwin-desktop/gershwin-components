@@ -36,6 +36,9 @@
 #import "MenuPowerKey.h"
 #import "MenuInspector.h"
 #import "GSMenuExtraInstance.h"
+#import "MBStatusItemsHost.h"
+#import "MenuStatusItemsBar.h"
+#import "StatusBarHost.h"
 
 #import "GNUstepGUI/GSTheme.h"
 /* GSDisplayServer.h declares a few methods without a return type, which
@@ -155,6 +158,10 @@
 
 @interface MenuController () <MenuExtraManagerDelegate>
 {
+    /* The status items (PLAN.md "Status items" part 2): the host MenuNext
+       shows them with, on the bar as MenuNext's bar lays them out. */
+    MBStatusItemsHost *_statusItems;
+    MenuStatusItemsBar *_statusBar;
     MediaKeyController *_mediaKeyController;
     MediaHub *_mediaHub;
     NSThread *_powerKeyThread;
@@ -679,6 +686,10 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
  * window's menu was rebuilt (appMenuWidgetDidRebuildMenu:). */
 - (void)recomputeMenuBarLayout
 {
+    if (_statusItems != nil) {
+        [_statusBar layoutTrailingView];
+        return;
+    }
     if (!self.appMenuWidget || !self.menuExtraManager || !self.menuBarView) return;
 
     /* A chevron standing in for whatever gets folded away is sized like an
@@ -1335,6 +1346,7 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self stopCPUUsageLogging];
 #endif
     
+    _statusItems = nil;
     // Unload menu extras first
     if (self.menuExtraManager) {
         NSDebugLLog(@"gwcomp", @"MenuController: Unloading menu extras...");
@@ -1427,18 +1439,25 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     self.menuBarView = [[MenuBarView alloc] initWithFrame:NSMakeRect(0, 0, contentW, menuBarHeight)];
     NSDebugLLog(@"gwcomp", @"MenuController: Created MenuBarView: %@", self.menuBarView);
     
-    // Create app menu widget for displaying menus - leave space for menu extras on right
-    // Menu extra width is computed dynamically from loaded bundles below.
-    // First, create and load the MenuExtraManager to know the total width.
-    NSDebugLLog(@"gwcomp", @"MenuController: Creating MenuExtraManager");
-    self.menuExtraManager = [[MenuExtraManager alloc] initWithScreenWidth:contentW
-                                                             menuBarHeight:menuBarHeight];
-    [self.menuExtraManager loadMenuExtras];
-    NSDebugLLog(@"gwcomp", @"MenuController: MenuExtraManager items loaded");
+    /* The status items, from the bundles of the StatusItems folders, as
+       MenuNext shows them; the menu extras only where none is installed. */
+    _statusBar = [[MenuStatusItemsBar alloc] initWithBarView:self.menuBarView];
+    _statusItems = [[MBStatusItemsHost alloc] initWithBar:(MBBarController *)_statusBar];
+    [_statusItems loadBundles];
+    if ([SBStatusBarItems([NSStatusBar systemStatusBar]) count] == 0) {
+        [_statusBar setTrailingView:nil];
+        _statusItems = nil;
+        _statusBar = nil;
+        NSDebugLLog(@"gwcomp", @"MenuController: Creating MenuExtraManager");
+        self.menuExtraManager = [[MenuExtraManager alloc] initWithScreenWidth:contentW
+                                                                 menuBarHeight:menuBarHeight];
+        [self.menuExtraManager loadMenuExtras];
+    }
 
     // Create the extras menu view (horizontal NSMenuView)
     NSView *extrasMenuView = [self.menuExtraManager createExtrasMenuView];
-    CGFloat extrasMenuWidth = [self.menuExtraManager extrasMenuWidth];
+    CGFloat extrasMenuWidth = _statusItems != nil ? [_statusBar trailingWidth]
+                                                  : [self.menuExtraManager extrasMenuWidth];
     NSDebugLLog(@"gwcomp", @"MenuController: Extras menu view width: %.0f", extrasMenuWidth);
 
     // Position extras a margin in from the right edge of the menu bar
@@ -1504,7 +1523,11 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self.menuBarView addSubview:self.appMenuWidget];
     
     // Add the extras menu view and start update timers
-    [self.menuBarView addSubview:extrasMenuView];
+    if (extrasMenuView != nil) {
+        [self.menuBarView addSubview:extrasMenuView];
+    }
+    _statusBar.titles = (id<MenuStatusItemsTitles>)self.appMenuWidget;
+    [_statusBar layoutTrailingView];
     [self.menuExtraManager startUpdateTimers];
     NSDebugLLog(@"gwcomp", @"MenuController: Added extras menu view as child of MenuBarView");
     
@@ -2122,6 +2145,9 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
 
 - (NSArray *)inspectorExtras
 {
+    if (_statusItems != nil) {
+        return [_statusItems inspectorItems];
+    }
     NSMutableArray *extras = [NSMutableArray array];
     for (GSMenuExtraInstance *extra in self.menuExtraManager.menuExtras) {
         NSString *title = [extra title];
