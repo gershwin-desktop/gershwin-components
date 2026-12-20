@@ -40,6 +40,14 @@
 #include <X11/Xatom.h>
 #include <math.h>
 
+/* What Menu asks the Workspace for over Distributed Objects: the
+   Workspace serves its application delegate under the name "Workspace",
+   and this is its own method, the one a double click on a folder runs.
+   The signature must match the Workspace's exactly. */
+@protocol MBWorkspaceViewers <NSObject>
+- (void)newViewerAtPath:(NSString *)path;
+@end
+
 /* Starts the bar, the X thread and the core, carries out what the user
    chooses on the bar, and answers the inspector of the A/B suite. */
 @interface MBAppDelegate : NSObject <NSApplicationDelegate, MenuInspectorSource,
@@ -606,6 +614,10 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
    (Q016). */
 - (void)openPath:(NSString *)path
 {
+    if (MBSystemMenuIsPlainFolder(path)) {
+        [self openFolder:path];
+        return;
+    }
     MBSearchLaunch(@[ @"gopen", path ]);
     NSString *executable = MenuBundleExecutablePath(path);
     NSArray *pids = self.applicationPIDs;
@@ -614,6 +626,36 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
             MBSearchActivateWindowless(display, executable, pids);
         }];
     }
+}
+
+/* A folder opens in a viewer of its own, as a double click on it in the
+   Workspace opens it; gopen does not show a plain folder as one.  The
+   Workspace is asked on the Distributed Objects thread, so a busy or hung
+   Workspace never holds up the bar (Q393); without a Workspace gopen
+   still tries. */
+- (void)openFolder:(NSString *)path
+{
+    MBDOThread *thread = self.doThread;
+    [thread perform:^{
+        BOOL asked = NO;
+        @try {
+            NSConnection *connection = [thread connectionTo:@"Workspace" died:nil];
+            id proxy = [connection rootProxy];
+            if (proxy != nil) {
+                [proxy setProtocolForProxy:@protocol(MBWorkspaceViewers)];
+                [(id<MBWorkspaceViewers>)proxy newViewerAtPath:path];
+                asked = YES;
+            }
+        } @catch (NSException *exception) {
+            [thread dropConnectionTo:@"Workspace"];
+            NSLog(@"MenuNext: the Workspace did not open %@: %@", path, [exception reason]);
+        }
+        if (!asked) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                MBSearchLaunch(@[ @"gopen", path ]);
+            });
+        }
+    }];
 }
 
 /* A DBusMenu program fills some submenus only when asked: they are asked

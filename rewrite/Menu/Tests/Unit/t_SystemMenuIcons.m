@@ -275,6 +275,27 @@ int main(void)
         [barView detachSubmenu];
     END_SET("a folder's item is chosen by click and by Return")
 
+    START_SET("which paths open as a folder")
+        Make(@"Kinds/Audio/song.txt", NO);
+        Make(@"Kinds/file.txt", NO);
+        Plist(@"Kinds/Player.app/Contents/Info.plist", @{});
+        Plist(@"Kinds/Sound.prefPane/Contents/Info.plist", @{});
+        NSString *kinds = [Root stringByAppendingPathComponent:@"Kinds"];
+        NSString *audio = [kinds stringByAppendingPathComponent:@"Audio"];
+        NSString *link = [kinds stringByAppendingPathComponent:@"Linked"];
+        [fm createSymbolicLinkAtPath:link withDestinationPath:audio error:NULL];
+        PASS(MBSystemMenuIsPlainFolder(audio), "a plain folder opens as a folder");
+        PASS(MBSystemMenuIsPlainFolder(link), "and so does a link to one");
+        PASS(!MBSystemMenuIsPlainFolder([kinds stringByAppendingPathComponent:@"Player.app"]),
+             "an application opens as a program");
+        PASS(!MBSystemMenuIsPlainFolder([kinds stringByAppendingPathComponent:@"Sound.prefPane"]),
+             "a pane opens as a pane");
+        PASS(!MBSystemMenuIsPlainFolder([kinds stringByAppendingPathComponent:@"file.txt"]),
+             "a file is no folder");
+        PASS(!MBSystemMenuIsPlainFolder([kinds stringByAppendingPathComponent:@"gone"]),
+             "nor is a path that does not exist");
+    END_SET("which paths open as a folder")
+
     [fm removeItemAtPath:Root error:NULL];
     MBTestXvfbStop(xvfb);
     [pool release];

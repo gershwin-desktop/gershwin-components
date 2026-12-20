@@ -224,6 +224,22 @@ static NSArray *NodesOfEntries(NSArray *entries)
     return nodes;
 }
 
+BOOL MBSystemMenuIsPlainFolder(NSString *path)
+{
+    /* Asked on the main thread only. */
+    static NSSet *bundles;
+    if (bundles == nil) {
+        bundles = [NSSet setWithObjects:@"app", @"bundle", @"prefPane", @"service",
+                                        @"framework", @"plugin", @"rtfd", nil];
+    }
+    BOOL isDir = NO;
+    if ([path length] == 0
+        || ![[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isDir]) {
+        return NO;
+    }
+    return isDir && ![bundles containsObject:[path pathExtension]];
+}
+
 NSArray *MBSystemMenuFolderItems(NSString *folder)
 {
     return OrNone(NodesOfEntries(MenuItemsFolderScan(folder, 0)), @"No Items");

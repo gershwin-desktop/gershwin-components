@@ -39,6 +39,11 @@ NSArray *MBSystemMenuPreferencePaneItems(NSArray *libraryFolders);
    submenu opens (Q444). */
 NSArray *MBSystemMenuFolderItems(NSString *folder);
 
+/* Whether path is a folder the file manager shows as a folder: a
+   directory (followed through a link) that is no application or other
+   bundle, which open as one item. */
+BOOL MBSystemMenuIsPlainFolder(NSString *path);
+
 /* The whole system menu for this user, kept between calls; read again when
    one of the applications folders changed. */
 MBMenuNode *MBSystemMenuCurrent(void);
