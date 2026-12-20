@@ -42,6 +42,10 @@ enum { MBDBusMenuMaxDepth = 6 };
 /* Counts the times something new or different was remembered, so a caller
    can tell that menus it built earlier lack what is known now. */
 @property (nonatomic, readonly) NSUInteger changes;
+
+/* The entries kept for service; stays below a bound however long the
+   program runs. */
+- (NSUInteger)entriesForService:(NSString *)service;
 @end
 
 /* An item's properties (also from the older array of one-entry

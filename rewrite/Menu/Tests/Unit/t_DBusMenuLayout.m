@@ -171,6 +171,31 @@ int main(void)
              "and the first window built again has it");
     END_SET("shortcuts across windows of Chromium and Brave")
 
+    START_SET("a program that numbers its items anew on each rebuild")
+        /* Chromium gives the items of a rebuilt menu new ids: a day of tab
+           changes must not keep every id it ever used. */
+        MBDBusShortcutMemory *memory = [[MBDBusShortcutMemory new] autorelease];
+        for (int round = 0; round < 3000; round++) {
+            NSAutoreleasePool *inner = [NSAutoreleasePool new];
+            int base = 100 + round * 3;
+            NSArray *rebuilt = Item(0, @{}, @[ Item(base, @{ @"label": @"_Datei" }, @[
+                Item(base + 1, @{ @"label": @"Neuer _Tab", @"shortcut": @[ @[ @"Control", @"t" ] ] },
+                     nil),
+                Item(base + 2, @{ @"label": @"_Downloads", @"shortcut": @[ @[ @"Control", @"j" ] ] },
+                     nil) ]) ]);
+            MBDBusMenuFromLayout(rebuilt, @":1.9", @"/menu/1", memory);
+            [inner release];
+        }
+        PASS([memory entriesForService:@":1.9"] <= 1024,
+             "what is kept stays bounded (%lu entries)",
+             (unsigned long)[memory entriesForService:@":1.9"]);
+        NSArray *bare = Item(0, @{}, @[ Item(99000, @{ @"label": @"_Datei" }, @[
+            Item(99001, @{ @"label": @"Neuer _Tab" }, nil) ]) ]);
+        MBMenuNode *menu = MBDBusMenuFromLayout(bare, @":1.9", @"/menu/2", memory);
+        PASS([[[menu.children[0] children][0] keyEquivalent] isEqual:@"t"],
+             "a window that leaves the key out still gets it by its title");
+    END_SET("a program that numbers its items anew on each rebuild")
+
     START_SET("holes (Q156)")
         NSArray *layout = ClientLayout(YES);
         NSArray *holes = MBDBusLayoutHoles(layout, MBDBusMenuMaxDepth);

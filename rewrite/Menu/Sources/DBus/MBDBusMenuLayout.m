@@ -9,6 +9,12 @@
 #import "MBMenuNode.h"
 #import <AppKit/NSEvent.h>
 
+/* Entries kept per program.  Some programs number their items anew each
+   time they rebuild a menu (Chromium does on every tab change), so the ids
+   seen over a day have no end; a menu has far fewer shortcuts than this. */
+static const NSUInteger MBShortcutIdsKept = 512;
+static const NSUInteger MBShortcutTitlesKept = 256;
+
 @implementation MBDBusShortcutMemory {
     /* service -> @{ @"items": {id: [key, mods, title]}, @"titles": {title: [key, mods]} } */
     NSMutableDictionary *_services;
@@ -49,14 +55,24 @@
         [_order addObject:service];
     }
     NSArray *value = @[ key, @(modifiers), title ?: @"" ];
-    if (![entry[@"items"][item] isEqual:value]) {
-        entry[@"items"][item] = value;
+    NSMutableDictionary *items = entry[@"items"];
+    if (![items[item] isEqual:value]) {
+        /* At the bound the ids go: they are those of menus rebuilt since,
+           and the titles still find the shortcuts of the current ones. */
+        if (items[item] == nil && [items count] >= MBShortcutIdsKept) {
+            [items removeAllObjects];
+        }
+        items[item] = value;
         _changes++;
     }
     if ([title length] > 0) {
         NSArray *byTitle = @[ key, @(modifiers) ];
-        if (![entry[@"titles"][title] isEqual:byTitle]) {
-            entry[@"titles"][title] = byTitle;
+        NSMutableDictionary *titles = entry[@"titles"];
+        if (![titles[title] isEqual:byTitle]) {
+            if (titles[title] == nil && [titles count] >= MBShortcutTitlesKept) {
+                [titles removeAllObjects];
+            }
+            titles[title] = byTitle;
             _changes++;
         }
     }
@@ -88,6 +104,12 @@
     *key = found[0];
     *modifiers = [found[1] unsignedIntegerValue];
     return YES;
+}
+
+- (NSUInteger)entriesForService:(NSString *)service
+{
+    NSDictionary *entry = service != nil ? _services[service] : nil;
+    return [entry[@"items"] count] + [entry[@"titles"] count];
 }
 
 @end
