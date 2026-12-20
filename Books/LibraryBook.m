@@ -59,6 +59,11 @@
   return self;
 }
 
+- (BOOL)needsCover
+{
+  return !_coverChecked || ([self isComic] && [_coverPath length] == 0);
+}
+
 - (BOOL)isComic
 {
   return [ComicArchive isComicPath:_epubPath];
@@ -81,6 +86,12 @@
 
 + (NSString *)coverDirectory
 {
+  // Lets a test keep its covers out of the user's library
+  NSString *override = [[NSUserDefaults standardUserDefaults] stringForKey:@"BooksCoverDirectory"];
+  if ([override length] > 0)
+    {
+      return override;
+    }
   NSArray *dirs = NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
                                                       NSUserDomainMask, YES);
   NSString *base = [dirs firstObject];
