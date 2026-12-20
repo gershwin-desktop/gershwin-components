@@ -2,102 +2,52 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_TintedMenuItemCell t_ShortcutReregistration t_BatteryRefresh t_CPUGovernorBackend t_WorldClockList t_ClockMenu t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_BatteryLidMenuItem t_MenuBarLayout t_ExtrasBarLayout t_ExtrasMenuViewWidths t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_MenuExtraEnabledPreference t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport t_ExtraTick t_DBusSubmenuAboutToShow t_WLANExtraCommands t_StatusItemsBar
+TEST_TOOL_NAME = t_ShortcutReregistration t_CPUGovernorBackend t_WorldClockList t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_MenuBarLayout t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport t_DBusSubmenuAboutToShow t_StatusItemsBar
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
 ADDITIONAL_OBJCFLAGS += -fobjc-runtime=gnustep-2.0 -Wno-unused-parameter
-ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../MenuExtras/BatteryExtra
+ADDITIONAL_INCLUDE_DIRS += -I../..
 # GUI tools start in the plain theme (GSTestPlainTheme.h says why)
 ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
 
-# BatteryExtra.m's default -createLidArmerWithUnsupportedReason: references
-# EnergyLidBackend, so any tool linking the real BatteryExtra.m needs it too
-# even when a test subclass overrides that one method and never calls it -
-# the class reference is still an undefined symbol at link time otherwise.
-# EnergyLidBackend.m's dbus_* calls are behind #if defined(__linux__); only
-# that platform needs libdbus to link this test tool.
+# The system the tools are built on, for what only some systems link.
 LIDBACKEND_UNAME_S := $(shell uname -s)
-
-t_TintedMenuItemCell_OBJC_FILES = t_TintedMenuItemCell.m
-t_TintedMenuItemCell_TOOL_LIBS += -lgnustep-gui
 
 t_ShortcutReregistration_OBJC_FILES = t_ShortcutReregistration.m
 
-# The extra and the context it repaints through are ARC in Menu; the test
-# tool itself stays non-ARC.  Per-file flags are keyed by the path exactly as
-# listed above, or they are silently ignored.
+# Per-file flags are keyed by the path exactly as listed, or they are
+# silently ignored.
 ARCFLAGS = -fobjc-arc -fobjc-arc-exceptions
-t_BatteryRefresh_OBJC_FILES = t_BatteryRefresh.m \
-	../../GSMenuExtraContext.m \
-	../../MenuExtras/BatteryExtra/BatteryExtra.m
-../../GSMenuExtraContext.m_FILE_FLAGS += $(ARCFLAGS)
-../../MenuExtras/BatteryExtra/BatteryExtra.m_FILE_FLAGS += $(ARCFLAGS)
-t_BatteryRefresh_TOOL_LIBS += -lgnustep-gui
-# The extra's Power Mode submenu calls CPUGovernorBackend on a dispatch
-# queue; link the backend source rather than the library so the test
-# needs nothing installed.
-t_BatteryRefresh_OBJC_FILES += ../../../Energy/CPUGovernorBackend.m
-t_BatteryRefresh_OBJCFLAGS += -I../../../Energy
-t_BatteryRefresh_TOOL_LIBS += -ldispatch
-t_BatteryRefresh_OBJC_FILES += ../../../Energy/EnergyLidCloseOnce.m ../../../Energy/EnergyLidBackend.m
-../../../Energy/EnergyLidBackend.m_FILE_FLAGS += $(ARCFLAGS)
-# The extra asks pmset whether the computer can sleep (EnergyPMSet).
-t_BatteryRefresh_OBJC_FILES += ../../../Energy/EnergyPMSet.m
-../../../Energy/EnergyPMSet.m_FILE_FLAGS += $(ARCFLAGS)
-ifeq ($(LIDBACKEND_UNAME_S),Linux)
-t_BatteryRefresh_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
-t_BatteryRefresh_TOOL_LIBS += -ldbus-1
-endif
 
 # CPUGovernorBackend.h/.m live in Energy/ (Libraries/CPUGovernorBackend
 # packages the same source as libCPUGovernorBackend for Energy and the
-# Battery extra); link the source directly here rather than the library so
+# Battery status item); link the source directly here rather than the library so
 # the test needs nothing installed.
 t_CPUGovernorBackend_OBJC_FILES = t_CPUGovernorBackend.m ../../../Energy/CPUGovernorBackend.m
 t_CPUGovernorBackend_OBJCFLAGS += -I../../../Energy
 # It is built ARC in both real targets; match that here too.
 ../../../Energy/CPUGovernorBackend.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-t_WorldClockList_OBJC_FILES = t_WorldClockList.m ../../MenuExtras/ClockExtra/WorldClockList.m
-t_WorldClockList_OBJCFLAGS += -I../../MenuExtras/ClockExtra
-../../MenuExtras/ClockExtra/WorldClockList.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-
-# The Clock extra's own -menu, so the test can replay the manager's build
-# order against it: the extra (ARC, like the bundle) plus GSMenuExtraContext,
-# which it calls back through.  GSMenuExtraContext.m and WorldClockList.m
-# already carry the ARC flags with their targets above - the flags are keyed
-# by the path - so only the extra itself needs them here.
-t_ClockMenu_OBJC_FILES = t_ClockMenu.m \
-	../../GSMenuExtraContext.m \
-	../../MenuExtras/ClockExtra/ClockExtra.m \
-	../../MenuExtras/ClockExtra/WorldClockList.m
-t_ClockMenu_OBJCFLAGS += -I../../MenuExtras/ClockExtra
-../../MenuExtras/ClockExtra/ClockExtra.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-t_ClockMenu_TOOL_LIBS += -lgnustep-gui
+# The Clock status item's list of world clocks.
+SI = ../../../rewrite/Menu/StatusItems
+t_WorldClockList_OBJC_FILES = t_WorldClockList.m $(SI)/Clock/WorldClockList.m
+t_WorldClockList_OBJCFLAGS += -I$(SI)/Clock
+$(SI)/Clock/WorldClockList.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 # WLANMenuListPolicy only needs the WLAN model (NetworkModels.m), not the
 # nmcli/BSD backends, so link that one collaborator rather than the whole
 # NetworkBackend library.
 t_WLANMenuListPolicy_OBJC_FILES = t_WLANMenuListPolicy.m \
-	../../MenuExtras/WLANExtra/WLANMenuListPolicy.m \
+	$(SI)/WLAN/WLANMenuListPolicy.m \
 	../../../Network/NetworkModels.m
-t_WLANMenuListPolicy_OBJCFLAGS += -I../../MenuExtras/WLANExtra -I../../../Network
+t_WLANMenuListPolicy_OBJCFLAGS += -I$(SI)/WLAN -I../../../Network
 t_WLANMenuListPolicy_TOOL_LIBS += -lgnustep-gui
-# The WLAN extra itself (ARC, like the bundle), with a stand-in backend and
-# stand-ins for the other classes it refers to in the test.
-t_WLANExtraCommands_OBJC_FILES = t_WLANExtraCommands.m \
-	../../MenuExtras/WLANExtra/WLANExtra.m \
-	../../MenuExtras/WLANExtra/WLANMenuListPolicy.m \
-	../../../Network/NetworkModels.m
-t_WLANExtraCommands_OBJCFLAGS += -I../../MenuExtras/WLANExtra -I../../../Network
-t_WLANExtraCommands_TOOL_LIBS += -lgnustep-gui -ldispatch
-../../MenuExtras/WLANExtra/WLANExtra.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-# WLANMenuListPolicy is built ARC in its real target (the WLAN extra bundle);
+# WLANMenuListPolicy is built ARC in its real target (the WLAN status item);
 # match that here. NetworkModels.m (the WLAN model) is MRC in its own
 # library and stays that way - forcing ARC on it would conflict with its
 # explicit -release calls.
-../../MenuExtras/WLANExtra/WLANMenuListPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+$(SI)/WLAN/WLANMenuListPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 # DBusMenuLayout is Foundation-only and ARC in Menu; the test scripts its
 # one D-Bus call, so nothing else of Menu is linked.
@@ -110,9 +60,6 @@ t_MenuQuitPolicy_OBJC_FILES = t_MenuQuitPolicy.m ../../MenuQuitPolicy.m
 t_MenuQuitPolicy_TOOL_LIBS += -lgnustep-gui
 t_MenuProcessLiveness_OBJC_FILES = t_MenuProcessLiveness.m ../../MenuProcessLiveness.m
 t_MenuDOWorker_OBJC_FILES = t_MenuDOWorker.m ../../MenuDOWorker.m
-# Which extras are shown, and that a list from the command line is not saved.
-t_MenuExtraEnabledPreference_OBJC_FILES = t_MenuExtraEnabledPreference.m ../../MenuExtraEnabledPreference.m
-../../MenuExtraEnabledPreference.m_FILE_FLAGS += $(ARCFLAGS)
 # Crash reports, from copies of the tool that crash.
 t_CrashHandler_OBJC_FILES = t_CrashHandler.m ../../CrashHandler.m
 ../../CrashHandler.m_FILE_FLAGS += $(ARCFLAGS)
@@ -162,17 +109,17 @@ t_AboutComputerPanel_TOOL_LIBS += -lgnustep-gui -lX11
 ../../AboutComputerPanel.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../MenuCloseKey.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-# What the Bluetooth extra shows for a reading of the stack, and how it
+# What the Bluetooth status item shows for a reading of the stack, and how it
 # reads it.  The device model comes from the Bluetooth pane's sources (MRC,
 # as in libBluetoothBackend), so the test needs nothing installed.
 t_BluetoothMenuState_OBJC_FILES = t_BluetoothMenuState.m \
-	../../MenuExtras/BluetoothExtra/BluetoothMenuState.m \
-	../../MenuExtras/BluetoothExtra/BluetoothMenuRefresher.m \
+	$(SI)/Bluetooth/BluetoothMenuState.m \
+	$(SI)/Bluetooth/BluetoothMenuRefresher.m \
 	../../../Bluetooth/BluetoothModels.m
-t_BluetoothMenuState_OBJCFLAGS += -I../../MenuExtras/BluetoothExtra -I../../../Bluetooth
+t_BluetoothMenuState_OBJCFLAGS += -I$(SI)/Bluetooth -I../../../Bluetooth
 t_BluetoothMenuState_TOOL_LIBS += -ldispatch
-../../MenuExtras/BluetoothExtra/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
-../../MenuExtras/BluetoothExtra/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
+$(SI)/Bluetooth/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
+$(SI)/Bluetooth/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
 
 # Reading the Menu Items folder of the system menu.
 t_MenuItemsFolder_OBJC_FILES = t_MenuItemsFolder.m ../../MenuItemsFolder.m
@@ -212,27 +159,6 @@ t_LidCloseOnce_OBJC_FILES = t_LidCloseOnce.m ../../../Energy/EnergyLidCloseOnce.
 t_LidCloseOnce_OBJCFLAGS += -I../../../Energy
 ../../../Energy/EnergyLidCloseOnce.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-# The "Stay awake at lid close" menu item's check mark, driven through the
-# extra's real -menu/-validateMenuItem: with a fake armer injected via a
-# TestHooks category - proves the UI reflects EnergyLidCloseOnceArmer's
-# state, not just that the state machine itself is correct in isolation.
-t_BatteryLidMenuItem_OBJC_FILES = t_BatteryLidMenuItem.m \
-	../../GSMenuExtraContext.m \
-	../../MenuExtras/BatteryExtra/BatteryExtra.m \
-	../../../Energy/EnergyLidCloseOnce.m \
-	../../../Energy/EnergyLidBackend.m
-../../GSMenuExtraContext.m_FILE_FLAGS += $(ARCFLAGS)
-../../MenuExtras/BatteryExtra/BatteryExtra.m_FILE_FLAGS += $(ARCFLAGS)
-t_BatteryLidMenuItem_TOOL_LIBS += -lgnustep-gui
-t_BatteryLidMenuItem_OBJC_FILES += ../../../Energy/CPUGovernorBackend.m
-t_BatteryLidMenuItem_OBJC_FILES += ../../../Energy/EnergyPMSet.m
-t_BatteryLidMenuItem_OBJCFLAGS += -I../../../Energy
-t_BatteryLidMenuItem_TOOL_LIBS += -ldispatch
-ifeq ($(LIDBACKEND_UNAME_S),Linux)
-t_BatteryLidMenuItem_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
-t_BatteryLidMenuItem_TOOL_LIBS += -ldbus-1
-endif
-
 # MenuBarLayout is Foundation-only (no display needed): the pure geometry
 # that decides which titles/extras a bar of a given width can show.
 t_MenuBarLayout_OBJC_FILES = t_MenuBarLayout.m ../../MenuBarLayout.m
@@ -247,21 +173,6 @@ t_PrimaryMonitorLive_TOOL_LIBS += -lXrandr -lX11
 t_MenuBarGeometry_OBJC_FILES = t_MenuBarGeometry.m ../../MenuBarGeometry.m \
 	../../PrimaryMonitor.m
 t_MenuBarGeometry_TOOL_LIBS += -lXrandr -lX11
-
-# The right-hand end of the bar: the extras group, its anchor, and what an
-# extra that comes and goes does to the room it takes.  Foundation-only -
-# the geometry, with the widths the view adds on top of an extra's own.
-t_ExtrasBarLayout_OBJC_FILES = t_ExtrasBarLayout.m
-
-# The extras view lays every item out at the width its extra asked for, on
-# the passes NSMenuView runs by itself too.  Needs a display (real fonts):
-# skips without $DISPLAY, run under xvfb-run.
-t_ExtrasMenuViewWidths_OBJC_FILES = t_ExtrasMenuViewWidths.m ../../GSExtrasMenuView.m \
-	../../MenuBarGeometry.m ../../PrimaryMonitor.m
-t_ExtrasMenuViewWidths_TOOL_LIBS += -lgnustep-gui -lXrandr -lX11
-# Menu builds the view with ARC; the tool stays MRC for the PASS macros, so
-# only the view's own object gets the ARC flags (keyed by its path as written).
-../../GSExtrasMenuView.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 # The media hub.  MPRISMediaController is the D-Bus half and is tested
 # against a dbus-daemon and a real (fake) MPRIS2 player that
@@ -299,15 +210,6 @@ t_MediaKeyTransport_TOOL_LIBS += -ldbus-1 -ldispatch -lgnustep-gui -lX11
 ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
 t_MediaKeyTransport_TOOL_LIBS += -lNetworkBackend
 endif
-
-# The Sound and Brightness extras on the manager's tick, with stand-in
-# backends and a stand-in JackSupervisor defined in the test.
-t_ExtraTick_OBJC_FILES = t_ExtraTick.m ../../GSMenuExtraContext.m \
-	../../MenuExtras/SoundExtra/SoundExtra.m ../../MenuExtras/BrightnessExtra/BrightnessExtra.m
-../../MenuExtras/SoundExtra/SoundExtra.m_FILE_FLAGS += $(ARCFLAGS)
-../../MenuExtras/BrightnessExtra/BrightnessExtra.m_FILE_FLAGS += $(ARCFLAGS)
-t_ExtraTick_OBJCFLAGS += -I../../MenuExtras/SoundExtra -I../../MenuExtras/BrightnessExtra -I../../../Sound
-t_ExtraTick_TOOL_LIBS += -lgnustep-gui -ldispatch
 
 # The window scans in MenuUtils.m are ARC in Menu; the test tool itself stays
 # non-ARC.  Needs an X display to do anything (it says so when there is none).
@@ -453,36 +355,36 @@ t_ProcessHogMonitor_INCLUDE_DIRS += -I../../../Processes
 ../../../Processes/ProcessInfo.m_FILE_FLAGS += -DGS_WITH_ARC=1 $(ARCFLAGS)
 ../../../Processes/ProcessHealth.m_FILE_FLAGS += -DGS_WITH_ARC=1 $(ARCFLAGS)
 
-t_NotificationCenter_OBJC_FILES = t_NotificationCenter.m ../../MenuExtras/NotificationsExtra/NotificationCenter.m
-t_NotificationCenter_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
-../../MenuExtras/NotificationsExtra/NotificationCenter.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+t_NotificationCenter_OBJC_FILES = t_NotificationCenter.m $(SI)/Notifications/NotificationCenter.m
+t_NotificationCenter_OBJCFLAGS += -I$(SI)/Notifications
+$(SI)/Notifications/NotificationCenter.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 # The server's D-Bus side on a dbus-daemon the test starts for itself.
-t_NotificationBus_OBJC_FILES = t_NotificationBus.m ../../MenuExtras/NotificationsExtra/NotificationBus.m \
-	../../MenuExtras/NotificationsExtra/NotificationCenter.m
-t_NotificationBus_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+t_NotificationBus_OBJC_FILES = t_NotificationBus.m $(SI)/Notifications/NotificationBus.m \
+	$(SI)/Notifications/NotificationCenter.m
+t_NotificationBus_OBJCFLAGS += -I$(SI)/Notifications
 t_NotificationBus_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 t_NotificationBus_TOOL_LIBS += -ldbus-1 -lgnustep-gui
-../../MenuExtras/NotificationsExtra/NotificationBus.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+$(SI)/Notifications/NotificationBus.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-t_NotificationText_OBJC_FILES = t_NotificationText.m ../../MenuExtras/NotificationsExtra/NotificationText.m
-t_NotificationText_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
-../../MenuExtras/NotificationsExtra/NotificationText.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+t_NotificationText_OBJC_FILES = t_NotificationText.m $(SI)/Notifications/NotificationText.m
+t_NotificationText_OBJCFLAGS += -I$(SI)/Notifications
+$(SI)/Notifications/NotificationText.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-t_NotificationIcon_OBJC_FILES = t_NotificationIcon.m ../../MenuExtras/NotificationsExtra/NotificationIcon.m \
-	../../MenuExtras/NotificationsExtra/NotificationCenter.m
-t_NotificationIcon_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+t_NotificationIcon_OBJC_FILES = t_NotificationIcon.m $(SI)/Notifications/NotificationIcon.m \
+	$(SI)/Notifications/NotificationCenter.m
+t_NotificationIcon_OBJCFLAGS += -I$(SI)/Notifications
 t_NotificationIcon_TOOL_LIBS += -lgnustep-gui
-../../MenuExtras/NotificationsExtra/NotificationIcon.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+$(SI)/Notifications/NotificationIcon.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-t_NotificationStackLayout_OBJC_FILES = t_NotificationStackLayout.m ../../MenuExtras/NotificationsExtra/NotificationStackLayout.m
-t_NotificationStackLayout_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
-../../MenuExtras/NotificationsExtra/NotificationStackLayout.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+t_NotificationStackLayout_OBJC_FILES = t_NotificationStackLayout.m $(SI)/Notifications/NotificationStackLayout.m
+t_NotificationStackLayout_OBJCFLAGS += -I$(SI)/Notifications
+$(SI)/Notifications/NotificationStackLayout.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-t_NotificationShape_OBJC_FILES = t_NotificationShape.m ../../MenuExtras/NotificationsExtra/NotificationShape.m
-t_NotificationShape_OBJCFLAGS += -I../../MenuExtras/NotificationsExtra
+t_NotificationShape_OBJC_FILES = t_NotificationShape.m $(SI)/Notifications/NotificationShape.m
+t_NotificationShape_OBJCFLAGS += -I$(SI)/Notifications
 t_NotificationShape_TOOL_LIBS += -lgnustep-gui -lX11
-../../MenuExtras/NotificationsExtra/NotificationShape.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+$(SI)/Notifications/NotificationShape.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 # The bar's background repaints whole whatever asks.  Needs a display:
 # skips without $DISPLAY, run under xvfb-run.
@@ -492,7 +394,7 @@ t_MenuBarBackground_TOOL_LIBS += -lgnustep-gui
 
 # RAMUsedKB is a header-only C function, so the test needs nothing else.
 t_RAMUsage_OBJC_FILES = t_RAMUsage.m
-t_RAMUsage_OBJCFLAGS += -I../../MenuExtras/RAMExtra
+t_RAMUsage_OBJCFLAGS += -I$(SI)/RAM
 
 # The status items on the old Menu's bar: MenuStatusItemsBar with the host
 # MenuNext shows them with (compiled from the rewrite, as Menu does) over

@@ -17,7 +17,6 @@
 #import "X11ShortcutManager.h"
 #import "ActionSearch.h"
 #import "MenuUtils.h"
-#import "MenuExtraManager.h"
 #import "MenuBarLayout.h"
 #import "MenuBarGeometry.h"
 #import "PrimaryMonitor.h"
@@ -35,7 +34,6 @@
 #import "MenuDBusWakeups.h"
 #import "MenuPowerKey.h"
 #import "MenuInspector.h"
-#import "GSMenuExtraInstance.h"
 #import "MBStatusItemsHost.h"
 #import "MenuStatusItemsBar.h"
 #import "StatusBarHost.h"
@@ -100,7 +98,7 @@
 
 @implementation MenuBarWindow
 
-/* Every press anywhere in the bar, including empty space and menu extras,
+/* Every press anywhere in the bar, including empty space and status items,
  * which start no menu tracking, is a click outside the current app.
  *
  * A press that opens a menu returns only when the menu closes: GNUstep
@@ -156,7 +154,7 @@
 @interface MenuController (Inspector) <MenuInspectorSource>
 @end
 
-@interface MenuController () <MenuExtraManagerDelegate>
+@interface MenuController ()
 {
     /* The status items (PLAN.md "Status items" part 2): the host MenuNext
        shows them with, on the bar as MenuNext's bar lays them out. */
@@ -215,7 +213,7 @@ static MenuBarGeometry MenuControllerBarGeometry(NSRect *primaryFrame)
   /* With per-monitor scales the toolkit draws the bar at the primary's own
    * factor, which differs from GSScaleFactor when the primary is not the
    * monitor GSScaleFactor was chosen for; laid out at GSScaleFactor the
-   * extras ended short of the bar's right edge.  Without mixed scales the
+   * status items ended short of the bar's right edge.  Without mixed scales the
    * toolkit uses GSScaleFactor and ignores the output's DPI, and so must we,
    * or the bar is laid out for one scale and drawn at another. */
   MenuControllerBarScale = MenuBarScaleForMonitor(
@@ -653,14 +651,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
           strutPartial[2], strutPartial[8], strutPartial[9]);
 }
 
-- (void)extrasEnabledSetDidChange:(NSNotification *)notification
-{
-    /* The set of enabled extras changed (a preferences toggle, or a
-       reload) - their total width did too, so the title/extras split may
-       need to change with it. */
-    [self recomputeMenuBarLayout];
-}
-
 - (void)appMenuWidgetDidRebuildMenu:(NSNotification *)notification
 {
     /* The active window/application switched, so the app's own menu
@@ -668,72 +658,15 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self recomputeMenuBarLayout];
 }
 
-- (void)menuExtraManagerNeedsLayout:(MenuExtraManager *)manager
-{
-    /* An extra appeared or went away, so the space the extras take changed
-       and the app titles have to be laid out against what is left of the
-       bar.  This is the same decision as for a preferences toggle, reached
-       because a single extra's own content came or went. */
-    [self recomputeMenuBarLayout];
-}
-
 /* Decide, and apply, how many of the active application's own menu titles
- * and how many menu extras the bar can show directly at its current width -
- * the app's own titles keep priority; see +[MenuBarLayout
- * layoutForBarWidth:...] for the rule.  Called whenever either side of that
- * decision can have changed: the bar was resized (screenParametersChanged),
- * the enabled extras changed (extrasEnabledSetDidChange:), or the active
- * window's menu was rebuilt (appMenuWidgetDidRebuildMenu:). */
+ * the bar can show beside the status items at its current width; see
+ * -[MenuStatusItemsBar layoutTrailingView].  Called whenever either side
+ * can have changed: the bar was resized (screenParametersChanged) or the
+ * active window's menu was rebuilt (appMenuWidgetDidRebuildMenu:); a status
+ * item that changes its width lays the bar out by itself. */
 - (void)recomputeMenuBarLayout
 {
-    if (_statusItems != nil) {
-        [_statusBar layoutTrailingView];
-        return;
-    }
-    if (!self.appMenuWidget || !self.menuExtraManager || !self.menuBarView) return;
-
-    /* A chevron standing in for whatever gets folded away is sized like an
-       ordinary short title/extra rather than measured itself, to avoid a
-       chicken-and-egg dependency on the very layout being decided. */
-    const CGFloat kOverflowItemWidth = 28.0;
-
-    CGFloat barWidth = NSWidth([self.menuBarView bounds]);
-    NSArray<NSNumber *> *titleWidths = [self.appMenuWidget topLevelItemWidths];
-    NSArray<NSNumber *> *extraWidths = [self.menuExtraManager naturalExtraWidthsLeastImportantFirst];
-
-    NSUInteger visibleTitleCount = [titleWidths count];
-    NSUInteger collapsedExtraCount = 0;
-    [MenuBarLayout layoutForBarWidth:barWidth
-                            edgeMargin:GSExtrasEdgeMargin
-                           titleWidths:titleWidths
-                    titleOverflowWidth:kOverflowItemWidth
-                           extraWidths:extraWidths
-                    extraOverflowWidth:kOverflowItemWidth
-                     visibleTitleCount:&visibleTitleCount
-                   collapsedExtraCount:&collapsedExtraCount];
-
-    [self.appMenuWidget setVisibleTopLevelItemCount:visibleTitleCount];
-    [self.menuExtraManager setCollapsedExtraCount:collapsedExtraCount];
-
-    CGFloat extrasWidth = [self.menuExtraManager extrasMenuWidth];
-    NSView *extrasMenuView = nil;
-    for (NSView *subview in [self.menuBarView subviews]) {
-        if ([subview isKindOfClass:[NSMenuView class]]) {
-            extrasMenuView = subview;
-            break;
-        }
-    }
-    CGFloat barHeight = NSHeight([self.menuBarView bounds]);
-    if (extrasMenuView) {
-        /* Not a plain setFrame: the group keeps its right edge pinned for its
-         * own later resizes, and that pin still has the old bar width after a
-         * scale factor change, which left the extras off the right edge. */
-        [self.menuExtraManager placeExtrasViewWithWidth:extrasWidth];
-    }
-
-    CGFloat widgetWidth = barWidth - extrasWidth - GSExtrasEdgeMargin;
-    [self.appMenuWidget setFrame:NSMakeRect(0, 0, widgetWidth, barHeight)];
-    [self.menuBarView setNeedsDisplay:YES];
+    [_statusBar layoutTrailingView];
 }
 
 /* A dropdown menu keeps its window between uses, with the device size it had
@@ -812,7 +745,7 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self removeMenuBarStruts];
 
     // The primary monitor may have changed, moved or been resized: the bar
-    // follows it, global menu and extras together.
+    // follows it, global menu and status items together.
     [self refreshScreenGeometry];
 
     /* Content views live in the window's user coordinate space, which GNUstep
@@ -829,10 +762,10 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     // Resize the background view
     [self.menuBarView setFrame:NSMakeRect(0, 0, contentW, contentH)];
 
-    // Re-run the title/extras layout decision for the new width, and
-    // reposition the extras view and the app menu widget accordingly - the
-    // app's own titles keep priority; extras collapse first when the bar
-    // is too narrow for both (see +[MenuBarLayout layoutForBarWidth:...]).
+    // Re-run the title/status items layout decision for the new width, and
+    // reposition the status items and the app menu widget accordingly - the
+    // status items keep their room; the app's titles fold into an overflow
+    // item when the bar is too narrow for both.
     [self recomputeMenuBarLayout];
 
     // Re-layout the menu items so they reflow to the new bar width/height
@@ -845,9 +778,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     CGFloat cornerHeight = 10.0;
     [self.roundedCornersView setFrame:NSMakeRect(0, contentH - cornerHeight,
                                                   contentW, cornerHeight)];
-
-    // Update the MenuExtraManager's cached bar width
-    [self.menuExtraManager setScreenWidth:contentW];
 
     // The dropdowns that were opened before keep the window size of the old
     // scale factor; they are measured again.
@@ -1347,12 +1277,6 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
 #endif
     
     _statusItems = nil;
-    // Unload menu extras first
-    if (self.menuExtraManager) {
-        NSDebugLLog(@"gwcomp", @"MenuController: Unloading menu extras...");
-        [self.menuExtraManager unloadAllMenuExtras];
-        self.menuExtraManager = nil;
-    }
     
     // Stop the power key evdev monitor
     [self _stopPowerKeyMonitor];
@@ -1440,41 +1364,13 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     NSDebugLLog(@"gwcomp", @"MenuController: Created MenuBarView: %@", self.menuBarView);
     
     /* The status items, from the bundles of the StatusItems folders, as
-       MenuNext shows them; the menu extras only where none is installed. */
+       MenuNext shows them. */
     _statusBar = [[MenuStatusItemsBar alloc] initWithBarView:self.menuBarView];
     _statusItems = [[MBStatusItemsHost alloc] initWithBar:(MBBarController *)_statusBar];
     [_statusItems loadBundles];
-    if ([SBStatusBarItems([NSStatusBar systemStatusBar]) count] == 0) {
-        [_statusBar setTrailingView:nil];
-        _statusItems = nil;
-        _statusBar = nil;
-        NSDebugLLog(@"gwcomp", @"MenuController: Creating MenuExtraManager");
-        self.menuExtraManager = [[MenuExtraManager alloc] initWithScreenWidth:contentW
-                                                                 menuBarHeight:menuBarHeight];
-        [self.menuExtraManager loadMenuExtras];
-    }
+    CGFloat statusItemsWidth = [_statusBar trailingWidth];
 
-    // Create the extras menu view (horizontal NSMenuView)
-    NSView *extrasMenuView = [self.menuExtraManager createExtrasMenuView];
-    CGFloat extrasMenuWidth = _statusItems != nil ? [_statusBar trailingWidth]
-                                                  : [self.menuExtraManager extrasMenuWidth];
-    NSDebugLLog(@"gwcomp", @"MenuController: Extras menu view width: %.0f", extrasMenuWidth);
-
-    // Position extras a margin in from the right edge of the menu bar
-    [extrasMenuView setFrame:NSMakeRect(contentW - extrasMenuWidth
-                                        - GSExtrasEdgeMargin, 0,
-                                        extrasMenuWidth, menuBarHeight)];
-
-    // An extra that comes and goes changes the width the app titles get
-    self.menuExtraManager.layoutDelegate = self;
-
-    // Observe extras layout changes so we can resize AppMenuWidget
-    [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(extrasEnabledSetDidChange:)
-                                                 name:@"GSMenuExtraEnabledSetDidChange"
-                                               object:self.menuExtraManager];
-
-    // Re-run the title/extras layout decision whenever the active window's
+    // Re-run the title/status items layout decision whenever the active window's
     // menu changes - a different application can have a very different
     // number and length of top-level menus. object:nil because
     // AppMenuWidget does not exist yet at this point in setup; only one
@@ -1485,7 +1381,7 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
                                                object:nil];
 
     // Give the app menu widget the remaining space
-    CGFloat menuWidgetWidth = contentW - extrasMenuWidth - 8;
+    CGFloat menuWidgetWidth = contentW - statusItemsWidth - MenuStatusItemsEdgeMargin;
     self.appMenuWidget = [[AppMenuWidget alloc] initWithFrame:NSMakeRect(0, 0, menuWidgetWidth, menuBarHeight)];
     NSDebugLLog(@"gwcomp", @"MenuController: AppMenuWidget created successfully");
     
@@ -1519,17 +1415,11 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     // Add MenuBarView as the background (spans full width)
     [[self.menuBar contentView] addSubview:self.menuBarView];
     
-    // Add AppMenuWidget and extras menu view as children of MenuBarView (on top of the background)
+    // Add AppMenuWidget as a child of MenuBarView (on top of the background);
+    // the status items' strip is already there.
     [self.menuBarView addSubview:self.appMenuWidget];
-    
-    // Add the extras menu view and start update timers
-    if (extrasMenuView != nil) {
-        [self.menuBarView addSubview:extrasMenuView];
-    }
     _statusBar.titles = (id<MenuStatusItemsTitles>)self.appMenuWidget;
     [_statusBar layoutTrailingView];
-    [self.menuExtraManager startUpdateTimers];
-    NSDebugLLog(@"gwcomp", @"MenuController: Added extras menu view as child of MenuBarView");
     
     // Finally add rounded corners on top of everything
     [[self.menuBar contentView] addSubview:self.roundedCornersView];
@@ -1570,9 +1460,9 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
         [shortcuts endGrabBatch];
     }
 
-    /* Started here, not by the Media extra, because the hub is also what
+    /* Started here, not by the Media status item, because the hub is also what
        serves the same commands to programs that ask over Distributed
-       Objects: it must be there whether or not the extra is shown, and
+       Objects: it must be there whether or not the status item is shown, and
        whether or not libdbus is (where it is not, it steers the native
        player alone). */
     NSDebugLLog(@"gwcomp", @"MenuController: Starting the media hub");
@@ -2145,18 +2035,8 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
 
 - (NSArray *)inspectorExtras
 {
-    if (_statusItems != nil) {
-        return [_statusItems inspectorItems];
-    }
-    NSMutableArray *extras = [NSMutableArray array];
-    for (GSMenuExtraInstance *extra in self.menuExtraManager.menuExtras) {
-        NSString *title = [extra title];
-        [extras addObject:@{@"identifier": extra.identifier ? extra.identifier : @"",
-                            @"title": title ? title : @"",
-                            @"width": @([extra width]),
-                            @"hidden": @([extra isHiddenFromMenuBar])}];
-    }
-    return extras;
+    NSArray *items = [_statusItems inspectorItems];
+    return items != nil ? items : @[];
 }
 
 - (NSRect)inspectorBarFrame

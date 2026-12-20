@@ -64,8 +64,8 @@ NSString *MBMediaPlayersText(NSArray *players);
 
 @end
 
-/* The names the old Menu's media status item (Media.gsmenuextra) finds in
-   the program that loads it, so it shows MenuNext's players unchanged. */
+/* The names the media status item (Media.bundle) finds in the program
+   that loads it, the old Menu's MediaHub or this one. */
 extern NSString *const MediaHubChangedNotification;
 
 @interface MediaPlayerEntry : NSObject

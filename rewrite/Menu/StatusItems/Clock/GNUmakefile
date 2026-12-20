@@ -4,8 +4,8 @@
 # The clock status item.  Its principal class makes an NSStatusItem through
 # [NSStatusBar systemStatusBar] and nothing else of Menu's: it imports the
 # status bar interface's header and links no library of ours.  The world
-# clock's list is the old Clock extra's, compiled from there; the shared
-# code gives it the old extra's strings in English, German and Japanese.
+# clock's list is WorldClockList, which the tests use too; the shared
+# code gives it the strings in English, German and Japanese.
 
 ifeq ($(GNUSTEP_MAKEFILES),)
  export PATH := $(PATH):/System/Library/Tools
@@ -21,9 +21,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 BUNDLE_NAME = Clock
 BUNDLE_EXTENSION = .bundle
 Clock_PRINCIPAL_CLASS = ClockStatusItem
-Clock_OBJC_FILES = ClockStatusItem.m ../../../../Menu/MenuExtras/ClockExtra/WorldClockList.m
-
-ADDITIONAL_INCLUDE_DIRS += -I../../../../Menu/MenuExtras/ClockExtra
+Clock_OBJC_FILES = ClockStatusItem.m WorldClockList.m
 
 SHARED_CODE = yes
 STRINGS = yes

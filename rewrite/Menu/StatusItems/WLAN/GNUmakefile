@@ -2,10 +2,9 @@
 # SPDX-License-Identifier: BSD-2-Clause
 #
 # The WLAN status item.  It links the network backends of
-# libNetworkBackend, as the old WLAN extra and the Network pane do; the
-# list policy and the password helper wlanauth are the old extra's,
-# compiled unchanged from there (wlanauth with its own makefile, without
-# ARC as it was written), and the helper is carried at the top of the
+# libNetworkBackend, as the Network pane does; the
+# password helper wlanauth has its own makefile (without ARC, as it was
+# written), and the helper is carried at the top of the
 # bundle, where the toolkit takes the bundle for its main bundle: the
 # helper then reads the bundle's strings, as it read Menu.app's.
 
@@ -20,15 +19,14 @@ export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-OLD_EXTRA = ../../../../Menu/MenuExtras/WLANExtra
 BUNDLE_NAME = WLAN
 BUNDLE_EXTENSION = .bundle
 WLAN_PRINCIPAL_CLASS = WLANStatusItem
-WLAN_OBJC_FILES = WLANStatusItem.m $(OLD_EXTRA)/WLANMenuListPolicy.m
+WLAN_OBJC_FILES = WLANStatusItem.m WLANMenuListPolicy.m
 # Kept once, next to the pane that offers the same network.
 WLAN_RESOURCE_FILES = ../../../../Network/Dependencies-AccessPoint.plist
 WLAN_BUNDLE_LIBS += -lNetworkBackend
-ADDITIONAL_INCLUDE_DIRS += -I$(OLD_EXTRA) -I../../../../Network -I/System/Library/Headers/NetworkBackend
+ADDITIONAL_INCLUDE_DIRS += -I../../../../Network -I/System/Library/Headers/NetworkBackend
 SHARED_CODE = yes
 STRINGS = yes
 ICONS = wlan wlan-good wlan-ok wlan-weak wlan-disabled wlan-off \
@@ -38,5 +36,5 @@ include ../Shared/Shared.make
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
 after-all::
-	@$(MAKE) -s --no-print-directory -C $(OLD_EXTRA)/wlanauth MAKEFLAGS= all
-	@cp $(OLD_EXTRA)/wlanauth/obj/wlanauth WLAN.bundle/wlanauth
+	@$(MAKE) -s --no-print-directory -C wlanauth MAKEFLAGS= all
+	@cp wlanauth/obj/wlanauth WLAN.bundle/wlanauth

@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build Menu.app and its menu extra bundles
+# Build Menu.app and its status item bundles
 
 set -e
 
@@ -14,4 +14,4 @@ echo "Build complete!"
 echo "==================================="
 echo ""
 echo "Menu.app: ./Menu.app"
-echo "Bundles: ./MenuExtras/*/ (built via 'make install')"
+echo "Status items: ../rewrite/Menu/StatusItems/*/*.bundle"

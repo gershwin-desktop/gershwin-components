@@ -43,7 +43,6 @@ Menu_OBJC_FILES = \
 	MenuFocusReturn.m \
 	MenuPowerKey.m \
 	MenuPushGate.m \
-	MenuExtraEnabledPreference.m \
 	MenuTerminationSignals.m \
 	MenuWindowMemory.m \
 	ActionSearchFocus.m \
@@ -95,12 +94,6 @@ Menu_OBJC_FILES = \
 	MenuCloseKey.m \
 	AboutComputerInfo.m \
 	AboutComputerPanel.m \
-	MenuExtraManager.m \
-	GSExtrasMenuView.m \
-	GSMenuExtraContext.m \
-	GSMenuExtraBundle.m \
-	GSMenuExtraInstance.m \
-	MenuExtrasPrefPanel.m \
 	WindowMonitor.m \
 	WindowSwitchContext.m \
 	BacklightBackend.m \
@@ -109,8 +102,7 @@ Menu_OBJC_FILES = \
 	WsconsBacklightBackend.m \
 	MediaKeyController.m \
 	MPRISMediaController.m \
-	MediaHub.m \
-	TintedMenuItemCell.m
+	MediaHub.m
 
 # The status items (PLAN.md "Status items" part 2) are shown by the host
 # MenuNext shows them with, compiled from the rewrite so both Menus run the
@@ -146,7 +138,6 @@ Menu_HEADER_FILES = \
 	MenuFocusReturn.h \
 	MenuPowerKey.h \
 	MenuPushGate.h \
-	MenuExtraEnabledPreference.h \
 	MenuTerminationSignals.h \
 	MenuWindowMemory.h \
 	ActionSearchFocus.h \
@@ -176,12 +167,6 @@ Menu_HEADER_FILES = \
 	MenuCloseKey.h \
 	AboutComputerInfo.h \
 	AboutComputerPanel.h \
-	GSMenuExtra.h \
-	GSMenuExtraContext.h \
-	GSMenuExtraBundle.h \
-	GSMenuExtraInstance.h \
-	MenuExtrasPrefPanel.h \
-	MenuExtraManager.h \
 	WindowMonitor.h \
 	WindowSwitchContext.h \
 	BacklightBackend.h \
@@ -191,7 +176,6 @@ Menu_HEADER_FILES = \
 	MediaKeyController.h \
 	MPRISMediaController.h \
 	MediaHub.h \
-	TintedMenuItemCell.h \
 	MenuStatusItemsBar.h
 
 # Resources.  The menu extra glyphs are rendered from Resources/Icons/<name>.svg
@@ -295,18 +279,17 @@ ADDITIONAL_OBJCFLAGS += -I../Processes -I../Sound -I../Network -I../Energy -I../
 ADDITIONAL_LDFLAGS = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && echo '-Wl,--as-needed' || echo '')
 AS_NEEDED_FLAG = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && echo 'ADDITIONAL_LDFLAGS=-Wl,--as-needed' || echo '')
 
-# ── libdbus, and the menu extras that need it ─────────────────────────────
+# ── libdbus, and the status items that need it ───────────────────────────
 # Menu's own bus connection needs libdbus, and configure will not write a
-# makefile without it.  The MediaExtra and the NotificationsExtra are a
-# separate matter: one steers media players over MPRIS2, the other serves
-# org.freedesktop.Notifications, so where libdbus is not there they have
-# nothing to talk over, and they are left out of the build and out of the
-# installation instead of failing either.
+# makefile without it.  The Notifications status item is a separate matter:
+# it serves org.freedesktop.Notifications over a connection of its own, so
+# where libdbus is not there it has nothing to talk over, and it is left out
+# of the build and out of the installation instead of failing either.
 #
 # The answer comes from has-libdbus.sh, which compiles a program using both
 # the header and the library rather than trusting pkg-config to be there.
-# That matters because being wrong in the "no" direction costs the extra
-# silently: it drops out of both lists below, so it is neither built nor
+# That matters because being wrong in the "no" direction costs the item
+# silently: it drops out of the list below, so it is neither built nor
 # installed and nothing says so.  An install run from the top of the tree
 # runs under sudo, which may not have pkg-config on its path at all, and the
 # hard-coded include path a fallback would need is not the same on every
@@ -315,15 +298,20 @@ AS_NEEDED_FLAG = $(shell ld --help 2>/dev/null | grep -q -- '--as-needed' && ech
 # hear which of those it settled on.
 HAVE_LIBDBUS := $(shell CC="$(CC)" sh has-libdbus.sh "$(DBUS_CFLAGS) $(DBUS_LIBS)" 2>/dev/null)
 
-# Every menu extra that Menu builds, and the bundle each one leaves behind,
-# in one place so that the two lists cannot disagree about what there is.
-MENU_EXTRA_DIRS = ClockExtra BatteryExtra CPUExtra RAMExtra WLANExtra SoundExtra BrightnessExtra BuildMonitorExtra KeyboardExtra BluetoothExtra
-MENU_EXTRA_BUNDLES = ClockExtra/Clock BatteryExtra/Battery CPUExtra/CPU RAMExtra/RAM \
-	WLANExtra/WLAN SoundExtra/Sound BrightnessExtra/Brightness BuildMonitorExtra/BuildMonitor KeyboardExtra/Keyboard BluetoothExtra/Bluetooth
+# The status item bundles Menu builds and installs, the same ones MenuNext
+# shows: their sources are in the rewrite's StatusItems folder, one folder
+# and one <Name>.bundle each, installed into the system's StatusItems folder.
+STATUS_ITEMS_SRC = ../rewrite/Menu/StatusItems
+STATUS_ITEMS = Clock Media WLAN BuildMonitor Battery CPU RAM Brightness \
+	Keyboard Sound Bluetooth
 ifeq ($(HAVE_LIBDBUS),yes)
-MENU_EXTRA_DIRS += MediaExtra NotificationsExtra
-MENU_EXTRA_BUNDLES += MediaExtra/Media NotificationsExtra/Notifications
+STATUS_ITEMS += Notifications
 endif
+STATUS_ITEMS_DIR = /System/Library/StatusItems
+# The menu extras that Menu installed before it showed status items; an
+# install takes them away, since nothing loads them any more.
+OLD_MENU_EXTRAS = Clock Battery CPU RAM WLAN Sound Brightness BuildMonitor \
+	Keyboard Bluetooth Media Notifications
 
 # Canonical install location for Menu.app
 INSTALL_APPS_DIR = /System/Library/CoreServices/Applications
@@ -358,32 +346,35 @@ before-all:: $(ICON_TIFFS)
 after-clean::
 	@(cd Tools/tiffpages && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) clean)
 
-# Build standalone .gsmenuextra bundles after main app is compiled.
+# Build the status item bundles after the main app is compiled.
 # This runs inside Menu's own nested build, whose GNUSTEP_TYPE/INSTANCE/
-# OPERATION overrides ride along in MAKEFLAGS.  Handed to an extra's makefile
+# OPERATION overrides ride along in MAKEFLAGS.  Handed to a bundle's makefile
 # they say "you are building the Menu application", so it defines no `all`
-# target and every extra was skipped - invisibly, because stderr was thrown
+# target and every bundle was skipped - invisibly, because stderr was thrown
 # away.  MAKEFLAGS= gives each sub-make a clean slate.  The install target
 # below needs the same thing: an install started from the top of the tree is
-# a deeper nest again, and an extra skipped there is not built and not
-# installed, which is how the Media extra went missing from an install.
+# a deeper nest again, and a bundle skipped there is not built and not
+# installed, which is how the Media extra once went missing from an install.
 after-Menu-all::
-	@echo "Building standalone menu extra bundles..."
-	@for d in $(MENU_EXTRA_DIRS); do \
-		(cd MenuExtras/$$d && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) $(AS_NEEDED_FLAG) all) || echo "  ($$d skipped - see the errors above)"; \
+	@echo "Building the status item bundles..."
+	@for d in $(STATUS_ITEMS); do \
+		(cd $(STATUS_ITEMS_SRC)/$$d && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) $(AS_NEEDED_FLAG) all) || echo "  ($$d skipped - see the errors above)"; \
 	done
-	@(cd MenuExtras/WLANExtra/wlanauth && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) all || echo "  (wlanauth skipped)")
 	@echo "Building the toolkit modules (GTK, Qt)..."
 	@(cd ToolkitModules && MAKEFLAGS= $(MAKE) all) || echo "  (toolkit modules skipped - see the errors above)"
-	@cp MenuExtras/WLANExtra/wlanauth/obj/wlanauth Resources/ 2>/dev/null || true
 	@echo "Done building bundles."
 
-# A running Menu has the installed binaries of itself and of every extra
+after-clean::
+	@for d in $(STATUS_ITEMS); do \
+		(cd $(STATUS_ITEMS_SRC)/$$d && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) clean) || true; \
+	done
+
+# A running Menu has the installed binaries of itself and of every bundle
 # mapped, and cp rewrites an existing file in place, which crashed Menu on
 # every install.  The new copy is therefore built under another name and
 # renamed into place: the old files live on unchanged until Menu restarts,
 # and the bundle path is missing only between two renames, far shorter than
-# the extras rescan interval.
+# the time Menu takes to start.
 replace_installed_bundle = rm -rf "$(2).new" "$(2).old" && cp -R "$(1)" "$(2).new" && \
 	{ if [ -e "$(2)" ]; then mv "$(2)" "$(2).old"; fi; } && \
 	mv "$(2).new" "$(2)" && rm -rf "$(2).old"
@@ -394,27 +385,26 @@ replace_installed_bundle = rm -rf "$(2).new" "$(2).old" && cp -R "$(1)" "$(2).ne
 install:: custom-install
 
 custom-install: $(APP_NAME).app
-	@echo "Building menu extra bundles..."
-	@for d in $(MENU_EXTRA_DIRS); do \
-		(cd MenuExtras/$$d && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) $(AS_NEEDED_FLAG) all) || exit 1; \
+	@echo "Building the status item bundles..."
+	@for d in $(STATUS_ITEMS); do \
+		(cd $(STATUS_ITEMS_SRC)/$$d && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) MAKEFLAGS= $(MAKE) $(AS_NEEDED_FLAG) all) || exit 1; \
 	done
-	@(cd MenuExtras/WLANExtra/wlanauth && GNUSTEP_MAKEFILES=$(GNUSTEP_MAKEFILES) $(MAKE) all)
-	@if [ -f MenuExtras/WLANExtra/wlanauth/obj/wlanauth ]; then \
-		cp MenuExtras/WLANExtra/wlanauth/obj/wlanauth $(APP_NAME).app/Resources/; \
-	fi
-	@echo "Menu extra bundles built successfully"
 	@echo "Installing $(APP_NAME) to $(DESTDIR)$(INSTALL_APPS_DIR)"
 	@rm -rf $(DESTDIR)/System/Applications/$(APP_NAME).app $(DESTDIR)/System/CoreServices/Applications/$(APP_NAME).app
-	@mkdir -p $(APP_NAME).app/Resources $(DESTDIR)$(INSTALL_APPS_DIR) $(DESTDIR)/System/Library/MenuExtras
+	@mkdir -p $(APP_NAME).app/Resources $(DESTDIR)$(INSTALL_APPS_DIR) $(DESTDIR)$(STATUS_ITEMS_DIR)
 	@cp Menu.png $(APP_NAME).app/Resources/
 	@$(call replace_installed_bundle,$(APP_NAME).app,$(DESTDIR)$(INSTALL_APPS_DIR)/$(APP_NAME).app)
 	@echo "Installing the toolkit modules (GTK, Qt)..."
 	@(cd ToolkitModules && MAKEFLAGS= $(MAKE) all) && \
 		(cd ToolkitModules && MAKEFLAGS= $(MAKE) install DESTDIR=$(DESTDIR)) || exit 1
-	@echo "Installing menu extra bundles..."
-	@for d in $(MENU_EXTRA_BUNDLES); do \
-		$(call replace_installed_bundle,MenuExtras/$$d.gsmenuextra,$(DESTDIR)/System/Library/MenuExtras/$$(basename $$d).gsmenuextra) || exit 1; \
+	@echo "Installing the status item bundles..."
+	@for d in $(STATUS_ITEMS); do \
+		$(call replace_installed_bundle,$(STATUS_ITEMS_SRC)/$$d/$$d.bundle,$(DESTDIR)$(STATUS_ITEMS_DIR)/$$d.bundle) || exit 1; \
 	done
+	@for d in $(OLD_MENU_EXTRAS); do \
+		rm -rf "$(DESTDIR)/System/Library/MenuExtras/$$d.gsmenuextra"; \
+	done
+	@rmdir "$(DESTDIR)/System/Library/MenuExtras" 2>/dev/null || true
 # Override uninstall target to properly support DESTDIR and PREFIX
 uninstall:: custom-uninstall
 

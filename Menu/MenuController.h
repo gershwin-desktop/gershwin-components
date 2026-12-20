@@ -16,7 +16,6 @@
 @class MenuProtocolManager;
 @class RoundedCornersView;
 @class ActionSearchMenuView;
-@class MenuExtraManager;
 @class WindowMonitor;
 
 @interface MenuController : NSObject <NSApplicationDelegate>
@@ -29,7 +28,6 @@
 @property (nonatomic, strong) MenuProtocolManager *protocolManager;
 @property (nonatomic, strong) RoundedCornersView *roundedCornersView;
 @property (nonatomic, strong) ActionSearchMenuView *actionSearchView;
-@property (nonatomic, strong) MenuExtraManager *menuExtraManager;
 @property (nonatomic, strong) NSMenuView *timeMenuView;
 @property (nonatomic, strong) NSMenu *timeMenu;
 @property (nonatomic, strong) NSMenuItem *timeMenuItem;

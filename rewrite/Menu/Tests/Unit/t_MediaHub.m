@@ -13,9 +13,8 @@
    Distributed Objects against Tests/Clients/native-player (found on a
    refresh, subscribed by name Q357, commands, pushed changes without a
    poll Q356, gone when it quits, a player without subscribeWatcher:),
-   GSMediaControl as a program sees it, and the old Menu's media status
-   item (Media.gsmenuextra, when installed; on a private Xvfb) showing
-   the hub's players.
+   and GSMediaControl as a program sees it (the media status item on the
+   hub is t_MediaStatusItem's).
    Every name carries the test's pid, so nothing of a running Menu is
    touched; no sound is made. */
 
@@ -25,7 +24,6 @@
 #import "MBDOThread.h"
 #import "MBMPRIS.h"
 #import "MBMediaHub.h"
-#import "MBTestXvfb.h"
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -59,14 +57,6 @@
     [self.input writeData:[[line stringByAppendingString:@"\n"]
                               dataUsingEncoding:NSUTF8StringEncoding]];
 }
-@end
-
-/* What the old Menu's media status item answers (GSMenuExtra). */
-@protocol OldStatusItem <NSObject>
-- (void)menuExtraDidLoad;
-- (void)menuExtraWillUnload;
-- (BOOL)isHiddenFromMenuBar;
-- (NSMenu *)menu;
 @end
 
 static NSString *ClientsDir;
@@ -244,7 +234,6 @@ int main(int argc, char **argv)
     MBMediaHub *hub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:thread nativeName:nativeName];
     [hub startServing:controlName];
     NSString *firstName = @"org.mpris.MediaPlayer2.first";
-    pid_t xvfb = 0;
 
     START_SET("MPRIS players")
         PASS(Wait(^BOOL { return Player(hub, firstName) != nil; }, 5),
@@ -344,7 +333,7 @@ int main(int argc, char **argv)
         PASS(Wait(^BOOL { return [native said:@"command next"]; }, 5), "reaches the player");
         PASS(![control usePlayer:@"nobody"], "an unknown player cannot be picked over DO");
 
-        PASS([MediaHub sharedHub] == hub, "the old status item finds the hub");
+        PASS([MediaHub sharedHub] == hub, "the media status item finds the hub");
         MediaPlayerEntry *entry = [hub currentPlayer];
         PASS([entry.identity isEqual:@"Native Stand-in"] && entry.native
              && [[hub knownPlayers] count] == 1,
@@ -366,37 +355,6 @@ int main(int argc, char **argv)
         PASS(Wait(^BOOL { return Player(hub, nativeName) == nil; }, 5), "gone again");
     END_SET("the native player")
 
-    START_SET("the old media status item")
-        NSBundle *bundle = [NSBundle bundleWithPath:@"/System/Library/MenuExtras/Media.gsmenuextra"];
-        /* Its menu is a window: a private display for it. */
-        xvfb = bundle != nil ? MBTestXvfbStart() : 0;
-        if (bundle == nil || xvfb == 0 || ![bundle load]) {
-            printf("SKIP: the old Menu's media status item is not installed, or no Xvfb\n");
-        } else {
-            [NSApplication sharedApplication];
-            Client *shown = Start(@"mpris-client", @[ @"--name", @"shown", @"--identity",
-                                                      @"Shown Player", @"--status", @"Playing" ]);
-            PASS(Wait(^BOOL { return [hub.playerList count] == 1; }, 5), "a player to show");
-            id<OldStatusItem> item = [[[bundle principalClass] alloc] init];
-            [item menuExtraDidLoad];
-            PASS(![item isHiddenFromMenuBar], "the status item shows itself");
-            NSMenu *menu = [item menu];
-            NSArray *titles = [[menu itemArray] valueForKey:@"title"];
-            PASS([titles containsObject:@"Shown Player"] && [titles containsObject:@"Pause"],
-                 "its menu names the player and offers Pause");
-            for (NSMenuItem *menuItem in [menu itemArray]) {
-                if ([[menuItem title] isEqualToString:@"Next"]) {
-                    [[menuItem target] performSelector:[menuItem action] withObject:menuItem];
-                }
-            }
-            PASS(Wait(^BOOL { return [shown said:@"command Next"]; }, 5),
-                 "and its Next reaches the player through the hub");
-            [item menuExtraWillUnload];
-            [item release];
-            Stop(shown);
-        }
-    END_SET("the old media status item")
-
     START_SET("a lost bus")
         Client *last = Start(@"mpris-client", @[ @"--name", @"last" ]);
         PASS(Wait(^BOOL { return [hub.playerList count] == 1; }, 5), "a player");
@@ -406,8 +364,6 @@ int main(int argc, char **argv)
         Stop(last);
     END_SET("a lost bus")
 
-    /* Last: the toolkit's display goes with it. */
-    MBTestXvfbStop(xvfb);
     [pool release];
     return 0;
 }

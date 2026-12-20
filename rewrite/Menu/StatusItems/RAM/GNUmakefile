@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 #
 # The RAM status item: the memory in use on the bar.  How FreeBSD's
-# counts become the memory in use is the old RAM extra's RAMUsage.h.
+# counts become the memory in use is RAMUsage.h, which the tests use too.
 
 ifeq ($(GNUSTEP_MAKEFILES),)
  export PATH := $(PATH):/System/Library/Tools
@@ -20,7 +20,6 @@ BUNDLE_EXTENSION = .bundle
 RAM_PRINCIPAL_CLASS = RAMStatusItem
 RAM_OBJC_FILES = RAMStatusItem.m
 ICONS = ram
-ADDITIONAL_INCLUDE_DIRS += -I../../../../Menu/MenuExtras/RAMExtra
 
 SHARED_CODE = yes
 STRINGS = yes

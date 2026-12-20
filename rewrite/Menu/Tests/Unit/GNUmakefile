@@ -198,8 +198,7 @@ t_SearchPanel_TOOL_LIBS += -lgnustep-gui -lX11
 
 # Media (S9).  t_MediaHub starts a private dbus-daemon and runs
 # ../Clients/obj/mpris-client and native-player (built there with gmake
-# when missing); it loads the old Menu's media status item when it is
-# installed, which finds MediaHub in the tool.
+# when missing).
 TEST_TOOL_NAME += t_MediaKeys t_MediaHub
 ADDITIONAL_INCLUDE_DIRS += -I$(SRC)/Media -I../../../../MediaRemote \
 	-I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend
@@ -219,7 +218,6 @@ t_MediaKeys_TOOL_LIBS += -lSoundBackend -lNetworkBackend -lgnustep-gui
 t_MediaHub_OBJC_FILES = t_MediaHub.m $(SRC)/Media/MBMediaHub.m $(SRC)/Media/MBMPRIS.m \
 	$(SRC)/DBus/MBDBus.m $(SRC)/Native/MBDOThread.m
 t_MediaHub_TOOL_LIBS += -lgnustep-gui -ldbus-1
-t_MediaHub_LDFLAGS += -Wl,--export-dynamic
 
 # Takeover, crash handler, start and exit (S10).  The tools run copies
 # of themselves; t_Takeover starts a private Xvfb.
@@ -312,19 +310,18 @@ t_BuildMonitorStatusItem_INCLUDE_DIRS += -I../../StatusItems/BuildMonitor
 # ../../StatusItems (gmake in rewrite/Menu first).  Every item file finds
 # its strings as in a bundle, and its icons in the built bundles
 # (BuiltStatusItemImage in the test).
-# The old extras' tests of the files the items compile unchanged run here
-# too, against the same sources.
+# The old Menu's tests of the files the items share with it (RAMUsage.h,
+# the Bluetooth menu state) run here too, against the same sources.
 TEST_TOOL_NAME += t_StatusItems t_RAMUsage t_BluetoothMenuState t_CPUGovernorBackend
 ITEMS = ../../StatusItems
 ITEMFLAGS = $(ARCFLAGS) -include $(ITEMS)/Shared/StatusItemStrings.h \
 	-DStatusItemImage=BuiltStatusItemImage
-EXTRAS = $(OLD)/MenuExtras
 t_StatusItems_OBJC_FILES = t_StatusItems.m $(ITEMS)/Shared/StatusItemRefresh.m \
 	$(ITEMS)/CPU/CPUStatusItem.m $(ITEMS)/RAM/RAMStatusItem.m \
 	$(ITEMS)/Battery/BatteryStatusItem.m $(ITEMS)/Brightness/BrightnessStatusItem.m \
 	$(ITEMS)/Keyboard/KeyboardStatusItem.m $(ITEMS)/Sound/SoundStatusItem.m \
-	$(ITEMS)/Bluetooth/BluetoothStatusItem.m $(EXTRAS)/BluetoothExtra/BluetoothMenuState.m \
-	$(EXTRAS)/BluetoothExtra/BluetoothMenuRefresher.m
+	$(ITEMS)/Bluetooth/BluetoothStatusItem.m $(ITEMS)/Bluetooth/BluetoothMenuState.m \
+	$(ITEMS)/Bluetooth/BluetoothMenuRefresher.m
 $(ITEMS)/Shared/StatusItemRefresh.m_FILE_FLAGS += $(ARCFLAGS) \
 	-include $(ITEMS)/Shared/StatusItemStrings.h
 $(ITEMS)/CPU/CPUStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
@@ -334,17 +331,17 @@ $(ITEMS)/Brightness/BrightnessStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
 $(ITEMS)/Keyboard/KeyboardStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
 $(ITEMS)/Sound/SoundStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
 $(ITEMS)/Bluetooth/BluetoothStatusItem.m_FILE_FLAGS += $(ITEMFLAGS)
-# Shared with t_BluetoothMenuState below, so as the old extra's test
+# Shared with t_BluetoothMenuState below, so as the old Menu's test
 # builds them; in a tool the item's strings and the program's are one.
-$(EXTRAS)/BluetoothExtra/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
-$(EXTRAS)/BluetoothExtra/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
+$(ITEMS)/Bluetooth/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
+$(ITEMS)/Bluetooth/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
 # The bundles' strings, so the tool (the items' bundle here) speaks German
 # as they do.
 t_StatusItems_HAS_RESOURCE_BUNDLE = yes
 t_StatusItems_RESOURCE_FILES = $(ITEMS)/Shared/English.lproj $(ITEMS)/Shared/German.lproj \
 	$(ITEMS)/Shared/Japanese.lproj
-t_StatusItems_INCLUDE_DIRS += -I$(ITEMS)/Shared -I$(STATUSBAR) -I$(EXTRAS)/RAMExtra \
-	-I$(EXTRAS)/BluetoothExtra -I../../../../Energy -I../../../../Keyboard \
+t_StatusItems_INCLUDE_DIRS += -I$(ITEMS)/Shared -I$(STATUSBAR) -I$(ITEMS)/RAM \
+	-I$(ITEMS)/Bluetooth -I../../../../Energy -I../../../../Keyboard \
 	-I../../../../Sound -I../../../../Bluetooth -I/System/Library/Headers/CPUGovernorBackend \
 	-I/System/Library/Headers/EnergyBackend -I/System/Library/Headers/KeyboardBackend \
 	-I/System/Library/Headers/SoundBackend -I/System/Library/Headers/BluetoothBackend
@@ -357,10 +354,10 @@ t_StatusItems_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj \
 
 OLDTESTS = $(OLD)/Tests/Unit
 t_RAMUsage_OBJC_FILES = $(OLDTESTS)/t_RAMUsage.m
-t_RAMUsage_INCLUDE_DIRS += -I$(EXTRAS)/RAMExtra
+t_RAMUsage_INCLUDE_DIRS += -I$(ITEMS)/RAM
 t_BluetoothMenuState_OBJC_FILES = $(OLDTESTS)/t_BluetoothMenuState.m \
-	$(EXTRAS)/BluetoothExtra/BluetoothMenuState.m $(EXTRAS)/BluetoothExtra/BluetoothMenuRefresher.m
-t_BluetoothMenuState_INCLUDE_DIRS += -I$(EXTRAS)/BluetoothExtra -I../../../../Bluetooth
+	$(ITEMS)/Bluetooth/BluetoothMenuState.m $(ITEMS)/Bluetooth/BluetoothMenuRefresher.m
+t_BluetoothMenuState_INCLUDE_DIRS += -I$(ITEMS)/Bluetooth -I../../../../Bluetooth
 t_BluetoothMenuState_TOOL_LIBS += -lBluetoothBackend -ldispatch
 t_CPUGovernorBackend_OBJC_FILES = $(OLDTESTS)/t_CPUGovernorBackend.m
 t_CPUGovernorBackend_INCLUDE_DIRS += -I/System/Library/Headers/CPUGovernorBackend

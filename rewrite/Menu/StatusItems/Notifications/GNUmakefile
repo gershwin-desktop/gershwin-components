@@ -2,8 +2,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 #
 # The notifications status item: the server of org.freedesktop.Notifications
-# and its bubbles are the old Notifications extra's, compiled unchanged from
-# there; the bundle serves the bus over a connection of its own, so it links
+# and its bubbles are the Notification classes beside it; the bundle serves the bus over a connection of its own, so it links
 # libdbus rather than borrowing Menu's.
 
 ifeq ($(GNUSTEP_MAKEFILES),)
@@ -17,28 +16,26 @@ export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-OLD_EXTRA = ../../../../Menu/MenuExtras/NotificationsExtra
 BUNDLE_NAME = Notifications
 BUNDLE_EXTENSION = .bundle
 Notifications_PRINCIPAL_CLASS = NotificationsStatusItem
 Notifications_OBJC_FILES = NotificationsStatusItem.m \
-	$(OLD_EXTRA)/NotificationCenter.m \
-	$(OLD_EXTRA)/NotificationText.m \
-	$(OLD_EXTRA)/NotificationBus.m \
-	$(OLD_EXTRA)/NotificationPresenter.m \
-	$(OLD_EXTRA)/NotificationIcon.m \
-	$(OLD_EXTRA)/NotificationActivator.m \
-	$(OLD_EXTRA)/NotificationStackLayout.m \
-	$(OLD_EXTRA)/NotificationShape.m
+	NotificationCenter.m \
+	NotificationText.m \
+	NotificationBus.m \
+	NotificationPresenter.m \
+	NotificationIcon.m \
+	NotificationActivator.m \
+	NotificationStackLayout.m \
+	NotificationShape.m
 
 DBUS_CFLAGS := $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 DBUS_LIBS := $(shell pkg-config --libs dbus-1 2>/dev/null || echo "-ldbus-1")
-ADDITIONAL_INCLUDE_DIRS += -I$(OLD_EXTRA)
 ADDITIONAL_CPPFLAGS += $(DBUS_CFLAGS)
 Notifications_BUNDLE_LIBS += $(DBUS_LIBS) -lX11
-# The toolkit's display server header, which the old file includes,
+# The toolkit's display server header, which NotificationShape.m includes,
 # declares methods without a return type.
-$(OLD_EXTRA)/NotificationShape.m_FILE_FLAGS += -Wno-missing-method-return-type
+NotificationShape.m_FILE_FLAGS += -Wno-missing-method-return-type
 
 SHARED_CODE = yes
 STRINGS = yes
