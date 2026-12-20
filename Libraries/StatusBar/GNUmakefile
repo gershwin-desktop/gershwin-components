@@ -29,7 +29,10 @@ libStatusBar_HEADER_FILES = \
 	StatusBarHost.h
 
 libStatusBar_HEADER_FILES_INSTALL_DIR = StatusBar
-libStatusBar_LIBRARIES_DEPEND_UPON = -lgnustep-gui $(FND_LIBS) $(OBJC_LIBS)
+# SBStatusBar uses dispatch_once; linked here so programs that link only
+# libStatusBar resolve it on systems whose linker refuses undefined
+# symbols in shared libraries (FreeBSD).
+libStatusBar_LIBRARIES_DEPEND_UPON = -lgnustep-gui -ldispatch $(FND_LIBS) $(OBJC_LIBS)
 
 libStatusBar_OBJCFLAGS += -Wall -Wextra -Werror -fobjc-arc -fobjc-arc-exceptions
 
