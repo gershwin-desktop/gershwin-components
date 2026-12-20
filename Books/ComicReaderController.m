@@ -166,8 +166,7 @@ static const CGFloat PageGap = 4.0;
   NSScrollView *_scroll;
   ComicPageView *_pageView;
   BooksToolbarView *_toolbar;
-  NSButton *_previousButton;
-  NSButton *_nextButton;
+  NSSegmentedControl *_pageControl;
   NSTextField *_pageField;
   NSSlider *_scrubber;
   NSPopUpButton *_fitPopUp;
@@ -269,10 +268,12 @@ static const CGFloat PageGap = 4.0;
                                                                 bounds.size.width, barH)];
   [_toolbar setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin)];
 
-  _previousButton = [BooksToolbarView buttonWithTitle:@"<-" target:self
-                                               action:@selector(previousPage:) width:40];
-  _nextButton = [BooksToolbarView buttonWithTitle:@"->" target:self
-                                           action:@selector(nextPage:) width:40];
+  // The left segment is the one on the left, which turns forward when the
+  // book reads from the right
+  _pageControl = [BooksToolbarView navigationControlWithTarget:self
+                                                        action:@selector(turnPage:)
+                                               previousToolTip:NSLocalizedString(@"Turn Page Left", nil)
+                                                   nextToolTip:NSLocalizedString(@"Turn Page Right", nil)];
   _fitPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(0, 9, 130, 26) pullsDown:NO];
   [_fitPopUp addItemsWithTitles:@[ NSLocalizedString(@"Fit Window", nil),
                                    NSLocalizedString(@"Fit Width", nil),
@@ -301,12 +302,12 @@ static const CGFloat PageGap = 4.0;
   [_pageField setAction:@selector(pageFieldEntered:)];
   [_pageField setBezeled:YES];
 
-  for (NSView *v in @[ _previousButton, _nextButton, _fitPopUp, _twoPageButton,
+  for (NSView *v in @[ _pageControl, _fitPopUp, _twoPageButton,
                        _rightToLeftButton, _scrubber, _pageField ])
     {
       [_toolbar addSubview:v];
     }
-  _toolbar.groups = @[ @[ _previousButton, _nextButton ], @[ _fitPopUp ],
+  _toolbar.groups = @[ @[ _pageControl ], @[ _fitPopUp ],
                        @[ _twoPageButton, _rightToLeftButton ],
                        @[ _scrubber, _pageField ] ];
   [_toolbar layoutGroups];
@@ -404,8 +405,12 @@ static const CGFloat PageGap = 4.0;
   [_pageField setStringValue:[NSString stringWithFormat:@"%lu / %lu",
                               (unsigned long)_page + 1, (unsigned long)count]];
   [_scrubber setDoubleValue:(double)_page + 1.0];
-  [_previousButton setEnabled:_libBook.comicRightToLeft ? _page + _shown < count : _page > 0];
-  [_nextButton setEnabled:_libBook.comicRightToLeft ? _page > 0 : _page + _shown < count];
+  BOOL canBack = _page > 0;
+  BOOL canForward = _page + _shown < count;
+  BOOL rtl = _libBook.comicRightToLeft;
+  [BooksToolbarView setPrevious:rtl ? canForward : canBack
+                           next:rtl ? canBack : canForward
+            onNavigationControl:_pageControl];
   _libBook.lastSpreadIndex = _page;
 }
 
@@ -538,15 +543,16 @@ static const CGFloat PageGap = 4.0;
 
 #pragma mark - Actions
 
-- (void)nextPage:(id)sender
+- (void)turnPage:(id)sender
 {
-  _libBook.comicRightToLeft ? [self goBack] : [self goForward];
-  [self.window makeFirstResponder:_pageView];
-}
-
-- (void)previousPage:(id)sender
-{
-  _libBook.comicRightToLeft ? [self goForward] : [self goBack];
+  NSInteger segment = [sender selectedSegment];
+  // A momentary segment stays selected after the click and would be drawn pressed
+  [sender setSelected:NO forSegment:0];
+  [sender setSelected:NO forSegment:1];
+  if (segment >= 0)
+    {
+      [self clickedLeftHalf:segment == 0];
+    }
   [self.window makeFirstResponder:_pageView];
 }
 

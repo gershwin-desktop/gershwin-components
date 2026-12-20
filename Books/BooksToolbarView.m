@@ -34,6 +34,37 @@ static const CGFloat BarEdge = 16.0;
   return b;
 }
 
++ (NSSegmentedControl *)navigationControlWithTarget:(id)target
+                                             action:(SEL)action
+                                  previousToolTip:(NSString *)previousTip
+                                      nextToolTip:(NSString *)nextTip
+{
+  static const CGFloat SegmentWidth = 28.0;
+  NSSegmentedControl *control = [[NSSegmentedControl alloc]
+      initWithFrame:NSMakeRect(0, (BarHeight - ControlHeight) / 2.0, SegmentWidth * 2, ControlHeight)];
+  [control setSegmentCount:2];
+  [control setImage:[NSImage imageNamed:@"BooksPrevious"] forSegment:0];
+  [control setImage:[NSImage imageNamed:@"BooksNext"] forSegment:1];
+  [control setWidth:SegmentWidth forSegment:0];
+  [control setWidth:SegmentWidth forSegment:1];
+  [[control cell] setTrackingMode:NSSegmentSwitchTrackingMomentary];
+  [[control cell] setToolTip:previousTip forSegment:0];
+  [[control cell] setToolTip:nextTip forSegment:1];
+  [control setTarget:target];
+  [control setAction:action];
+  return control;
+}
+
++ (void)setPrevious:(BOOL)previous next:(BOOL)next onNavigationControl:(NSSegmentedControl *)control
+{
+  if (previous != [control isEnabledForSegment:0] || next != [control isEnabledForSegment:1])
+    {
+      [control setEnabled:previous forSegment:0];
+      [control setEnabled:next forSegment:1];
+      [control setNeedsDisplay:YES];
+    }
+}
+
 - (BOOL)isOpaque
 {
   return YES;

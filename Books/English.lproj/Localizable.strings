@@ -222,3 +222,7 @@
 "Right to Left" = "Right to Left";
 "Pages %lu-%lu of %lu" = "Pages %lu-%lu of %lu";
 "Page %lu of %lu" = "Page %lu of %lu";
+"Back" = "Back";
+"Forward" = "Forward";
+"Turn Page Left" = "Turn Page Left";
+"Turn Page Right" = "Turn Page Right";

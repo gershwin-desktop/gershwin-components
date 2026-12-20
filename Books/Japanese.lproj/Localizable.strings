@@ -222,3 +222,7 @@
 "Right to Left" = "\U53F3\U304B\U3089\U5DE6";
 "Pages %lu-%lu of %lu" = "%lu-%lu \U30DA\U30FC\U30B8 / %lu";
 "Page %lu of %lu" = "%lu / %lu \U30DA\U30FC\U30B8";
+"Back" = "\U623B\U308B";
+"Forward" = "\U9032\U3080";
+"Turn Page Left" = "\U5DE6\U3078\U30DA\U30FC\U30B8\U3092\U3081\U304F\U308B";
+"Turn Page Right" = "\U53F3\U3078\U30DA\U30FC\U30B8\U3092\U3081\U304F\U308B";

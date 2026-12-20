@@ -99,8 +99,7 @@
 @property (nonatomic, copy) NSArray<NSValue *> *searchMatches;
 @property (nonatomic, strong) NSMutableArray<NSNumber *> *history;
 @property (nonatomic, assign) NSInteger histPos;
-@property (nonatomic, strong) NSButton *backButton;
-@property (nonatomic, strong) NSButton *forwardButton;
+@property (nonatomic, strong) NSSegmentedControl *historyControl;
 // The toolbar bar itself, kept so layoutToolbar can right-align the trailing
 // group (the search field) to the bar's right edge.
 @property (nonatomic, strong) BooksToolbarView *topBar;
@@ -638,8 +637,11 @@
   // function; within a group they touch exactly and groups are separated by a
   // constant gap (see -layoutToolbar).
   NSButton *contentsBtn = [self addBtn:topBar title:NSLocalizedString(@"Contents", nil) action:@selector(showTOC:) x:0 width:88];
-  _backButton = [self addBtn:topBar title:@"<-" action:@selector(historyBack:) x:0 width:40];
-  _forwardButton = [self addBtn:topBar title:@"->" action:@selector(historyForward:) x:0 width:40];
+  _historyControl = [BooksToolbarView navigationControlWithTarget:self
+                                                           action:@selector(historyStep:)
+                                                  previousToolTip:NSLocalizedString(@"Back", nil)
+                                                      nextToolTip:NSLocalizedString(@"Forward", nil)];
+  [topBar addSubview:_historyControl];
   NSButton *smallerBtn = [self addBtn:topBar title:@"A−" action:@selector(smaller:) x:0 width:40];
   NSButton *largerBtn = [self addBtn:topBar title:@"A+" action:@selector(larger:) x:0 width:40];
   _themeButton = [self addBtn:topBar
@@ -710,7 +712,7 @@
 
   // Group the controls; touching controls form one visual group per the theme.
   topBar.groups = @[
-    @[contentsBtn, _backButton, _forwardButton],
+    @[contentsBtn, _historyControl],
     @[smallerBtn, largerBtn],
     @[_themeButton, _pagesButton],
     @[_lineDownBtn, _lineUpBtn],
@@ -826,8 +828,23 @@
 {
   BOOL canBack = (_histPos > 0);
   BOOL canFwd = (_history != nil && _histPos < (NSInteger)[_history count] - 1);
-  [_backButton setEnabled:canBack];
-  [_forwardButton setEnabled:canFwd];
+  [BooksToolbarView setPrevious:canBack next:canFwd onNavigationControl:_historyControl];
+}
+
+- (void)historyStep:(id)sender
+{
+  NSInteger segment = [sender selectedSegment];
+  // A momentary segment stays selected after the click and would be drawn pressed
+  [sender setSelected:NO forSegment:0];
+  [sender setSelected:NO forSegment:1];
+  if (segment == 0)
+    {
+      [self historyBack:sender];
+    }
+  else if (segment == 1)
+    {
+      [self historyForward:sender];
+    }
 }
 
 - (void)historyBack:(id)sender

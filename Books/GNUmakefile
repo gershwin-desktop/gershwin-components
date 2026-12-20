@@ -77,6 +77,8 @@ Books_HEADER_FILES = \
 
 Books_RESOURCE_FILES = \
 	Books.png \
+	BooksPrevious.tiff \
+	BooksNext.tiff \
 	BooksInfo.plist
 
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0 -Wno-protocol

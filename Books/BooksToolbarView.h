@@ -25,6 +25,18 @@
 /// Positions the groups; sent again whenever the bar's width changes.
 - (void)layoutGroups;
 
+/// The < > pair, a two-segment control like the back and forward control of
+/// the file viewer: segment 0 is previous, segment 1 next.  The action reads
+/// -selectedSegment; the control is momentary.
++ (NSSegmentedControl *)navigationControlWithTarget:(id)target
+                                             action:(SEL)action
+                                  previousToolTip:(NSString *)previousTip
+                                      nextToolTip:(NSString *)nextTip;
+
+/// Enables the two segments and redraws, which NSSegmentedControl does not do
+/// by itself.
++ (void)setPrevious:(BOOL)previous next:(BOOL)next onNavigationControl:(NSSegmentedControl *)control;
+
 /// A rounded push button of the height every control of the bar has.
 + (NSButton *)buttonWithTitle:(NSString *)title
                        target:(id)target
