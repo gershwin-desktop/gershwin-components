@@ -640,6 +640,15 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     _tracking = YES;
 }
 
+- (void)systemMenuMayHaveChanged
+{
+    if (_shownMenus == nil || self.systemMenu == nil || _tracking) {
+        return;
+    }
+    /* The system menu leads every menu shown (-withSystemMenu:). */
+    [self show:[self withSystemMenu:[_shownMenus subarrayWithRange:NSMakeRange(1, [_shownMenus count] - 1)]] title:_shownTitle];
+}
+
 - (void)menuEndedTracking:(id)endedMenu barMenu:(id)barMenu
 {
     if (!MBBarTrackingEndsWith(endedMenu, barMenu, _tracking)) {

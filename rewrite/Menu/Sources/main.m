@@ -6,6 +6,7 @@
 
 #import <AppKit/AppKit.h>
 #import "MBBarController.h"
+#import "MBBarWindow.h"
 #import "MBCore.h"
 #import "MBAppNames.h"
 #import "MBMenuNode.h"
@@ -112,6 +113,14 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
                name:NSMenuDidEndTrackingNotification object:nil];
     [nc addObserver:self selector:@selector(dropdownWillOpen:)
                name:MBDropdownWillOpenNotification object:nil];
+    [nc addObserver:self selector:@selector(barPressed:)
+               name:MBBarPressNotification object:nil];
+    /* The folders of the Menu Items folder are read as they open (Q444). */
+    MBBarSetChildrenReader(^NSArray *(MBMenuNode *node) {
+        NSString *folder = [node.token isKindOfClass:[NSDictionary class]] ? node.token[@"folder"]
+                                                                          : nil;
+        return folder != nil ? MBSystemMenuFolderItems(folder) : nil;
+    });
 
     self.xThread = [[MBXThread alloc] initWithDelegate:self];
     /* Focus changes reach the core while a menu is open too; it holds them
@@ -144,6 +153,9 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
     /* The power button of the kernel's input devices, where the X server
        does not deliver XF86PowerOff (Q396); read in the X thread's poll(). */
     __weak MBAppDelegate *weakSelf = self;
+    self.menuKeyboard.barMenu = ^NSMenu *(void) {
+        return weakSelf.bar.shownMenu;
+    };
     [self.xThread watchDescriptors:MBPowerKeyDeviceOpenAll()
                            handler:^BOOL(int fd, short revents) {
         return MBPowerKeyDeviceDrain(fd, revents, ^(BOOL pressed) {
@@ -487,8 +499,19 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
 
 /* A DBusMenu program fills some submenus only when asked (AboutToShow);
    the refreshed menu comes back as a menu event (Q168). */
+/* A press on the bar: what the user put into the Menu Items folder since
+   is shown before the menu it opens is tracked (Q444). */
+- (void)barPressed:(NSNotification *)notification
+{
+    (void)notification;
+    [self.core systemMenuMayHaveChanged];
+}
+
 - (void)dropdownWillOpen:(NSNotification *)notification
 {
+    /* Submenus read their icons as they open: the freed pages go back
+       once the bar is quiet again (Q073). */
+    [self.memoryRelease noteActivity];
     MBMenuNode *node = [notification object];
     NSDictionary *token = [node.token isKindOfClass:[NSDictionary class]] ? node.token : nil;
     if (token[@"dbus"] != nil) {

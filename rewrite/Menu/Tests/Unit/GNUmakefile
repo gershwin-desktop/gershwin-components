@@ -62,11 +62,14 @@ t_NormalizeMenu_TOOL_LIBS += -lgnustep-gui
 
 t_MenuNode_OBJC_FILES = t_MenuNode.m $(SRC)/Model/MBMenuNode.m \
 	$(SRC)/Native/MBNativeSource.m $(SRC)/Native/MBDOThread.m $(SRC)/BarUI/MBBarMenuView.m \
+	$(SRC)/BarUI/MBMenuIcon.m \
 	$(OLD)/MenuBarGeometry.m $(OLD)/PrimaryMonitor.m $(OLD)/MenuPushGate.m \
 	$(OLD)/MenuProcessLiveness.m
 $(SRC)/Native/MBNativeSource.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/Native/MBDOThread.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/BarUI/MBBarMenuView.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/BarUI/MBMenuIcon.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/BarUI/MBMenuKeyboard.m_FILE_FLAGS += $(ARCFLAGS)
 $(OLD)/MenuBarGeometry.m_FILE_FLAGS += $(ARCFLAGS)
 $(OLD)/PrimaryMonitor.m_FILE_FLAGS += $(ARCFLAGS)
 $(OLD)/MenuPushGate.m_FILE_FLAGS += $(ARCFLAGS)
@@ -133,11 +136,30 @@ t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m $(SRC)/X/MBXFocusReturn.m $(S
 t_MenuFocusReturn_TOOL_LIBS += -lX11
 
 t_DropdownBuild_OBJC_FILES = t_DropdownBuild.m $(SRC)/BarUI/MBBarMenuView.m \
+	$(SRC)/BarUI/MBMenuIcon.m \
 	$(SRC)/Model/MBMenuNode.m $(OLD)/MenuBarGeometry.m $(OLD)/PrimaryMonitor.m
 t_DropdownBuild_TOOL_LIBS += -lgnustep-gui -lX11 -lXrandr
 
 t_XGrabs_OBJC_FILES = t_XGrabs.m $(GRABS)
 t_XGrabs_TOOL_LIBS += -lX11 -lXtst
+
+# The pictures of the system menu's entries and the Menu Items folder
+# (Q073, Q443, Q444).  t_SystemMenuIcons starts a private Xvfb.
+TEST_TOOL_NAME += t_MenuSizedIcon t_MenuItemsFolder t_SystemMenuIcons
+$(SRC)/System/MBSystemMenu.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/MenuItemsFolder.m_FILE_FLAGS += $(ARCFLAGS)
+
+t_MenuSizedIcon_OBJC_FILES = t_MenuSizedIcon.m $(SRC)/BarUI/MBMenuIcon.m
+t_MenuSizedIcon_TOOL_LIBS += -lgnustep-gui
+
+t_MenuItemsFolder_OBJC_FILES = t_MenuItemsFolder.m $(OLD)/MenuItemsFolder.m
+
+t_SystemMenuIcons_OBJC_FILES = t_SystemMenuIcons.m $(SRC)/System/MBSystemMenu.m \
+	$(SRC)/System/MBSystemCommands.m $(SRC)/BarUI/MBBarMenuView.m $(SRC)/BarUI/MBMenuIcon.m \
+	$(SRC)/BarUI/MBMenuKeyboard.m \
+	$(SRC)/Model/MBMenuNode.m $(OLD)/MenuItemsFolder.m $(OLD)/MenuPowerKey.m \
+	$(OLD)/MenuBarGeometry.m $(OLD)/PrimaryMonitor.m
+t_SystemMenuIcons_TOOL_LIBS += -lgnustep-gui -lX11 -lXrandr
 
 # D-Bus and the DBusMenu source (S5).  t_DBusMenuSource starts a private
 # dbus-daemon and Xvfb and runs ../Clients/obj/dbusmenu-client (built
@@ -253,7 +275,8 @@ t_StatusItemsLayout_INCLUDE_DIRS += -I$(SRC)/StatusItems
 
 t_StatusItemsHost_OBJC_FILES = t_StatusItemsHost.m $(SRC)/StatusItems/MBStatusItemsHost.m \
 	$(SRC)/StatusItems/MBStatusItemsLayout.m $(OLD)/MenuBarLayout.m \
-	$(SRC)/BarUI/MBBarMenuView.m $(SRC)/Model/MBMenuNode.m $(OLD)/MenuBarGeometry.m \
+	$(SRC)/BarUI/MBBarMenuView.m $(SRC)/BarUI/MBMenuIcon.m $(SRC)/Model/MBMenuNode.m \
+	$(OLD)/MenuBarGeometry.m \
 	$(OLD)/PrimaryMonitor.m
 t_StatusItemsHost_INCLUDE_DIRS += -I$(SRC)/StatusItems -I$(STATUSBAR)
 t_StatusItemsHost_LIB_DIRS += -L$(STATUSBAR)/obj
@@ -273,7 +296,8 @@ $(SRC)/StatusItems/MBTrayModel.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/StatusItems/MBTrayHost.m_FILE_FLAGS += $(ARCFLAGS)
 t_Tray_OBJC_FILES = t_Tray.m $(SRC)/StatusItems/MBTrayModel.m $(SRC)/StatusItems/MBTrayHost.m \
 	$(SRC)/DBus/MBDBus.m $(SRC)/DBus/MBDBusMenuLayout.m $(SRC)/DBus/MBDBusShortcut.m \
-	$(SRC)/BarUI/MBBarMenuView.m $(SRC)/Model/MBMenuNode.m $(OLD)/MenuBarGeometry.m \
+	$(SRC)/BarUI/MBBarMenuView.m $(SRC)/BarUI/MBMenuIcon.m $(SRC)/Model/MBMenuNode.m \
+	$(OLD)/MenuBarGeometry.m \
 	$(OLD)/PrimaryMonitor.m
 t_Tray_INCLUDE_DIRS += -I$(SRC)/StatusItems -I$(STATUSBAR)
 t_Tray_LIB_DIRS += -L$(STATUSBAR)/obj

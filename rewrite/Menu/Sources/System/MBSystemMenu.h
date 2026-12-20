@@ -12,9 +12,11 @@
  * This Computer, the installed applications, the preference panes, Force
  * Quit and the power commands, with the old Menu's titles and keys.  The
  * item tokens are dictionaries: {"command": name} for a command, {"open":
- * path} for an application or a folder, {"pane": name} for a preference
- * pane.  Built from the folders when Menu starts and again only when an
- * applications folder changed. */
+ * path} for an application, a Menu Items entry or a folder, {"pane": name}
+ * for a preference pane.  Its entries carry the path of their icon, read
+ * when their submenu opens (Q073).  Built from the folders when Menu starts
+ * and again only when an applications folder or the Menu Items folder
+ * changed. */
 
 /* The title of the bar item that opens the system menu. */
 extern NSString *const MBSystemMenuTitle;
@@ -30,6 +32,16 @@ NSArray *MBSystemMenuApplicationItems(NSArray *roots);
    folders, by their labels, the first of a label winning. */
 NSArray *MBSystemMenuPreferencePaneItems(NSArray *libraryFolders);
 
+/* The items of a folder inside ~/Library/Menu Items, read now: at most 100,
+   hidden files and dead links left out, bundles as single entries, folders
+   as submenus read when they open (token {"open": path, "folder": path});
+   one disabled line where there is nothing.  The bar asks when such a
+   submenu opens (Q444). */
+NSArray *MBSystemMenuFolderItems(NSString *folder);
+
 /* The whole system menu for this user, kept between calls; read again when
    one of the applications folders changed. */
 MBMenuNode *MBSystemMenuCurrent(void);
+
+/* The same with another Menu Items folder (the tests' own). */
+MBMenuNode *MBSystemMenuCurrentWithFolder(NSString *folder);

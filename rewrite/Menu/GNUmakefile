@@ -28,7 +28,8 @@ SHARED_FILES = \
 	$(OLD)/MenuQuitPolicy.m \
 	$(OLD)/MenuDesktopEntryNames.m \
 	$(OLD)/MenuPushGate.m \
-	$(OLD)/MenuProcessLiveness.m
+	$(OLD)/MenuProcessLiveness.m \
+	$(OLD)/MenuItemsFolder.m
 
 MenuNext_OBJC_FILES = \
 	Sources/main.m \
@@ -49,6 +50,7 @@ MenuNext_OBJC_FILES = \
 	Sources/BarUI/MBBarMenuView.m \
 	Sources/BarUI/MBBarController.m \
 	Sources/BarUI/MBMenuKeyboard.m \
+	Sources/BarUI/MBMenuIcon.m \
 	Sources/System/MBSystemMenu.m \
 	$(SHARED_FILES)
 

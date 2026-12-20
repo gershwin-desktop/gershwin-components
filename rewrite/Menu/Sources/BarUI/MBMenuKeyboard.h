@@ -19,6 +19,9 @@
 /* grab asks the X thread to take (YES) or let go of (NO) the keyboard. */
 - (instancetype)initWithGrab:(void (^)(BOOL take))grab;
 
+/* The menu the bar shows, to find the item Return is meant for. */
+@property (nonatomic, copy) NSMenu *(^barMenu)(void);
+
 /* A bar menu began tracking: the keyboard is taken. */
 - (void)beginTracking;
 

@@ -37,3 +37,9 @@ NSMenu *MBBarMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL actio
    (Q005, Q127); a dropdown not built yet keeps the values for when it
    is. */
 void MBPatchMenuStates(NSMenu *menu, NSArray *nodes);
+
+/* Reads the items of a submenu when it opens, for a submenu whose folder
+   changes while the bar stays: given the node of a submenu about to open,
+   its items now, or nil to show the node's own (Q444).  Set once at the
+   start. */
+void MBBarSetChildrenReader(NSArray *(^reader)(MBMenuNode *node));

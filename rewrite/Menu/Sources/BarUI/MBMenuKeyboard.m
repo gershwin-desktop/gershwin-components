@@ -78,9 +78,43 @@
     [NSApp postEvent:release atStart:NO];
 }
 
+/* Return on an item that has a submenu and an action of its own (a
+   folder): the theme opens the submenu, as the Right arrow does; the
+   action, which opens the folder, is carried out instead.  The highlighted
+   item is looked for from the deepest open menu up, since hovering a
+   folder's item has its submenu open already. */
+- (BOOL)chooseHighlightedFolder
+{
+    NSMutableArray *open = [NSMutableArray array];
+    for (NSMenu *menu = self.barMenu != nil ? self.barMenu() : nil; menu != nil;
+         menu = [menu attachedMenu]) {
+        [open addObject:menu];
+    }
+    for (NSMenu *menu in [open reverseObjectEnumerator]) {
+        id view = [menu menuRepresentation];
+        NSInteger index = [view isKindOfClass:[NSMenuView class]]
+            ? [(NSMenuView *)view highlightedItemIndex] : -1;
+        if (index < 0 || index >= [menu numberOfItems]) {
+            continue;
+        }
+        NSMenuItem *item = (NSMenuItem *)[menu itemAtIndex:index];
+        if (![item hasSubmenu] || [item action] == NULL || [item target] == nil
+            || [item action] == @selector(submenuAction:)) {
+            return NO;
+        }
+        _choosingByKey = YES;
+        [menu performActionForItemAtIndex:index];
+        return YES;
+    }
+    return NO;
+}
+
 - (void)deliverCharacter:(unichar)character keycode:(unsigned int)keycode
 {
     if (!_tracking) {
+        return;
+    }
+    if (character == '\r' && [self chooseHighlightedFolder]) {
         return;
     }
     if (character == '\r' || character == ' ') {

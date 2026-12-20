@@ -6,6 +6,7 @@
 
 #import "MBBarMenuView.h"
 #import "MBMenuNode.h"
+#import "MBMenuIcon.h"
 #import "MenuBarGeometry.h"
 
 @implementation MBBarMenuView
@@ -76,13 +77,37 @@ NSString *const MBDropdownWillOpenNotification = @"MBDropdownWillOpenNotificatio
 
 static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL lazy);
 
+/* The item for node, added to menu.  GNUstep replaces the action of an item
+   with a submenu by its own, once with the submenu and again when the item
+   joins a menu, so a click on a folder's item would do nothing: given back
+   after both, for the items whose click opens something (a folder, System
+   Preferences) and for those only; the titles of a program's menus are
+   never activated (Q125).  Hovering still opens the submenu. */
+static void AddNode(NSMenu *menu, MBMenuNode *node, id target, SEL action, BOOL lazy)
+{
+    NSMenuItem *item = ItemFromNode(node, target, action, lazy);
+    [menu addItem:item];
+    NSDictionary *token = [node.token isKindOfClass:[NSDictionary class]] ? node.token : nil;
+    if (node.children != nil && (token[@"open"] != nil || token[@"command"] != nil)) {
+        [item setTarget:target];
+        [item setAction:action];
+    }
+}
+
+static NSArray *(^ChildrenReader)(MBMenuNode *node);
+
+void MBBarSetChildrenReader(NSArray *(^reader)(MBMenuNode *node))
+{
+    ChildrenReader = [reader copy];
+}
+
 static NSMenu *MenuFromNodes(NSString *title, NSArray *nodes, id target, SEL action, BOOL lazy)
 {
     NSMenu *menu = [[NSMenu alloc] initWithTitle:title ?: @""];
     /* The model says what is enabled; nothing asks the targets. */
     [menu setAutoenablesItems:NO];
     for (MBMenuNode *node in nodes) {
-        [menu addItem:ItemFromNode(node, target, action, lazy)];
+        AddNode(menu, node, target, action, lazy);
     }
     return menu;
 }
@@ -101,6 +126,12 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
     if (node.token != nil) {
         [item setTarget:target];
         [item setAction:action];
+    }
+    /* Made with the item, so a submenu's pictures are read when it opens
+       and never into a menu being tracked (Q073, Q219). */
+    NSImage *icon = MBMenuIcon(node.iconPath, node.iconFile);
+    if (icon != nil) {
+        [item setImage:icon];
     }
     for (NSString *key in node.images) {
         NSImage *image = [[NSImage alloc] initWithData:node.images[key]];
@@ -121,8 +152,6 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
     if (node.children != nil) {
         NSString *title = node.role == MBMenuRoleSystemMenu ? @"System"
                           : node.submenuTitle ?: node.title;
-        /* Attached after the item has its action: GNUstep's setSubmenu:
-           keeps a custom action only when it is set first (Q125). */
         [item setSubmenu:lazy ? [[MBDropdownMenu alloc] initWithNode:node title:title
                                                               target:target action:action]
                               : MenuFromNodes(title, node.children, target, action, NO)];
@@ -134,6 +163,9 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
 {
     MBMenuNode *_node;
     NSArray *_nodes;
+    /* Its items come from the reader, not from the node: states of the
+       node's own children do not belong to them. */
+    BOOL _dynamic;
     __weak id _target;
     SEL _action;
 }
@@ -159,17 +191,31 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
 {
     [[NSNotificationCenter defaultCenter] postNotificationName:MBDropdownWillOpenNotification
                                                         object:_node];
-    if (_filled) {
+    /* A folder is read at each opening and the items made again only when
+       it changed (Q444); other submenus are made once. */
+    NSArray *fresh = ChildrenReader != nil ? ChildrenReader(_node) : nil;
+    if (_filled && (fresh == nil || [fresh isEqualToArray:_nodes])) {
         return;
+    }
+    if (fresh != nil) {
+        _nodes = fresh;
+        _dynamic = YES;
+    }
+    /* A copy: the toolkit hands out its own array. */
+    for (NSMenuItem *item in [[self itemArray] copy]) {
+        [self removeItem:item];
     }
     _filled = YES;
     for (MBMenuNode *node in _nodes) {
-        [self addItem:ItemFromNode(node, _target, _action, YES)];
+        AddNode(self, node, _target, _action, YES);
     }
 }
 
 - (void)patchStates:(NSArray *)nodes
 {
+    if (_dynamic) {
+        return;
+    }
     if (_filled) {
         MBPatchMenuStates(self, nodes);
     }

@@ -8,6 +8,7 @@
 #import "MBSystemMenu.h"
 #import "MBMenuNode.h"
 #import "MBSystemCommands.h"
+#import "MenuItemsFolder.h"
 
 NSString *const MBSystemMenuTitle = @"\u2318";
 
@@ -72,8 +73,10 @@ static NSArray *ItemsOfTree(NSDictionary *tree)
         }
     }
     for (NSDictionary *app in tree[@"_apps"]) {
-        [items addObject:[MBMenuNode itemWithTitle:app[@"title"]
-                                             token:@{@"open": app[@"path"]}]];
+        /* The application's own icon, read when the submenu opens (Q073). */
+        [items addObject:[[MBMenuNode itemWithTitle:app[@"title"]
+                                              token:@{@"open": app[@"path"]}]
+                             nodeWithIconPath:nil iconFile:app[@"path"]]];
     }
     [items sortUsingComparator:^NSComparisonResult(id a, id b) {
         return ByTitle(a, b);
@@ -152,14 +155,30 @@ NSArray *MBSystemMenuPreferencePaneItems(NSArray *libraryFolders)
             if (panes[label] != nil) {
                 continue;
             }
-            panes[label] = [entry stringByDeletingPathExtension];
+            /* The icon file lies in the pane's Resources, or Contents/Resources
+               in the standard layout. */
+            NSString *iconFile = nil;
+            NSString *iconName = info[@"NSPrefPaneIconFile"];
+            if ([iconName length] > 0) {
+                NSString *resources = [path stringByAppendingPathComponent:@"Resources"];
+                if (![fm fileExistsAtPath:resources]) {
+                    resources = [path stringByAppendingPathComponent:@"Contents/Resources"];
+                }
+                NSString *candidate = [resources stringByAppendingPathComponent:iconName];
+                iconFile = [fm fileExistsAtPath:candidate] ? candidate : nil;
+            }
+            panes[label] = @{@"name": [entry stringByDeletingPathExtension],
+                             @"icon": iconFile ?: @""};
             [labels addObject:label];
         }
     }
     [labels sortUsingSelector:@selector(localizedCaseInsensitiveCompare:)];
     NSMutableArray *items = [NSMutableArray array];
     for (NSString *label in labels) {
-        [items addObject:[MBMenuNode itemWithTitle:label token:@{@"pane": panes[label]}]];
+        NSDictionary *pane = panes[label];
+        [items addObject:[[MBMenuNode itemWithTitle:label token:@{@"pane": pane[@"name"]}]
+                             nodeWithIconPath:[pane[@"icon"] length] > 0 ? pane[@"icon"] : nil
+                                     iconFile:nil]];
     }
     return items;
 }
@@ -171,14 +190,43 @@ static MBMenuNode *Command(NSString *title, NSString *command, NSString *key,
                            modifiers:modifiers enabled:YES token:@{@"command": command}];
 }
 
-/* An empty submenu would be disabled; the old Menu says so in it. */
+/* A line that says why a submenu is empty or still being read: an empty
+   submenu would be disabled, and it cannot be chosen. */
+static MBMenuNode *Note(NSString *text)
+{
+    return [MBMenuNode itemWithTitle:L(text) role:MBMenuRoleItem keyEquivalent:nil
+                           modifiers:0 enabled:NO token:nil];
+}
+
 static NSArray *OrNone(NSArray *items, NSString *none)
 {
-    if ([items count] > 0) {
-        return items;
+    return [items count] > 0 ? items : @[ Note(none) ];
+}
+
+/* What the Menu Items folder holds, as items; a folder is a submenu that
+   is read when it opens (Q444), so only a placeholder is in it now. */
+static NSArray *NodesOfEntries(NSArray *entries)
+{
+    NSMutableArray *nodes = [NSMutableArray array];
+    for (NSDictionary *entry in entries) {
+        NSString *path = entry[MenuItemsPathKey];
+        MBMenuNode *node;
+        if ([entry[MenuItemsFolderKey] boolValue]) {
+            node = [MBMenuNode submenuWithTitle:entry[MenuItemsTitleKey]
+                                           role:MBMenuRoleSubmenu
+                                       children:@[ Note(@"Reading...") ]
+                                          token:@{@"open": path, @"folder": path}];
+        } else {
+            node = [MBMenuNode itemWithTitle:entry[MenuItemsTitleKey] token:@{@"open": path}];
+        }
+        [nodes addObject:[node nodeWithIconPath:nil iconFile:path]];
     }
-    return @[ [MBMenuNode itemWithTitle:L(none) role:MBMenuRoleItem keyEquivalent:nil
-                              modifiers:0 enabled:NO token:nil] ];
+    return nodes;
+}
+
+NSArray *MBSystemMenuFolderItems(NSString *folder)
+{
+    return OrNone(NodesOfEntries(MenuItemsFolderScan(folder, 0)), @"No Items");
 }
 
 static NSArray *ApplicationRoots(void)
@@ -190,35 +238,60 @@ static NSArray *ApplicationRoots(void)
               [NSHomeDirectory() stringByAppendingPathComponent:@"Applications"] ];
 }
 
-static NSString *RootsSignature(NSArray *roots)
+/* The folders' dates (a folder's date changes when an entry comes or goes;
+   only that is looked at, Q444). */
+static NSString *Signature(NSArray *folders)
 {
     NSMutableString *signature = [NSMutableString string];
-    for (NSString *root in roots) {
-        NSDate *date = [[[NSFileManager defaultManager] attributesOfItemAtPath:root error:NULL]
-                           fileModificationDate];
-        [signature appendFormat:@"%@|%f\n", root, [date timeIntervalSinceReferenceDate]];
+    for (NSString *folder in folders) {
+        NSDate *date = [[[NSFileManager defaultManager]
+                            attributesOfItemAtPath:[folder stringByResolvingSymlinksInPath]
+                                             error:NULL] fileModificationDate];
+        [signature appendFormat:@"%@|%f\n", folder, [date timeIntervalSinceReferenceDate]];
     }
     return signature;
 }
 
 MBMenuNode *MBSystemMenuCurrent(void)
 {
+    return MBSystemMenuCurrentWithFolder(MenuItemsFolderPath());
+}
+
+MBMenuNode *MBSystemMenuCurrentWithFolder(NSString *folder)
+{
+    /* The applications and panes, and the Menu Items folder, are read
+       again each when its own folders changed. */
+    static NSArray *apps = nil, *panes = nil, *folderItems = nil;
+    static NSString *appsSignature = nil, *folderSignature = nil;
     static MBMenuNode *menu = nil;
-    static NSString *signature = nil;
     NSArray *roots = ApplicationRoots();
-    NSString *now = RootsSignature(roots);
-    if (menu != nil && [now isEqualToString:signature]) {
+    NSString *appsNow = Signature(roots);
+    if (![appsNow isEqualToString:appsSignature]) {
+        NSArray *libraries = @[
+            [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) lastObject] ?: @"",
+            [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSLocalDomainMask, YES) lastObject] ?: @"",
+            [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSSystemDomainMask, YES) lastObject] ?: @""
+        ];
+        apps = OrNone(MBSystemMenuApplicationItems(roots), @"No applications found");
+        panes = OrNone(MBSystemMenuPreferencePaneItems(libraries), @"No preference panes found");
+        appsSignature = appsNow;
+        menu = nil;
+    }
+    if (folderSignature == nil) {
+        /* Made once, when Menu starts, so the user finds where to put
+           things; never Library itself (Q446). */
+        MenuItemsFolderCreateIfPossible(folder);
+    }
+    NSString *folderNow = Signature(@[ folder ]);
+    if (![folderNow isEqualToString:folderSignature]) {
+        folderItems = NodesOfEntries(MenuItemsFolderScan(folder, 0));
+        folderSignature = folderNow;
+        menu = nil;
+    }
+    if (menu != nil) {
         return menu;
     }
-    NSArray *libraries = @[
-        [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSUserDomainMask, YES) lastObject] ?: @"",
-        [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSLocalDomainMask, YES) lastObject] ?: @"",
-        [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSSystemDomainMask, YES) lastObject] ?: @""
-    ];
-    NSArray *apps = OrNone(MBSystemMenuApplicationItems(roots), @"No applications found");
-    NSArray *panes = OrNone(MBSystemMenuPreferencePaneItems(libraries),
-                            @"No preference panes found");
-    NSArray *items = @[
+    NSMutableArray *items = [NSMutableArray arrayWithArray:@[
         Command(@"Search...", @"search", @" ", NSCommandKeyMask),
         [MBMenuNode separator],
         Command(@"About This Computer", @"about", nil, 0),
@@ -227,21 +300,27 @@ MBMenuNode *MBSystemMenuCurrent(void)
                                token:nil],
         [MBMenuNode submenuWithTitle:L(@"System Preferences") role:MBMenuRoleSubmenu
                             children:panes token:@{@"command": @"preferences"}],
-        [MBMenuNode separator],
+        [MBMenuNode separator]
+    ]];
+    /* A section of its own above Force Quit, left out when empty. */
+    if ([folderItems count] > 0) {
+        [items addObjectsFromArray:folderItems];
+        [items addObject:[MBMenuNode separator]];
+    }
+    [items addObjectsFromArray:@[
         Command(@"Force Quit...", @"forceQuit", @"\033", NSCommandKeyMask | NSShiftKeyMask),
         [MBMenuNode separator]
-    ];
+    ]];
     /* Sleep only where it works (Q406). */
     if ([[MBSystemCommands shared] canSleep]) {
-        items = [items arrayByAddingObject:Command(@"Sleep", @"sleep", nil, 0)];
+        [items addObject:Command(@"Sleep", @"sleep", nil, 0)];
     }
-    items = [items arrayByAddingObjectsFromArray:@[
+    [items addObjectsFromArray:@[
         Command(@"Restart...", @"restart", nil, 0),
         Command(@"Shut Down...", @"shutDown", nil, 0),
         Command(@"Log Out...", @"logOut", nil, 0)
     ]];
     menu = [MBMenuNode submenuWithTitle:MBSystemMenuTitle role:MBMenuRoleSystemMenu
                                children:items token:nil];
-    signature = now;
     return menu;
 }

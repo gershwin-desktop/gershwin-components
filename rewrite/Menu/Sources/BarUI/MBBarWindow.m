@@ -11,6 +11,8 @@
 /* Radius of the black rounded corners at the bar's top ends. */
 static const CGFloat MBBarCornerRadius = 5.0;
 
+NSString *const MBBarPressNotification = @"MBBarPressNotification";
+
 @implementation MBBarWindow
 
 /* A press on the screen's top row arrives just above the bar's views, where
@@ -18,6 +20,12 @@ static const CGFloat MBBarCornerRadius = 5.0;
 - (void)sendEvent:(NSEvent *)event
 {
     NSEventType type = [event type];
+    if (type == NSLeftMouseDown) {
+        /* Before the press opens a menu and tracks it for as long as it
+           is open: what changed on disk is shown first (Q444). */
+        [[NSNotificationCenter defaultCenter] postNotificationName:MBBarPressNotification
+                                                            object:self];
+    }
     if (type == NSLeftMouseDown || type == NSRightMouseDown || type == NSOtherMouseDown) {
         NSPoint location = [event locationInWindow];
         NSPoint inside = MenuBarPointOffTopEdge(location, NSHeight([self frame]));

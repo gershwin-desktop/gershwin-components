@@ -251,7 +251,8 @@ rewrite/Menu/
     DBus/        MBDBus (typed wrapper on libdbus), MBDBusMenuSource
     Native/      MBDOThread, MBNativeSource (GNUStepMenuIPC.h shared)
     BarUI/       MBBarWindow, MBBarView, MBBarMenuView, MBBarController,
-                 MBDropdown, geometry (shared)
+                 MBDropdown, MBMenuIcon (the entries' pictures,
+                 read when a submenu opens, no timer), geometry (shared)
     StatusItems/ the host side of Libraries/StatusBar, the tray (MBTrayHost)
     Search/      MBSearchIndex, MBSearchPanel
     Quit/        MBForceQuitPanel, quit actions

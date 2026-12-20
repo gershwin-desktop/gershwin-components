@@ -67,6 +67,10 @@
 /* The bar's menu began or ended tracking (endedMenu is the menu GNUstep
    names, maybe nil; barMenu the bar's own). */
 - (void)barMenuBeganTracking;
+/* A press on the bar is about to open a menu: the system menu is asked
+   again and, when it changed (the Menu Items folder got an entry), shown
+   before the press is tracked, never after (Q444, Q219). */
+- (void)systemMenuMayHaveChanged;
 - (void)menuEndedTracking:(id)endedMenu barMenu:(id)barMenu;
 
 #pragma mark Registrations of the sources

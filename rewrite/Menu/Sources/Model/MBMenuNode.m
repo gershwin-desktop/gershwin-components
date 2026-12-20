@@ -71,6 +71,8 @@
                                                 children:_children token:_token];
     node->_submenuTitle = _submenuTitle;
     node->_images = _images;
+    node->_iconPath = _iconPath;
+    node->_iconFile = _iconFile;
     node->_shortcutViaMenu = _shortcutViaMenu;
     return node;
 }
@@ -121,6 +123,14 @@
     return node;
 }
 
+- (instancetype)nodeWithIconPath:(NSString *)iconPath iconFile:(NSString *)iconFile
+{
+    MBMenuNode *node = [self draft];
+    node->_iconPath = [iconPath copy];
+    node->_iconFile = [iconFile copy];
+    return node;
+}
+
 - (BOOL)isSeparator
 {
     return _role == MBMenuRoleSeparator;
@@ -138,6 +148,7 @@ static BOOL Same(id a, id b)
         && [_keyEquivalent isEqualToString:other->_keyEquivalent]
         && _modifiers == other->_modifiers && Same(_token, other->_token)
         && Same(_submenuTitle, other->_submenuTitle) && Same(_images, other->_images)
+        && Same(_iconPath, other->_iconPath) && Same(_iconFile, other->_iconFile)
         && _shortcutViaMenu == other->_shortcutViaMenu
         && (_children == nil) == (other->_children == nil);
 }

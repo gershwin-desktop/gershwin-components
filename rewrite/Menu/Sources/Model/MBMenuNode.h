@@ -59,6 +59,12 @@ typedef NS_ENUM(NSInteger, MBMenuChange) {
 /* PNG data a program sent: keys "image", "onStateImage",
    "mixedStateImage", "offStateImage" (Q129). */
 @property (nonatomic, readonly, copy) NSDictionary *images;
+/* The picture of an entry that has a file: an image file to show, or
+   where there is none the file whose workspace icon to show (an
+   application, a folder, a document).  Resolved when the menu is built
+   (Q073), so an entry costs a path, not a picture.  nil: no picture. */
+@property (nonatomic, readonly, copy) NSString *iconPath;
+@property (nonatomic, readonly, copy) NSString *iconFile;
 /* The program wants its key equivalent handled by Menu's grab (Q198). */
 @property (nonatomic, readonly) BOOL shortcutViaMenu;
 
@@ -80,6 +86,9 @@ typedef NS_ENUM(NSInteger, MBMenuChange) {
 - (instancetype)nodeWithEnabled:(BOOL)enabled state:(MBMenuState)state;
 - (instancetype)nodeWithSubmenuTitle:(NSString *)submenuTitle images:(NSDictionary *)images
                      shortcutViaMenu:(BOOL)shortcutViaMenu;
+
+/* The same item with the picture of an image file or of a file. */
+- (instancetype)nodeWithIconPath:(NSString *)iconPath iconFile:(NSString *)iconFile;
 
 - (BOOL)isSeparator;
 

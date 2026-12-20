@@ -6,6 +6,10 @@
 
 #import <AppKit/AppKit.h>
 
+/* Posted when the left button goes down on the bar, before the press is
+   handled (a menu opens and is tracked from it, Q444). */
+extern NSString *const MBBarPressNotification;
+
 /* The bar's window.  Only the bar controller places it: the toolkit's own
    move of every window by its monitor's shift on a screen change would move
    it a second time, often onto another monitor (Q074). */
