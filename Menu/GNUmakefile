@@ -115,6 +115,7 @@ Menu_OBJC_FILES += \
 	$(REWRITE)/StatusItems/MBStatusItemsHost.m \
 	$(REWRITE)/StatusItems/MBStatusItemsLayout.m \
 	$(REWRITE)/BarUI/MBBarMenuView.m \
+	$(REWRITE)/BarUI/MBMenuIcon.m \
 	$(REWRITE)/Model/MBMenuNode.m
 
 # Header files

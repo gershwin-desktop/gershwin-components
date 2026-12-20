@@ -404,7 +404,7 @@ REWRITE = ../../../rewrite/Menu/Sources
 STATUSBAR = $(CURDIR)/../../../Libraries/StatusBar
 t_StatusItemsBar_OBJC_FILES = t_StatusItemsBar.m ../../MenuStatusItemsBar.m \
 	$(REWRITE)/StatusItems/MBStatusItemsHost.m $(REWRITE)/StatusItems/MBStatusItemsLayout.m \
-	$(REWRITE)/BarUI/MBBarMenuView.m $(REWRITE)/Model/MBMenuNode.m \
+	$(REWRITE)/BarUI/MBBarMenuView.m $(REWRITE)/BarUI/MBMenuIcon.m $(REWRITE)/Model/MBMenuNode.m \
 	../../MenuBarLayout.m ../../MenuBarGeometry.m ../../PrimaryMonitor.m
 t_StatusItemsBar_INCLUDE_DIRS += -I$(REWRITE)/StatusItems -I$(REWRITE)/BarUI -I$(REWRITE)/Model \
 	-I$(STATUSBAR)
@@ -416,6 +416,7 @@ t_StatusItemsBar_LDFLAGS += -L$(STATUSBAR)/obj -Wl,-rpath,$(STATUSBAR)/obj
 $(REWRITE)/StatusItems/MBStatusItemsHost.m_FILE_FLAGS += $(ARCFLAGS)
 $(REWRITE)/StatusItems/MBStatusItemsLayout.m_FILE_FLAGS += $(ARCFLAGS)
 $(REWRITE)/BarUI/MBBarMenuView.m_FILE_FLAGS += $(ARCFLAGS)
+$(REWRITE)/BarUI/MBMenuIcon.m_FILE_FLAGS += $(ARCFLAGS)
 $(REWRITE)/Model/MBMenuNode.m_FILE_FLAGS += $(ARCFLAGS)
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make
