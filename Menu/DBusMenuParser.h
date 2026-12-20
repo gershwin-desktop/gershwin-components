@@ -40,4 +40,8 @@
 // Cleanup method
 + (void)cleanup;
 
+// The shortcuts kept for a program's sibling windows; stays below a bound
+// however often the program renumbers its menu.
++ (NSUInteger)cachedShortcutCountForService:(NSString *)serviceName;
+
 @end

@@ -54,11 +54,23 @@ static void cacheShortcut(NSString *service, NSNumber *itemId,
         byService = [[NSMutableDictionary alloc] init];
         [_shortcutCache setObject:byService forKey:service];
     }
+    /* Chromium and Brave number the items of a rebuilt menu anew, and
+       rebuild on every tab change: the ids of a day have no end.  At the
+       bound the old ones go; the current menu's are cached again as it is
+       read. */
+    if ([byService objectForKey:itemId] == nil && [byService count] >= 512) {
+        [byService removeAllObjects];
+    }
     [byService setObject:@{@"key": key ?: @"", @"modifiers": @(modifiers)}
                   forKey:itemId];
 }
 
 @implementation DBusMenuParser
+
++ (NSUInteger)cachedShortcutCountForService:(NSString *)serviceName
+{
+    return serviceName != nil ? [[_shortcutCache objectForKey:serviceName] count] : 0;
+}
 
 + (void)initialize
 {
