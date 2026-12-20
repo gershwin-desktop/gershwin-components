@@ -20,6 +20,7 @@
  *   activated ID         Event "clicked" arrived for the item
  *   event ID TYPE        any other Event
  *   layout-updated       LayoutUpdated was sent (--layout-update-after)
+ *   churned N            the menu was numbered anew N times (--churn, every 100th)
  *   active ID            _NET_ACTIVE_WINDOW changed (only with --focus-juggle)
  *   juggle begin / end   the focus went to the helper window and back
  */
@@ -107,6 +108,7 @@ static void build_menu(int with_quit)
 static int opt_late_export_ms = -1;
 static int opt_children_on_about_to_show;
 static int opt_layout_update_after = -1;
+static int opt_churn_ms = -1;
 static int opt_props_only;
 static int opt_focus_juggle;
 static int opt_juggle_delay_ms = 150;
@@ -585,6 +587,8 @@ int main(int argc, char **argv)
             opt_children_on_about_to_show = 1;
         } else if (strcmp(a, "--layout-update-after") == 0 && i + 1 < argc) {
             opt_layout_update_after = atoi(argv[++i]);
+        } else if (strcmp(a, "--churn") == 0 && i + 1 < argc) {
+            opt_churn_ms = atoi(argv[++i]);
         } else if (strcmp(a, "--props-only") == 0) {
             opt_props_only = 1;
         } else if (strcmp(a, "--focus-juggle") == 0) {
@@ -654,6 +658,8 @@ int main(int argc, char **argv)
 
     int late_done = (opt_late_export_ms < 0);
     int update_done = (opt_layout_update_after < 0);
+    long churn_at = start + opt_churn_ms;
+    unsigned churns = 0;
     JuggleState juggle = JUGGLE_IDLE;
     long juggle_at = 0;
     long juggle_quiet_until = 0;
@@ -721,6 +727,22 @@ int main(int argc, char **argv)
             revision++;
             send_layout_updated();
             say("layout-updated");
+        }
+        /* Chromium numbers the items of a rebuilt menu anew, and rebuilds
+           on every tab change: the same menu under new ids. */
+        if (opt_churn_ms > 0 && now_ms() >= churn_at) {
+            churn_at = now_ms() + opt_churn_ms;
+            for (int i = 0; i < item_count; i++) {
+                items[i].id += 1000;
+                if (items[i].parent != 0) {
+                    items[i].parent += 1000;
+                }
+            }
+            revision++;
+            send_layout_updated();
+            if (++churns % 100 == 0) {
+                say("churned %u", churns);
+            }
         }
         if (juggle == JUGGLE_WAIT_START && now_ms() >= juggle_at) {
             say("juggle begin");
