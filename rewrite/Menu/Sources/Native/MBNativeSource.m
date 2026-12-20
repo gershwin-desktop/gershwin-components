@@ -437,6 +437,12 @@ static unsigned long WindowOf(id windowId)
 
 - (void)menuBarBeganTrackingForWindow:(unsigned long)window client:(NSString *)client
 {
+    /* The bar tells this for whatever program is shown; a DBusMenu program
+       (a bus name) is no client of this source: asking it finds no object-service
+       connection, and it would be declared dead and its menus dropped. */
+    if (![client hasPrefix:[_prefix stringByAppendingString:@"."]]) {
+        return;
+    }
     __weak MBNativeSource *weakSelf = self;
     [self withClient:client what:@"the tracking notice" body:^(id proxy) {
         [(id<GSGNUstepMenuClient>)proxy menuBarDidBeginTracking];
