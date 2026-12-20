@@ -21,6 +21,9 @@ Books_OBJC_FILES = \
 	BookshelfView.m \
 	BookCoverThumbnails.m \
 	BookReaderController.m \
+	ComicArchive.m \
+	ComicSpread.m \
+	ComicReaderController.m \
 	BookPageView.m \
 	BookPageTextView.m \
 	BookTextSelection.m \
@@ -49,6 +52,9 @@ Books_HEADER_FILES = \
 	BookshelfView.h \
 	BookCoverThumbnails.h \
 	BookReaderController.h \
+	ComicArchive.h \
+	ComicSpread.h \
+	ComicReaderController.h \
 	BookPageView.h \
 	BookPageTextView.h \
 	BookTextSelection.h \
@@ -72,8 +78,9 @@ Books_RESOURCE_FILES = \
 	BooksInfo.plist
 
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0 -Wno-protocol
-# zlib inflates the books' files; GNUstep itself links it on every system
-ADDITIONAL_GUI_LIBS += -lGL -lz
+# zlib inflates the books' files; GNUstep itself links it on every system.
+# libarchive reads the comic books (CBZ, CBR, CB7).
+ADDITIONAL_GUI_LIBS += -lGL -lz -larchive
 
 Books_LANGUAGES = English Japanese
 Books_LOCALIZED_RESOURCE_FILES = Localizable.strings

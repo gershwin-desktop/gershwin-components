@@ -10,12 +10,14 @@
 #import "LibraryStore.h"
 #import "LibraryBook.h"
 #import "BookReaderController.h"
+#import "ComicReaderController.h"
+#import "ComicArchive.h"
 #import "AppearanceMetrics.h"
 
 @interface BookshelfController () <BookshelfViewDelegate, NSWindowDelegate>
 @property (nonatomic, strong) BookshelfView *shelf;
 @property (nonatomic, strong) NSScrollView *scroll;
-@property (nonatomic, strong) NSMutableArray<BookReaderController *> *openReaders;
+@property (nonatomic, strong) NSMutableArray<NSWindowController *> *openReaders;
 @property (nonatomic, strong) NSButton *openButton;
 @property (nonatomic, strong) NSButton *removeButton;
 @end
@@ -132,9 +134,9 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
 - (void)addBook:(id)sender
 {
   NSOpenPanel *panel = [NSOpenPanel openPanel];
-  [panel setAllowedFileTypes:@[ @"epub" ]];
+  [panel setAllowedFileTypes:@[ @"epub", @"cbz", @"cbr", @"cb7" ]];
   [panel setAllowsMultipleSelection:YES];
-  [panel setTitle:NSLocalizedString(@"Add EPUB Books", nil)];
+  [panel setTitle:NSLocalizedString(@"Add Books", nil)];
   NSInteger rc = [panel runModal];
   if (rc == NSOKButton)
     {
@@ -175,7 +177,9 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
       [a runModal];
       return NO;
     }
-  BookReaderController *reader = [[BookReaderController alloc] initWithLibraryBook:book];
+  NSWindowController *reader = [book isComic]
+      ? [[ComicReaderController alloc] initWithLibraryBook:book]
+      : [[BookReaderController alloc] initWithLibraryBook:book];
   if (reader == nil) return NO;
   NSRect screenRect;
   if (_shelf.selectedIndex >= 0)
@@ -191,7 +195,14 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
       NSRect sr = [[NSScreen mainScreen] frame];
       screenRect = NSMakeRect(NSMidX(sr) - 120, NSMidY(sr) - 120, 240, 240);
     }
-  [reader showWithZoomFromRect:screenRect];
+  if ([reader isKindOfClass:[ComicReaderController class]])
+    {
+      [(ComicReaderController *)reader show];
+    }
+  else
+    {
+      [(BookReaderController *)reader showWithZoomFromRect:screenRect];
+    }
   [_openReaders addObject:reader];
   [[LibraryStore sharedStore] setCurrentBookPath:book.epubPath];
   // A book is open: hide the bookshelf until every reader is closed again.
@@ -243,7 +254,7 @@ static const CGFloat kToolbarHeight = METRICS_CONTENT_TOP_MARGIN + METRICS_BUTTO
     }
   else
     {
-      [[LibraryStore sharedStore] setCurrentBookPath:[[_openReaders lastObject] libraryBook].epubPath];
+      [[LibraryStore sharedStore] setCurrentBookPath:[(id)[_openReaders lastObject] libraryBook].epubPath];
     }
 }
 

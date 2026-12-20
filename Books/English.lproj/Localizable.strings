@@ -211,3 +211,14 @@
 /* ./LibraryBook.m:122 */
 "Unknown author" = "Unknown author";
 
+"Add Books" = "Add Books";
+"This comic book cannot be opened" = "This comic book cannot be opened";
+"The comic book is encrypted." = "The comic book is encrypted.";
+"The comic book has no pages." = "The comic book has no pages.";
+"Fit Window" = "Fit Window";
+"Fit Width" = "Fit Width";
+"Actual Size" = "Actual Size";
+"Two Pages" = "Two Pages";
+"Right to Left" = "Right to Left";
+"Pages %lu-%lu of %lu" = "Pages %lu-%lu of %lu";
+"Page %lu of %lu" = "Page %lu of %lu";

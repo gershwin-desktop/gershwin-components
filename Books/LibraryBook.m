@@ -6,6 +6,7 @@
 
 #import "LibraryBook.h"
 #import "EPUBBook.h"
+#import "ComicArchive.h"
 
 @implementation LibraryBook
 
@@ -35,6 +36,11 @@
       _title = [[path lastPathComponent] copy];
       _author = @"";
       _coverPath = nil;
+      if ([ComicArchive isComicPath:path])
+        {
+          [self readComicDetails];
+          return self;
+        }
       NSError *err = nil;
       EPUBBook *book = [[EPUBBook alloc] initWithEPUBAtPath:path error:&err];
       if (book)
@@ -51,6 +57,26 @@
         }
     }
   return self;
+}
+
+- (BOOL)isComic
+{
+  return [ComicArchive isComicPath:_epubPath];
+}
+
+// The title and the first page, which is the cover, of a comic book
+- (void)readComicDetails
+{
+  ComicArchive *comic = [ComicArchive archiveAtPath:_epubPath error:NULL];
+  _title = [[comic title] length] > 0 ? [comic title]
+                                      : [[[_epubPath lastPathComponent] stringByDeletingPathExtension] copy];
+  if (comic != nil)
+    {
+      NSString *first = [comic pageNames][0];
+      _coverPath = [self keepCoverBytes:[comic dataForPageAtIndex:0 error:NULL]
+                            extension:[first pathExtension]];
+    }
+  _coverChecked = YES;
 }
 
 + (NSString *)coverDirectory
@@ -81,20 +107,28 @@ static NSString *StableName(NSString *path)
 
 - (NSString *)keepCoverAt:(NSString *)source
 {
-  if ([source length] == 0 || [_epubPath length] == 0)
+  if ([source length] == 0)
+    {
+      return nil;
+    }
+  // Read from the open book's archive: the cover is the one file of the
+  // book that is written to disk
+  return [self keepCoverBytes:EPUBContentData(source) extension:[source pathExtension]];
+}
+
+- (NSString *)keepCoverBytes:(NSData *)bytes extension:(NSString *)extension
+{
+  if (bytes == nil || [_epubPath length] == 0)
     {
       return nil;
     }
   NSFileManager *fm = [NSFileManager defaultManager];
   NSString *dir = [[self class] coverDirectory];
   [fm createDirectoryAtPath:dir withIntermediateDirectories:YES attributes:nil error:NULL];
-  NSString *ext = [[source pathExtension] length] > 0 ? [source pathExtension] : @"img";
+  NSString *ext = [extension length] > 0 ? extension : @"img";
   NSString *target = [[dir stringByAppendingPathComponent:StableName([_epubPath stringByStandardizingPath])]
                          stringByAppendingPathExtension:ext];
-  // Read from the open book's archive: the cover is the one file of the
-  // book that is written to disk
-  NSData *bytes = EPUBContentData(source);
-  if (bytes == nil || ![bytes writeToFile:target atomically:YES])
+  if (![bytes writeToFile:target atomically:YES])
     {
       return nil;
     }
@@ -103,6 +137,11 @@ static NSString *StableName(NSString *path)
 
 - (void)refreshCover
 {
+  if ([self isComic])
+    {
+      [self readComicDetails];
+      return;
+    }
   EPUBBook *book = [[EPUBBook alloc] initWithEPUBAtPath:_epubPath error:NULL];
   if (book != nil)
     {
@@ -137,6 +176,9 @@ static NSString *StableName(NSString *path)
   [coder encodeDouble:_lineSpacing forKey:@"lineSpacing"];
   [coder encodeDouble:_pageMargin forKey:@"pageMargin"];
   [coder encodeObject:_fontFamily forKey:@"fontFamily"];
+  [coder encodeBool:_comicTwoPage forKey:@"comicTwoPage"];
+  [coder encodeBool:_comicRightToLeft forKey:@"comicRightToLeft"];
+  [coder encodeInteger:_comicFit forKey:@"comicFit"];
 }
 
 - (instancetype)initWithCoder:(NSCoder *)coder
@@ -158,6 +200,9 @@ static NSString *StableName(NSString *path)
       _pageMargin = [coder decodeDoubleForKey:@"pageMargin"];
       if (_pageMargin < 4.0) _pageMargin = 24.0;
       _fontFamily = [coder decodeObjectForKey:@"fontFamily"];
+      _comicTwoPage = [coder decodeBoolForKey:@"comicTwoPage"];
+      _comicRightToLeft = [coder decodeBoolForKey:@"comicRightToLeft"];
+      _comicFit = [coder decodeIntegerForKey:@"comicFit"];
       if (_fontSize < 8.0) _fontSize = 16.0;
     }
   return self;

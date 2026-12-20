@@ -5,6 +5,7 @@
  */
 
 #import "BookshelfView.h"
+#import "ComicArchive.h"
 #import "BookCoverThumbnails.h"
 #include <math.h>
 
@@ -49,6 +50,13 @@ static BOOL IsBook(id object)
 {
   return [object respondsToSelector:@selector(displayTitle)]
          && [object respondsToSelector:@selector(coverPath)];
+}
+
+// What the shelf accepts when files are dropped on it
+static BOOL IsBookFile(NSString *path)
+{
+  return [[path pathExtension] caseInsensitiveCompare:@"epub"] == NSOrderedSame
+         || [ComicArchive isComicPath:path];
 }
 
 @implementation BookshelfView
@@ -968,7 +976,7 @@ static void DrawShadeGradient(NSRect r, CGFloat startAlpha, CGFloat endAlpha, CG
     {
       NSArray *files = [pb propertyListForType:NSFilenamesPboardType];
       for (NSString *f in files)
-        if ([[f pathExtension] caseInsensitiveCompare:@"epub"] == NSOrderedSame)
+        if (IsBookFile(f))
           return NSDragOperationCopy;
     }
   return NSDragOperationNone;
@@ -980,7 +988,7 @@ static void DrawShadeGradient(NSRect r, CGFloat startAlpha, CGFloat endAlpha, CG
   NSArray *files = [pb propertyListForType:NSFilenamesPboardType];
   NSMutableArray *epubs = [NSMutableArray array];
   for (NSString *f in files)
-    if ([[f pathExtension] caseInsensitiveCompare:@"epub"] == NSOrderedSame)
+    if (IsBookFile(f))
       [epubs addObject:f];
   if ([epubs count] && _delegate &&
       [_delegate respondsToSelector:@selector(bookshelfDidRequestAddFiles:)])

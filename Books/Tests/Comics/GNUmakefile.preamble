@@ -1,0 +1,6 @@
+# libarchive reads the containers; the test tool stays MRC as the
+# ObjectTesting macros expect, the unit under test gets ARC.
+ADDITIONAL_OBJCFLAGS += -Wno-protocol
+../../ComicArchive.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0
+t_ComicArchive_TOOL_LIBS += -larchive
+../../ComicSpread.m_FILE_FLAGS += -fobjc-arc -fobjc-runtime=gnustep-2.0

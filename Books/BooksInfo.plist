@@ -9,7 +9,7 @@
 	<key>ApplicationName</key>
 	<string>Books</string>
 	<key>ApplicationDescription</key>
-	<string>Read EPUB e-books on a wooden bookshelf with page-turning animations</string>
+	<string>Read EPUB e-books and comic books on a wooden bookshelf with page-turning animations</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.gershwin-desktop.Books</string>
 	<key>CFBundleExecutable</key>
@@ -57,6 +57,20 @@
 			<key>NSUnixExtensions</key>
 			<array>
 				<string>epub</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSDocumentType</key>
+			<string>cbz</string>
+			<key>NSRole</key>
+			<string>Viewer</string>
+			<key>NSHumanReadableName</key>
+			<string>Comic Book</string>
+			<key>NSUnixExtensions</key>
+			<array>
+				<string>cbz</string>
+				<string>cbr</string>
+				<string>cb7</string>
 			</array>
 		</dict>
 	</array>

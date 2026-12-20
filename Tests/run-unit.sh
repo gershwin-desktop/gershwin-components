@@ -47,6 +47,7 @@ Assistants/InstallDevuanRuntime/Tests/Unit
 Assistants/SetupAssistant/Tests/Unit
 Bluetooth/Tests
 Books/Tests/Archive
+Books/Tests/Comics x
 Books/Tests/Bookshelf x
 Books/Tests/OPDS
 Books/Tests/PageNumbers

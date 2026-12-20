@@ -6,6 +6,7 @@
 
 #import <AppKit/AppKit.h>
 #import "BooksAppDelegate.h"
+#import "ComicArchive.h"
 #import "BookshelfController.h"
 #import "LibraryStore.h"
 #import "LibraryBook.h"
@@ -138,7 +139,8 @@
 
 - (BOOL)application:(NSApplication *)app openFile:(NSString *)filename
 {
-  if ([[filename pathExtension] caseInsensitiveCompare:@"epub"] == NSOrderedSame)
+  if ([[filename pathExtension] caseInsensitiveCompare:@"epub"] == NSOrderedSame
+      || [ComicArchive isComicPath:filename])
     {
       _launchedWithFile = YES;
       [[LibraryStore sharedStore] addBookAtPath:filename];

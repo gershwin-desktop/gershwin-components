@@ -30,6 +30,13 @@
 @property (nonatomic, assign) CGFloat pageMargin;     // text inset from page edge, points
 @property (nonatomic, copy) NSString *fontFamily;     // nil = book default face
 
+// Comic book (CBZ/CBR) reading settings; lastSpreadIndex holds the page.
+@property (nonatomic, assign) BOOL comicTwoPage;
+@property (nonatomic, assign) BOOL comicRightToLeft;
+@property (nonatomic, assign) NSInteger comicFit;     // ComicFit* in ComicReaderController.h
+// YES when the file is a comic book archive and not an EPUB.
+@property (nonatomic, readonly) BOOL isComic;
+
 - (instancetype)initWithEpubPath:(NSString *)path;
 - (NSString *)displayTitle;
 - (NSString *)displayAuthor;
