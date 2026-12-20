@@ -146,6 +146,7 @@ static WLAN *ActiveWLANFromNMCLI(void)
     StatusItemRefresh *_refresh;
     /* Main thread. */
     BOOL _available, _enabled, _accessPointPossible, _internet, _busy, _menuWaiting;
+    BOOL _again, _againForMenu;
     WLAN *_connected;
     NSArray *_networks;
     NSString *_accessPointSSID, *_checkedSSID, *_portalOpenedFor;
@@ -218,12 +219,15 @@ static WLAN *ActiveWLANFromNMCLI(void)
     }
 }
 
-/* One refresh at a time: one asked for while another runs is absorbed,
-   a menu opened meanwhile only marks its result as awaited. */
+/* One refresh at a time.  One asked for while another runs follows it,
+   once however many were asked: the state may have changed after the
+   running read asked about it, and a menu wants what only its own read
+   asks. */
 - (void)refresh:(BOOL)forMenu
 {
     if (_busy) {
-        _menuWaiting = _menuWaiting || forMenu;
+        _again = YES;
+        _againForMenu = _againForMenu || forMenu;
         return;
     }
     _busy = YES;
@@ -306,6 +310,14 @@ static WLAN *ActiveWLANFromNMCLI(void)
     BOOL forMenu = _menuWaiting;
     _busy = NO;
     _menuWaiting = NO;
+    if (_again) {
+        BOOL againForMenu = _againForMenu;
+        _again = NO;
+        _againForMenu = NO;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self refresh:againForMenu];
+        });
+    }
     if (reading == nil) {
         return;
     }
