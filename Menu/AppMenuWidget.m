@@ -1894,6 +1894,10 @@ static NSString *MenuTopLevelTitleForItem(NSMenuItem *item)
        cascade that showed up as the bulk of Menu's CPU. */
     NSMenu *appsSubmenu = self.cachedAppsSubmenu;
     if (!appsSubmenu || treeChanged) {
+        NSMenu *oldAppsSubmenu = appsSubmenu;
+        if (oldAppsSubmenu != nil && [oldAppsSubmenu supermenu] != nil) {
+            [oldAppsSubmenu setSupermenu:nil];
+        }
         appsSubmenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Applications", nil)];
         NSDebugLLog(@"gwcomp", @"AppMenuWidget: Scanning app tree with %ld root keys", (long)[[appTree allKeys] count]);
         /* Items of a submenu built before this one get no icons any more. */
