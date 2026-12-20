@@ -36,6 +36,22 @@ static const NSUInteger CacheLimit = 6;
   return [@[ @"cbz", @"cbr", @"cb7", @"cbt" ] containsObject:ext];
 }
 
++ (NSString *)titleForPath:(NSString *)path
+{
+  NSString *name = [[[path lastPathComponent] stringByDeletingPathExtension]
+      stringByReplacingOccurrencesOfString:@"_" withString:@" "];
+  NSArray *words = [name componentsSeparatedByCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+  NSMutableArray *kept = [NSMutableArray array];
+  for (NSString *w in words)
+    {
+      if ([w length] > 0)
+        {
+          [kept addObject:w];
+        }
+    }
+  return [kept componentsJoinedByString:@" "];
+}
+
 + (BOOL)isPageName:(NSString *)name
 {
   for (NSString *part in [name pathComponents])

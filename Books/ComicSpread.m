@@ -34,10 +34,13 @@
   return next < count ? next : index;
 }
 
-// Pages pair up from page 1, so a spread that does not start at page 1
-// starts one or two pages back; the answer is found by walking forward from
-// the last wide page or the cover, which never needs more than the pages
-// before index.
+// Spreads are fixed by the last page that stood alone before index: the
+// cover, or a wide page.  The reader has to decode a page to learn whether
+// it is wide, so only the few pages before index are looked at; with no such
+// page in that window the pages are taken to pair up from page 1, as they do
+// in a book without wide pages.
+static const NSUInteger LookBack = 8;
+
 + (NSUInteger)previousStartFrom:(NSUInteger)index
                       pageCount:(NSUInteger)count
                         twoPage:(BOOL)twoPage
@@ -51,13 +54,33 @@
     {
       return index - 1;
     }
-  NSUInteger i = 0;
-  NSUInteger previous = 0;
+  NSUInteger low = index > LookBack ? index - LookBack : 0;
+  BOOL found = NO;
+  NSUInteger anchor = 0;
+  for (NSUInteger p = index - 1; ; p--)
+    {
+      if (p == 0 || isWide(p))
+        {
+          anchor = p;
+          found = YES;
+          break;
+        }
+      if (p <= low)
+        {
+          break;
+        }
+    }
+  if (!found)
+    {
+      // Pairs start on odd pages: the one before index
+      return (index - 1) % 2 == 1 ? index - 1 : index - 2;
+    }
+  NSUInteger i = anchor;
+  NSUInteger previous = anchor;
   while (i < index)
     {
       previous = i;
-      NSRange r = [self spreadAtIndex:i pageCount:count twoPage:YES isWide:isWide];
-      i = NSMaxRange(r);
+      i = NSMaxRange([self spreadAtIndex:i pageCount:count twoPage:YES isWide:isWide]);
     }
   return previous;
 }

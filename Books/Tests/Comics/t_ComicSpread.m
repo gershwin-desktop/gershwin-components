@@ -42,6 +42,22 @@ int main(int argc, char **argv)
   PASS([ComicSpread previousStartFrom:4 pageCount:10 twoPage:YES isWide:page4wide] == 3, "previous of a wide page");
   PASS([ComicSpread previousStartFrom:5 pageCount:10 twoPage:NO isWide:none] == 4, "single: one back");
 
+  /* Going back deep into a book must not look at every page before it:
+   * the reader decodes a page to learn whether it is wide */
+  {
+    __block NSUInteger looked = 0;
+    BOOL (^counting)(NSUInteger) = ^BOOL(NSUInteger p) { looked++; return NO; };
+    NSUInteger prev = [ComicSpread previousStartFrom:200 pageCount:300 twoPage:YES isWide:counting];
+    PASS(prev == 199, "back from page 200 of 300 pairs on");
+    PASS(looked <= 24, "back from page 200 looks at a few pages, not all (looked at %lu)", (unsigned long)looked);
+    PASS([ComicSpread previousStartFrom:13 pageCount:30 twoPage:YES isWide:none] == 11, "back from the odd start 13");
+    BOOL (^wide100)(NSUInteger) = ^BOOL(NSUInteger p) { return p == 100; };
+    PASS([ComicSpread previousStartFrom:105 pageCount:300 twoPage:YES isWide:wide100] == 103,
+         "pairs restart after a wide page near by");
+    PASS([ComicSpread previousStartFrom:101 pageCount:300 twoPage:YES isWide:wide100] == 100,
+         "the wide page itself is the previous spread");
+  }
+
   [pool release];
   return 0;
 }

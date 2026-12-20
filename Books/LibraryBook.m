@@ -69,7 +69,7 @@
 {
   ComicArchive *comic = [ComicArchive archiveAtPath:_epubPath error:NULL];
   _title = [[comic title] length] > 0 ? [comic title]
-                                      : [[[_epubPath lastPathComponent] stringByDeletingPathExtension] copy];
+                                      : [ComicArchive titleForPath:_epubPath];
   if (comic != nil)
     {
       NSString *first = [comic pageNames][0];

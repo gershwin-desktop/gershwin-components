@@ -31,6 +31,11 @@ int main(int argc, char **argv)
        && ![ComicArchive isPageName:@"x/.a.png"] && ![ComicArchive isPageName:@"Thumbs.db"],
        "only visible images are pages");
 
+  PASS_EQUAL([ComicArchive titleForPath:@"/x/Roy_Rogers_Comics_009__1948.cbr"], @"Roy Rogers Comics 009 1948",
+             "underscores become spaces, runs of them one");
+  PASS_EQUAL([ComicArchive titleForPath:@"/x/  Batman  v2 .CBZ"], @"Batman v2", "spaces are trimmed and collapsed");
+  PASS_EQUAL([ComicArchive titleForPath:@"/x/Spirou.cb7"], @"Spirou", "a plain name stays");
+
   for (NSString *name in @[ @"sample.cbz", @"sample.cbr", @"zipinside.cbr", @"sample.cb7" ])
     {
       NSError *err = nil;

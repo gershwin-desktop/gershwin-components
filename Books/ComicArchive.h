@@ -19,6 +19,9 @@
 /// Whether the file name has a comic book extension (cbz cbr cb7 cbt).
 + (BOOL)isComicPath:(NSString *)path;
 
+/// A readable title from the file name: no extension, underscores as spaces.
++ (NSString *)titleForPath:(NSString *)path;
+
 /// Whether an entry name is a page: an image, not hidden, not a resource fork.
 + (BOOL)isPageName:(NSString *)name;
 
