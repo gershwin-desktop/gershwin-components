@@ -544,7 +544,8 @@ Parts:
 5. **Later, the freedesktop tray** (StatusNotifierItem over D-Bus, used by
    GTK, Qt and Electron programs): Menu can host those items through the
    same host, so all status items look and behave alike. A separate card
-   once parts 1 to 3 are done.
+   once parts 1 to 3 are done. Done in MenuNext (Phase 6): `MBTrayHost`,
+   checked by `t_Tray` and `Tests/Clients/check-tray-client.sh`.
 
 Upstream: the library fills a gap libs-gui has; once it is proven here, the
 clean-room implementation can be offered to GNUstep's libs-gui, which would

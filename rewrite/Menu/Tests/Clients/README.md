@@ -153,6 +153,38 @@ the pane's distributed notification `io.github.gershwin-desktop.Menu.ExtrasChang
 Both Menus show the ticked items and hide the others (QUIRKS Q377); the
 `status-items` scenario uses it.
 
+## tray-client (C with libdbus, `obj/tray-client`)
+
+A tray item as GTK, Qt and Electron programs make one (freedesktop
+StatusNotifierItem): it owns `org.kde.StatusNotifierItem-PID-1`, serves the
+item at `/StatusNotifierItem` (properties, red pixmaps of 16, 22 and 32
+pixels) and a DBusMenu at `/MenuBar` (Open Tray Client, a separator, More >
+Inner), and registers with the watcher once one is on the bus. stdout:
+`service NAME`, `registered`, `activate X Y`, `context-menu X Y`,
+`secondary-activate X Y`, `scroll DELTA ORIENTATION`, `about-to-show ID`,
+`clicked ID`, `changed`.
+
+| Switch | What it does | What MenuNext shows |
+| --- | --- | --- |
+| `--id ID`, `--title TEXT` | the item's Id and Title | an item saved as `Tray ID`, tooltip TEXT |
+| `--icon-name NAME` | an icon name besides the pixmaps | the pixmaps (they win) |
+| `--status S` | Active, Passive or NeedsAttention | Passive hides the item |
+| `--no-menu` | no Menu property | clicks send Activate, ContextMenu, SecondaryActivate |
+| `--item-is-menu` | ItemIsMenu true | the left button opens the menu |
+| `--register-path` | registers its object path instead of its bus name | the same item (the sender is the service) |
+| `--change-after MS` | green pixmaps and NewIcon after MS | the new icon |
+| `--exit-after MS` | ends after MS | the item leaves |
+
+`check-tray-client.sh` (display `$CHECK_DISPLAY`, default 241;
+`MENU_BINARY` defaults to the installed MenuNext) starts MenuNext with only
+the two tray items listed, runs one client with a menu and one without, and
+clicks them with `xdotool`: the item shows, the left and right buttons open
+its menu (AboutToShow reaches the program, a chosen item sends Event
+clicked), the middle button sends SecondaryActivate; the item without a
+menu gets Activate, ContextMenu, SecondaryActivate and Scroll; both leave
+when their program ends. `../Unit/t_Tray` runs it against MBTrayHost on a
+private bus.
+
 ## Notes for the other cards
 
 `GNUmakefile` builds every stand-in; add a program to `APP_NAME` or

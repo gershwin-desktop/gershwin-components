@@ -109,3 +109,21 @@ out items.
   program runs and disappear when it ends. They reach Menu whatever theme
   the program uses: the client is `StatusItems.bundle`, loaded through the
   `GSAppKitUserBundles` default, never part of a theme.
+- **Other buttons and the wheel:** the right button opens an item's menu as
+  the left one does. An item without a menu gets its action for the right
+  or the other button only if it asked for them with `-sendActionOn:`
+  (`NSRightMouseDownMask`, `NSOtherMouseDownMask`). The wheel turned over an
+  item goes to its target if the target answers
+  `-statusItem:scrollWheel:` (the tray's items do); otherwise nothing.
+- **Click on an item without a menu:** the action is sent when the button
+  comes up over the item, as with a button; released elsewhere, nothing.
+- **Tray items (freedesktop StatusNotifierItem):** Menu is the status
+  notifier watcher and a host (or only a host when another watcher runs).
+  Each item becomes an `NSStatusItem` whose autosave name is `Tray <Id>`
+  (`Tray <Id> 2` for a second item of the same Id), so the person can
+  place and hide them like any other. A `Passive` item has length 0 and is
+  hidden; `NeedsAttention` shows the attention icon. Its menu (DBusMenu)
+  is the item's menu; without one the left button sends Activate, the
+  right ContextMenu, the middle SecondaryActivate, the wheel Scroll. Icons
+  come from the item's pixmaps (the size nearest the bar) or from PNG
+  files of the icon themes; an icon only in SVG shows the title instead.

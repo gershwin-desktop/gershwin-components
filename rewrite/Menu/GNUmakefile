@@ -155,6 +155,8 @@ STATUSBAR = ../../Libraries/StatusBar
 MenuNext_OBJC_FILES += \
 	Sources/StatusItems/MBStatusItemsLayout.m \
 	Sources/StatusItems/MBStatusItemsHost.m \
+	Sources/StatusItems/MBTrayModel.m \
+	Sources/StatusItems/MBTrayHost.m \
 	$(OLD)/MenuBarLayout.m
 ADDITIONAL_INCLUDE_DIRS += -ISources/StatusItems -I$(STATUSBAR)
 ADDITIONAL_LIB_DIRS += $(if $(wildcard $(STATUSBAR)/obj/libStatusBar.so),-L$(STATUSBAR)/obj)

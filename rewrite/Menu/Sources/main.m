@@ -29,6 +29,7 @@
 #import "MBMPRIS.h"
 #import "MBSearchPanel.h"
 #import "MBStatusItemsHost.h"
+#import "MBTrayHost.h"
 #import "MenuApplicationActivation.h"
 #import "MBLifecycle.h"
 #import "MBTakeover.h"
@@ -57,6 +58,7 @@
 @property (nonatomic, strong) MBMediaHub *mediaHub;
 @property (nonatomic, strong) MBSearchPanel *search;
 @property (nonatomic, strong) MBStatusItemsHost *statusItems;
+@property (nonatomic, strong) MBTrayHost *tray;
 /* The programs with menus of their own, as the core last said. */
 @property (nonatomic, copy) NSArray *applicationPIDs;
 /* The menus on the bar as the core last gave them (the system menu
@@ -204,6 +206,9 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
         self.dbusSource.delegate = self;
         [self.dbusSource start];
         [self.dbusSource windowCameForward:self.frontWindow];
+        /* The freedesktop tray's items, as status items of the host. */
+        self.tray = [[MBTrayHost alloc] initWithBus:self.dbus];
+        [self.tray start];
     }
     /* The system menu went up before the X thread was there. */
     [self grabShortcuts];

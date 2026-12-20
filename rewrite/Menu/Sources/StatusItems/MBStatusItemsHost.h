@@ -18,7 +18,13 @@
  * horizontal menu view of its own, rebuilt (never edited in place, Q013)
  * when an item changes and no menu of it is open (Q378).  An item's menu
  * hangs off its strip entry only while the strip shows it, and is taken
- * off, its supermenu cleared, before the strip is built again (Q372). */
+ * off, its supermenu cleared, before the strip is built again (Q372).
+ *
+ * The right button opens an item's menu as the left one does; an item
+ * that asked for the right (without a menu) or the other button
+ * (-sendActionOn:) gets its action for them too; an item whose target
+ * answers -statusItem:scrollWheel: gets the wheel turned over it (the
+ * tray's items, MBTrayHost). */
 @interface MBStatusItemsHost : NSObject
 
 - (instancetype)initWithBar:(MBBarController *)bar;

@@ -111,11 +111,19 @@ static BOOL MBEncodeContainer(DBusMessageIter *it, int type, DBusSignatureIter *
 }
 
 /* The signature a variant gets for a value: what Menu itself puts in one
-   (Event's data). */
+   (Event's data, the status notifier watcher's properties). */
 static const char *MBVariantSignature(id value)
 {
     if ([value isKindOfClass:[NSString class]]) {
         return "s";
+    }
+    if ([value isKindOfClass:[NSArray class]]) {
+        for (id item in value) {
+            if (![item isKindOfClass:[NSString class]]) {
+                return NULL;
+            }
+        }
+        return "as";
     }
     if ([value isKindOfClass:[NSNumber class]]) {
         const char *type = [value objCType];
@@ -849,6 +857,22 @@ static NSString *MBRuleString(NSDictionary *rule)
     }
     _exports[path] = [handler copy];
     return YES;
+}
+
+- (void)emitSignal:(NSString *)path interface:(NSString *)interface member:(NSString *)member
+         signature:(NSString *)signature arguments:(NSArray *)arguments
+{
+    if (_connection == NULL || !dbus_validate_path([path UTF8String], NULL)) {
+        return;
+    }
+    DBusMessage *signal = dbus_message_new_signal([path UTF8String], [interface UTF8String],
+                                                  [member UTF8String]);
+    if (signal != NULL && MBAppendArguments(signal, signature, arguments ?: @[])) {
+        dbus_connection_send(_connection, signal, NULL);
+    }
+    if (signal != NULL) {
+        dbus_message_unref(signal);
+    }
 }
 
 - (BOOL)deliverCall:(DBusMessage *)raw

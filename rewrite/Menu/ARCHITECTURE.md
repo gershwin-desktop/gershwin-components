@@ -136,6 +136,15 @@ stands for it, DECISIONS.md).
 Status items of other programs (PLAN "Status items" part 4) travel over the
 same DO thread as a second protocol of the native source.
 
+Tray items of other programs (StatusNotifierItem, PLAN "Status items"
+part 5) come over D-Bus on the main run loop like DBusMenu: `MBTrayHost`
+(StatusItems/) owns `org.kde.StatusNotifierWatcher` (or registers as a
+host of another watcher), reads each item's properties and its DBusMenu
+with MBDBus, and makes it an `NSStatusItem` of the host. It reacts to the
+item's signals and to NameOwnerChanged only; it adds no timer. The pure
+parts (addresses, pixmap choice, icon theme lookup, click mapping, the
+watcher's lists) are `MBTrayModel`, tested by `t_Tray`.
+
 ## 5. Focus and the bar state
 
 The X thread reports `focus(window, pid, class, names, transientFor,
@@ -243,7 +252,7 @@ rewrite/Menu/
     Native/      MBDOThread, MBNativeSource (GNUStepMenuIPC.h shared)
     BarUI/       MBBarWindow, MBBarView, MBBarMenuView, MBBarController,
                  MBDropdown, geometry (shared)
-    StatusItems/ the host side of Libraries/StatusBar
+    StatusItems/ the host side of Libraries/StatusBar, the tray (MBTrayHost)
     Search/      MBSearchIndex, MBSearchPanel
     Quit/        MBForceQuitPanel, quit actions
     System/      MBSystemMenu, About This Computer, shutdown and restart,

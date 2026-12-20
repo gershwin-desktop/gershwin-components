@@ -305,13 +305,88 @@ static void MBTellMenuDelegate(NSMenu *menu, BOOL opens)
         [self dragItemAtIndex:index from:event];
         return;
     }
-    if ([status isKindOfClass:[NSStatusItem class]] && [status menu] == nil
-        && (SBStatusItemActsOnMouseDown(status) || [[status button] appearsDisabled]
-            || [event clickCount] > 1)) {
+    if ([status isKindOfClass:[NSStatusItem class]] && [status menu] == nil) {
+        if (!SBStatusItemActsOnMouseDown(status) && ![[status button] appearsDisabled]
+            && [event clickCount] == 1 && ![self releasedOverItemAtIndex:index]) {
+            return;
+        }
         SBStatusItemSendAction(status, [event clickCount]);
         return;
     }
     [super mouseDown:event];
+}
+
+/* An item without a menu acts when the button goes up over it.  The
+   theme's tracking would keep a quick click's title highlighted until the
+   next click, as for a title whose menu stays open, so the item waits for
+   the release itself. */
+- (BOOL)releasedOverItemAtIndex:(NSInteger)index
+{
+    [self setHighlightedItemIndex:index];
+    [[self window] displayIfNeeded];
+    NSEvent *up = [NSApp nextEventMatchingMask:NSLeftMouseUpMask untilDate:[NSDate distantFuture]
+                                        inMode:NSEventTrackingRunLoopMode dequeue:YES];
+    [self setHighlightedItemIndex:-1];
+    [[self window] displayIfNeeded];
+    return [self indexOfItemAtPoint:[self convertPoint:[up locationInWindow] fromView:nil]] == index;
+}
+
+- (NSStatusItem *)itemAt:(NSEvent *)event
+{
+    NSInteger index = [self indexOfItemAtPoint:[self convertPoint:[event locationInWindow]
+                                                         fromView:nil]];
+    id status = index >= 0 ? [[[self menu] itemAtIndex:index] representedObject] : nil;
+    return [status isKindOfClass:[NSStatusItem class]] ? status : nil;
+}
+
+/* The other buttons act for an item that asked for them
+   (-sendActionOn:); the action reads the event to tell them apart. */
+- (void)otherButtonDown:(NSEvent *)event mask:(NSInteger)mask
+{
+    NSStatusItem *status = [self itemAt:event];
+    if (status == nil) {
+        return;
+    }
+    /* -sendActionOn: answers the mask it replaces; the item keeps it. */
+    NSInteger asked = [status sendActionOn:0];
+    [status sendActionOn:asked];
+    if ((asked & mask) != 0) {
+        SBStatusItemSendAction(status, 1);
+    }
+}
+
+/* The right button opens an item's menu as the left one does. */
+- (void)rightMouseDown:(NSEvent *)event
+{
+    if ([[self itemAt:event] menu] == nil) {
+        [self otherButtonDown:event mask:NSRightMouseDownMask];
+        return;
+    }
+    [self mouseDown:[NSEvent mouseEventWithType:NSLeftMouseDown
+                                       location:[event locationInWindow]
+                                  modifierFlags:[event modifierFlags]
+                                      timestamp:[event timestamp]
+                                   windowNumber:[event windowNumber]
+                                        context:[event context]
+                                    eventNumber:[event eventNumber]
+                                     clickCount:1
+                                       pressure:1.0]];
+}
+
+- (void)otherMouseDown:(NSEvent *)event
+{
+    [self otherButtonDown:event mask:NSOtherMouseDownMask];
+}
+
+/* The wheel goes to an item whose target takes it (the tray's items,
+   MBTrayHost). */
+- (void)scrollWheel:(NSEvent *)event
+{
+    NSStatusItem *status = [self itemAt:event];
+    if ([[status target] respondsToSelector:@selector(statusItem:scrollWheel:)]) {
+        [[status target] performSelector:@selector(statusItem:scrollWheel:) withObject:status
+                              withObject:event];
+    }
 }
 
 @end

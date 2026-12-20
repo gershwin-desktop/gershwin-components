@@ -83,4 +83,9 @@ typedef void (^MBDBusReply)(MBDBusMessage *reply, NSString *errorName);
    instead of waiting for its timeout (Q140, Q144). */
 - (BOOL)exportPath:(NSString *)path handler:(BOOL (^)(MBDBusMessage *call))handler;
 
+/* Sends a signal from path (a service Menu provides, such as the status
+   notifier watcher); arguments are encoded as for -call:. */
+- (void)emitSignal:(NSString *)path interface:(NSString *)interface member:(NSString *)member
+         signature:(NSString *)signature arguments:(NSArray *)arguments;
+
 @end

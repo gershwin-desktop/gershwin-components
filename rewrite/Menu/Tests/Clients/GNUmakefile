@@ -15,7 +15,7 @@ gs-client_PRINCIPAL_CLASS = NSApplication
 gs-client_RESOURCE_FILES =
 gs-client_APPLICATION_ICON =
 
-TOOL_NAME = nomenu-client dbusmenu-client mpris-client native-player pane-client
+TOOL_NAME = nomenu-client dbusmenu-client mpris-client native-player pane-client tray-client
 pane-client_OBJC_FILES = pane-client.m
 nomenu-client_C_FILES = nomenu-client.c
 nomenu-client_TOOL_LIBS = -lX11
@@ -27,6 +27,10 @@ mpris-client_C_FILES = mpris-client.c
 mpris-client_TOOL_LIBS = -ldbus-1
 native-player_OBJC_FILES = native-player/main.m
 native-player_INCLUDE_DIRS = -I../../../../MediaRemote
+# A freedesktop tray item (StatusNotifierItem) with a DBusMenu menu.  The
+# library through pkg-config, which knows /usr/local on the BSDs.
+tray-client_C_FILES = tray-client.c
+tray-client_TOOL_LIBS = $(shell pkg-config --libs dbus-1 2>/dev/null || echo "-ldbus-1")
 # As in Menu/GNUmakefile: pkg-config where it exists, else the usual place.
 DBUS_CFLAGS := $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 ADDITIONAL_CFLAGS += $(DBUS_CFLAGS)
