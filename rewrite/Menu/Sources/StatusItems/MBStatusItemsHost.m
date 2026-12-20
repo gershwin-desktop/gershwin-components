@@ -897,9 +897,9 @@ static BOOL MBItemOfBundle(NSStatusItem *item, NSString *identifier)
 
 #pragma mark - Changes made elsewhere
 
-/* The Menu preference pane wrote the enabled items (still as the old
-   menu extras' list) and posted its notification (Q377).  GNUstep caches
-   defaults per process, so they are read afresh first.  The folders are
+/* The Menu preference pane wrote an item's "StatusItem Visible" key and
+   posted its notification (Q377).  GNUstep caches defaults per process,
+   so they are read afresh first.  The folders are
    searched again too (Q382): no poll, this is when bundles come or go. */
 - (void)itemsChangedElsewhere:(NSNotification *)notification
 {
@@ -921,22 +921,13 @@ static BOOL MBItemOfBundle(NSStatusItem *item, NSString *identifier)
         [_loaded removeObjectForKey:identifier];
         [_instances removeObjectForKey:identifier];
     }
-    id enabled = [[defaults persistentDomainForName:_oldSettingsDomain] objectForKey:@"GSMenuExtraEnabled"];
-    NSDictionary *keys = [enabled isKindOfClass:[NSArray class]]
-        ? MBStatusItemsMigratedKeys(@{@"GSMenuExtraEnabled": enabled}, _installed) : @{};
-    for (NSString *key in keys) {
-        NSString *name = [key substringFromIndex:[SBStatusItemVisibleKeyPrefix length]];
-        NSStatusItem *shown = nil;
-        for (NSStatusItem *item in SBStatusBarItems([NSStatusBar systemStatusBar])) {
-            shown = [SBStatusItemSavedName(item) isEqualToString:name] ? item : shown;
-        }
-        if (shown != nil) {
-            [shown setVisible:[keys[key] boolValue]];
-        } else {
-            [defaults setObject:keys[key] forKey:key];
+    for (NSStatusItem *item in SBStatusBarItems([NSStatusBar systemStatusBar])) {
+        id saved = [defaults objectForKey:[SBStatusItemVisibleKeyPrefix
+                                              stringByAppendingString:SBStatusItemSavedName(item)]];
+        if ([saved respondsToSelector:@selector(boolValue)]) {
+            [item setVisible:[saved boolValue]];
         }
     }
-    [defaults synchronize];
     [self loadNewBundles];
 }
 
@@ -946,18 +937,11 @@ static BOOL MBItemOfBundle(NSStatusItem *item, NSString *identifier)
 - (void)dropped:(NSStatusItem *)item before:(NSStatusItem *)before after:(NSStatusItem *)after
             off:(BOOL)off
 {
-    if (off && SBStatusItemRemoveByUser(item)) {
-        /* The pane still shows the old menu extras' list: it shows the
-           item unticked, and ticking it brings the item back. */
-        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-        NSMutableDictionary *domain = [[defaults persistentDomainForName:_oldSettingsDomain]
-            mutableCopy] ?: [NSMutableDictionary dictionary];
-        domain[@"GSMenuExtraEnabled"] = MBStatusItemsEnabledWithout(domain[@"GSMenuExtraEnabled"],
-                                                                    _installed,
-                                                                    SBStatusItemSavedName(item));
-        [defaults setPersistentDomain:domain forName:_oldSettingsDomain];
-        [defaults synchronize];
-    } else if (!off) {
+    if (off) {
+        /* Taken off, the item is saved as hidden under its name, which the
+           pane shows unticked; ticking it there brings the item back. */
+        SBStatusItemRemoveByUser(item);
+    } else {
         NSArray *items = [self orderedItems];
         NSMutableArray *names = [NSMutableArray array];
         NSMutableDictionary *byName = [NSMutableDictionary dictionary];

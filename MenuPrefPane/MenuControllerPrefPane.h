@@ -10,26 +10,29 @@
 @interface MenuControllerPrefPane : NSObject <NSTableViewDataSource, NSTableViewDelegate>
 {
     NSView *_mainView;
-    NSMutableArray *_extras;
+    NSMutableArray *_items;
     NSMutableDictionary *_enabledMap;
     NSTableView *_tableView;
     NSButton *_blinkCheckbox;
 }
 
 - (NSView *)createMainView;
-- (void)refreshExtras;
+- (void)refreshItems;
 
-/* The menu extras installed in the directories, earlier directories
-   winning for an identifier, each a {identifier, name, priority}
-   dictionary, highest priority first and then by name. */
-+ (NSArray *)extrasInDirectories:(NSArray *)directories;
+/* The status item bundles installed in the directories, earlier
+   directories winning for an identifier, each an {identifier, name,
+   priority} dictionary, highest priority first and then by name. */
++ (NSArray *)itemsInDirectories:(NSArray *)directories;
 
-/* Which extras are on (identifier -> YES) for the GSMenuExtraEnabled list
-   Menu saved; every extra when none was ever saved. */
-+ (NSDictionary *)enabledMapForSaved:(id)saved extras:(NSArray *)extras;
+/* Whether each item is shown (identifier -> YES or NO) by the
+   "StatusItem Visible <identifier>" keys of Menu's domain; an item
+   without one is shown. */
++ (NSDictionary *)shownMapForDomain:(NSDictionary *)domain items:(NSArray *)items;
 
-/* Menu's defaults domain with the pane's two keys, the enabled extras and
-   their order, set to enabled; Menu's other settings are kept. */
-+ (NSDictionary *)menuDomain:(NSDictionary *)domain withEnabled:(NSArray *)enabled;
+/* Menu's defaults domain with the item's visibility key set to shown;
+   Menu's other settings are kept. */
++ (NSDictionary *)menuDomain:(NSDictionary *)domain
+                    withItem:(NSString *)identifier
+                       shown:(BOOL)shown;
 
 @end

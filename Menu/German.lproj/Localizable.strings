@@ -75,10 +75,7 @@
 "Cannot register global shortcut" = "Globaler Tastaturkurzbefehl nicht verfügbar";
 "Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions." = "Menu.app konnte den globalen Tastaturkurzbefehl %@ nicht registrieren. Bitte prüfen Sie, ob er bereits belegt ist oder Rechte fehlen.";
 
-/* Menu extras: the panel that chooses them, and their names */
-"Customize..." = "Anpassen...";
-"Menu Extras" = "Menüsymbole";
-"Extra" = "Symbol";
+/* The status items' names */
 "Close" = "Schließen";
 "Battery" = "Batterie";
 "Bluetooth" = "Bluetooth";

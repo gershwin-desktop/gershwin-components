@@ -291,10 +291,11 @@ to the SYSTEM domain unless noted.
   profile, made by the test with lcms2, names in any language, and the
   profile kept per display): `gmake`, then `./obj/t_ProfileParser`,
   headless; without lcms2 it only says SKIP.
-- `MenuPrefPane/Tests/Unit/`: `t_MenuExtrasList` (the installed menu
-  extras and their order, which are ticked, an empty saved list meaning
-  none as in Menu, only the pane's keys changed in Menu's domain): `gmake`,
-  then `./obj/t_MenuExtrasList`, headless.
+- `MenuPrefPane/Tests/Unit/`: `t_MenuExtrasList` (the installed status
+  items, the Menu Bar Items, and their order, which are ticked by their
+  `StatusItem Visible` keys, only the one key changed in Menu's domain,
+  the pane's strings in English, German and Japanese): `gmake`, then
+  `./obj/t_MenuExtrasList`, headless.
 - `appwrap/Tests/Unit/`: `t_DesktopEntry` (desktop entries, CR LF ones too,
   file names, Exec field codes; headless) and `t_BundleWriter` (the bundle
   for a command or a desktop entry, its launcher run, Info.plist and the

@@ -1,0 +1,6 @@
+/* The line above the list */
+"Show these items in the menu bar:" = "Diese Objekte in der Men\U00FCleiste anzeigen:";
+
+/* The title of the list's column */
+"Menu Bar Items" = "Men\U00FCleistensymbole";
+"Blink menu items when chosen" = "Men\U00FCobjekte beim Ausw\U00E4hlen blinken lassen";

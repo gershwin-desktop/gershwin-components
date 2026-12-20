@@ -57,12 +57,6 @@ BOOL MBStatusItemsDraggedOff(CGFloat y, CGFloat thickness);
    order stays). */
 NSArray *MBStatusItemsMoved(NSArray *order, NSString *dragged, NSString *before, NSString *after);
 
-/* The old menu extras' enabled list once the person removed the item
-   named removed: the pane still reads and writes that list, so it shows
-   the item unticked.  saved is the list as saved (nil when never saved,
-   then the installed items stand for it). */
-NSArray *MBStatusItemsEnabledWithout(id saved, NSArray *installed, NSString *removed);
-
 /* The share of a slide still to go after t seconds: a damped spring that
    overshoots once and is at rest after about 0.45 s (Q386). */
 CGFloat MBStatusItemsSlideRemaining(NSTimeInterval t);

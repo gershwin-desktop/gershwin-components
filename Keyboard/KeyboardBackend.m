@@ -19,35 +19,14 @@ NSString *const KeyboardBackendCommandKeyboardKey = @"isApple";
 NSString *const KeyboardBackendCommandKeyboardOption = @"altwin:swap_alt_win";
 static NSString *const kMenuLayoutsKey = @"menuLayouts";
 
-/* Menu's defaults domain (its bundle identifier) and the notification on
-   which it rereads the enabled extras from it. */
+/* Menu's defaults domain (its bundle identifier), the key under which it
+   saves whether the keyboard status item is shown, and the notification on
+   which it reads that again. */
 static NSString *const kMenuDomain = @"io.github.gershwin-desktop.Menu";
-static NSString *const kMenuExtrasChangedNotification =
+static NSString *const kMenuItemsChangedNotification =
     @"io.github.gershwin-desktop.Menu.ExtrasChanged";
-
-static NSString *const kKeyboardExtraIdentifier = @"io.github.gershwin-desktop.menuextra.keyboard";
-
-/* Identifiers of every extra installed next to Menu, for the case that the
-   user never saved a set: Menu then shows all of them, and switching one off
-   means saying which others stay. */
-static NSArray *InstalledExtraIdentifiers(void)
-{
-    NSMutableArray *identifiers = [NSMutableArray array];
-    NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *dir = @"/System/Library/MenuExtras";
-    for (NSString *item in [fm contentsOfDirectoryAtPath:dir error:NULL]) {
-        if (![[item pathExtension] isEqualToString:@"gsmenuextra"]) {
-            continue;
-        }
-        NSString *plist = [[dir stringByAppendingPathComponent:item]
-            stringByAppendingPathComponent:@"Resources/Info-gnustep.plist"];
-        NSString *identifier = [[NSDictionary dictionaryWithContentsOfFile:plist] objectForKey:@"CFBundleIdentifier"];
-        if (identifier != nil) {
-            [identifiers addObject:identifier];
-        }
-    }
-    return identifiers;
-}
+static NSString *const kKeyboardItemShownKey =
+    @"StatusItem Visible io.github.gershwin-desktop.statusitem.keyboard";
 
 @implementation KeyboardBackend
 
@@ -529,44 +508,25 @@ static NSString *ValueAfter(NSString *line, NSString *label)
 
 + (void)syncKeyboardMenuExtraWithMenuLayouts
 {
-    BOOL wanted = [[self menuLayouts] count] >= 2;
+    /* With fewer than two layouts the item takes no room by itself. */
+    if ([[self menuLayouts] count] < 2) {
+        return;
+    }
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     /* Menu and the Menu pane write this domain from their own processes. */
     [defaults synchronize];
     NSMutableDictionary *domain = [NSMutableDictionary dictionaryWithDictionary:
         [defaults persistentDomainForName:kMenuDomain]];
-    NSArray *saved = [domain objectForKey:@"GSMenuExtraEnabled"];
-    if (![saved isKindOfClass:[NSArray class]] || [saved count] == 0) {
-        if (wanted) {
-            return;
-        }
-        saved = InstalledExtraIdentifiers();
-    }
-    if ([saved containsObject:kKeyboardExtraIdentifier] == wanted) {
+    id saved = [domain objectForKey:kKeyboardItemShownKey];
+    if (![saved respondsToSelector:@selector(boolValue)] || [saved boolValue]) {
         return;
     }
-    NSMutableArray *enabled = [NSMutableArray arrayWithArray:saved];
-    if (wanted) {
-        [enabled addObject:kKeyboardExtraIdentifier];
-    } else {
-        [enabled removeObject:kKeyboardExtraIdentifier];
-    }
-    [domain setObject:enabled forKey:@"GSMenuExtraEnabled"];
-    /* Menu's own saved order lists the enabled extras too. */
-    NSArray *savedOrder = [domain objectForKey:@"GSMenuExtraOrder"];
-    if ([savedOrder isKindOfClass:[NSArray class]]) {
-        NSMutableArray *order = [NSMutableArray arrayWithArray:savedOrder];
-        [order removeObject:kKeyboardExtraIdentifier];
-        if (wanted) {
-            [order addObject:kKeyboardExtraIdentifier];
-        }
-        [domain setObject:order forKey:@"GSMenuExtraOrder"];
-    }
+    [domain setObject:[NSNumber numberWithBool:YES] forKey:kKeyboardItemShownKey];
     [defaults setPersistentDomain:domain forName:kMenuDomain];
     [defaults synchronize];
 
     [[NSDistributedNotificationCenter defaultCenter]
-        postNotificationName:kMenuExtrasChangedNotification
+        postNotificationName:kMenuItemsChangedNotification
                       object:nil
                     userInfo:nil
           deliverImmediately:YES];

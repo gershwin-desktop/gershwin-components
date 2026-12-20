@@ -60,10 +60,9 @@ same_order() {
 }
 
 record start
-# On a new account the old Menu shows only the items that ask to be on by
-# default, and it saved the empty list it was started with as the
-# person's choice (SLICES.md S11 "Old Menu bugs"): the clock and the
-# keyboard are chosen in its settings, as the Menu Bar Items pane would.
+# The old menu extras' choice, as an account kept it from before the
+# status items: both Menus move it to the status items' keys once at
+# their first start (every item chosen).
 defaults write io.github.gershwin-desktop.Menu GSMenuExtraEnabled \
   '(io.github.gershwin-desktop.menuextra.clock, io.github.gershwin-desktop.menuextra.keyboard,
     io.github.gershwin-desktop.menuextra.notifications, io.github.gershwin-desktop.menuextra.wlan,
@@ -118,18 +117,10 @@ fi
 # second.  Command-drag is not compared: the old Menu has none.
 pane=$ab_clients/obj/pane-client
 if [ -x "$pane" ]; then
-  # The items chosen at the start.
-  ticked=""
-  for kind in clock keyboard notifications wlan buildmonitor media cpu ram sound battery \
-              brightness bluetooth; do
-    ticked="$ticked io.github.gershwin-desktop.menuextra.$kind"
-  done
-  # shellcheck disable=SC2086
-  "$pane" $(echo "$ticked" | sed 's/ [^ ]*\.cpu / /')
+  "$pane" io.github.gershwin-desktop.statusitem.cpu NO
   wait_for 1 hides_item cpu
   expect "the pane unticks the CPU item: it leaves the bar" hides_item cpu
-  # shellcheck disable=SC2086
-  "$pane" $ticked
+  "$pane" io.github.gershwin-desktop.statusitem.cpu YES
   wait_for 1 shows_item cpu
   expect "the pane ticks it again: it is back" shows_item cpu
 else

@@ -369,10 +369,7 @@
 "Cannot register global shortcut" = "Cannot register global shortcut";
 "Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions." = "Menu.app failed to register the %@ global shortcut. Please check for conflicts or permissions.";
 
-/* Menu extras: the panel that chooses them, and their names */
-"Customize..." = "Customize...";
-"Menu Extras" = "Menu Extras";
-"Extra" = "Extra";
+/* The status items' names */
 "Close" = "Close";
 "Battery" = "Battery";
 "Bluetooth" = "Bluetooth";

@@ -103,10 +103,6 @@ int main(void)
     PASS([MBStatusItemsMoved(order, @"a", @"b", @"c") isEqual:(@[ @"h", @"a", @"b", @"c" ])],
          "hidden items keep their places among the others");
     PASS([MBStatusItemsMoved(order, @"a", nil, nil) isEqual:order], "alone on the bar nothing moves");
-    NSArray *list = MBStatusItemsEnabledWithout(@[ OldClock, OldBattery ], @[ Clock, Battery ], Clock);
-    PASS([list isEqual:(@[ OldBattery ])], "an item dragged off leaves the pane's enabled list");
-    list = MBStatusItemsEnabledWithout(nil, @[ Clock, Battery ], Battery);
-    PASS([list isEqual:(@[ OldClock ])], "a list never saved starts from the installed items");
     END_SET("Command-drag")
 
     START_SET("slide")

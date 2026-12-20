@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* Stands in for the Menu preference pane ticking items: writes the
- * enabled list (and the order, as the pane does) into Menu's defaults
- * domain and posts the pane's distributed notification, as
- * MenuPrefPane's -writeEnabledState does.  Both Menus react to it (Q377).
+/* Stands in for the Menu preference pane ticking or unticking an item:
+ * writes the item's "StatusItem Visible" key into Menu's defaults domain
+ * and posts the pane's distributed notification, as MenuPrefPane's
+ * -writeItem:shown: does.  Both Menus react to it (Q377).
  *
- *   pane-client IDENTIFIER...   the old menu extras' identifiers ticked
+ *   pane-client IDENTIFIER YES|NO   the status item's bundle identifier
  */
 
 #import <Foundation/Foundation.h>
@@ -17,17 +17,19 @@
 int main(int argc, char **argv)
 {
     @autoreleasepool {
-        NSString *domainName = @"io.github.gershwin-desktop.Menu";
-        NSMutableArray *ticked = [NSMutableArray array];
-        for (int i = 1; i < argc; i++) {
-            [ticked addObject:[NSString stringWithUTF8String:argv[i]]];
+        if (argc != 3) {
+            fprintf(stderr, "usage: pane-client IDENTIFIER YES|NO\n");
+            return 64;
         }
+        NSString *domainName = @"io.github.gershwin-desktop.Menu";
+        NSString *key = [@"StatusItem Visible " stringByAppendingString:
+            [NSString stringWithUTF8String:argv[1]]];
+        BOOL shown = [[NSString stringWithUTF8String:argv[2]] boolValue];
         NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
         [defaults synchronize];
         NSMutableDictionary *domain = [NSMutableDictionary dictionaryWithDictionary:
             [defaults persistentDomainForName:domainName] ?: @{}];
-        domain[@"GSMenuExtraEnabled"] = ticked;
-        domain[@"GSMenuExtraOrder"] = ticked;
+        domain[key] = @(shown);
         [defaults setPersistentDomain:domain forName:domainName];
         [defaults synchronize];
         [[NSDistributedNotificationCenter defaultCenter]

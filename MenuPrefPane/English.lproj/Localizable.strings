@@ -1,6 +1,6 @@
-/* ./MenuControllerPrefPane.m:242 */
+/* The line above the list */
 "Show these items in the menu bar:" = "Show these items in the menu bar:";
 
-/* ./MenuControllerPrefPane.m:286 */
-"Extra" = "Extra";
+/* The title of the list's column */
+"Menu Bar Items" = "Menu Bar Items";
 "Blink menu items when chosen" = "Blink menu items when chosen";

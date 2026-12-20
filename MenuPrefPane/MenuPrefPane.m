@@ -44,14 +44,14 @@
 
 - (void)mainViewDidLoad
 {
-    [_controller refreshExtras];
+    [_controller refreshItems];
     [self setInitialKeyView:nil];
 }
 
 - (void)didSelect
 {
     [super didSelect];
-    [_controller refreshExtras];
+    [_controller refreshItems];
     [self setInitialKeyView:nil];
 }
 

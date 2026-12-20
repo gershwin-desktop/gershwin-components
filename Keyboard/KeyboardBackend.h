@@ -94,9 +94,10 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
 + (void)setMenuLayouts:(NSArray *)menuLayouts;
 + (BOOL)menuLayouts:(NSArray *)menuLayouts containLayout:(NSString *)layout variant:(NSString *)variant;
 
-/* Switches the Keyboard menu extra on when at least two layouts are chosen for
- * the menu and off when fewer are, in the Menu preferences' saved set, and
- * tells a running Menu.  A menu to switch between one layout is pointless. */
+/* Shows the keyboard status item again, in Menu's saved settings, when at
+ * least two layouts are chosen for the menu and it was saved as hidden (as
+ * the old menu extra was while there was one layout), and tells a running
+ * Menu.  With fewer the item takes no room by itself. */
 + (void)syncKeyboardMenuExtraWithMenuLayouts;
 
 /* Posted (distributed) whenever the saved layout or the menu layouts change,

@@ -376,9 +376,6 @@ int main(void)
     START_SET("Command-drag")
     NSStatusItem *clock = [SBStatusBarItems(statusBar) objectAtIndex:0];
     NSStatusItem *alpha = [SBStatusBarItems(statusBar) objectAtIndex:1];
-    host.oldSettingsDomain = @"org.example.Pane";
-    [defaults setPersistentDomain:@{@"GSMenuExtraEnabled": @[ @"org.example.alpha", @"other" ]}
-                          forName:@"org.example.Pane"];
     [host layoutNow];
     NSMenuView *view = StripView(host);
     PASS([[Entries(host) objectAtIndex:0] representedObject] == alpha, "alpha stands left of the clock");
@@ -405,9 +402,9 @@ int main(void)
     CommandDrag(view, 1, NSMakePoint(NSMidX([view rectOfItemAtIndex:1]), -60));
     PASS(![alpha isVisible] && EntryFor(host, alpha) == nil,
          "one that allows it leaves the bar when dragged off");
-    PASS([[[defaults persistentDomainForName:@"org.example.Pane"] objectForKey:@"GSMenuExtraEnabled"]
-             isEqual:@[ @"other" ]],
-         "and the pane's list shows it unticked");
+    PASS([[defaults objectForKey:@"StatusItem Visible org.example.alpha"] respondsToSelector:@selector(boolValue)]
+         && ![defaults boolForKey:@"StatusItem Visible org.example.alpha"],
+         "and is saved as hidden, which the pane shows unticked");
     [alpha setVisible:YES];
     [alpha setBehavior:0];
     [host layoutNow];
@@ -474,18 +471,27 @@ int main(void)
     if (item == nil) {
         printf("SKIP: the pane's choice needs CPU.bundle installed\n");
     } else {
+        /* As the pane writes it: the one key in Menu's domain, which is
+           this tool's own here. */
+        NSString *domainName = [[NSProcessInfo processInfo] processName];
+        NSString *shownKey = [@"StatusItem Visible " stringByAppendingString:cpu];
+        NSMutableDictionary *domain = [NSMutableDictionary dictionaryWithDictionary:
+            [defaults persistentDomainForName:domainName]];
+        domain[shownKey] = @NO;
+        [defaults setPersistentDomain:domain forName:domainName];
+        [host performSelector:@selector(itemsChangedElsewhere:) withObject:nil];
+        PASS(![item isVisible], "an item the pane unticked is hidden");
+        domain[shownKey] = @YES;
+        [defaults setPersistentDomain:domain forName:domainName];
+        [host performSelector:@selector(itemsChangedElsewhere:) withObject:nil];
+        PASS([item isVisible], "one it ticked shows");
         [defaults setPersistentDomain:@{@"GSMenuExtraEnabled": @[ @"io.github.gershwin-desktop.menuextra.clock" ]}
                               forName:@"org.example.OldMenu"];
         [host performSelector:@selector(itemsChangedElsewhere:) withObject:nil];
-        PASS(![item isVisible], "an item the pane unticked is hidden");
-        [defaults setPersistentDomain:@{@"GSMenuExtraEnabled": @[ @"io.github.gershwin-desktop.menuextra.cpu" ]}
-                              forName:@"org.example.OldMenu"];
-        [host performSelector:@selector(itemsChangedElsewhere:) withObject:nil];
-        PASS([item isVisible], "one it ticked shows");
+        PASS([item isVisible], "the old menu extras' list changes nothing any more");
         PASS([SBStatusBarItems(statusBar) count] == loaded, "and the folders searched again load nothing twice (Q382)");
     }
     [defaults removePersistentDomainForName:@"org.example.OldMenu"];
-    [defaults removePersistentDomainForName:@"org.example.Pane"];
     END_SET("the pane's choice (Q377)")
 
     [defaults removePersistentDomainForName:[[NSProcessInfo processInfo] processName]];

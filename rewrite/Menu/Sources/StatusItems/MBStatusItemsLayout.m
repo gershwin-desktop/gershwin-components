@@ -143,19 +143,6 @@ NSArray *MBStatusItemsMoved(NSArray *order, NSString *dragged, NSString *before,
     return result;
 }
 
-NSArray *MBStatusItemsEnabledWithout(id saved, NSArray *installed, NSString *removed)
-{
-    NSMutableArray *list = [NSMutableArray array];
-    for (id name in [saved isKindOfClass:[NSArray class]] ? saved : installed) {
-        NSString *old = [name stringByReplacingOccurrencesOfString:@"statusitem"
-                                                        withString:@"menuextra"];
-        if (![MBStatusItemNameForExtra(old) isEqualToString:removed]) {
-            [list addObject:old];
-        }
-    }
-    return list;
-}
-
 const NSTimeInterval MBStatusItemsSlideDuration = 0.45;
 
 CGFloat MBStatusItemsSlideRemaining(NSTimeInterval t)
