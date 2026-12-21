@@ -26,7 +26,7 @@
 #   Linux    the loader follows the libdbus-1.so.3 symlink, and ldconfig keeps
 #            that symlink on the HIGHEST version file, so ours is installed as
 #            3.99.0 (above the original's 3.x.y) and the symlink repointed.
-#   FreeBSD  the loader opens the file named by the soname: the original is
+#   FreeBSD, NextBSD  the loader opens the file named by the soname: the original is
 #            kept (renamed when it is a regular file), libdbus-1.so.3 becomes a
 #            symlink to ours, ldconfig -m refreshes the hints.
 #   OpenBSD  the loader takes the highest minor of libdbus-1.so.3.<minor>: ours
@@ -60,13 +60,17 @@ case "$OS" in
     DEFAULT_CHECK_DIRS="/usr/bin /usr/sbin /usr/libexec /usr/lib /usr/lib64 /opt"
     DAEMON=/usr/bin/dbus-daemon
     SWAPDIR=/usr/libexec/minibus-swap
+    PIDFILE=/run/dbus/pid
+    STATE=${STATE_DIR:-/var/lib/minibus-swap}
     ;;
-  FreeBSD)
+  FreeBSD|NextBSD)
     NEW=libdbus-1.so.3.minibus
     CANDIDATES="/usr/local/lib /usr/lib"
     DEFAULT_CHECK_DIRS="/usr/bin /usr/sbin /usr/libexec /usr/local/bin /usr/local/sbin /usr/local/libexec /usr/local/lib /usr/lib"
     DAEMON=/usr/local/bin/dbus-daemon
     SWAPDIR=/usr/local/libexec/minibus-swap
+    PIDFILE=/var/run/dbus/pid
+    STATE=${STATE_DIR:-/var/db/minibus-swap}
     ;;
   OpenBSD)
     NEW=libdbus-1.so.3.9999
@@ -74,8 +78,10 @@ case "$OS" in
     DEFAULT_CHECK_DIRS="/usr/bin /usr/sbin /usr/libexec /usr/local/bin /usr/local/sbin /usr/local/libexec /usr/local/lib /usr/lib"
     DAEMON=/usr/local/bin/dbus-daemon
     SWAPDIR=/usr/local/libexec/minibus-swap
+    PIDFILE=/var/run/dbus/pid
+    STATE=${STATE_DIR:-/var/db/minibus-swap}
     ;;
-  *) die "no installation logic for $OS (supported: Linux, FreeBSD, OpenBSD); add it here, nothing is guessed" ;;
+  *) die "no installation logic for $OS (supported: Linux, FreeBSD, NextBSD, OpenBSD); add it here, nothing is guessed" ;;
 esac
 
 # Test hooks: a private root instead of the system (see Tests/swap-test.sh).
@@ -98,6 +104,10 @@ find_dir() {
   DIR=$1
 }
 
+version_nodes() {
+  readelf -V "$1" 2>/dev/null | sed -n '/Version definition section/,/^$/p' | sed -n 's/.*Name: *//p' | sed -n '2,$p' | sort
+}
+
 have_symbols() { nm -D --defined-only "$LIB" | awk '{print $NF}' | sed 's/@.*//' | sort -u; }
 
 # Programs and libraries that import dbus_ functions we do not define.
@@ -109,8 +119,19 @@ cmd_check() {
   have_symbols > "$tmp/have"
   [ -s "$tmp/have" ] || die "nm -D shows no symbols in $LIB"
   # only what the real libdbus exports counts: other libraries (dbus-glib, qemu) have dbus_ names too
-  [ -f "$HERE/libdbus.map" ] || die "libdbus.map missing (tools/gen-stubs.sh makes it)"
-  sed -n 's/^    \([A-Za-z_0-9]*\);$/\1/p' "$HERE/libdbus.map" | sort -u > "$tmp/real"
+  origfile=$DIR/$(orig_lib_file)
+  [ -f "$origfile" ] || die "cannot find the original library $origfile"
+  nm -D --defined-only "$origfile" | awk '{print $NF}' | sed 's/@.*//' | sort -u > "$tmp/real"
+  [ -s "$tmp/real" ] || die "nm -D shows no symbols in $origfile"
+  # a program records the version node it needs (LIBDBUS_PRIVATE_1.16.4 differs per
+  # libdbus release): ours must define the same nodes or the loader refuses it
+  version_nodes "$origfile" > "$tmp/nodes.orig"
+  version_nodes "$LIB" > "$tmp/nodes.ours"
+  if ! cmp -s "$tmp/nodes.orig" "$tmp/nodes.ours"; then
+    echo "version nodes differ: original [$(tr '\n' ' ' < "$tmp/nodes.orig")] ours [$(tr '\n' ' ' < "$tmp/nodes.ours")]"
+    echo "rebuild for this system: tools/gen-stubs.sh $origfile && gmake -C $HERE"
+    return 1
+  fi
   : > "$tmp/files"
   if [ -d /proc/self ] && [ "$OS" = Linux ]; then
     # also what is running now, which catches programs outside the usual dirs (AppImages)
@@ -151,7 +172,7 @@ refresh_hints() {
   [ -z "$SYSTEM_REPLACE_TEST" ] || return 0
   case "$OS" in
     Linux) run ldconfig ;;
-    FreeBSD) run ldconfig -m "$DIR" ;;
+    FreeBSD|NextBSD) run ldconfig -m "$DIR" ;;
     OpenBSD)
       # ldconfig on OpenBSD rebuilds the hints from the directories it is given,
       # so give it the ones the current hints search or other libraries vanish.
@@ -188,7 +209,7 @@ lib_install() {
   # rename, never overwrite in place: running processes have the old file mapped
   run mv -f "$NEW.tmp" "$NEW"
   case "$OS" in
-    Linux|FreeBSD)
+    Linux|FreeBSD|NextBSD)
       if [ -L "$SONAME" ]; then
         cur=$(readlink "$SONAME")
         if [ "$cur" != "$NEW" ] && [ -z "$DRYRUN" ]; then
@@ -245,9 +266,15 @@ put() { # put FILE TEXT
   if [ -n "$DRYRUN" ]; then echo "+ echo $2 > $1"; else echo "$2" > "$1"; fi
 }
 
-daemon_stage() {
+# The original daemon needs the original libdbus once ours is installed. Called
+# again after the library switch, because a plain-file original is renamed then.
+link_origlib() {
   origlib=$(orig_lib_file)
-  [ -f "$DIR/$origlib" ] || die "cannot find the original library ($origlib) in $DIR"
+  [ -f "$DIR/$origlib" ] || [ -n "$DRYRUN" ] || die "cannot find the original library ($origlib) in $DIR"
+  run ln -sfn "$DIR/$origlib" "$SWAPDIR/orig-lib/$SONAME"
+}
+
+daemon_stage() {
   run mkdir -p "$SWAPDIR/orig-lib" "$STATE"
   run cp "$MINIBUS" "$SWAPDIR/minibus.tmp"
   run chmod 755 "$SWAPDIR/minibus.tmp"
@@ -256,13 +283,12 @@ daemon_stage() {
   run cp "$HERE/system-replace.sh" "$SWAPDIR/system-replace.sh.tmp"
   run chmod 755 "$SWAPDIR/system-replace.sh.tmp"
   run mv -f "$SWAPDIR/system-replace.sh.tmp" "$SWAPDIR/system-replace.sh"
-  # the original daemon needs the original libdbus once ours is installed
-  run ln -sfn "$DIR/$origlib" "$SWAPDIR/orig-lib/$SONAME"
+  link_origlib
   if [ -n "$DRYRUN" ]; then
     echo "+ sed (fill in the paths of $WRAPPER) > $SWAPDIR/dbus-daemon.new"
   else
     sed -e "s|@ORIG@|$DAEMON.original|" -e "s|@SWAPDIR@|$SWAPDIR|g" \
-        -e "s|@STATE@|$STATE|" -e "s|@SELF@|$DAEMON|" "$WRAPPER" > "$SWAPDIR/dbus-daemon.new" \
+        -e "s|@STATE@|$STATE|" -e "s|@SELF@|$DAEMON|" -e "s|@PIDFILE@|$PIDFILE|" "$WRAPPER" > "$SWAPDIR/dbus-daemon.new" \
       || die "cannot write the wrapper"
     chmod 755 "$SWAPDIR/dbus-daemon.new"
     sh -n "$SWAPDIR/dbus-daemon.new" || die "the wrapper has a syntax error"
@@ -332,11 +358,11 @@ on_failure() {
 
 cmd_install() {
   need_root
+  find_dir
   cmd_check || [ -n "$FORCE" ] || die "refusing: see above (FORCE=1 overrides)"
   [ -f "$LIB" ] || die "build first: gmake -C $HERE"
   [ -x "$MINIBUS" ] || die "build the daemon first: gmake -C $HERE/../minibus"
   [ -f "$WRAPPER" ] || die "$WRAPPER is missing"
-  find_dir
   daemon_stage
   # everything is staged; prove the wrapper before touching anything in use
   orig=$DAEMON
@@ -346,6 +372,7 @@ cmd_install() {
   # the daemon first: the wrapper works with either library, the original daemon only with the original
   daemon_switch
   lib_install
+  link_origlib
   # the same test against the installed pieces, now with our library underneath
   daemon_selftest "$DAEMON" "$DAEMON.original" "$SWAPDIR/minibus" "$SWAPDIR" 2>&1 || die "self test after the switch failed"
   put "$STATE/trial" 1

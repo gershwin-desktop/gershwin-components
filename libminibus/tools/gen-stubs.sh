@@ -17,7 +17,7 @@ TMP=$(mktemp -d "${TMPDIR:-/tmp}/lmb-gen.XXXXXX") || exit 1
 trap 'rm -rf "$TMP"' EXIT
 
 # name, version node, kind (F function, D data) of every exported symbol
-objdump -T "$REAL" | awk '$2=="g" && NF>=7 && $4!="*ABS*" { k = ($3=="DF") ? "F" : "D"; print $NF, $(NF-1), k }' | sort > "$TMP/real"
+objdump -T "$REAL" | awk '$2=="g" && NF>=7 && $4!="*ABS*" && $4!="*UND*" { n = $(NF-1); gsub(/[()]/, "", n); k = ($3=="DF") ? "F" : "D"; print $NF, n, k }' | sort > "$TMP/real"
 # what dbus.h declares
 grep -oE '^DBUS_EXPORT .*\b(dbus_[a-z0-9_]+)\(' "$HERE/include/dbus-1.0/dbus/dbus.h" | grep -oE 'dbus_[a-z0-9_]+\($' | tr -d '(' > "$TMP/ours.0"
 # private _dbus_ helpers libminibus defines itself

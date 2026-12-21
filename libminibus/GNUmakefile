@@ -21,7 +21,7 @@ LIBS_DIR ?= /System/Library/Libraries
 HEADERS_DIR ?= /System/Library/Headers
 
 UNAME := $(shell uname -s)
-ifeq ($(UNAME),Linux)
+ifneq ($(UNAME),OpenBSD)
 SOFLAGS = -shared -Wl,-soname,$(SONAME) -Wl,--version-script=libdbus.map
 else
 SOFLAGS = -shared

@@ -20,7 +20,7 @@ BIN=${MINIBUS_BIN:-@SWAPDIR@/minibus}
 SWAPDIR=${MINIBUS_SWAPDIR:-@SWAPDIR@}
 STATE=${MINIBUS_STATE:-@STATE@}
 SELF=${MINIBUS_SELF:-@SELF@}
-PIDFILE=${MINIBUS_PIDFILE:-/run/dbus/pid}
+PIDFILE=${MINIBUS_PIDFILE:-@PIDFILE@}
 CMDLINE=${MINIBUS_CMDLINE:-/proc/cmdline}
 SYSUSER=${MINIBUS_USER-messagebus}
 
@@ -59,8 +59,10 @@ rollback() {
 system=""
 nofork=""
 fork=""
+nopid=""
 for a in "$@"; do
   case $a in
+    --nopidfile) nopid=1 ;;
     --system) system=1 ;;
     --nofork) nofork=1 ;;
     --fork) fork=1 ;;
@@ -68,8 +70,10 @@ for a in "$@"; do
   esac
 done
 
-if [ -r "$CMDLINE" ] && grep -qw nominibus "$CMDLINE"; then
-  rollback "nominibus on the kernel command line"
+# Linux: the kernel command line; the BSDs: a loader variable (set nominibus=1 in the loader)
+if { [ -r "$CMDLINE" ] && grep -qw nominibus "$CMDLINE"; } ||
+   { command -v kenv >/dev/null 2>&1 && kenv -q nominibus >/dev/null 2>&1; }; then
+  rollback "nominibus at boot"
   original "$@"
 fi
 [ -e "$STATE/disabled" ] && original "$@"
@@ -91,13 +95,31 @@ if [ ! -x "$BIN" ] || ! "$BIN" --version >/dev/null 2>&1; then
 fi
 
 if [ -n "$system" ]; then
-  extra="--pid-file=$PIDFILE"
-  [ -n "$nofork" ] || extra="--fork $extra"
+  extra=""
+  [ -n "$nofork" ] || extra="--fork"
+  [ -n "$nopid" ] || extra="$extra --pid-file=$PIDFILE"
   if [ -n "$SYSUSER" ] && id -u "$SYSUSER" >/dev/null 2>&1; then
     extra="$extra --user=$SYSUSER"
   fi
   # $extra holds only words without spaces
   # shellcheck disable=SC2086
+  if [ -n "$nofork" ]; then
+    # run under a supervisor such as launchd: stay in the foreground, pass its
+    # signals on, and fall back when minibus dies right at the start
+    started=$(date +%s)
+    "$BIN" "$@" $extra &
+    child=$!
+    trap 'kill -TERM "$child" 2>/dev/null' TERM INT HUP
+    wait "$child"
+    rc=$?
+    while kill -0 "$child" 2>/dev/null; do wait "$child"; rc=$?; done
+    trap - TERM INT HUP
+    if [ $rc -ne 0 ] && [ $(($(date +%s) - started)) -le 3 ]; then
+      note "minibus did not start the system bus (exit $rc), using the original dbus-daemon"
+      original "$@"
+    fi
+    exit $rc
+  fi
   "$BIN" "$@" $extra
   rc=$?
   if [ $rc -ne 0 ]; then
