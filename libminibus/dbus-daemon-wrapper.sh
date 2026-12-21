@@ -22,7 +22,11 @@ STATE=${MINIBUS_STATE:-@STATE@}
 SELF=${MINIBUS_SELF:-@SELF@}
 PIDFILE=${MINIBUS_PIDFILE:-@PIDFILE@}
 CMDLINE=${MINIBUS_CMDLINE:-/proc/cmdline}
-SYSUSER=${MINIBUS_USER-messagebus}
+# The system bus runs as root: it starts services as the users their service files
+# name, and the setuid dbus-daemon-launch-helper cannot be used instead because it
+# links the libdbus that libminibus replaces. MINIBUS_USER=messagebus gives up
+# starting services of other users.
+SYSUSER=${MINIBUS_USER-}
 
 note() {
   echo "minibus-swap: $*" >&2

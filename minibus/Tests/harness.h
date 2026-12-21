@@ -33,6 +33,9 @@ const char *th_tests_dir (void);
 /* Start a daemon on a fresh private socket. extra: NULL terminated argv
  * additions (may be NULL). Returns NULL when it fails to come up. */
 tdaemon *th_start (const char *const *extra);
+/* Same, with service directories (NULL terminated, at most 4): --servicedir for
+ * minibus, a generated config with <servicedir> for the reference daemon. */
+tdaemon *th_start_svc (const char *const *dirs, const char *const *extra);
 /* Same, but with the exact argument list after the program (no --address
  * added). Used by the CLI tests. out gets the stdout pipe fd. */
 pid_t th_spawn (const char *const *args, int *outfd, const char *errlog);

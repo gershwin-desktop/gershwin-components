@@ -123,7 +123,7 @@ static bool reply_take(mb_bus *b, mb_conn *callee, mb_conn *caller, uint32_t ser
     return false;
 }
 
-static mb_conn *conn_by_id(mb_bus *b, uint64_t id)
+mb_conn *mb_bus_conn_by_id(mb_bus *b, uint64_t id)
 {
     for (mb_conn *c = b->by_id[id % MB_CONN_BUCKETS]; c; c = c->hnext)
         if (c->id == id) return c;
@@ -239,7 +239,7 @@ static void broadcast(mb_bus *b, mb_msg *m, mb_conn *from)
     }
 }
 
-void mb_bus_route(mb_bus *b, mb_msg *m, mb_conn *from)
+static void route(mb_bus *b, mb_msg *m, mb_conn *from, bool to_monitor_too)
 {
     if (m->type > MB_SIGNAL) return;
 
@@ -251,7 +251,9 @@ void mb_bus_route(mb_bus *b, mb_msg *m, mb_conn *from)
         else to = mb_bus_find_owner(b, m->destination);
         if (to && to->state != MBC_ACTIVE) to = NULL;
     }
-    to_monitors(b, m, from, to ? to->unique : (to_driver ? DBUS_NAME : NULL));
+    if (to_monitor_too) {
+        to_monitors(b, m, from, to ? to->unique : (to_driver ? DBUS_NAME : NULL));
+    }
 
     if (!m->destination) {
         if (m->type == MB_SIGNAL) broadcast(b, m, from);
@@ -262,6 +264,20 @@ void mb_bus_route(mb_bus *b, mb_msg *m, mb_conn *from)
         return;
     }
     if (!to) {
+        if (m->type == MB_METHOD_CALL && from && !mb_is_unique_name(m->destination) &&
+            !mb_bus_find_owner(b, m->destination)) {
+            const mb_service *svc = mb_act_find(b, m->destination);
+            if (svc && (m->flags & MB_FLAG_NO_AUTOSTART)) {
+                /* as the reference daemon: the caller forbade starting, so the name just has no owner */
+                mb_bus_send_error(b, m, "org.freedesktop.DBus.Error.NameHasNoOwner",
+                                  "Name \"%s\" does not exist", m->destination);
+                return;
+            }
+            if (svc) {
+                mb_act_queue_call(b, svc, m, from);
+                return;
+            }
+        }
         mb_log(1, "no recipient %s for a message from %s", m->destination, from ? from->unique : "the bus");
         if ((m->type == MB_METHOD_CALL || m->type == MB_SIGNAL) && from)
             mb_bus_send_error(b, m, "org.freedesktop.DBus.Error.ServiceUnknown",
@@ -294,6 +310,16 @@ void mb_bus_route(mb_bus *b, mb_msg *m, mb_conn *from)
         mb_bus_send_error(b, m, "org.freedesktop.DBus.Error.LimitsExceeded",
                           "The maximum number of bytes queued for %s has been reached", to->unique);
     }
+}
+
+void mb_bus_route(mb_bus *b, mb_msg *m, mb_conn *from)
+{
+    route(b, m, from, true);
+}
+
+void mb_bus_route_again(mb_bus *b, mb_msg *m, mb_conn *from)
+{
+    route(b, m, from, false);
 }
 
 static void conn_hash_add(mb_bus *b, mb_conn *c)
@@ -441,6 +467,7 @@ unsigned mb_bus_request_name(mb_bus *b, mb_conn *c, const char *name, uint32_t f
         if (!owners_insert(n, 0, me) || !conn_track(c, n)) { if (!n->nowners) name_delete(b, n); return 0; }
         name_owner_changed(b, name, "", c->unique);
         name_signal(b, "NameAcquired", c, name);
+        mb_act_name_acquired(b, name);
         return REQ_PRIMARY;
     }
     if (idx == 0) {
@@ -543,7 +570,7 @@ void mb_bus_conn_closed(mb_bus *b, mb_conn *c)
         while (*pp) {
             mb_reply *r = *pp;
             if (r->callee == c->id && announced) {
-                mb_conn *caller = conn_by_id(b, r->caller);
+                mb_conn *caller = mb_bus_conn_by_id(b, r->caller);
                 *pp = r->next;
                 if (caller && caller->state == MBC_ACTIVE) {
                     mb_w w;
@@ -558,7 +585,7 @@ void mb_bus_conn_closed(mb_bus *b, mb_conn *c)
                 continue;
             }
             if (r->caller == c->id && announced) {
-                mb_conn *callee = conn_by_id(b, r->callee);
+                mb_conn *callee = mb_bus_conn_by_id(b, r->callee);
                 if (callee) callee->npending--;
                 *pp = r->next;
                 free(r);
@@ -569,6 +596,9 @@ void mb_bus_conn_closed(mb_bus *b, mb_conn *c)
     }
     mb_bus_release_all_names(b, c);
     mb_bus_drop_rules(c);
+    if (announced) {
+        mb_act_conn_closed(b, c);
+    }
     if (announced && !was_monitor) {
         name_owner_changed(b, c->unique, c->unique, "");
         mb_log(1, "%s disconnected", c->unique);
