@@ -391,8 +391,9 @@ void mb_bus_run(mb_bus *b)
                 next_deadline = c->deadline_ms;
         }
         int64_t act_deadline = mb_act_next_deadline(b);
-        if (act_deadline && (!next_deadline || act_deadline < next_deadline))
+        if (act_deadline && (!next_deadline || act_deadline < next_deadline)) {
             next_deadline = act_deadline;
+        }
         int timeout = -1;
         if (next_deadline) {
             int64_t d = next_deadline - now;

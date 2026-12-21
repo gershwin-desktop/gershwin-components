@@ -67,8 +67,11 @@ const char *th_daemon_path (void)
 {
   static char p[600];
   /* a machine that replaced dbus-daemon by minibus must point this at the original */
-  if (th_is_real ()) return getenv ("MINIBUS_REAL_DAEMON") && *getenv ("MINIBUS_REAL_DAEMON")
-                            ? getenv ("MINIBUS_REAL_DAEMON") : "/usr/bin/dbus-daemon";
+  if (th_is_real ())
+    {
+      return getenv ("MINIBUS_REAL_DAEMON") && *getenv ("MINIBUS_REAL_DAEMON")
+             ? getenv ("MINIBUS_REAL_DAEMON") : "/usr/bin/dbus-daemon";
+    }
   if (getenv ("MINIBUS_BIN") && *getenv ("MINIBUS_BIN"))
     snprintf (p, sizeof p, "%s", getenv ("MINIBUS_BIN"));
   else
@@ -230,11 +233,17 @@ static int read_line_fd (int fd, char *out, size_t cap, int ms)
 static int write_service_conf (const char *path, const char *const *dirs)
 {
   FILE *f = fopen (path, "w");
-  if (!f) return -1;
+  if (!f)
+    {
+      return -1;
+    }
   fprintf (f, "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\"\n"
            " \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n<busconfig>\n"
            "<include>%s/test-bus.conf</include>\n", tests_dir);
-  for (int i = 0; dirs[i]; i++) fprintf (f, "<servicedir>%s</servicedir>\n", dirs[i]);
+  for (int i = 0; dirs[i]; i++)
+    {
+      fprintf (f, "<servicedir>%s</servicedir>\n", dirs[i]);
+    }
   fprintf (f, "</busconfig>\n");
   return fclose (f);
 }
@@ -251,7 +260,12 @@ static tdaemon *start_impl (const char *const *dirs, const char *const *extra)
   n = th_base_args (argv, 30, d->sock);
   for (int i = 0; dirs && dirs[i]; i++)
     {
-      if (i >= 4) { th_rmtree (d->dir); free (d); return NULL; }
+      if (i >= 4)
+        {
+          th_rmtree (d->dir);
+          free (d);
+          return NULL;
+        }
       if (!th_is_real ())
         {
           snprintf (svcarg[i], sizeof svcarg[i], "--servicedir=%s", dirs[i]);
@@ -261,7 +275,12 @@ static tdaemon *start_impl (const char *const *dirs, const char *const *extra)
   if (dirs && th_is_real ())
     {
       snprintf (conf, sizeof conf, "%s/svc.conf", d->dir);
-      if (write_service_conf (conf, dirs) != 0) { th_rmtree (d->dir); free (d); return NULL; }
+      if (write_service_conf (conf, dirs) != 0)
+        {
+          th_rmtree (d->dir);
+          free (d);
+          return NULL;
+        }
       snprintf (svcarg[0], sizeof svcarg[0], "--config-file=%s", conf);
       argv[1] = svcarg[0];
     }

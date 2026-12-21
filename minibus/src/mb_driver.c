@@ -389,7 +389,10 @@ static void m_unix_id(mb_bus *b, mb_msg *m, int which)
     }
     bool is_bus;
     mb_conn *c = resolve(b, name, &is_bus);
-    if (is_bus) { mb_driver_reply_u32(b, m, which == Q_UID ? b->my_uid : b->my_pid); return; }
+    if (is_bus) {
+        mb_driver_reply_u32(b, m, which == Q_UID ? b->my_uid : b->my_pid);
+        return;
+    }
     if (!c) {
         mb_bus_send_error(b, m, E_NO_OWNER, "Could not get %s of name '%s': no such name",
                           which == Q_UID ? "UID" : "PID", name);
@@ -689,7 +692,9 @@ void mb_driver_handle(mb_bus *b, mb_conn *c, mb_msg *m)
     else if (!strcmp(mem, "ListNames")) { if (need_sig(b, m, "")) m_list_names(b, m); }
     else if (!strcmp(mem, "ListActivatableNames")) { if (need_sig(b, m, "")) m_list_activatable(b, m); }
     else if (!strcmp(mem, "NameHasOwner")) m_name_has_owner(b, m);
-    else if (!strcmp(mem, "StartServiceByName")) m_start_service(b, c, m);
+    else if (!strcmp(mem, "StartServiceByName")) {
+        m_start_service(b, c, m);
+    }
     else if (!strcmp(mem, "UpdateActivationEnvironment")) m_update_env(b, m);
     else if (!strcmp(mem, "GetNameOwner")) m_get_name_owner(b, m);
     else if (!strcmp(mem, "GetConnectionUnixUser")) m_unix_id(b, m, Q_UID);
