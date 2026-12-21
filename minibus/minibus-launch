@@ -1,0 +1,32 @@
+#!/bin/sh
+# Starts a session bus and prints how to reach it, in the form of dbus-launch
+# --sh-syntax (the default here). The bus is minibus, so a system without the
+# D-Bus package has no dbus-launch to do this.
+
+DIR=$(dirname "$0")
+MINIBUS="${MINIBUS:-$DIR/minibus}"
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+# Files instead of a pipe: the daemon keeps its inherited descriptors, so a
+# pipe read would wait for it to exit.
+"$MINIBUS" --session --fork --print-address=3 --print-pid=4 3>"$tmp/address" 4>"$tmp/pid" >/dev/null 2>&1 </dev/null || exit 1
+address=$(cat "$tmp/address")
+pid=$(cat "$tmp/pid")
+if [ -z "$address" ] || [ -z "$pid" ]; then
+    echo "minibus-launch: the session bus did not report an address" >&2
+    exit 1
+fi
+
+# --csh-syntax and the eval forms are not offered; only sh is used here.
+case "$1" in
+    --csh-syntax)
+        echo "setenv DBUS_SESSION_BUS_ADDRESS '$address';"
+        echo "setenv DBUS_SESSION_BUS_PID $pid;"
+        ;;
+    *)
+        echo "DBUS_SESSION_BUS_ADDRESS='$address'; export DBUS_SESSION_BUS_ADDRESS;"
+        echo "DBUS_SESSION_BUS_PID=$pid; export DBUS_SESSION_BUS_PID;"
+        ;;
+esac
