@@ -24,12 +24,18 @@
 static int count_open_fds (void)
 {
   DIR *d = opendir ("/proc/self/fd"); struct dirent *e; int n = 0, dfd;
-  if (!d) return -1;
+  if (!d)
+    {
+      return -1;
+    }
   dfd = dirfd (d);
   while ((e = readdir (d)))
     {
       int fd = atoi (e->d_name);
-      if (e->d_name[0] != '.' && fd > 2 && fd != dfd) n++;
+      if (e->d_name[0] != '.' && fd > 2 && fd != dfd)
+        {
+          n++;
+        }
     }
   closedir (d);
   return n;
@@ -52,31 +58,61 @@ static int service_main (int argc, char **argv)
   wconn *c; wmsg *m;
 
   alarm (45);
-  if (!strcmp (mode, "exit1")) return 1;
+  if (!strcmp (mode, "exit1"))
+    {
+      return 1;
+    }
   if (!strcmp (mode, "sleep")) { sleep (40); return 0; }
   fds_at_start = count_open_fds ();
   n = readlink ("/proc/self/fd/0", stdin_target, sizeof stdin_target - 1);
-  if (n > 0) stdin_target[n] = 0;
+  if (n > 0)
+    {
+      stdin_target[n] = 0;
+    }
   if (!strcmp (mode, "daemonize"))
     {
       pid_t pid = fork ();
-      if (pid < 0) return 2;
-      if (pid > 0) return 0;
+      if (pid < 0)
+        {
+          return 2;
+        }
+      if (pid > 0)
+        {
+          return 0;
+        }
       setsid ();
     }
-  if (!addr || strncmp (addr, "unix:path=", 10)) return 3;
+  if (!addr || strncmp (addr, "unix:path=", 10))
+    {
+      return 3;
+    }
   snprintf (path, sizeof path, "%s", addr + 10);
-  if ((p = strchr (path, ','))) *p = 0;
+  if ((p = strchr (path, ',')))
+    {
+      *p = 0;
+    }
   snprintf (info, sizeof info, "fds=%d stdin=%s type=%s addr=%s arg=%s", fds_at_start,
             stdin_target, type ? type : "-", addr, arg);
-  if (delay) usleep ((useconds_t) delay * 1000);
+  if (delay)
+    {
+      usleep ((useconds_t) delay * 1000);
+    }
   c = wc_connect (path);
-  if (!c || wc_auth (c, WA_EXTERNAL) || wc_hello (c)) return 4;
-  if (wc_request_name (c, name, 0) != 1) return 5;
+  if (!c || wc_auth (c, WA_EXTERNAL) || wc_hello (c))
+    {
+      return 4;
+    }
+  if (wc_request_name (c, name, 0) != 1)
+    {
+      return 5;
+    }
   for (;;)
     {
       int rc = wc_recv (c, &m, 60000);
-      if (rc <= 0) return 0;
+      if (rc <= 0)
+        {
+          return 0;
+        }
       if (m->type == W_CALL && m->member)
         {
           wmsg *rep = NULL;
@@ -93,11 +129,17 @@ static int service_main (int argc, char **argv)
               seen++;
               rep = wm_return (m); wm_args (rep, "u", (uint32_t) (s ? strlen (s) : 0));
             }
-          else if (!strcmp (m->member, "Note")) seen++;
+          else if (!strcmp (m->member, "Note"))
+            {
+              seen++;
+            }
           else if (!strcmp (m->member, "Count")) { rep = wm_return (m); wm_args (rep, "u", (uint32_t) seen); }
           else if (!strcmp (m->member, "Info")) { rep = wm_return (m); wm_args (rep, "s", info); }
           else if (!strcmp (m->member, "Quit")) { rep = wm_return (m); wc_send (c, rep); wm_free (rep); return 0; }
-          if (rep && !(m->flags & W_F_NOREPLY)) wc_send (c, rep);
+          if (rep && !(m->flags & W_F_NOREPLY))
+            {
+              wc_send (c, rep);
+            }
           wm_free (rep);
         }
       wm_free (m);
@@ -141,21 +183,30 @@ static wmsg *answer (wconn *c, uint32_t serial, int ms)
 static int is_err (const wmsg *r, const char *name)
 {
   int ok = r && r->type == W_ERROR && r->errname && strcmp (r->errname, name) == 0;
-  if (!ok) tdump ("expected an error", r);
+  if (!ok)
+    {
+      tdump ("expected an error", r);
+    }
   return ok;
 }
 static int is_u32 (const wmsg *r, uint32_t want)
 {
   uint32_t v = 0;
   int ok = r && r->type == W_RETURN && wm_arg_u32 (r, 0, &v) && v == want;
-  if (!ok) tdump ("expected a u32", r);
+  if (!ok)
+    {
+      tdump ("expected a u32", r);
+    }
   return ok;
 }
 static int is_str (const wmsg *r, const char *want)
 {
   char *s = r && r->type == W_RETURN ? wm_arg_str (r, 0) : NULL;
   int ok = s && strcmp (s, want) == 0;
-  if (!ok) tdump ("expected a string", r);
+  if (!ok)
+    {
+      tdump ("expected a string", r);
+    }
   return ok;
 }
 
@@ -178,14 +229,20 @@ static wmsg *svc_call (wconn *c, const char *dest, const char *member)
 static int info_has (wconn *c, const char *name, const char *needle)
 {
   wmsg *r = svc_call (c, name, "Info"); char *s = r ? wm_arg_str (r, 0) : NULL; int ok = s && strstr (s, needle);
-  if (!ok) fprintf (stderr, "  Info of %s is %s, wanted %s\n", name, s ? s : "(none)", needle);
+  if (!ok)
+    {
+      fprintf (stderr, "  Info of %s is %s, wanted %s\n", name, s ? s : "(none)", needle);
+    }
   wm_free (r);
   return ok;
 }
 static uint32_t count_of (wconn *c, const char *name)
 {
   wmsg *r = svc_call (c, name, "Count"); uint32_t v = 9999;
-  if (r) wm_arg_u32 (r, 0, &v);
+  if (r)
+    {
+      wm_arg_u32 (r, 0, &v);
+    }
   wm_free (r);
   return v;
 }
@@ -207,8 +264,14 @@ int main (int argc, char **argv)
   uint32_t sleep_start = 0, sleep_call = 0;
   int t0;
 
-  if (getenv ("MBT_NEVER_SET")) NSLog (@"link anchor string, never printed");
-  if (argc >= 3 && !strcmp (argv[1], "--service")) return service_main (argc, argv);
+  if (getenv ("MBT_NEVER_SET"))
+    {
+      NSLog (@"link anchor string, never printed");
+    }
+  if (argc >= 3 && !strcmp (argv[1], "--service"))
+    {
+      return service_main (argc, argv);
+    }
   th_init ("t_Activation");
   {
     ssize_t n = readlink ("/proc/self/exe", exe, sizeof exe - 1);
@@ -226,7 +289,9 @@ int main (int argc, char **argv)
   svc (dir1, "org.t.Info", "serve", "0", "\"a b\"");
   /* the reference daemon reads backslashes as desktop file escapes, so this is minibus only */
   if (!th_is_real ())
-    svc (dir1, "org.t.Quote", "serve", "0", "\"x\\\"y\\\\z\"");
+    {
+      svc (dir1, "org.t.Quote", "serve", "0", "\"x\\\"y\\\\z\"");
+    }
   svc (dir1, "org.t.Daemon", "daemonize", "200", "-");
   svc (dir1, "org.t.Exit1", "exit1", "0", "-");
   svc (dir1, "org.t.Exit1b", "exit1", "0", "-");
@@ -269,7 +334,9 @@ int main (int argc, char **argv)
   T (terr (A, wm_bus ("StartServiceByName", "s", "org.t.Act1"), E_INVALID_ARGS), "StartServiceByName with one argument: InvalidArgs");
   /* the reference daemon answers ServiceUnknown here; minibus keeps InvalidArgs */
   if (!th_is_real ())
-    T (terr (A, wm_bus ("StartServiceByName", "su", "not a name", 0), E_INVALID_ARGS), "StartServiceByName of an invalid name: InvalidArgs");
+    {
+      T (terr (A, wm_bus ("StartServiceByName", "su", "not a name", 0), E_INVALID_ARGS), "StartServiceByName of an invalid name: InvalidArgs");
+    }
   { wmsg *r = NULL; tcall (A, wm_bus ("StartServiceByName", "su", "org.t.Act1", 0), &r);
     T (is_u32 (r, 1), "StartServiceByName starts the service: 1 once it owns the name"); wm_free (r); }
   T (wc_name_has_owner (A, "org.t.Act1") == 1, "the service owns its name");
@@ -376,12 +443,21 @@ int main (int argc, char **argv)
     {
       /* 64 messages per name */
       uint32_t ser[70]; int limited = 0, answered = 0;
-      for (int i = 0; i < 70; i++) ser[i] = echo_call (A, "org.t.Mem", "m", 0);
+      for (int i = 0; i < 70; i++)
+        {
+          ser[i] = echo_call (A, "org.t.Mem", "m", 0);
+        }
       for (int i = 0; i < 70; i++)
         {
           wmsg *r = answer (A, ser[i], 8000);
-          if (r && r->type == W_ERROR && r->errname && !strcmp (r->errname, E_LIMITS)) limited++;
-          else if (r && r->type == W_RETURN) answered++;
+          if (r && r->type == W_ERROR && r->errname && !strcmp (r->errname, E_LIMITS))
+            {
+              limited++;
+            }
+          else if (r && r->type == W_RETURN)
+            {
+              answered++;
+            }
           wm_free (r);
         }
       T (answered == 64 && limited == 6, "at most 64 calls wait for one service, the rest get LimitsExceeded (%d answered, %d refused)", answered, limited);
@@ -399,8 +475,14 @@ int main (int argc, char **argv)
       for (int i = 0; i < 3; i++)
         {
           wmsg *r = answer (A, ser[i], 8000);
-          if (r && r->type == W_ERROR && r->errname && !strcmp (r->errname, E_LIMITS)) limited++;
-          else if (r && r->type == W_RETURN) answered++;
+          if (r && r->type == W_ERROR && r->errname && !strcmp (r->errname, E_LIMITS))
+            {
+              limited++;
+            }
+          else if (r && r->type == W_RETURN)
+            {
+              answered++;
+            }
           wm_free (r);
         }
       free (text);
@@ -428,7 +510,10 @@ int main (int argc, char **argv)
           for (int i = 64; i < 70; i++)
             {
               wmsg *r = answer (C, ser[i], 5000);
-              if (r && r->type == W_ERROR && r->errname && !strcmp (r->errname, E_LIMITS)) limited++;
+              if (r && r->type == W_ERROR && r->errname && !strcmp (r->errname, E_LIMITS))
+                {
+                  limited++;
+                }
               wm_free (r);
             }
           T (limited == 6, "at most 64 services start at once, the next ones get LimitsExceeded (%d)", limited);
