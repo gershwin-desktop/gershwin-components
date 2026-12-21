@@ -309,6 +309,9 @@ NSString *const SAKeyboardDomain = @"KeyboardPreferences";
 
 static const NSTimeInterval kSAGreetingShown = 2.4;
 static const NSTimeInterval kSAGreetingFade = 0.8;
+static const CGFloat kSAGreetingFontSize = 56.0;
+/* The greeting sits this far above the middle, clear of the hint below. */
+static const CGFloat kSAGreetingRaise = 24.0;
 
 - (instancetype)initWithFrame:(NSRect)frame
 {
@@ -342,10 +345,24 @@ static const NSTimeInterval kSAGreetingFade = 0.8;
 {
     NSTimeInterval cycle = kSAGreetingShown + kSAGreetingFade;
     NSTimeInterval within = fmod([NSDate timeIntervalSinceReferenceDate] - _start, cycle);
-    /* Only the fades change the picture. */
+    /* Only the fades change the picture, and only in the greeting's band:
+     * redrawing the whole window 30 times a second kept the X server busy
+     * on machines that draw in software, such as the Pi Zero 2 W. */
     if (within >= kSAGreetingShown || within < 1.0 / 15.0) {
-        [self setNeedsDisplay:YES];
+        [self setNeedsDisplayInRect:[self greetingBand]];
     }
+}
+
+- (NSRect)greetingBand
+{
+    NSFont *font = [NSFont systemFontOfSize:kSAGreetingFontSize];
+    CGFloat height = ceil([@"Welcome" sizeWithAttributes:@{NSFontAttributeName: font}].height);
+    NSRect bounds = [self bounds];
+    NSRect band = NSMakeRect(NSMinX(bounds),
+                             floor(NSMidY(bounds) - height / 2.0 + kSAGreetingRaise),
+                             NSWidth(bounds), height);
+    /* Antialiased edges and accents can reach a little past the line box. */
+    return NSInsetRect(band, 0.0, -4.0);
 }
 
 - (void)drawGreeting:(NSString *)text alpha:(CGFloat)alpha
@@ -354,13 +371,13 @@ static const NSTimeInterval kSAGreetingFade = 0.8;
         return;
     }
     NSDictionary *attributes = @{
-        NSFontAttributeName: [NSFont systemFontOfSize:56.0],
+        NSFontAttributeName: [NSFont systemFontOfSize:kSAGreetingFontSize],
         NSForegroundColorAttributeName: [NSColor colorWithCalibratedRed:0.16 green:0.27 blue:0.45 alpha:alpha]
     };
     NSSize size = [text sizeWithAttributes:attributes];
     NSRect bounds = [self bounds];
     NSPoint at = NSMakePoint(floor(NSMidX(bounds) - size.width / 2.0),
-                             floor(NSMidY(bounds) - size.height / 2.0 + 24.0));
+                             floor(NSMidY(bounds) - size.height / 2.0 + kSAGreetingRaise));
     [text drawAtPoint:at withAttributes:attributes];
 }
 
