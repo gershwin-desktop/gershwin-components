@@ -49,7 +49,7 @@ that user, so install this one where only Gershwin programs look for it.
 ## Replacing the system libdbus and dbus-daemon (temporary, undoable)
 
 `system-replace.sh` has `check`, `install`, `undo`, `confirm`, `status` and `where`,
-with per-OS logic (Linux, FreeBSD, OpenBSD; other systems stop with a message). It
+with per-OS logic (Linux, FreeBSD, NextBSD, OpenBSD; other systems stop with a message). It
 replaces both the library and `dbus-daemon`: the original daemon cannot run on
 libminibus, so a reboot with only the library swapped would have no system bus.
 Build `minibus` first (`gmake -C ../minibus`). `DRYRUN=1` prints the changing commands,
@@ -67,7 +67,14 @@ machine that does not come up usable is fixed by one more reboot. Before anythin
 switched, the wrapper is tested on private buses (minibus and the fallback), and the
 same test runs again afterwards; a failure rolls back. `Tests/swap-test.sh` runs the
 whole install, trial, rollback and undo cycle in a private root without touching the
-system. Only the Linux path has run on a real system; the BSD paths were dry-run only.
+system. Linux and NextBSD (Raspberry Pi 500, boot tested) have run on real systems; the
+FreeBSD and OpenBSD paths were dry-run only.
+
+The committed `libdbus.map` and `src/dbus_stubs.c` come from Debian's libdbus 1.16.2. A
+program records the version node it needs (`LIBDBUS_PRIVATE_1.16.x` differs per release),
+so on another system rebuild from that system's own library first:
+`tools/gen-stubs.sh <original libdbus file> && gmake`. `system-replace.sh check` compares
+the version nodes and says so when they differ.
 
 What minibus does not have: policy files, bus activation of services, `--user` is the
 only privilege handling (`messagebus`). A program that relies on those fails where
