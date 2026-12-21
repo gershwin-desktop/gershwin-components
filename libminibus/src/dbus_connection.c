@@ -438,16 +438,25 @@ DBusConnection *lmb_shared_ref(int slot)
     return c;
 }
 
+/* The table keeps a reference of its own, as libdbus does: a program may drop its
+ * reference to the shared bus connection and expect it, and the object paths and
+ * callbacks registered on it, to stay alive. */
 bool lmb_shared_store(int slot, DBusConnection *c)
 {
     bool ok = false;
+    DBusConnection *dead = NULL;
     pthread_mutex_lock(&shared_mu);
     if (!shared_conn[slot] || !shared_conn[slot]->connected) {
+        dead = shared_conn[slot];
         shared_conn[slot] = c;
         c->shared_slot = slot;
+        __atomic_add_fetch(&c->refs, 1, __ATOMIC_RELAXED);
         ok = true;
     }
     pthread_mutex_unlock(&shared_mu);
+    if (dead) {
+        dbus_connection_unref(dead);
+    }
     return ok;
 }
 

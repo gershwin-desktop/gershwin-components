@@ -605,6 +605,37 @@ static void test_extras(void)
     CHECK(major == 1, "version");
 }
 
+static int g_unregistered;
+static void count_unregister(DBusConnection *c, void *d)
+{
+    (void)c;
+    (void)d;
+    g_unregistered++;
+}
+
+/* wpa_supplicant frees what it registered on the shared connection and drops its
+ * reference expecting libdbus to keep the connection (and not call back). */
+static void test_shared_connection_outlives_unref(void)
+{
+    DBusError e;
+    dbus_error_init(&e);
+    DBusConnection *c = dbus_bus_get(DBUS_BUS_SESSION, &e);
+    CHECK(c != NULL, "shared get");
+    DBusObjectPathVTable vt = { count_unregister, NULL, NULL, NULL, NULL, NULL };
+    CHECK(c && dbus_connection_register_object_path(c, "/shared/keepalive", &vt, NULL), "register on the shared connection");
+    int before = g_unregistered;
+    if (c) {
+        dbus_connection_unref(c);
+    }
+    CHECK(g_unregistered == before, "dropping the caller's reference does not tear the shared connection down");
+    DBusConnection *again = dbus_bus_get(DBUS_BUS_SESSION, &e);
+    CHECK(again == c, "the next get returns the same shared connection");
+    if (again) {
+        dbus_connection_unregister_object_path(again, "/shared/keepalive");
+        dbus_connection_unref(again);
+    }
+}
+
 int main(void)
 {
     service svc;
@@ -622,6 +653,7 @@ int main(void)
     test_shared();
     test_validation();
     test_extras();
+    test_shared_connection_outlives_unref();
     dbus_connection_close(silent);
     dbus_connection_unref(silent);
     dbus_connection_close(b);
