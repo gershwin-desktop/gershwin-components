@@ -8,6 +8,14 @@
 #   system-replace.sh install   needs root; refuses when check finds a loss (FORCE=1 overrides)
 #   system-replace.sh undo      needs root; brings the original back
 #   system-replace.sh where     show what was found and what would be done (no root)
+#   system-replace.sh confirm   after a reboot into the replacement worked: make it permanent
+#   system-replace.sh status    show the trial state
+#
+# It replaces BOTH libdbus and dbus-daemon: the original daemon cannot run on
+# libminibus, so a reboot with only the library swapped would have no system
+# bus. dbus-daemon becomes dbus-daemon-wrapper.sh (see there), which runs
+# minibus, falls back to the original daemon on any failure, and rolls
+# everything back when a trial boot is not confirmed.
 #
 # Environment: LIBDBUS_DIR (the directory holding the real libdbus-1.so.3, when
 # it cannot be found by itself), DRYRUN=1 (print the changing commands, run
@@ -29,10 +37,13 @@
 # libdbus may undo the replacement.
 
 HERE=$(cd "$(dirname "$0")" && pwd)
+MINIBUS=${MINIBUS:-$HERE/../minibus/obj/minibus}
+WRAPPER=$HERE/dbus-daemon-wrapper.sh
 LIB=${LIB:-$HERE/obj/libdbus-1.so}
 OS=$(uname -s)
 SONAME=libdbus-1.so.3
 REC=.libdbus-1.so.3.minibus-record
+STATE=${STATE_DIR:-/var/lib/minibus-swap}
 
 die() { echo "system-replace: $*" >&2; exit 1; }
 
@@ -47,19 +58,29 @@ case "$OS" in
     NEW=libdbus-1.so.3.99.0
     CANDIDATES="/usr/lib/x86_64-linux-gnu /usr/lib/aarch64-linux-gnu /usr/lib/arm-linux-gnueabihf /usr/lib/riscv64-linux-gnu /usr/lib64 /usr/lib /lib64 /lib"
     DEFAULT_CHECK_DIRS="/usr/bin /usr/sbin /usr/libexec /usr/lib /usr/lib64 /opt"
+    DAEMON=/usr/bin/dbus-daemon
+    SWAPDIR=/usr/libexec/minibus-swap
     ;;
   FreeBSD)
     NEW=libdbus-1.so.3.minibus
     CANDIDATES="/usr/local/lib /usr/lib"
     DEFAULT_CHECK_DIRS="/usr/bin /usr/sbin /usr/libexec /usr/local/bin /usr/local/sbin /usr/local/libexec /usr/local/lib /usr/lib"
+    DAEMON=/usr/local/bin/dbus-daemon
+    SWAPDIR=/usr/local/libexec/minibus-swap
     ;;
   OpenBSD)
     NEW=libdbus-1.so.3.9999
     CANDIDATES="/usr/local/lib /usr/lib"
     DEFAULT_CHECK_DIRS="/usr/bin /usr/sbin /usr/libexec /usr/local/bin /usr/local/sbin /usr/local/libexec /usr/local/lib /usr/lib"
+    DAEMON=/usr/local/bin/dbus-daemon
+    SWAPDIR=/usr/local/libexec/minibus-swap
     ;;
   *) die "no installation logic for $OS (supported: Linux, FreeBSD, OpenBSD); add it here, nothing is guessed" ;;
 esac
+
+# Test hooks: a private root instead of the system (see Tests/swap-test.sh).
+SWAPDIR=${TEST_SWAPDIR:-$SWAPDIR}
+DAEMON=${TEST_DAEMON:-$DAEMON}
 
 # The directory holding the real library: LIBDBUS_DIR, else exactly one candidate.
 find_dir() {
@@ -123,10 +144,11 @@ verify() {
 }
 
 need_root() {
-  [ -n "$DRYRUN" ] || [ "$(id -u)" = 0 ] || die "run as root"
+  [ -n "$DRYRUN" ] || [ -n "$SYSTEM_REPLACE_TEST" ] || [ "$(id -u)" = 0 ] || die "run as root"
 }
 
 refresh_hints() {
+  [ -z "$SYSTEM_REPLACE_TEST" ] || return 0
   case "$OS" in
     Linux) run ldconfig ;;
     FreeBSD) run ldconfig -m "$DIR" ;;
@@ -139,11 +161,27 @@ refresh_hints() {
   esac
 }
 
-cmd_install() {
-  need_root
-  cmd_check || [ -n "$FORCE" ] || die "refusing: see above (FORCE=1 overrides)"
-  [ -f "$LIB" ] || die "build first"
-  find_dir
+# ---------------------------------------------------------------- library
+
+# The file name of the original library in $DIR.
+orig_lib_file() {
+  if [ -f "$DIR/$REC" ]; then
+    read -r kind val < "$DIR/$REC"
+  elif [ -f "$DIR/.libdbus-1.so.3.original" ]; then
+    kind=link
+    val=$(cat "$DIR/.libdbus-1.so.3.original")
+  else
+    kind=""
+  fi
+  case "$kind" in
+    link|file) echo "$val" ;;
+    added) ls "$DIR"/libdbus-1.so.3.* | sed 's|.*/||' | grep -vx "$NEW" | sort -t. -k4 -n | tail -1 ;;
+    *)
+      if [ -L "$DIR/$SONAME" ]; then readlink "$DIR/$SONAME"; else echo "$SONAME"; fi ;;
+  esac
+}
+
+lib_install() {
   cd "$DIR" || exit 1
   run cp "$LIB" "$NEW.tmp"
   run chmod 644 "$NEW.tmp"
@@ -153,8 +191,8 @@ cmd_install() {
     Linux|FreeBSD)
       if [ -L "$SONAME" ]; then
         cur=$(readlink "$SONAME")
-        if [ "$cur" != "$NEW" ]; then
-          [ -n "$DRYRUN" ] || echo "link $cur" > "$REC"
+        if [ "$cur" != "$NEW" ] && [ -z "$DRYRUN" ]; then
+          echo "link $cur" > "$REC"
         fi
       elif [ -f "$SONAME" ]; then
         [ ! -e "$SONAME.original" ] || die "$SONAME.original exists already, stopping"
@@ -171,19 +209,19 @@ cmd_install() {
   refresh_hints
   [ -n "$DRYRUN" ] || sync
   if [ -z "$DRYRUN" ] && [ "$OS" != OpenBSD ]; then
-    [ "$(readlink "$SONAME")" = "$NEW" ] || die "the symlink was put back; run undo"
+    [ "$(readlink "$SONAME")" = "$NEW" ] || die "the symlink was put back by ldconfig"
   fi
-  [ -n "$DRYRUN" ] || verify
-  echo "installed in $DIR. Undo: $0 undo"
 }
 
-cmd_undo() {
-  need_root
-  find_dir
+# Returns 1 when there was nothing to undo.
+lib_undo() {
   cd "$DIR" || exit 1
-  [ -f "$REC" ] || [ -f .libdbus-1.so.3.original ] || die "no record of an installation in $DIR, stopping"
+  if [ ! -f "$REC" ] && [ ! -f .libdbus-1.so.3.original ]; then
+    echo "library: no installation recorded in $DIR"
+    return 1
+  fi
   # the first version of this script recorded just the original's file name
-  if [ -f "$REC" ]; then read kind val < "$REC"; else kind=link; val=$(cat .libdbus-1.so.3.original); fi
+  if [ -f "$REC" ]; then read -r kind val < "$REC"; else kind=link; val=$(cat .libdbus-1.so.3.original); fi
   case "$kind" in
     link)
       [ -f "$val" ] || die "the original $val is gone, stopping"
@@ -198,23 +236,175 @@ cmd_undo() {
   run rm -f "$NEW" libdbus-1.so.3.minibus "$REC" .libdbus-1.so.3.original
   refresh_hints
   [ -n "$DRYRUN" ] || sync
-  [ -n "$DRYRUN" ] || verify
-  echo "original restored in $DIR"
+  return 0
+}
+
+# ----------------------------------------------------------------- daemon
+
+put() { # put FILE TEXT
+  if [ -n "$DRYRUN" ]; then echo "+ echo $2 > $1"; else echo "$2" > "$1"; fi
+}
+
+daemon_stage() {
+  origlib=$(orig_lib_file)
+  [ -f "$DIR/$origlib" ] || die "cannot find the original library ($origlib) in $DIR"
+  run mkdir -p "$SWAPDIR/orig-lib" "$STATE"
+  run cp "$MINIBUS" "$SWAPDIR/minibus.tmp"
+  run chmod 755 "$SWAPDIR/minibus.tmp"
+  run mv -f "$SWAPDIR/minibus.tmp" "$SWAPDIR/minibus"
+  # the copy the wrapper calls for a rollback: it must not depend on the source tree
+  run cp "$HERE/system-replace.sh" "$SWAPDIR/system-replace.sh.tmp"
+  run chmod 755 "$SWAPDIR/system-replace.sh.tmp"
+  run mv -f "$SWAPDIR/system-replace.sh.tmp" "$SWAPDIR/system-replace.sh"
+  # the original daemon needs the original libdbus once ours is installed
+  run ln -sfn "$DIR/$origlib" "$SWAPDIR/orig-lib/$SONAME"
+  if [ -n "$DRYRUN" ]; then
+    echo "+ sed (fill in the paths of $WRAPPER) > $SWAPDIR/dbus-daemon.new"
+  else
+    sed -e "s|@ORIG@|$DAEMON.original|" -e "s|@SWAPDIR@|$SWAPDIR|g" \
+        -e "s|@STATE@|$STATE|" -e "s|@SELF@|$DAEMON|" "$WRAPPER" > "$SWAPDIR/dbus-daemon.new" \
+      || die "cannot write the wrapper"
+    chmod 755 "$SWAPDIR/dbus-daemon.new"
+    sh -n "$SWAPDIR/dbus-daemon.new" || die "the wrapper has a syntax error"
+  fi
+}
+
+# The wrapper and minibus on private buses, with the real original as fallback.
+# $1 = wrapper, $2 = original daemon, $3 = minibus, $4 = swap dir (orig-lib)
+daemon_selftest() {
+  [ -z "$DRYRUN" ] || { echo "(self test skipped in a dry run)"; return 0; }
+  t=$(mktemp -d "${TMPDIR:-/tmp}/lmb-selftest.XXXXXX") || die "mktemp failed"
+  ok=1
+  export MINIBUS_STATE=$t/state MINIBUS_PIDFILE=$t/pid MINIBUS_USER= MINIBUS_CMDLINE=/dev/null
+  export MINIBUS_ORIG=$2 MINIBUS_BIN=$3 MINIBUS_SWAPDIR=$4 MINIBUS_SELF=$1
+  for mode in minibus-system minibus-session fallback-session; do
+    case $mode in
+      minibus-system) "$1" --system --address=unix:path=$t/a.sock || { echo "self test: $mode failed to start"; ok=0; continue; }
+        pid=$(cat "$t/pid") ;;
+      minibus-session) "$1" --session --fork --print-pid 5 --print-address 7 --address=unix:path=$t/b.sock 5>"$t/p2" 7>"$t/ad2" \
+        || { echo "self test: $mode failed to start"; ok=0; continue; }
+        pid=$(cat "$t/p2") ;;
+      fallback-session) MINIBUS_BIN=/nonexistent "$1" --session --fork --print-pid 5 --print-address 7 --address=unix:path=$t/c.sock 5>"$t/p3" 7>"$t/ad3" \
+        || { echo "self test: $mode failed to start"; ok=0; continue; }
+        pid=$(cat "$t/p3") ;;
+    esac
+    sock=$(case $mode in minibus-system) echo a;; minibus-session) echo b;; *) echo c;; esac)
+    if dbus-send --bus=unix:path=$t/$sock.sock --print-reply --dest=org.freedesktop.DBus \
+         /org/freedesktop/DBus org.freedesktop.DBus.ListNames 2>/dev/null | grep -q '"org.freedesktop.DBus"'; then
+      echo "self test: $mode ok"
+    else
+      echo "self test: $mode did not answer"; ok=0
+    fi
+    kill "$pid" 2>/dev/null
+  done
+  unset MINIBUS_STATE MINIBUS_PIDFILE MINIBUS_USER MINIBUS_CMDLINE MINIBUS_ORIG MINIBUS_BIN MINIBUS_SWAPDIR MINIBUS_SELF
+  rm -rf "$t"
+  [ $ok = 1 ]
+}
+
+daemon_switch() {
+  if [ ! -e "$DAEMON.original" ]; then
+    [ -f "$DAEMON" ] || die "$DAEMON not found"
+    if grep -q minibus-swap "$DAEMON" 2>/dev/null; then die "$DAEMON is the wrapper but $DAEMON.original is missing, stopping"; fi
+    # a hard link, so the original stays whole whatever happens to the name
+    run ln "$DAEMON" "$DAEMON.original"
+  fi
+  run cp "$SWAPDIR/dbus-daemon.new" "$DAEMON.tmp"
+  run mv -f "$DAEMON.tmp" "$DAEMON"
+}
+
+daemon_undo() {
+  if [ -e "$DAEMON.original" ]; then
+    run mv -f "$DAEMON.original" "$DAEMON"
+  fi
+  run rm -rf "$SWAPDIR" "$STATE"
+}
+
+on_failure() {
+  trap - EXIT
+  if [ "$INSTALLING" = 1 ]; then
+    echo "system-replace: install failed half way, rolling back to the originals" >&2
+    lib_undo; daemon_undo
+  fi
+}
+
+# ------------------------------------------------------------------ commands
+
+cmd_install() {
+  need_root
+  cmd_check || [ -n "$FORCE" ] || die "refusing: see above (FORCE=1 overrides)"
+  [ -f "$LIB" ] || die "build first: gmake -C $HERE"
+  [ -x "$MINIBUS" ] || die "build the daemon first: gmake -C $HERE/../minibus"
+  [ -f "$WRAPPER" ] || die "$WRAPPER is missing"
+  find_dir
+  daemon_stage
+  # everything is staged; prove the wrapper before touching anything in use
+  orig=$DAEMON
+  [ ! -e "$DAEMON.original" ] || orig=$DAEMON.original
+  daemon_selftest "$SWAPDIR/dbus-daemon.new" "$orig" "$SWAPDIR/minibus" "$SWAPDIR" 2>&1 || die "self test of the staged wrapper failed; nothing was switched"
+  [ -z "$DRYRUN" ] && INSTALLING=1 && trap on_failure EXIT
+  # the daemon first: the wrapper works with either library, the original daemon only with the original
+  daemon_switch
+  lib_install
+  # the same test against the installed pieces, now with our library underneath
+  daemon_selftest "$DAEMON" "$DAEMON.original" "$SWAPDIR/minibus" "$SWAPDIR" 2>&1 || die "self test after the switch failed"
+  put "$STATE/trial" 1
+  put "$STATE/count" 0
+  INSTALLING=0
+  trap - EXIT
+  [ -n "$DRYRUN" ] || [ -n "$SYSTEM_REPLACE_TEST" ] || verify
+  cat <<M
+installed in $DIR and $DAEMON (the originals are kept).
+TRIAL BOOT: reboot, log in, check things, then run "$0 confirm".
+If the machine is not usable after the reboot: just reboot again, the second
+start of the system bus rolls everything back by itself. To roll back at once,
+add the word nominibus to the kernel command line. Undo by hand: $0 undo
+M
+}
+
+cmd_undo() {
+  need_root
+  find_dir
+  libdone=0
+  lib_undo && libdone=1
+  if [ $libdone = 0 ] && [ ! -e "$DAEMON.original" ]; then
+    die "nothing to undo in $DIR or $DAEMON.original"
+  fi
+  daemon_undo
+  [ -n "$DRYRUN" ] || [ -n "$SYSTEM_REPLACE_TEST" ] || verify
+  echo "originals restored"
+}
+
+cmd_confirm() {
+  need_root
+  [ -e "$STATE/trial" ] || { echo "no trial is running"; return 0; }
+  run rm -f "$STATE/trial" "$STATE/count"
+  echo "confirmed: the replacement stays through further reboots"
+}
+
+cmd_status() {
+  if [ -e "$DAEMON.original" ]; then echo "daemon: wrapper installed ($DAEMON.original is the original)"; else echo "daemon: original"; fi
+  if [ -e "$STATE/trial" ]; then echo "trial: running, system bus starts so far: $(cat "$STATE/count" 2>/dev/null)"; else echo "trial: none (confirmed or not installed)"; fi
+  [ -e "$STATE/disabled" ] && echo "disabled by $STATE/disabled"
+  return 0
 }
 
 cmd_where() {
   find_dir
-  echo "OS=$OS DIR=$DIR NEW=$NEW"
+  echo "OS=$OS DIR=$DIR NEW=$NEW DAEMON=$DAEMON SWAPDIR=$SWAPDIR"
   ls -l "$DIR"/libdbus-1.so* 2>/dev/null
   for r in "$DIR/$REC" "$DIR/.libdbus-1.so.3.original"; do
     if [ -f "$r" ]; then echo "record: $(cat "$r")"; fi
   done
+  cmd_status
 }
 
 case "$1" in
   check) find_dir; cmd_check ;;
   install) cmd_install ;;
   undo) cmd_undo ;;
+  confirm) cmd_confirm ;;
+  status) find_dir; cmd_status ;;
   where) cmd_where ;;
-  *) echo "usage: $0 check|install|undo|where"; exit 2 ;;
+  *) echo "usage: $0 check|install|undo|confirm|status|where"; exit 2 ;;
 esac

@@ -46,11 +46,29 @@ The library is a drop-in for Gershwin's own code. A process that also loads
 another libdbus user (Avahi, BlueZ clients, Qt) needs the real library for
 that user, so install this one where only Gershwin programs look for it.
 
-## Replacing the system libdbus (temporary, undoable)
+## Replacing the system libdbus and dbus-daemon (temporary, undoable)
 
-`system-replace.sh` has `check`, `install`, `undo` and `where`, with per-OS logic
-(Linux, FreeBSD, OpenBSD; other systems stop with a message). The original library is
-never deleted. `DRYRUN=1` prints the changing commands without running them,
-`LIBDBUS_DIR` names the directory when it cannot be found by itself. Run `install` and
-`undo` as root yourself. Only the Linux path has been run on a real system; the
-BSD paths were exercised in a dry run only.
+`system-replace.sh` has `check`, `install`, `undo`, `confirm`, `status` and `where`,
+with per-OS logic (Linux, FreeBSD, OpenBSD; other systems stop with a message). It
+replaces both the library and `dbus-daemon`: the original daemon cannot run on
+libminibus, so a reboot with only the library swapped would have no system bus.
+Build `minibus` first (`gmake -C ../minibus`). `DRYRUN=1` prints the changing commands,
+`LIBDBUS_DIR` names the library directory when it cannot be found by itself. Run
+`install`, `undo` and `confirm` as root yourself.
+
+`dbus-daemon` becomes `dbus-daemon-wrapper.sh`. It starts minibus, and starts the
+original daemon (with the original libdbus, kept in `minibus-swap/orig-lib`) whenever
+minibus is missing, does not start, or is disabled (`STATE/disabled`, or the word
+`nominibus` on the kernel command line, which also rolls everything back).
+
+Install is a trial: reboot, log in, check, then `confirm`. Without `confirm` the
+second start of the system bus rolls the library and the daemon back by itself, so a
+machine that does not come up usable is fixed by one more reboot. Before anything is
+switched, the wrapper is tested on private buses (minibus and the fallback), and the
+same test runs again afterwards; a failure rolls back. `Tests/swap-test.sh` runs the
+whole install, trial, rollback and undo cycle in a private root without touching the
+system. Only the Linux path has run on a real system; the BSD paths were dry-run only.
+
+What minibus does not have: policy files, bus activation of services, `--user` is the
+only privilege handling (`messagebus`). A program that relies on those fails where
+the original daemon would have worked.
