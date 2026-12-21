@@ -30,6 +30,7 @@ clean:
 install: all
 	mkdir -p $(DESTDIR)$(TOOLS_DIR)
 	install -m 755 $(OBJDIR)/minibus $(DESTDIR)$(TOOLS_DIR)/minibus
+	install -m 755 minibus-launch $(DESTDIR)$(TOOLS_DIR)/minibus-launch
 
 check: all
 	cd Tests && ./run.sh
