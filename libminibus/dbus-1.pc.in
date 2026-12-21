@@ -1,0 +1,9 @@
+prefix=@LIBDIR@
+libdir=@LIBDIR@
+includedir=@INCLUDEDIR@
+
+Name: dbus-1
+Description: libminibus, the subset of libdbus that Gershwin uses
+Version: 1.16.2
+Libs: -L${libdir} -ldbus-1
+Cflags: -I${includedir}/dbus-1.0
