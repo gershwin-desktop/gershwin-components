@@ -12,7 +12,9 @@
 #include "STScan.h"
 #include "STTestTree.h"
 
+#include <errno.h>
 #include <pwd.h>
+#include <string.h>
 #include <sys/time.h>
 #include <sys/wait.h>
 
@@ -120,16 +122,25 @@ static int build_tree(const char *root, st_expect *all, st_expect *outside)
     /* a chain of folders deeper than any path can name */
     mkdirat(r, "deep", 0755);
     int d = openat(r, "deep", O_RDONLY | O_DIRECTORY);
-    for (i = 0; i < DEEP_LEVELS; i++) {
-        mkdirat(d, "d", 0755);
-        int next = openat(d, "d", O_RDONLY | O_DIRECTORY);
-        close(d);
-        d = next;
-        if (d < 0) {
-            fprintf(stderr, "deep chain stopped at %zu\n", i);
+    for (i = 0; i < DEEP_LEVELS && d >= 0; i++) {
+        int next = -1;
+        if (mkdirat(d, "d", 0755) == 0) {
+            next = openat(d, "d", O_RDONLY | O_DIRECTORY);
+            if (next < 0) {
+                /* Made but not opened: the chain ends one level up,
+                   with no empty folder below its bottom file. */
+                int failure = errno;
+                unlinkat(d, "d", AT_REMOVEDIR);
+                errno = failure;
+            }
+        }
+        if (next < 0) {
+            fprintf(stderr, "deep chain stopped at %zu: %s\n", i, strerror(errno));
             gDeepMade = i;
             break;
         }
+        close(d);
+        d = next;
     }
     if (d >= 0) {
         st_make_file(d, "bottom.txt", 5000);
@@ -175,7 +186,7 @@ static int build_tree(const char *root, st_expect *all, st_expect *outside)
         st_expect_add(e, r, "deep");
         d = openat(r, "deep", O_RDONLY | O_DIRECTORY);
         size_t level;
-        for (level = 0; level < DEEP_LEVELS && d >= 0; level++) {
+        for (level = 0; level < gDeepMade && d >= 0; level++) {
             st_expect_add(e, d, "d");
             int next = openat(d, "d", O_RDONLY | O_DIRECTORY);
             close(d);

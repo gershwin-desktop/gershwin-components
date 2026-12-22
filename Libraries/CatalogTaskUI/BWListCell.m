@@ -4,17 +4,17 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-#import "CatalogEntryCell.h"
-#import "CatalogEntry.h"
+#import "BWListCell.h"
+#import "BWListEntry.h"
 
 static const CGFloat kTextInset = 6.0;
 
-@implementation CatalogEntryCell
+@implementation BWListCell
 
 - (void)drawInteriorWithFrame:(NSRect)cellFrame inView:(NSView *)controlView
 {
-    CatalogEntry *entry = [self objectValue];
-    if (![entry isKindOfClass:[CatalogEntry class]]) {
+    id<BWListEntry> entry = [self objectValue];
+    if (![(id)entry conformsToProtocol:@protocol(BWListEntry)]) {
         [super drawInteriorWithFrame:cellFrame inView:controlView];
         return;
     }
@@ -40,8 +40,8 @@ static const CGFloat kTextInset = 6.0;
     };
     [style release];
 
-    NSString *name = entry.name ?: @"";
-    NSString *desc = entry.desc ?: @"";
+    NSString *name = [entry name] ?: @"";
+    NSString *desc = [entry desc] ?: @"";
     NSSize nameSize = [name sizeWithAttributes:nameAttrs];
     NSSize descSize = [desc sizeWithAttributes:descAttrs];
     CGFloat textWidth = NSWidth(cellFrame) - kTextInset * 2;

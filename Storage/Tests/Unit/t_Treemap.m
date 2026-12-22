@@ -81,8 +81,20 @@ static void make_chain(const char *root, int depth)
     close(fd);
     int i;
     for (i = 0; i < depth && cur >= 0; i++) {
-        mkdirat(cur, "d", 0755);
-        int next = openat(cur, "d", O_RDONLY | O_DIRECTORY);
+        int next = -1;
+        if (mkdirat(cur, "d", 0755) == 0) {
+            next = openat(cur, "d", O_RDONLY | O_DIRECTORY);
+            if (next < 0) {
+                unlinkat(cur, "d", AT_REMOVEDIR);
+            }
+        }
+        if (next < 0) {
+            /* Some container file systems refuse to go on a few
+               thousand levels down; the chain ends where it could be
+               opened, with the picture at its bottom all the same. */
+            fprintf(stderr, "chain stopped at %d\n", i);
+            break;
+        }
         close(cur);
         cur = next;
     }

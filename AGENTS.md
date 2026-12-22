@@ -36,6 +36,15 @@ to the SYSTEM domain unless noted.
 - `Libraries/BluetoothBackend/` packages the Bluetooth pane's backends
   (sources stay in `Bluetooth/`) as libBluetoothBackend, linked by the pane
   and by Menu's Bluetooth extra.
+- `Libraries/CatalogTaskUI/` holds what an application that installs programs
+  from a list needs, linked by `Build`: the list cell (`BWListCell`, for
+  entries that adopt `BWListEntry`), the download that keeps a cached copy by
+  ETag (`BWCachedDownload`, Foundation only), the progress row and its time
+  estimate, and the log window. Manual retain/release. Its texts are looked
+  up in the main bundle, so an application that links it carries the keys
+  its `NSLocalizedString` calls name in its own `Localizable.strings`.
+  `Tests/` compiles the sources in and answers downloads from a web server
+  on the loopback address.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon

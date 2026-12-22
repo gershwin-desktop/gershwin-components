@@ -1,0 +1,157 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ *
+ * Which part to take when a library is missing, by family.  The first rule
+ * that covers a file decides; BTPartMatcher.h explains the keys.  Which
+ * entry installs which file is read from the winetricks script in use.
+ */
+(
+    {
+        Family = "Visual C++ 2015 and later";
+        Title = "Visual C++ runtime";
+        Files = ("mfc140.dll", "mfc140u.dll", "mfcm140.dll", "mfcm140u.dll", "mfc140[a-z][a-z][a-z].dll", "msvcp140.dll", "msvcp140_[0-9].dll", "msvcp140_atomic_wait.dll", "msvcp140_codecvt_ids.dll", "vcruntime140.dll", "vcruntime140_[0-9].dll", "vcruntime140_threads.dll", "concrt140.dll", "vcamp140.dll", "vccorlib140.dll", "vcomp140.dll", "atl140.dll");
+        Entries = ("vcrun20*", "mfc140");
+        Winget = { "x86" = "Microsoft.VCRedist.2015+.x86"; "x86_64" = "Microsoft.VCRedist.2015+.x64"; };
+    },
+    {
+        Family = "Visual C++ 2013";
+        Title = "Visual C++ 2013 runtime";
+        Files = ("mfc120.dll", "mfc120u.dll", "mfcm120.dll", "mfcm120u.dll", "mfc120[a-z][a-z][a-z].dll", "msvcp120.dll", "msvcr120.dll", "vcomp120.dll", "vcamp120.dll", "vccorlib120.dll");
+        Entries = ("vcrun2013", "mfc120");
+        Winget = { "x86" = "Microsoft.VCRedist.2013.x86"; "x86_64" = "Microsoft.VCRedist.2013.x64"; };
+    },
+    {
+        Family = "Visual C++ 2012";
+        Title = "Visual C++ 2012 runtime";
+        Files = ("mfc110.dll", "mfc110u.dll", "mfcm110.dll", "mfcm110u.dll", "mfc110[a-z][a-z][a-z].dll", "msvcp110.dll", "msvcr110.dll", "vcomp110.dll", "vcamp110.dll", "vccorlib110.dll", "atl110.dll");
+        Entries = ("vcrun2012", "mfc110");
+        Winget = { "x86" = "Microsoft.VCRedist.2012.x86"; "x86_64" = "Microsoft.VCRedist.2012.x64"; };
+    },
+    {
+        Family = "Visual C++ 2010";
+        Title = "Visual C++ 2010 runtime";
+        Files = ("mfc100.dll", "mfc100u.dll", "mfcm100.dll", "mfcm100u.dll", "mfc100[a-z][a-z][a-z].dll", "msvcp100.dll", "msvcr100.dll", "vcomp100.dll", "atl100.dll");
+        Entries = ("vcrun2010", "mfc100");
+        Winget = { "x86" = "Microsoft.VCRedist.2010.x86"; "x86_64" = "Microsoft.VCRedist.2010.x64"; };
+    },
+    {
+        Family = "Visual C++ 2008";
+        Title = "Visual C++ 2008 runtime";
+        Files = ("mfc90.dll", "mfc90u.dll", "mfcm90.dll", "mfcm90u.dll", "mfc90[a-z][a-z][a-z].dll", "msvcp90.dll", "msvcr90.dll", "msvcm90.dll", "vcomp90.dll", "atl90.dll");
+        Entries = ("vcrun2008", "mfc90");
+        Winget = { "x86" = "Microsoft.VCRedist.2008.x86"; "x86_64" = "Microsoft.VCRedist.2008.x64"; };
+    },
+    {
+        Family = "Visual C++ 2005";
+        Title = "Visual C++ 2005 runtime";
+        Files = ("mfc80.dll", "mfc80u.dll", "mfcm80.dll", "mfcm80u.dll", "mfc80[a-z][a-z][a-z].dll", "msvcp80.dll", "msvcr80.dll", "msvcm80.dll", "vcomp.dll", "atl80.dll");
+        Entries = ("vcrun2005", "mfc80");
+        Winget = { "x86" = "Microsoft.VCRedist.2005.x86"; "x86_64" = "Microsoft.VCRedist.2005.x64"; };
+    },
+    {
+        Family = "Visual C++ 2003";
+        Title = "Visual C++ 2003 runtime";
+        Entries = ("vcrun2003");
+    },
+    {
+        Family = "Visual C++ 6";
+        Title = "Visual C++ 6 runtime";
+        Files = ("mfc42.dll", "mfc42u.dll", "msvcp60.dll", "msvcirt.dll", "asycfilt.dll");
+        Entries = ("mfc42", "msvcirt", "vcrun6");
+    },
+    {
+        Family = "Visual Basic 6";
+        Title = "Visual Basic 6 runtime";
+        Entries = ("vb6run");
+    },
+    {
+        Family = "Visual Basic 5";
+        Title = "Visual Basic 5 runtime";
+        Entries = ("vb5run");
+    },
+    {
+        Family = "Visual Basic 4 and older";
+        Title = "Visual Basic runtime";
+        Entries = ("vb[234]run");
+    },
+    {
+        Family = "Visual Basic controls";
+        Title = "Visual Basic 6 controls";
+        Files = ("*.ocx");
+        Entries = ("comctl32ocx", "comdlg32ocx", "msflxgrd", "mshflxgd", "msmask", "richtx32", "tabctl32");
+    },
+    {
+        Family = "XACT";
+        Title = "DirectX game audio";
+        Files = ("xactengine*.dll", "x3daudio*.dll", "xapofx*.dll", "xaudio2_[0-7].dll");
+        Entries = ("xact", "xact_x64");
+    },
+    {
+        Family = "DirectPlay";
+        Title = "DirectPlay network play";
+        Entries = ("directplay", "dpvoice");
+    },
+    {
+        Family = "OpenAL";
+        Title = "OpenAL sound";
+        Files = ("openal32.dll");
+        Entries = ("openal");
+        Winget = { "x86" = "CreativeTechnology.OpenAL"; "x86_64" = "CreativeTechnology.OpenAL"; };
+    },
+    {
+        Family = "MSXML 4";
+        Title = "XML services 4";
+        Files = ("msxml4.dll", "msxml4r.dll");
+        Entries = ("msxml4");
+        Winget = { "x86" = "Microsoft.MSXML.4"; };
+    },
+    {
+        Family = "MSXML";
+        Title = "XML services";
+        Files = ("msxml3*.dll", "msxml6*.dll");
+        Entries = ("msxml[36]");
+    },
+    {
+        Family = "Games for Windows Live";
+        Title = "Games for Windows Live";
+        Entries = ("gfw");
+    },
+    {
+        Family = "FAudio";
+        Title = "FAudio sound";
+        Files = ("faudio.dll");
+        Entries = ("faudio", "faudio*");
+    },
+    {
+        Family = "DXVK NVAPI";
+        Title = "NVIDIA graphics interface";
+        Files = ("nvapi.dll", "nvapi64.dll");
+        Entries = ("dxvk_nvapi", "dxvk_nvapi*");
+    },
+    {
+        Family = "Gallium Nine";
+        Title = "Gallium Nine graphics";
+        Files = ("d3d9-nine.dll");
+        Entries = ("galliumnine", "galliumnine*");
+    },
+    {
+        Family = "Windows Script";
+        Title = "Windows Script";
+        Files = ("jscript.dll", "vbscript.dll", "scrrun.dll");
+        Entries = ("wsh57");
+    },
+    {
+        Family = "Windows Media Player";
+        Title = "Windows Media Player";
+        Files = ("wmp.dll", "wmvcore.dll", "wmasf.dll", "wmpnssci.dll", "mfplat.dll");
+        Entries = ("wmp*");
+    },
+    {
+        Family = "Internet Explorer";
+        Title = "Internet Explorer";
+        Files = ("mshtml.dll", "ieframe.dll", "ieproxy.dll", "shdocvw.dll", "shdoclc.dll", "browseui.dll", "inseng.dll");
+        Entries = ("ie[0-9]");
+    }
+)

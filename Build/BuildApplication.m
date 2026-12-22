@@ -6,22 +6,9 @@
 
 #import "BuildApplication.h"
 #import "BuildController.h"
+#import "BWToolPath.h"
 #import "CatalogController.h"
 #import "CatalogEntry.h"
-
-static NSString *toolPath(NSString *name)
-{
-    NSString *p = [NSTask launchPathForTool:name];
-    if (p) return p;
-    NSArray *dirs = @[@"/usr/local/bin", @"/usr/local/sbin",
-                       @"/usr/bin", @"/bin", @"/usr/sbin", @"/sbin"];
-    for (NSString *dir in dirs) {
-        p = [dir stringByAppendingPathComponent:name];
-        if ([[NSFileManager defaultManager] isExecutableFileAtPath:p])
-            return p;
-    }
-    return nil;
-}
 
 @implementation BuildApplication
 
@@ -181,7 +168,7 @@ static NSString *toolPath(NSString *name)
     /* Clone the repository on a background queue to keep GUI responsive */
     dispatch_async(buildQueue(), ^{
         NSTask *gitTask = [[NSTask alloc] init];
-        [gitTask setLaunchPath:toolPath(@"git")];
+        [gitTask setLaunchPath:BWToolPath(@"git")];
         [gitTask setArguments:[entry cloneArgumentsForURL:entry.gitURL directory:cloneDir]];
         [gitTask setEnvironment:[[NSProcessInfo processInfo] environment]];
 

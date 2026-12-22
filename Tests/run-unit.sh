@@ -53,6 +53,8 @@ Books/Tests/OPDS
 Books/Tests/PageNumbers
 Books/Tests/Selection x
 BootEnvironments/Tests
+Bottler/Tests/Engine
+Bottler/Tests/Unit
 Build/Tests x
 Color/Tests/Unit
 Console/Tests/Unit
@@ -71,6 +73,7 @@ Help/Tests/Text
 ItemFlow/Tests
 Keyboard/Tests/Unit
 Keychain/Tests/Model
+Libraries/CatalogTaskUI/Tests x
 Libraries/MIDINetworkBackend/Tests
 Libraries/StatusBar/Tests x build=Libraries/StatusBar
 LoginWindow/Tests
