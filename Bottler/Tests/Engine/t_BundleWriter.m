@@ -24,12 +24,13 @@ int main(void)
     BTBundleWriter *empty = [[[BTBundleWriter alloc] initWithName:@"/" folder:folder] autorelease];
     PASS(![empty beginWithError:&error] && error != nil, "a name with nothing usable is refused");
 
-    BTBundleWriter *writer = [[[BTBundleWriter alloc] initWithName:@"Notepad++" folder:folder] autorelease];
+    BTBundleWriter *writer = [[[BTBundleWriter alloc] initWithName:@"npp-setup" folder:folder] autorelease];
     PASS([writer beginWithError:&error] && [fm fileExistsAtPath:[writer windowsDirectory]], "it can be begun");
     PASS(![fm fileExistsAtPath:[writer destination]]
          && [[[fm contentsOfDirectoryAtPath:folder error:NULL] lastObject] hasPrefix:@"."],
          "nobody sees it before it is complete");
     putFile([writer windowsDirectory], @"system.reg", @"registry");
+    [writer setName:@"Notepad++"];
     NSDictionary *info = @{ BTProgramKey: @"C:\\Program Files\\Notepad++\\Notepad++.exe",
                             BTWineVersionKey: @"11.0", @"NSApplicationVersion": @"8.9" };
     PASS([writer writeInfo:info iconPNG:[@"png" dataUsingEncoding:NSUTF8StringEncoding]

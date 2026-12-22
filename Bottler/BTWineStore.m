@@ -15,7 +15,6 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#include <openssl/evp.h>
 
 NSString * const BTWineStoreErrorDomain = @"io.github.gershwin-desktop.Bottler.WineStore";
 
@@ -159,109 +158,6 @@ static long long nanosecondsOfChange(const struct stat *info)
     return changed;
 }
 
-#pragma mark - Download
-
-+ (NSString *)sha256OfFile:(NSString *)path
-{
-    FILE *file = fopen([path fileSystemRepresentation], "r");
-    if (file == NULL) {
-        return nil;
-    }
-    EVP_MD_CTX *context = EVP_MD_CTX_new();
-    BOOL ok = context != NULL && EVP_DigestInit_ex(context, EVP_sha256(), NULL) == 1;
-    unsigned char buffer[65536];
-    size_t count;
-    while (ok && (count = fread(buffer, 1, sizeof(buffer), file)) > 0) {
-        ok = EVP_DigestUpdate(context, buffer, count) == 1;
-    }
-    ok = ok && !ferror(file);
-    unsigned char digest[EVP_MAX_MD_SIZE];
-    unsigned int digestLength = 0;
-    ok = ok && EVP_DigestFinal_ex(context, digest, &digestLength) == 1;
-    EVP_MD_CTX_free(context);
-    fclose(file);
-    if (!ok) {
-        return nil;
-    }
-    NSMutableString *text = [NSMutableString string];
-    for (unsigned int i = 0; i < digestLength; i++) {
-        [text appendFormat:@"%02x", digest[i]];
-    }
-    return text;
-}
-
-+ (BOOL)downloadURLString:(NSString *)urlString
-                   toPath:(NSString *)path
-                   sha256:(NSString *)sha256
-                     size:(long long)size
-                 progress:(BTStoreProgress)progress
-                    error:(NSError **)error
-{
-    NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *expected = [sha256 lowercaseString];
-    if ([[self sha256OfFile:path] isEqual:expected]) {
-        return YES;
-    }
-    NSString *curl = BWToolPath(@"curl");
-    if (curl == nil) {
-        return fail(error, BTWineStoreErrorDownload,
-                    NSLocalizedString(@"The download tool (curl) is missing.", @"Error"));
-    }
-    if (![fm createDirectoryAtPath:[path stringByDeletingLastPathComponent]
-       withIntermediateDirectories:YES
-                        attributes:nil
-                             error:error]) {
-        return NO;
-    }
-    NSString *partial = [path stringByAppendingPathExtension:@"part"];
-    [fm removeItemAtPath:partial error:NULL];
-    /* Web addresses only: a list could otherwise name a file of this
-       computer. */
-    NSTask *task = [[[NSTask alloc] init] autorelease];
-    [task setLaunchPath:curl];
-    [task setArguments:@[@"-fsSL", @"--proto", @"=http,https", @"--proto-redir", @"=http,https",
-                         @"--connect-timeout", @"30", @"--speed-time", @"60", @"--speed-limit", @"1",
-                         @"-o", partial, @"--", urlString]];
-    [task launch];
-    BOOL canceled = NO;
-    while ([task isRunning]) {
-        [NSThread sleepForTimeInterval:0.1];
-        long long done = (long long)[[fm attributesOfItemAtPath:partial error:NULL] fileSize];
-        if (progress != nil && !canceled && !progress(done, size)) {
-            canceled = YES;
-            [task terminate];
-        }
-    }
-    [task waitUntilExit];
-    NSString *problem = nil;
-    BTWineStoreError code = BTWineStoreErrorDownload;
-    if (canceled) {
-        code = BTWineStoreErrorCanceled;
-        problem = NSLocalizedString(@"The download was stopped.", @"Error");
-    } else if ([task terminationStatus] != 0) {
-        problem = [NSString stringWithFormat:
-            NSLocalizedString(@"The download from %@ failed (curl exit %d).", @"Error with server and status"),
-            [[NSURL URLWithString:urlString] host], [task terminationStatus]];
-    } else if (![[self sha256OfFile:partial] isEqual:expected]) {
-        code = BTWineStoreErrorChecksum;
-        problem = [NSString stringWithFormat:
-            NSLocalizedString(@"The file from %@ is not the one that was expected. It was deleted.",
-                              @"Error with server"),
-            [[NSURL URLWithString:urlString] host]];
-    }
-    if (problem == nil && rename([partial fileSystemRepresentation], [path fileSystemRepresentation]) == 0) {
-        return YES;
-    }
-    if (problem == nil) {
-        code = BTWineStoreErrorFile;
-        problem = [NSString stringWithFormat:
-            NSLocalizedString(@"The downloaded file could not be stored: %s.", @"Error with the reason"),
-            strerror(errno)];
-    }
-    [fm removeItemAtPath:partial error:NULL];
-    return fail(error, code, problem);
-}
-
 #pragma mark - Installation
 
 - (BOOL)unpackArchive:(NSString *)archive intoFolder:(NSString *)folder error:(NSError **)error
@@ -328,7 +224,7 @@ static long long nanosecondsOfChange(const struct stat *info)
         && [fm moveItemAtPath:unpacked toPath:target error:error];
 }
 
-- (BOOL)installParts:(NSArray *)parts progress:(BTStoreProgress)progress error:(NSError **)error
+- (BOOL)installParts:(NSArray *)parts progress:(BTDownloadProgress)progress error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     long long total = 0;
@@ -348,11 +244,11 @@ static long long nanosecondsOfChange(const struct stat *info)
         NSString *address = [part objectForKey:@"URL"];
         NSString *archive = [work stringByAppendingPathComponent:[address lastPathComponent]];
         long long size = [[part objectForKey:@"Size"] longLongValue];
-        ok = [BTWineStore downloadURLString:address
-                                     toPath:archive
-                                     sha256:[part objectForKey:@"SHA256"]
-                                       size:size
-                                   progress:^BOOL(long long done, long long ofPart) {
+        ok = [BTDownload downloadURLString:address
+                                    toPath:archive
+                                    sha256:[part objectForKey:@"SHA256"]
+                                      size:size
+                                  progress:^BOOL(long long done, long long ofPart) {
                 (void)ofPart;
                 return progress == nil || progress(before + done, total);
             } error:error]

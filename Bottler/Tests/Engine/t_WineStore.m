@@ -22,7 +22,7 @@ static void run(NSString *folder, NSArray *arguments)
 
 static NSDictionary *partFor(NSString *archive, NSString *address, NSString *folder)
 {
-    return @{ @"URL": address, @"SHA256": [BTWineStore sha256OfFile:archive], @"Folder": folder,
+    return @{ @"URL": address, @"SHA256": [BTDownload sha256OfFile:archive], @"Folder": folder,
               @"Size": @([[NSData dataWithContentsOfFile:archive] length]) };
 }
 
@@ -34,9 +34,9 @@ int main(void)
     NSString *directory = [root stringByAppendingPathComponent:@"Bottler"];
     NSError *error = nil;
 
-    PASS_EQUAL([BTWineStore sha256OfFile:putFile(root, @"abc", @"abc")],
+    PASS_EQUAL([BTDownload sha256OfFile:putFile(root, @"abc", @"abc")],
                @"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "the checksum of a file");
-    PASS([BTWineStore sha256OfFile:@"/nonexistent"] == nil, "no checksum without a file");
+    PASS([BTDownload sha256OfFile:@"/nonexistent"] == nil, "no checksum without a file");
 
     putWine([root stringByAppendingPathComponent:@"wine-1.0-amd64"]);
     putFile(root, @"extra/part.txt", @"extra");
@@ -66,7 +66,7 @@ int main(void)
     NSMutableDictionary *wrong = [NSMutableDictionary dictionaryWithDictionary:[parts objectAtIndex:1]];
     [wrong setObject:[[parts objectAtIndex:0] objectForKey:@"SHA256"] forKey:@"SHA256"];
     PASS(![store installParts:(@[[parts objectAtIndex:0], wrong]) progress:nil error:&error]
-         && [error code] == BTWineStoreErrorChecksum, "a file with the wrong checksum is refused");
+         && [error code] == BTDownloadErrorChecksum, "a file with the wrong checksum is refused");
     PASS(![store isInstalled] && [[fm contentsOfDirectoryAtPath:directory error:NULL] isEqual:@[@"Wine"]]
          && [[fm contentsOfDirectoryAtPath:[directory stringByAppendingPathComponent:@"Wine"] error:NULL] count] == 0,
          "and leaves nothing behind");
@@ -74,15 +74,15 @@ int main(void)
     NSMutableDictionary *missing = [NSMutableDictionary dictionaryWithDictionary:[parts objectAtIndex:0]];
     [missing setObject:[base stringByAppendingString:@"/none"] forKey:@"URL"];
     PASS(![store installParts:@[missing] progress:nil error:&error]
-         && [error code] == BTWineStoreErrorDownload, "a file the server does not have is an error");
+         && [error code] == BTDownloadErrorFailed, "a file the server does not have is an error");
     [missing setObject:[@"file://" stringByAppendingString:wineArchive] forKey:@"URL"];
     PASS(![store installParts:@[missing] progress:nil error:&error]
-         && [error code] == BTWineStoreErrorDownload, "a file of this computer is no download");
+         && [error code] == BTDownloadErrorFailed, "a file of this computer is no download");
     PASS(![store installParts:parts progress:^BOOL(long long done, long long total) {
             (void)done;
             (void)total;
             return NO;
-        } error:&error] && [error code] == BTWineStoreErrorCanceled, "a download can be stopped");
+        } error:&error] && [error code] == BTDownloadErrorCanceled, "a download can be stopped");
 
     PASS([store installParts:parts progress:nil error:&error], "Wine is installed");
     PASS([store isInstalled] && [[store changedFiles] count] == 0, "and unchanged");

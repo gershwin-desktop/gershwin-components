@@ -5,20 +5,14 @@
  */
 
 #import <Foundation/Foundation.h>
+#import "BTDownload.h"
 
 extern NSString * const BTWineStoreErrorDomain;
 
 typedef NS_ENUM(NSInteger, BTWineStoreError) {
-    BTWineStoreErrorCanceled = 1,
-    BTWineStoreErrorDownload,
-    /** What arrived is not the file that was asked for. */
-    BTWineStoreErrorChecksum,
-    BTWineStoreErrorUnpack,
+    BTWineStoreErrorUnpack = 1,
     BTWineStoreErrorFile
 };
-
-/** Bytes that arrived of all; NO stops the download. */
-typedef BOOL (^BTStoreProgress)(long long done, long long total);
 
 /**
  * The Windows support all applications share, one folder per version below
@@ -48,7 +42,7 @@ typedef BOOL (^BTStoreProgress)(long long done, long long total);
  * there.  Nothing is left behind when it fails.  Waits, so call it on a
  * background thread.
  */
-- (BOOL)installParts:(NSArray *)parts progress:(BTStoreProgress)progress error:(NSError **)error;
+- (BOOL)installParts:(NSArray *)parts progress:(BTDownloadProgress)progress error:(NSError **)error;
 
 /**
  * Paths, relative to the Wine folder, that are gone or are no longer as they
@@ -58,15 +52,5 @@ typedef BOOL (^BTStoreProgress)(long long done, long long total);
 - (NSArray *)changedFiles;
 /** Notes the present state of the Wine folder as the right one. */
 - (BOOL)writeRecordWithError:(NSError **)error;
-
-/** Lower-case hexadecimal SHA-256 of a file, or nil when it cannot be read. */
-+ (NSString *)sha256OfFile:(NSString *)path;
-/** Downloads one file; an existing file with the right checksum is used. */
-+ (BOOL)downloadURLString:(NSString *)urlString
-                   toPath:(NSString *)path
-                   sha256:(NSString *)sha256
-                     size:(long long)size
-                 progress:(BTStoreProgress)progress
-                    error:(NSError **)error;
 
 @end

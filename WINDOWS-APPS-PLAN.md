@@ -67,16 +67,18 @@ Order:
 4. **Match** the remaining names against winetricks' own data (below).
 5. **First launch:** Wine reports a DLL it could not load. The same matching runs on that name and offers the part. This catches what only shows at run time, in part (unverified, spike S5).
 
-**Matching, measured** against winetricks' current script and Wine 9.21 (to repeat with 11.0):
+**Matching, measured** with Wine 11.0 and winetricks 20260125, counting only entries that work in a Windows folder for 32 and 64-bit programs:
 
-| | DLL and OCX names |
-| --- | --- |
-| winetricks can supply, Wine has none | 119 |
-| - exactly one winetricks entry | 80, for example `msvbvm60.dll` -> `vb6run`, `comdlg32.ocx` -> `comdlg32ocx` |
-| - several entries | 39, for example `mfc140.dll` -> `mfc140`, `vcrun2015`, `vcrun2017`, `vcrun2019` |
-| winetricks can supply, Wine has its own | 158, for example `gdiplus`, `riched20`, `msxml3`, `d3dx9_43` |
+| DLL and OCX names | 32 bit | 64 bit |
+| --- | --- | --- |
+| winetricks can supply, Wine has none | 96 | 51 |
+| - exactly one entry, for example `msvbvm60.dll` -> `vb6run` | 74 | 35 |
+| - several entries, for example `mfc140.dll` | 22 | 16 |
+| winetricks can supply, Wine has its own, for example `gdiplus` | 214 | 153 |
 
-- **Several entries:** a short rule file decides, by family rather than by program ("Visual C++ 2015 and later: the newest"). About 20 rules.
+With the 24 rules below no name stays undecided. 15 entries cannot be used in such a folder.
+
+- **Several entries:** a short rule file decides, by family rather than by program ("Visual C++ 2015 and later: the newest"). 24 rules.
 - **Wine has its own:** use Wine's. The original is offered only in Compatibility, because replacing it by default breaks as much as it fixes.
 - **No match:** say which file is missing, install anyway, and link to a web search.
 - The table is read from the winetricks script in use, never copied into our source, so it stays current.
@@ -100,7 +102,7 @@ The general rules may be worth more than the entries. DLL matching remains the m
 | Source | Gives | Checked 2026-12-22 |
 | --- | --- | --- |
 | `cdn.winget.microsoft.com/cache/source2.msix` | names, ids, versions, tags | 4.3 MB, ETag, SQLite inside a zip, 17,530 programs |
-| `microsoft/winget-pkgs` (MIT) | per program: address, SHA-256, installer type, silent switches, description, license | YAML, fetched when a row is shown or chosen |
+| `cdn.winget.microsoft.com/cache/packages/...` | per program: address, SHA-256, installer type, silent switches, description, license | two small files, fetched when a row is shown or chosen; list, manifest and installer are chained by checksums. The same as in `microsoft/winget-pkgs` (MIT) |
 | UniGetUI `screenshot-database-v2.json` (MIT repository, third-party images) | icons, screenshots | by our matching 2,455 programs with icon |
 
 - winget also lists drivers, command line tools, Store applications and components. Leave out what has only `msix`, `appx` or `msstore` installers, and drivers and runtimes by tag. Programs without an icon sort last; there is no popularity number in the data.

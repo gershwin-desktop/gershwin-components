@@ -16,7 +16,7 @@ extern NSString * const BTBundleWriterErrorDomain;
 @interface BTBundleWriter : NSObject
 {
     NSString *_name;
-    NSString *_destination;
+    NSString *_folder;
     NSString *_work;
 }
 
@@ -26,9 +26,13 @@ extern NSString * const BTBundleWriterErrorDomain;
 /** folder is where the application will be, such as ~/Applications. */
 - (id)initWithName:(NSString *)name folder:(NSString *)folder;
 
-@property (nonatomic, readonly) NSString *name;
+/**
+ * May be changed until the information is written: what an installer brings
+ * is known only after it ran.
+ */
+@property (nonatomic, copy) NSString *name;
 /** Where the application will be. */
-@property (nonatomic, readonly) NSString *destination;
+- (NSString *)destination;
 /** Where its Windows folder is while it is put together. */
 - (NSString *)windowsDirectory;
 

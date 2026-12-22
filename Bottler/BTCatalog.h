@@ -76,6 +76,7 @@ typedef enum
 /** A driver or runtime, going by the tags. */
 - (BOOL)isComponent;
 
+@property (nonatomic, readonly) NSString *versionListSHA256;
 /** The compressed list of all versions. */
 - (NSURL *)versionListURL;
 /** Reads what versionListURL gave: BTCatalogVersion objects, newest first. */

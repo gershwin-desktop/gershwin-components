@@ -20,7 +20,7 @@ ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../Launcher -I../../../Libraries/Catalog
 
 t_WineLinks_OBJC_FILES = t_WineLinks.m BTWineLinks.m
 
-t_WineStore_OBJC_FILES = t_WineStore.m BTWineStore.m BWToolPath.m TestHTTPServer.m
+t_WineStore_OBJC_FILES = t_WineStore.m BTWineStore.m BTDownload.m BWToolPath.m TestHTTPServer.m
 t_WineStore_TOOL_LIBS += -lcrypto
 
 t_RegistryText_OBJC_FILES = t_RegistryText.m BTRegistryText.m

@@ -176,6 +176,7 @@ static NSData *UnpackVersionList(NSData *data)
 
 @implementation BTCatalogEntry
 
+@synthesize versionListSHA256 = _versionListSHA256;
 @synthesize identifier = _identifier;
 @synthesize name = _name;
 @synthesize version = _version;

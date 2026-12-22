@@ -28,7 +28,6 @@ static BOOL fail(NSError **error, NSString *text)
 @implementation BTBundleWriter
 
 @synthesize name = _name;
-@synthesize destination = _destination;
 
 + (NSString *)fileNameForName:(NSString *)name
 {
@@ -46,9 +45,8 @@ static BOOL fail(NSError **error, NSString *text)
 {
     self = [super init];
     if (self != nil) {
-        _name = [[BTBundleWriter fileNameForName:name] copy];
-        _destination = [[folder stringByAppendingPathComponent:
-                         [NSString stringWithFormat:@"%@.app", _name]] copy];
+        [self setName:name];
+        _folder = [folder copy];
         _work = [[folder stringByAppendingPathComponent:
                   [NSString stringWithFormat:@".%@.installing-%d", _name, getpid()]] copy];
     }
@@ -58,9 +56,21 @@ static BOOL fail(NSError **error, NSString *text)
 - (void)dealloc
 {
     [_name release];
-    [_destination release];
+    [_folder release];
     [_work release];
     [super dealloc];
+}
+
+- (void)setName:(NSString *)name
+{
+    NSString *fileName = [[BTBundleWriter fileNameForName:name] copy];
+    [_name release];
+    _name = fileName;
+}
+
+- (NSString *)destination
+{
+    return [_folder stringByAppendingPathComponent:[NSString stringWithFormat:@"%@.app", _name]];
 }
 
 - (NSString *)resources
@@ -75,9 +85,9 @@ static BOOL fail(NSError **error, NSString *text)
 
 - (BOOL)checkDestinationWithError:(NSError **)error
 {
-    if ([[NSFileManager defaultManager] fileExistsAtPath:_destination]) {
+    if ([[NSFileManager defaultManager] fileExistsAtPath:[self destination]]) {
         return fail(error, [NSString stringWithFormat:
-            NSLocalizedString(@"\"%@\" already exists.", @"Error with a path"), _destination]);
+            NSLocalizedString(@"\"%@\" already exists.", @"Error with a path"), [self destination]]);
     }
     return YES;
 }
@@ -140,7 +150,7 @@ static BOOL fail(NSError **error, NSString *text)
 {
     /* Checked again: the installation may have taken minutes. */
     return [self checkDestinationWithError:error]
-        && [[NSFileManager defaultManager] moveItemAtPath:_work toPath:_destination error:error];
+        && [[NSFileManager defaultManager] moveItemAtPath:_work toPath:[self destination] error:error];
 }
 
 - (void)discard

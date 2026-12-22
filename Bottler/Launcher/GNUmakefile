@@ -16,6 +16,7 @@ BottlerLauncher_OBJC_FILES = \
 	BTRegistryText.m \
 	BTWineLinks.m \
 	BTWineStore.m \
+	BTDownload.m \
 	BWToolPath.m
 BottlerLauncher_TOOL_LIBS += -lcrypto -lm
 
