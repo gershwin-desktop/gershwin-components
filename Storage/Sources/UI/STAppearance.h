@@ -19,7 +19,12 @@
  * by side, scaled from the classic minimum window width. */
 #define ST_WINDOW_WIDTH (METRICS_WIN_MIN_WIDTH * 2.0f)
 #define ST_WINDOW_HEIGHT (METRICS_WIN_MIN_WIDTH * 1.32f)
-#define ST_WINDOW_MIN_WIDTH (METRICS_WIN_MIN_WIDTH * 1.4f)
+/* At its smallest the window still shows the sidebar and every column
+ * of the list whole, with room for names. */
+#define ST_NAME_COLUMN_MIN_WIDTH (METRICS_BUTTON_MIN_WIDTH * 1.5f)
+#define ST_WINDOW_MIN_WIDTH                                                                                      \
+    (ST_SIDEBAR_WIDTH + ST_NAME_COLUMN_MIN_WIDTH + ST_SIZE_COLUMN_WIDTH + ST_SHARE_COLUMN_WIDTH              \
+     + ST_DATE_COLUMN_WIDTH + METRICS_SCROLLBAR_WIDTH + METRICS_SPACE_24)
 #define ST_WINDOW_MIN_HEIGHT (METRICS_WIN_MIN_WIDTH)
 
 /* The sidebar is as wide as two and a half standard buttons. */
@@ -40,6 +45,9 @@
 #define ST_SIZE_COLUMN_WIDTH (METRICS_BUTTON_MIN_WIDTH * 0.8f)
 #define ST_SHARE_COLUMN_WIDTH (METRICS_BUTTON_MIN_WIDTH)
 #define ST_DATE_COLUMN_WIDTH (METRICS_BUTTON_MIN_WIDTH * 1.3f)
+
+/* Dividers between the panes are hairlines, like the list's grid. */
+#define ST_DIVIDER_THICKNESS 1.0f
 
 /* The bars above and below the window's contents hold one row of
  * buttons with the standard space around them. */
@@ -63,6 +71,8 @@ NSColor *STFolderColor(void);
 /// A soft, friendly backdrop for the disks page and the sidebar.
 NSColor *STSidebarColor(void);
 NSColor *STQuietTextColor(void);
+/// The hairline between panes.
+NSColor *STDividerColor(void);
 
 /// The icon of a disk, the home folder or a folder.
 NSImage *STDiskIcon(void);

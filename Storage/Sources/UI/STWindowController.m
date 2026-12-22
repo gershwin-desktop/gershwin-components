@@ -38,7 +38,7 @@
  * light. */
 static const int kRefreshTicks = 4;
 
-@interface STWindowController () <NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate,
+@interface STWindowController () <NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate, NSSplitViewDelegate,
                                   STDisksViewDelegate, STTreemapViewDelegate>
 @end
 
@@ -137,7 +137,9 @@ static const int kRefreshTicks = 4;
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:identifier];
     [[column headerCell] setStringValue:title];
     [column setWidth:width];
-    [column setMinWidth:width / 2];
+    /* only the name column gives way when the window narrows; sizes and
+     * dates are never cut */
+    [column setMinWidth:width];
     [column setEditable:NO];
     return column;
 }
@@ -206,7 +208,8 @@ static const int kRefreshTicks = 4;
 
     /* middle: sidebar | list over treemap */
     NSRect middle = NSMakeRect(0, ST_BAR_HEIGHT, W, H - 2 * ST_BAR_HEIGHT);
-    NSSplitView *split = [[NSSplitView alloc] initWithFrame:middle];
+    NSSplitView *split = [[STSplitView alloc] initWithFrame:middle];
+    [split setDelegate:self];
     [split setVertical:YES];
     [split setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
@@ -214,7 +217,7 @@ static const int kRefreshTicks = 4;
     [split addSubview:sidebar];
 
     NSRect mainRect = NSMakeRect(0, 0, W - ST_SIDEBAR_WIDTH, NSHeight(middle));
-    NSSplitView *stack = [[NSSplitView alloc] initWithFrame:mainRect];
+    NSSplitView *stack = [[STSplitView alloc] initWithFrame:mainRect];
     [stack setVertical:NO];
     [stack setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
@@ -224,6 +227,7 @@ static const int kRefreshTicks = 4;
                                             - ST_DATE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH - METRICS_SPACE_8];
     [name setDataCell:[[STNameCell alloc] init]];
     [name setResizingMask:NSTableColumnAutoresizingMask];
+    [name setMinWidth:ST_NAME_COLUMN_MIN_WIDTH];
     NSTableColumn *size = [self columnNamed:@"size" title:NSLocalizedString(@"Size", @"column")
                                       width:ST_SIZE_COLUMN_WIDTH];
     [[size dataCell] setAlignment:NSRightTextAlignment];
@@ -257,12 +261,7 @@ static const int kRefreshTicks = 4;
     [stack addSubview:_treemap];
     [stack adjustSubviews];
     [split addSubview:stack];
-    [split adjustSubviews];
-    /* the sidebar keeps its width; the rest goes to the list and picture */
-    NSRect sf = [sidebar frame];
-    sf.size.width = ST_SIDEBAR_WIDTH;
-    [sidebar setFrame:sf];
-    [split adjustSubviews];
+    [self splitView:split resizeSubviewsWithOldSize:[split bounds].size];
     [_results addSubview:split];
 }
 
@@ -898,6 +897,33 @@ static const int kRefreshTicks = 4;
 - (void)treemapView:(STTreemapView *)view opensTop:(uint32_t)top
 {
     [self openNode:top];
+}
+
+#pragma mark - Sidebar
+
+/* The sidebar keeps its width; the list and the picture take the rest. */
+- (void)splitView:(NSSplitView *)split resizeSubviewsWithOldSize:(NSSize)oldSize
+{
+    NSArray *panes = [split subviews];
+    if ([panes count] != 2) {
+        [split adjustSubviews];
+        return;
+    }
+    NSRect b = [split bounds];
+    CGFloat side = MIN(ST_SIDEBAR_WIDTH, NSWidth(b));
+    [panes[0] setFrame:NSMakeRect(0, 0, side, NSHeight(b))];
+    CGFloat x = side + [split dividerThickness];
+    [panes[1] setFrame:NSMakeRect(x, 0, MAX(NSWidth(b) - x, 0), NSHeight(b))];
+}
+
+- (CGFloat)splitView:(NSSplitView *)split constrainMinCoordinate:(CGFloat)proposed ofSubviewAt:(NSInteger)index
+{
+    return ST_SIDEBAR_WIDTH;
+}
+
+- (CGFloat)splitView:(NSSplitView *)split constrainMaxCoordinate:(CGFloat)proposed ofSubviewAt:(NSInteger)index
+{
+    return ST_SIDEBAR_WIDTH;
 }
 
 #pragma mark - Tables

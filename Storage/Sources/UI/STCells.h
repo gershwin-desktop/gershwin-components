@@ -30,6 +30,10 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color);
 @property (nonatomic) SEL returnAction;
 @end
 
+/// Panes divided by a plain hairline, without a grip.
+@interface STSplitView : NSSplitView
+@end
+
 @interface STCapacityView : NSView
 @property (nonatomic) double fraction;
 @end

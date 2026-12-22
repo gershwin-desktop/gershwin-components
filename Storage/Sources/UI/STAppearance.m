@@ -64,6 +64,11 @@ NSColor *STSidebarColor(void)
     return [NSColor colorWithCalibratedRed:0.91 green:0.93 blue:0.96 alpha:1.0];
 }
 
+NSColor *STDividerColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:0.78 alpha:1.0];
+}
+
 NSColor *STQuietTextColor(void)
 {
     return [NSColor colorWithCalibratedWhite:0.40 alpha:1.0];

@@ -117,3 +117,18 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
 }
 
 @end
+
+@implementation STSplitView
+
+- (CGFloat)dividerThickness
+{
+    return ST_DIVIDER_THICKNESS;
+}
+
+- (void)drawDividerInRect:(NSRect)rect
+{
+    [STDividerColor() set];
+    NSRectFill(rect);
+}
+
+@end
