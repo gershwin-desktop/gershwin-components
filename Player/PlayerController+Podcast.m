@@ -224,19 +224,8 @@
     BOOL showingEpisodes = [self podcastShowsEpisodeList];
 
 
-    CGFloat y = METRICS_CONTENT_BOTTOM_MARGIN;
-    [self layoutTransportCenteredAt:NSMidX(bounds) y:y];
-    y += 24 + METRICS_SPACE_12;
-
-    [self layoutVolumeCenteredAt:NSMidX(bounds) y:y];
-    y += METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
-
-    // Same vertical rhythm as Radio even without the radio-text line, so
-    // the status row lands in the same place in both modes
-    y += 15 + 4;
-    [statusLabel setFrame:NSMakeRect(left, y, right - left, 17)];
-    [self placeRadioSpinner];
-    y += 17 + METRICS_SPACE_12;
+    // The same rows as Radio's, so the status lands in the same place
+    CGFloat y = [self layoutStreamControlsFrom:left to:right];
 
     // The search field, Subscribe and Back are in the toolbar above, so
     // the content below starts right at its top
@@ -246,9 +235,8 @@
         // belongs with the controls below it), show notes above that, and
         // the episode table - the primary content - takes whatever space
         // is left at the top.
-        CGFloat timelineRowHeight = 16.0;
         [self layoutTimelineRowFrom:left to:right y:y];
-        CGFloat afterTimeline = y + timelineRowHeight + METRICS_SPACE_12;
+        CGFloat afterTimeline = y + [self timelineRowHeight] + METRICS_SPACE_12;
 
         CGFloat notesHeight = 80.0;
         [showNotesScrollView setFrame:NSMakeRect(left, afterTimeline, right - left, notesHeight)];

@@ -45,6 +45,11 @@ static const CGFloat kTimeLabelWidth = 48.0;
 static const CGFloat kTransportButtonWidth = 40.0;
 static const CGFloat kTransportButtonHeight = 24.0;
 static const CGFloat kVolumeSliderWidth = 120.0;
+// The stream screens' lines above the volume: the radio text in the small
+// system font, the gap under the status, and the status in bold
+static const CGFloat kRadioTextHeight = 15.0;
+static const CGFloat kRadioTextGap = 4.0;
+static const CGFloat kStatusHeight = 17.0;
 // How much higher the bottom edge is at the sides than in the middle, and
 // how round its corners are
 static const CGFloat kBottomCurveDepth = 18.0;
@@ -624,6 +629,33 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 - (void)layoutVolumeCenteredAt:(CGFloat)midX y:(CGFloat)y
 {
     PlayerLayoutVolumeRow(volumeLabel, volumeSlider, muteCheckbox, kVolumeSliderWidth, midX, y);
+}
+
+// Radio, Podcasts and Audiobooks share the rows at the bottom: the
+// transport, the volume, the radio text's line (kept free where there is
+// none, so the status stays put when switching) and the status. Returns
+// where the content above them starts.
+- (CGFloat)layoutStreamControlsFrom:(CGFloat)left to:(CGFloat)right
+{
+    NSRect bounds = [contentView bounds];
+    CGFloat y = METRICS_CONTENT_BOTTOM_MARGIN;
+    [self layoutTransportCenteredAt:NSMidX(bounds) y:y];
+    y += kTransportButtonHeight + METRICS_SPACE_12;
+
+    [self layoutVolumeCenteredAt:NSMidX(bounds) y:y];
+    y += METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
+
+    [radioTextLabel setFrame:NSMakeRect(left, y, right - left, kRadioTextHeight)];
+    y += kRadioTextHeight + kRadioTextGap;
+    [statusLabel setFrame:NSMakeRect(left, y, right - left, kStatusHeight)];
+    [self placeRadioSpinner];
+    return y + kStatusHeight + METRICS_SPACE_12;
+}
+
+// The height of the row -layoutTimelineRowFrom:to:y: lays out
+- (CGFloat)timelineRowHeight
+{
+    return kTimeRowHeight;
 }
 
 - (void)layoutPositionRowFrom:(CGFloat)left to:(CGFloat)right y:(CGFloat)y
