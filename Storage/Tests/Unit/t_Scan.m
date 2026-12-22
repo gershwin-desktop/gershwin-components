@@ -219,9 +219,28 @@ static uint64_t folder_sizes(const char *root)
     return total;
 }
 
+/* Whether du is GNU du: the BSD ones take -B and other options too, with
+   other meanings, so only GNU du's totals can be compared. */
+static int du_is_gnu(void)
+{
+    FILE *p = popen("du --version 2>/dev/null", "r");
+    if (p == NULL) {
+        return 0;
+    }
+    char line[256] = "";
+    if (fgets(line, sizeof line, p) == NULL) {
+        line[0] = '\0';
+    }
+    pclose(p);
+    return strstr(line, "GNU") != NULL;
+}
+
 /* GNU du's totals, or 0 when there is no GNU du. */
 static uint64_t du_total(const char *root, int apparent)
 {
+    if (!du_is_gnu()) {
+        return 0;
+    }
     char command[1400];
     snprintf(command, sizeof command, "du -sx -B1 %s '%s' 2>/dev/null",
              apparent ? "--apparent-size" : "", root);
