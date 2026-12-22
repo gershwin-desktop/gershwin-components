@@ -90,6 +90,7 @@ Preview/Tests x
 Printers/Tests
 Processes/Tests/Unit
 Profiler/Tests/Unit
+rewrite/Menu/Tests/Unit x build=rewrite/Menu
 RemoteDesktop/Tests/Unit
 Scanner/Tests/Core x
 Screenshot/Tests/Unit
