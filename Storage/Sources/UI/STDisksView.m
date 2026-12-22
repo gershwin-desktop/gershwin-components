@@ -160,7 +160,10 @@
         st_mount *m = &mounts[i];
         NSString *path = [[NSFileManager defaultManager] stringWithFileSystemRepresentation:m->path
                                                                                     length:strlen(m->path)];
-        uint64_t used = m->total > m->available ? m->total - m->available : 0;
+        uint64_t used = m->used;
+        /* The bar fills as df's use percentage does: against what may be
+         * used, so a disk whose user space is gone shows as full. */
+        uint64_t usable = m->used + m->available;
         NSString *detail = [NSString stringWithFormat:NSLocalizedString(@"%@ of %@ used, %@ available",
                                                                         @"disk row: used, total, free"),
                                                       STFormatSize(used), STFormatSize(m->total),
@@ -168,7 +171,7 @@
         y += [self addRowAt:y left:left width:width icon:STDiskIcon()
                       title:[STDisksView titleForMountPath:path]
                      detail:detail
-                   fraction:m->total ? (double)used / (double)m->total : 0
+                   fraction:usable ? (double)used / (double)usable : 0
                        path:path];
         y += METRICS_SPACE_8;
     }

@@ -25,12 +25,19 @@ typedef struct st_mount {
     char path[1024];    /* where */
     char type[64];      /* file system type */
     uint64_t total;     /* bytes; 0 when not known */
+    uint64_t used;      /* bytes in use, counted as df does */
     uint64_t available; /* bytes free for an ordinary user */
     uint64_t dev;       /* st_dev of the mount point, to find duplicates */
 } st_mount;
 
 /* Smaller file systems are system partitions, not disks for files. */
 #define ST_VOLUME_MIN_BYTES (1024ull * 1024ull * 1024ull)
+
+/* Fills in total, used and available from statvfs counts in "unit"
+ * bytes.  Used is what is not free and available what a user may still
+ * write, as df counts them: the blocks kept back for the system count as
+ * neither, so used plus available can be less than the total. */
+void st_mount_set_sizes(st_mount *mount, uint64_t blocks, uint64_t bfree, uint64_t bavail, uint64_t unit);
 
 /* Whether a mount, by itself, is a disk to offer. */
 int st_volume_is_offered(const st_mount *mount);

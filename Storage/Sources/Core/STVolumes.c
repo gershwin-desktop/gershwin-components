@@ -158,14 +158,25 @@ static int add_mount(st_mount **list, size_t *count, size_t *cap, const char *de
     struct statvfs vfs;
     if (statvfs(path, &vfs) == 0) {
         uint64_t unit = vfs.f_frsize ? (uint64_t)vfs.f_frsize : (uint64_t)vfs.f_bsize;
-        m->total = (uint64_t)vfs.f_blocks * unit;
-        m->available = (uint64_t)vfs.f_bavail * unit;
+        st_mount_set_sizes(m, (uint64_t)vfs.f_blocks, (uint64_t)vfs.f_bfree, (uint64_t)vfs.f_bavail, unit);
     }
     struct stat st;
     if (stat(path, &st) == 0) {
         m->dev = (uint64_t)st.st_dev;
     }
     return 0;
+}
+
+void st_mount_set_sizes(st_mount *mount, uint64_t blocks, uint64_t bfree, uint64_t bavail, uint64_t unit)
+{
+    /* Some file systems report more free blocks than they have; never
+     * let that turn into an enormous unsigned used size. */
+    if (bfree > blocks) {
+        bfree = blocks;
+    }
+    mount->total = blocks * unit;
+    mount->used = (blocks - bfree) * unit;
+    mount->available = bavail * unit;
 }
 
 st_mount *st_volumes_read(size_t *count)
