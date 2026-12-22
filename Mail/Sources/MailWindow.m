@@ -10,7 +10,7 @@
 #import "MailUtil.h"
 #import "MailOutbox.h"
 #import "MailSnooze.h"
-#import "AppearanceMetrics.h"
+#import "MailAppearance.h"
 #include <dispatch/dispatch.h>
 
 #define SIDEBAR_W 200.0
