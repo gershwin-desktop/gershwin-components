@@ -150,6 +150,55 @@ static int tiles_push(st_tiles *t, const st_tile *tile)
     return 0;
 }
 
+static int has_size(st_scan *scan, const st_node *folder)
+{
+    uint32_t c;
+    for (c = folder->first_child; c != ST_NONE; c = st_scan_node(scan, c)->next_sibling) {
+        if (st_scan_node(scan, c)->alloc > 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static st_kind kind_of(const st_node *n)
+{
+    return st_kind_for_name(n->name, n->name_len, n->type == ST_TYPE_DIR, (n->flags & ST_FLAG_EXEC) != 0);
+}
+
+/* The kind that takes the most space among files, so that a tile of small
+ * pictures looks like pictures, not like a gray folder.  Folders inside
+ * are not opened: their own tiles say what they hold when they are big
+ * enough to have tiles. */
+static void add_kind(uint64_t *bytes, const st_node *n)
+{
+    if (n->type != ST_TYPE_DIR) {
+        bytes[kind_of(n)] += n->alloc ? n->alloc : 1;
+    }
+}
+
+static st_kind most_bytes(const uint64_t *bytes)
+{
+    st_kind best = ST_KIND_OTHER;
+    int k;
+    for (k = 0; k < ST_KIND_COUNT; k++) {
+        if (bytes[k] > bytes[best]) {
+            best = (st_kind)k;
+        }
+    }
+    return best;
+}
+
+static st_kind folder_kind(st_scan *scan, const st_node *folder)
+{
+    uint64_t bytes[ST_KIND_COUNT] = { 0 };
+    uint32_t c;
+    for (c = folder->first_child; c != ST_NONE; c = st_scan_node(scan, c)->next_sibling) {
+        add_kind(bytes, st_scan_node(scan, c));
+    }
+    return most_bytes(bytes);
+}
+
 typedef struct {
     uint32_t node;
     uint32_t top;
@@ -195,14 +244,18 @@ int st_treemap_build(st_scan *scan, uint32_t index, st_rect bounds, double min_a
             add_ridge(w.rect.x, w.rect.x + w.rect.w, h, &w.surface[1], &w.surface[0]);
             add_ridge(w.rect.y, w.rect.y + w.rect.h, h, &w.surface[3], &w.surface[2]);
         }
+        /* A folder whose contents take no space has nothing to divide, and
+         * the Trash is one item. */
         int divide = n->type == ST_TYPE_DIR && n->first_child != ST_NONE
+            && (root || !(n->flags & ST_FLAG_TRASH)) && has_size(scan, n)
             && (root || (w.rect.w * w.rect.h >= min_area * 4 && w.rect.w >= 3 && w.rect.h >= 3));
         int in_app = w.in_app;
         if (!root) {
-            st_kind kind = st_kind_for_name(n->name, n->name_len, n->type == ST_TYPE_DIR,
-                                            (n->flags & ST_FLAG_EXEC) != 0);
+            st_kind kind = kind_of(n);
             if (kind == ST_KIND_APPS && n->type == ST_TYPE_DIR) {
                 in_app = 1;
+            } else if (!divide && n->type == ST_TYPE_DIR && !(n->flags & ST_FLAG_TRASH)) {
+                kind = folder_kind(scan, n);
             }
             st_tile tile;
             memset(&tile, 0, sizeof tile);
@@ -245,14 +298,62 @@ int st_treemap_build(st_scan *scan, uint32_t index, st_rect bounds, double min_a
             count = st_scan_children(scan, w.node, kids, kidsCap);
         }
         uint32_t i;
+        double sum = 0;
         for (i = 0; i < count; i++) {
             sizes[i] = (double)st_scan_node(scan, kids[i])->alloc;
+            sum += sizes[i];
         }
-        st_squarify(sizes, count, w.rect, rects);
-        for (i = count; i > 0; i--) {
+        /* The items too small for a tile one could point at are drawn
+         * together as one, so that a folder of thousands of small files
+         * still shows, and says what it holds, instead of a blank.  They
+         * come last, as the children are sorted largest first. */
+        uint32_t laid = count, small = 0;
+        double scale = sum > 0 ? w.rect.w * w.rect.h / sum : 0;
+        for (i = 0; i < count; i++) {
+            if (sizes[i] * scale < min_area) {
+                break;
+            }
+        }
+        if (count - i >= 2) {
+            small = i;
+            laid = i + 1;
+            double rest = 0;
+            uint32_t j;
+            for (j = i; j < count; j++) {
+                rest += sizes[j];
+            }
+            sizes[i] = rest;
+        }
+        st_squarify(sizes, laid, w.rect, rects);
+        if (laid < count) {
+            st_rect r = rects[laid - 1];
+            st_tile tile;
+            memset(&tile, 0, sizeof tile);
+            tile.rect = r;
+            tile.node = w.node;
+            tile.top = root ? ST_NONE : w.top;
+            tile.depth = (uint16_t)(root ? 0 : w.depth + 1);
+            uint64_t bytes[ST_KIND_COUNT] = { 0 };
+            uint32_t j;
+            for (j = small; j < count; j++) {
+                add_kind(bytes, st_scan_node(scan, kids[j]));
+            }
+            tile.kind = (uint8_t)(in_app ? ST_KIND_APPS : most_bytes(bytes));
+            tile.leaf = 1;
+            tile.count = count - small;
+            tile.bytes = (uint64_t)sizes[laid - 1];
+            double h = ST_CUSHION_HEIGHT * pow(ST_CUSHION_FALLOFF, tile.depth);
+            memcpy(tile.surface, w.surface, sizeof tile.surface);
+            add_ridge(r.x, r.x + r.w, h, &tile.surface[1], &tile.surface[0]);
+            add_ridge(r.y, r.y + r.h, h, &tile.surface[3], &tile.surface[2]);
+            if (r.w > 0 && r.h > 0 && tiles_push(tiles, &tile) != 0) {
+                failed = 1;
+                break;
+            }
+        }
+        for (i = laid < count ? laid - 1 : count; i > 0; i--) {
             st_rect r = rects[i - 1];
-            if (r.w <= 0 || r.h <= 0 || r.w * r.h < min_area / 4) {
-                /* too small to see: left inside the folder's tile */
+            if (r.w <= 0 || r.h <= 0) {
                 continue;
             }
             if (top == cap) {
@@ -305,7 +406,7 @@ long st_tiles_hit(const st_tiles *tiles, double x, double y)
 
 /* ---- shading ---------------------------------------------------------- */
 
-/* Mostly ambient light so the colours stay calm, with a soft highlight
+/* Mostly ambient light so the colors stay calm, with a soft highlight
  * from the upper left. */
 #define ST_AMBIENT 0.70
 #define ST_DIFFUSE 0.36
@@ -327,10 +428,15 @@ void st_treemap_render(const st_tiles *tiles, uint8_t *pixels, int width, int he
     const double lx = -1, ly = -1, lz = 10;
     const double ll = sqrt(lx * lx + ly * ly + lz * lz);
     size_t i;
-    /* Folders come before what is inside them, so the files are drawn
-     * over their folder, and the folder shows where its small files are. */
+    /* Only the cushions are shaded: what is inside a divided folder
+     * covers it completely, so painting the folder too would only be
+     * painted over, once per level, which made a folder thousands deep
+     * take many seconds. */
     for (i = 0; i < tiles->count; i++) {
         const st_tile *t = &tiles->tiles[i];
+        if (!t->leaf) {
+            continue;
+        }
         int x0 = (int)floor(t->rect.x + 0.5), x1 = (int)floor(t->rect.x + t->rect.w + 0.5);
         int y0 = (int)floor(t->rect.y + 0.5), y1 = (int)floor(t->rect.y + t->rect.h + 0.5);
         if (x0 < 0) {

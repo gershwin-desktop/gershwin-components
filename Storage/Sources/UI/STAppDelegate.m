@@ -5,6 +5,7 @@
  */
 
 #import "STAppDelegate.h"
+#import "STFormat.h"
 #import "STAppearance.h"
 #import "STWindowController.h"
 
@@ -48,8 +49,10 @@ static NSMenu *addSubmenu(NSMenu *bar, NSString *title)
     addItem(file, NSLocalizedString(@"Choose Folder...", @"menu"), @selector(chooseFolder:), @"o", c);
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, NSLocalizedString(@"Show in Workspace", @"menu"), @selector(showInWorkspace:), @"R", c);
+    /* Command-Delete, spelled as Workspace spells it: the Delete key
+     * arrives as the DEL character. */
     item = addItem(file, NSLocalizedString(@"Move to Trash", @"menu"), @selector(moveToTrash:),
-                   [NSString stringWithFormat:@"%C", (unichar)NSBackspaceCharacter], c);
+                   [NSString stringWithFormat:@"%C", (unichar)NSDeleteCharacter], c);
     [item setKeyEquivalentModifierMask:NSCommandKeyMask];
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, NSLocalizedString(@"Close Window", @"menu"), @selector(performClose:), @"w", nil);
@@ -111,8 +114,17 @@ static NSMenu *addSubmenu(NSMenu *bar, NSString *title)
         path = args[i];
     }
     if (path != nil) {
-        [_controller scanPath:path title:[[NSFileManager defaultManager] displayNameAtPath:path]];
+        [self scanFolder:path];
     }
+}
+
+/* A folder from the command line or another program: "." and relative
+ * names are taken from where Storage runs, so the title names the
+ * folder itself. */
+- (void)scanFolder:(NSString *)path
+{
+    path = STAbsolutePath(path, [[NSFileManager defaultManager] currentDirectoryPath]);
+    [_controller scanPath:path title:STTitleForFolder(path)];
 }
 
 - (BOOL)application:(NSApplication *)sender openFile:(NSString *)file
@@ -120,7 +132,7 @@ static NSMenu *addSubmenu(NSMenu *bar, NSString *title)
     if (_controller == nil || ![[_controller window] isVisible]) {
         _pendingPath = [file copy];
     } else {
-        [_controller scanPath:file title:[[NSFileManager defaultManager] displayNameAtPath:file]];
+        [self scanFolder:file];
     }
     return YES;
 }

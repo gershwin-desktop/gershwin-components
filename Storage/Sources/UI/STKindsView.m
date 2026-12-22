@@ -10,18 +10,6 @@
 
 @implementation STKindsView {
     uint64_t _totals[ST_KIND_COUNT];
-    int _order[ST_KIND_COUNT];
-}
-
-- (instancetype)initWithFrame:(NSRect)frame
-{
-    if ((self = [super initWithFrame:frame])) {
-        int k;
-        for (k = 0; k < ST_KIND_COUNT; k++) {
-            _order[k] = k;
-        }
-    }
-    return self;
 }
 
 - (BOOL)isFlipped
@@ -32,21 +20,6 @@
 - (void)setTotals:(const uint64_t *)totals
 {
     memcpy(_totals, totals, sizeof _totals);
-    int i, j;
-    for (i = 0; i < ST_KIND_COUNT; i++) {
-        _order[i] = i;
-    }
-    /* largest first, "Other" always last */
-    for (i = 0; i < ST_KIND_COUNT; i++) {
-        for (j = i + 1; j < ST_KIND_COUNT; j++) {
-            int a = _order[i], b = _order[j];
-            BOOL swap = a == ST_KIND_OTHER || (b != ST_KIND_OTHER && _totals[b] > _totals[a]);
-            if (swap) {
-                _order[i] = b;
-                _order[j] = a;
-            }
-        }
-    }
     [self setNeedsDisplay:YES];
 }
 
@@ -69,7 +42,11 @@
         sum += _totals[k];
     }
 
-    /* the bar: each kind's share in its colour */
+    /* The kinds keep one order (that of the kind list, Other last), so
+     * the legend does not jump about as sizes change; kinds with nothing
+     * are left out. */
+
+    /* the bar: each kind's share in its color */
     NSRect bar = NSMakeRect(0.5, 0.5, NSWidth(bounds) - 1, ST_CAPACITY_BAR_HEIGHT);
     CGFloat radius = NSHeight(bar) / 2;
     NSBezierPath *track = [NSBezierPath bezierPathWithRoundedRect:bar xRadius:radius yRadius:radius];
@@ -80,7 +57,7 @@
         [track addClip];
         CGFloat x = NSMinX(bar);
         for (k = 0; k < ST_KIND_COUNT; k++) {
-            int kind = _order[k];
+            int kind = k;
             CGFloat w = NSWidth(bar) * (CGFloat)((double)_totals[kind] / (double)sum);
             [STKindColor((st_kind)kind) set];
             NSRectFill(NSMakeRect(x, NSMinY(bar), w, NSHeight(bar)));
@@ -100,7 +77,10 @@
     CGFloat y = NSMaxY(bar) + METRICS_SPACE_12;
     CGFloat swatch = METRICS_RADIO_BUTTON_SMALL_SIZE - 4;
     for (k = 0; k < ST_KIND_COUNT; k++) {
-        int kind = _order[k];
+        int kind = k;
+        if (_totals[kind] == 0) {
+            continue;
+        }
         CGFloat mid = y + [self lineHeight] / 2;
         NSRect sw = NSMakeRect(0.5, floor(mid - swatch / 2) + 0.5, swatch, swatch);
         NSBezierPath *dot = [NSBezierPath bezierPathWithRoundedRect:sw xRadius:2 yRadius:2];

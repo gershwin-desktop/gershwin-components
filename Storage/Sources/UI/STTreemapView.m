@@ -176,6 +176,11 @@
     }
     _hover = hit;
     [self setNeedsDisplay:YES];
+    if (hit >= 0 && _tiles.tiles[hit].count > 0) {
+        const st_tile *t = &_tiles.tiles[hit];
+        [_delegate treemapView:self hoversOverSmallItems:t->count size:t->bytes inFolder:t->node];
+        return;
+    }
     STItem *item = hit >= 0 ? [_model itemForNode:_tiles.tiles[hit].node] : nil;
     [_delegate treemapView:self hoversOver:item];
 }
@@ -194,6 +199,10 @@
         return;
     }
     uint32_t top = _tiles.tiles[hit].top;
+    /* the small items of the shown folder itself belong to no one item */
+    if (top == ST_NONE) {
+        return;
+    }
     if ([event clickCount] >= 2) {
         [_delegate treemapView:self opensTop:top];
     } else {

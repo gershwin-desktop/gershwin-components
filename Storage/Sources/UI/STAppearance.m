@@ -10,7 +10,7 @@ CGFloat GSWScaleFactorValue = 0;
 
 void STKindRGB(st_kind kind, double rgb[3])
 {
-    /* Soft, slightly muted colours that read well side by side and that
+    /* Soft, slightly muted colors that read well side by side and that
      * the cushion shading lightens and darkens without turning garish. */
     static const double colors[ST_KIND_COUNT][3] = {
         { 0.45, 0.63, 0.88 }, /* documents: blue */
@@ -19,7 +19,7 @@ void STKindRGB(st_kind kind, double rgb[3])
         { 0.95, 0.64, 0.40 }, /* movies: apricot */
         { 0.40, 0.74, 0.74 }, /* applications: teal */
         { 0.91, 0.80, 0.42 }, /* archives and disk images: sand */
-        { 0.70, 0.72, 0.75 }, /* other: grey */
+        { 0.70, 0.72, 0.75 }, /* other: gray */
     };
     st_kind k = kind < ST_KIND_COUNT ? kind : ST_KIND_OTHER;
     rgb[0] = colors[k][0];
@@ -64,6 +64,11 @@ NSColor *STSidebarColor(void)
     return [NSColor colorWithCalibratedRed:0.91 green:0.93 blue:0.96 alpha:1.0];
 }
 
+NSColor *STDividerColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:0.78 alpha:1.0];
+}
+
 NSColor *STQuietTextColor(void)
 {
     return [NSColor colorWithCalibratedWhite:0.40 alpha:1.0];
@@ -89,6 +94,16 @@ NSImage *STHomeIcon(void)
     static NSImage *icon;
     if (icon == nil) {
         icon = [[NSWorkspace sharedWorkspace] iconForFile:NSHomeDirectory()];
+    }
+    return icon;
+}
+
+NSImage *STTrashIcon(void)
+{
+    static NSImage *icon;
+    if (icon == nil) {
+        icon = [[NSImage imageNamed:@"common_RecyclerFull"] copy] ?: [[NSImage imageNamed:@"common_Folder"] copy];
+        [icon setSize:NSMakeSize(ST_LIST_ICON_SIDE, ST_LIST_ICON_SIDE)];
     }
     return icon;
 }

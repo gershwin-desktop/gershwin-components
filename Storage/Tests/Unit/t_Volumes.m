@@ -8,6 +8,7 @@
  */
 #import <Foundation/Foundation.h>
 #import "Testing.h"
+#include <sys/statvfs.h>
 #include "STVolumes.h"
 
 static NSString * const kToolDescription = @"Choosing the disks to offer";
@@ -73,8 +74,35 @@ int main(void)
     PASS(n == 3 && strcmp(list[1].path, "/") == 0 && strcmp(list[2].path, "/media/user/Backup") == 0,
          "the others follow by place, each once");
 
+    /* df counts used space as the blocks not free and available space as
+     * what an ordinary user may still write; the blocks kept back for the
+     * system are neither.  An almost empty disk of 1000 blocks with 50
+     * reserved: */
+    st_mount sized;
+    memset(&sized, 0, sizeof sized);
+    st_mount_set_sizes(&sized, 1000, 900, 850, 4096);
+    PASS(sized.total == 1000ull * 4096, "the size is all blocks");
+    PASS(sized.used == 100ull * 4096, "used is the blocks not free, as df says (%llu)",
+         (unsigned long long)sized.used);
+    PASS(sized.available == 850ull * 4096, "available is what a user may still write");
+    st_mount_set_sizes(&sized, 1000, 0, 0, 512);
+    PASS(sized.used == 1000ull * 512 && sized.available == 0, "a full disk is all used");
+
     size_t real = 0;
     st_mount *mounts = st_volumes_read(&real);
+    for (size_t i = 0; i < real; i++) {
+        struct statvfs vfs;
+        if (mounts[i].total > 0 && statvfs(mounts[i].path, &vfs) == 0) {
+            uint64_t unit = vfs.f_frsize ? (uint64_t)vfs.f_frsize : (uint64_t)vfs.f_bsize;
+            uint64_t used = ((uint64_t)vfs.f_blocks - (uint64_t)vfs.f_bfree) * unit;
+            uint64_t slack = 64ull * 1024 * 1024;
+            PASS(mounts[i].used + slack >= used && mounts[i].used <= used + slack,
+                 "%s: used matches df", mounts[i].path);
+            break;
+        }
+    }
+    free(mounts);
+    mounts = st_volumes_read(&real);
     PASS(mounts != NULL && real > 0, "the system's mount table is read (%zu mounts)", real);
     size_t kept = st_volumes_filter(mounts, real, getenv("HOME") ? getenv("HOME") : "/");
     PASS(kept <= real, "and filtered (%zu kept)", kept);

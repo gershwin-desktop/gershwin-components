@@ -16,7 +16,7 @@
 @end
 
 /// Shows an NSArray of @[fraction, kind] as a soft bar in the kind's
-/// colour; kind -1 is a folder.
+/// color; kind -1 is a folder.
 @interface STShareCell : NSCell
 @end
 
@@ -24,6 +24,16 @@
 void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color);
 
 /// A view showing one capacity bar.
+/// A list whose Return sends "returnAction" to its target, as a double
+/// click does, for the selected row.
+@interface STListView : NSTableView
+@property (nonatomic) SEL returnAction;
+@end
+
+/// Panes divided by a plain hairline, without a grip.
+@interface STSplitView : NSSplitView
+@end
+
 @interface STCapacityView : NSView
 @property (nonatomic) double fraction;
 @end

@@ -6,7 +6,7 @@
 
 /*
  * The picture of a folder: every file a soft tile, as big as the space
- * it takes, coloured by its kind.
+ * it takes, colored by its kind.
  */
 
 #import <AppKit/AppKit.h>
@@ -17,6 +17,10 @@
 @protocol STTreemapViewDelegate <NSObject>
 /// The pointer is over a file or folder, or left the picture (nil).
 - (void)treemapView:(STTreemapView *)view hoversOver:(STItem *)item;
+/// The pointer is over the small items of "folder", drawn together.
+- (void)treemapView:(STTreemapView *)view hoversOverSmallItems:(NSUInteger)count
+               size:(uint64_t)size
+           inFolder:(uint32_t)folder;
 /// A click selected the item of the shown folder that holds "node".
 - (void)treemapView:(STTreemapView *)view selectsTop:(uint32_t)top;
 /// A double click: open that item.

@@ -396,6 +396,35 @@ int main(void)
          "a file is no folder to scan");
     st_scan_free(notDir);
 
+    /* Items of the same size come in the order people count in: song2
+     * before song10, whatever the case. */
+    char *songs = st_make_scratch("t_ScanOrder");
+    int sd = open(songs, O_RDONLY | O_DIRECTORY);
+    const char *songNames[] = { "song10.mp3", "song2.mp3", "Song3.mp3", "song1.mp3", "song02b.mp3" };
+    const char *order[] = { "song1.mp3", "song2.mp3", "song02b.mp3", "Song3.mp3", "song10.mp3" };
+    size_t q;
+    for (q = 0; q < 5; q++) {
+        st_make_file(sd, songNames[q], 5000);
+    }
+    close(sd);
+    st_scan *ss = st_scan_start(songs, NULL);
+    st_scan_wait(ss);
+    uint32_t skids[8], files[8];
+    uint32_t nk = st_scan_children(ss, 0, skids, 8);
+    uint32_t nf = st_scan_largest_files(ss, 0, files, 8);
+    int inOrder = nk == 5 && nf == 5;
+    for (q = 0; inOrder && q < 5; q++) {
+        st_node *a = st_scan_node(ss, skids[q]), *b = st_scan_node(ss, files[q]);
+        inOrder = a->name_len == strlen(order[q]) && memcmp(a->name, order[q], a->name_len) == 0 && a == b;
+        if (!inOrder) {
+            printf("# at %zu: %.*s\n", q, (int)a->name_len, a->name);
+        }
+    }
+    PASS(inOrder, "equal sizes are listed song1, song2, song02b, Song3, song10, in both lists");
+    st_scan_free(ss);
+    st_remove_scratch(songs);
+    free(songs);
+
     st_remove_scratch(root);
     free(root);
     [arp release];

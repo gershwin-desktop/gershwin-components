@@ -7,6 +7,7 @@
 #import "STCells.h"
 #import "STAppearance.h"
 #import "STScanModel.h"
+#import "STFormat.h"
 
 void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
 {
@@ -40,7 +41,7 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
     if (![item isKindOfClass:[STItem class]]) {
         return;
     }
-    NSImage *icon = STIconForItem(item.name, item.isFolder);
+    NSImage *icon = item.isTrash ? STTrashIcon() : STIconForItem(item.name, item.isFolder);
     NSRect iconRect = NSMakeRect(NSMinX(frame) + METRICS_SPACE_8 / 2,
                                  NSMidY(frame) - ST_LIST_ICON_SIDE / 2, ST_LIST_ICON_SIDE, ST_LIST_ICON_SIDE);
     [icon drawInRect:iconRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0
@@ -52,17 +53,48 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
         text = [NSString stringWithFormat:NSLocalizedString(@"%@ (could not be read)", @"list name"), text];
         color = [self isHighlighted] ? color : STQuietTextColor();
     }
-    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
-    [style setLineBreakMode:NSLineBreakByTruncatingMiddle];
     NSDictionary *attrs = @{
         NSFontAttributeName : METRICS_FONT_SYSTEM_REGULAR_13,
-        NSForegroundColorAttributeName : color,
-        NSParagraphStyleAttributeName : style
+        NSForegroundColorAttributeName : color
     };
     CGFloat left = NSMaxX(iconRect) + METRICS_SPACE_8 / 2;
+    CGFloat room = NSMaxX(frame) - left;
+    /* Files from many folders say which folder, smaller and quieter, so
+     * that files of the same name can be told apart.  The name comes
+     * first and keeps most of the room. */
+    NSDictionary *folderAttrs = @{
+        NSFontAttributeName : METRICS_FONT_SYSTEM_REGULAR_11,
+        NSForegroundColorAttributeName : [self isHighlighted] ? color : STQuietTextColor()
+    };
+    NSString *folder = item.folder;
+    CGFloat nameRoom = room;
+    if (folder != nil) {
+        CGFloat need = [text sizeWithAttributes:attrs].width;
+        nameRoom = MIN(need, MAX(room * 0.6, room - [folder sizeWithAttributes:folderAttrs].width - METRICS_SPACE_8));
+    }
+    /* shortened in the middle, so both the start of a long name and its
+     * extension stay readable */
+    text = STTruncateMiddle(text, nameRoom, ^CGFloat(NSString *t) {
+        return [t sizeWithAttributes:attrs].width;
+    });
     NSSize size = [text sizeWithAttributes:attrs];
-    NSRect textRect = NSMakeRect(left, NSMidY(frame) - size.height / 2, NSMaxX(frame) - left, size.height);
+    NSRect textRect = NSMakeRect(left, NSMidY(frame) - size.height / 2, nameRoom, size.height);
     [text drawInRect:textRect withAttributes:attrs];
+    CGFloat folderLeft = left + size.width + METRICS_SPACE_8;
+    if (folder != nil && NSMaxX(frame) - folderLeft >= METRICS_SPACE_24) {
+        folder = STTruncateMiddle(folder, NSMaxX(frame) - folderLeft, ^CGFloat(NSString *t) {
+            return [t sizeWithAttributes:folderAttrs].width;
+        });
+        NSSize fs = [folder sizeWithAttributes:folderAttrs];
+        /* on the name's baseline, not centered on its own */
+        NSFont *big = METRICS_FONT_SYSTEM_REGULAR_13, *small = METRICS_FONT_SYSTEM_REGULAR_11;
+        CGFloat y = NSMinY(textRect) + [big descender] * -1 - [small descender] * -1;
+        if ([view isFlipped]) {
+            y = NSMaxY(textRect) - fs.height + ([big descender] - [small descender]);
+        }
+        [folder drawInRect:NSMakeRect(folderLeft, y, NSMaxX(frame) - folderLeft, fs.height)
+            withAttributes:folderAttrs];
+    }
 }
 
 @end
@@ -80,7 +112,7 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
     NSRect bar = NSInsetRect(frame, METRICS_SPACE_8 / 2, 0);
     bar.origin.y = NSMidY(frame) - ST_SHARE_BAR_HEIGHT / 2;
     bar.size.height = ST_SHARE_BAR_HEIGHT;
-    /* folders hold all kinds, so they get a colour of their own */
+    /* folders hold all kinds, so they get a color of their own */
     STDrawCapacityBar(bar, fraction, kind < 0 ? STFolderColor() : STKindColor((st_kind)kind));
 }
 
@@ -97,6 +129,38 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
 - (void)drawRect:(NSRect)dirtyRect
 {
     STDrawCapacityBar(NSInsetRect([self bounds], 0.5, 0.5), _fraction, STFolderColor());
+}
+
+@end
+
+@implementation STListView
+
+- (void)keyDown:(NSEvent *)event
+{
+    NSString *chars = [event charactersIgnoringModifiers];
+    unichar c = [chars length] > 0 ? [chars characterAtIndex:0] : 0;
+    BOOL plain = ([event modifierFlags] & (NSCommandKeyMask | NSAlternateKeyMask | NSControlKeyMask)) == 0;
+    if (plain && _returnAction != NULL && [self selectedRow] >= 0
+        && (c == NSCarriageReturnCharacter || c == NSEnterCharacter || c == NSNewlineCharacter)) {
+        [NSApp sendAction:_returnAction to:[self target] from:self];
+        return;
+    }
+    [super keyDown:event];
+}
+
+@end
+
+@implementation STSplitView
+
+- (CGFloat)dividerThickness
+{
+    return ST_DIVIDER_THICKNESS;
+}
+
+- (void)drawDividerInRect:(NSRect)rect
+{
+    [STDividerColor() set];
+    NSRectFill(rect);
 }
 
 @end

@@ -71,6 +71,43 @@ int main(void)
     PASS(kind("weird.", 0, 0) == ST_KIND_OTHER, "a name ending in a dot");
     PASS(kind("", 0, 0) == ST_KIND_OTHER, "an empty name");
 
+    /* folders named on the command line */
+    PASS_EQUAL(STAbsolutePath(@".", @"/home/ann/Music"), @"/home/ann/Music", "\".\" is the folder it is run in");
+    PASS_EQUAL(STAbsolutePath(@"Pictures/", @"/home/ann"), @"/home/ann/Pictures", "a relative name is below it");
+    PASS_EQUAL(STAbsolutePath(@"a/../b", @"/x"), @"/x/b", "\"..\" goes up");
+    PASS_EQUAL(STAbsolutePath(@"/srv/data/", @"/x"), @"/srv/data", "a full path is taken as it is");
+    PASS_EQUAL(STTitleForFolder(@"/home/ann/Music"), @"Music", "a folder is titled by its name");
+    PASS_EQUAL(STTitleForFolder(@"/"), @"System Disk", "the top folder by its disk");
+    PASS_EQUAL(STTitleForFolder(@"/home"), @"Home Disk", "as is /home");
+
+    /* names on one line, shortened in the middle */
+    PASS_EQUAL(STSingleLine(@"new\nline.txt"), @"new line.txt", "a line break in a name shows as a space");
+    PASS_EQUAL(STSingleLine(@"a\r\n\tb"), @"a   b", "so do returns and tabs");
+    PASS_EQUAL(STSingleLine(@"plain.txt"), @"plain.txt", "a plain name stays");
+    CGFloat (^chars)(NSString *) = ^CGFloat(NSString *t) {
+        return (CGFloat)[t length];
+    };
+    PASS_EQUAL(STTruncateMiddle(@"short.txt", 20, chars), @"short.txt", "a name that fits is whole");
+    NSString *cut = STTruncateMiddle(@"holiday-pictures-of-2026.jpg", 15, chars);
+    PASS([cut length] <= 15 && [cut hasPrefix: @"holi"] && [cut hasSuffix: @".jpg"]
+         && [cut rangeOfString: @"..."].location != NSNotFound,
+         "a long one keeps its start and end (%s)", [cut UTF8String]);
+    PASS([STTruncateMiddle(@"abcdef", 2, chars) length] <= 3, "even a very narrow place gets something short");
+
+    /* dates in the language the application speaks */
+    NSDate *day = [NSDate dateWithTimeIntervalSince1970: 1797940800]; /* 22 Dec 2026, 12:00 UTC */
+    NSLocale *german = [[[NSLocale alloc] initWithLocaleIdentifier: @"de_DE"] autorelease];
+    NSLocale *english = [[[NSLocale alloc] initWithLocaleIdentifier: @"en_US"] autorelease];
+    NSString *de = STFormatDateIn(day, german);
+    NSString *en = STFormatDateIn(day, english);
+    PASS([de isEqual: @"22.12.2026"], "a German date reads 22.12.2026 (%s)", [de UTF8String]);
+    PASS([en isEqual: @"Dec 22, 2026"], "an English one Dec 22, 2026 (%s)", [en UTF8String]);
+    PASS([[STDisplayLocale(@"de", german) localeIdentifier] hasPrefix: @"de"],
+         "a German user of the German application keeps the region");
+    PASS([[STDisplayLocale(@"de", english) localeIdentifier] hasPrefix: @"de"],
+         "an English region does not turn the German application's dates English");
+    PASS([[STDisplayLocale(@"en", english) localeIdentifier] isEqual: @"en_US"], "and English stays English");
+
     [arp release];
     return 0;
 }

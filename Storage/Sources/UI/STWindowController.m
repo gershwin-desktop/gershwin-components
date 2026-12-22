@@ -38,7 +38,7 @@
  * light. */
 static const int kRefreshTicks = 4;
 
-@interface STWindowController () <NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate,
+@interface STWindowController () <NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate, NSSplitViewDelegate,
                                   STDisksViewDelegate, STTreemapViewDelegate>
 @end
 
@@ -50,13 +50,14 @@ static const int kRefreshTicks = 4;
     NSButton *_disksButton;
     STPathBar *_pathBar;
 
-    NSTableView *_list;
+    STListView *_list;
     STTreemapView *_treemap;
-    NSTableView *_largest;
+    STListView *_largest;
     STKindsView *_kinds;
 
     NSProgressIndicator *_spinner;
     NSTextField *_status;
+    NSTextField *_emptyLabel; /* over the list of an empty folder */
     NSButton *_rescanButton;
     NSButton *_revealButton;
     NSButton *_trashButton;
@@ -81,6 +82,10 @@ static const int kRefreshTicks = 4;
     if ((self = [super init])) {
         _selected = ST_NONE;
         _dates = [[NSDateFormatter alloc] init];
+        /* the dates speak the window's language, in the user's region
+         * when that speaks it too */
+        [_dates setLocale:STDisplayLocale(NSLocalizedString(@"LanguageCode", @"two-letter code of this language"),
+                                          [NSLocale currentLocale])];
         [_dates setDateStyle:NSDateFormatterMediumStyle];
         [_dates setTimeStyle:NSDateFormatterNoStyle];
         _numbers = [[NSNumberFormatter alloc] init];
@@ -133,7 +138,9 @@ static const int kRefreshTicks = 4;
     NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:identifier];
     [[column headerCell] setStringValue:title];
     [column setWidth:width];
-    [column setMinWidth:width / 2];
+    /* only the name column gives way when the window narrows; sizes and
+     * dates are never cut */
+    [column setMinWidth:width];
     [column setEditable:NO];
     return column;
 }
@@ -202,7 +209,8 @@ static const int kRefreshTicks = 4;
 
     /* middle: sidebar | list over treemap */
     NSRect middle = NSMakeRect(0, ST_BAR_HEIGHT, W, H - 2 * ST_BAR_HEIGHT);
-    NSSplitView *split = [[NSSplitView alloc] initWithFrame:middle];
+    NSSplitView *split = [[STSplitView alloc] initWithFrame:middle];
+    [split setDelegate:self];
     [split setVertical:YES];
     [split setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
@@ -210,16 +218,17 @@ static const int kRefreshTicks = 4;
     [split addSubview:sidebar];
 
     NSRect mainRect = NSMakeRect(0, 0, W - ST_SIDEBAR_WIDTH, NSHeight(middle));
-    NSSplitView *stack = [[NSSplitView alloc] initWithFrame:mainRect];
+    NSSplitView *stack = [[STSplitView alloc] initWithFrame:mainRect];
     [stack setVertical:NO];
     [stack setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
-    _list = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) / 2)];
+    _list = [[STListView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) / 2)];
     NSTableColumn *name = [self columnNamed:@"name" title:NSLocalizedString(@"Name", @"column")
                                       width:NSWidth(mainRect) - ST_SIZE_COLUMN_WIDTH - ST_SHARE_COLUMN_WIDTH
                                             - ST_DATE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH - METRICS_SPACE_8];
     [name setDataCell:[[STNameCell alloc] init]];
     [name setResizingMask:NSTableColumnAutoresizingMask];
+    [name setMinWidth:ST_NAME_COLUMN_MIN_WIDTH];
     NSTableColumn *size = [self columnNamed:@"size" title:NSLocalizedString(@"Size", @"column")
                                       width:ST_SIZE_COLUMN_WIDTH];
     [[size dataCell] setAlignment:NSRightTextAlignment];
@@ -242,9 +251,20 @@ static const int kRefreshTicks = 4;
     [_list setDelegate:self];
     [_list setTarget:self];
     [_list setDoubleAction:@selector(listDoubleClicked:)];
+    [_list setReturnAction:@selector(openSelection:)];
     NSScrollView *listScroll = [self scrollViewFor:_list
                                              frame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) * 0.42)];
     [stack addSubview:listScroll];
+    _emptyLabel = STLabel(NSLocalizedString(@"This folder is empty.", @"list of an empty folder"),
+                          METRICS_FONT_SYSTEM_REGULAR_13);
+    [_emptyLabel setTextColor:STQuietTextColor()];
+    NSRect el = [_emptyLabel frame];
+    el.origin = NSMakePoint(floor((NSWidth([listScroll bounds]) - NSWidth(el)) / 2),
+                            floor((NSHeight([listScroll bounds]) - NSHeight(el)) / 2));
+    [_emptyLabel setFrame:el];
+    [_emptyLabel setAutoresizingMask:NSViewMinXMargin | NSViewMaxXMargin | NSViewMinYMargin | NSViewMaxYMargin];
+    [_emptyLabel setHidden:YES];
+    [listScroll addSubview:_emptyLabel];
 
     _treemap = [[STTreemapView alloc]
         initWithFrame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) * 0.58)];
@@ -252,12 +272,7 @@ static const int kRefreshTicks = 4;
     [stack addSubview:_treemap];
     [stack adjustSubviews];
     [split addSubview:stack];
-    [split adjustSubviews];
-    /* the sidebar keeps its width; the rest goes to the list and picture */
-    NSRect sf = [sidebar frame];
-    sf.size.width = ST_SIDEBAR_WIDTH;
-    [sidebar setFrame:sf];
-    [split adjustSubviews];
+    [self splitView:split resizeSubviewsWithOldSize:[split bounds].size];
     [_results addSubview:split];
 }
 
@@ -290,7 +305,7 @@ static const int kRefreshTicks = 4;
 
     CGFloat listBottom = NSMaxY([kindsTitle frame]) + METRICS_SPACE_20;
     CGFloat listTop = ty - METRICS_SPACE_8;
-    _largest = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, w, listTop - listBottom)];
+    _largest = [[STListView alloc] initWithFrame:NSMakeRect(0, 0, w, listTop - listBottom)];
     NSTableColumn *name = [self columnNamed:@"name" title:@"" width:w - ST_SIZE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH];
     [name setDataCell:[[STNameCell alloc] init]];
     NSTableColumn *size = [self columnNamed:@"size" title:@"" width:ST_SIZE_COLUMN_WIDTH * 0.8];
@@ -349,7 +364,17 @@ static const int kRefreshTicks = 4;
 
 - (void)scanPath:(NSString *)path title:(NSString *)title
 {
+    [self scanPath:path title:title returnTo:nil];
+}
+
+/* Starts a scan; when it ends, the window goes to the folder with the
+ * names "folder" below the root, as far as it still exists.  The place
+ * belongs to this scan only: a small folder may be read completely
+ * before this returns. */
+- (void)scanPath:(NSString *)path title:(NSString *)title returnTo:(NSArray *)folder
+{
     [self stopTimer];
+    _pendingPath = nil;
     [_model stop];
     STScanModel *model = [[STScanModel alloc] initWithPath:path];
     if (model == nil || model.state == STScanFailed) {
@@ -378,6 +403,7 @@ static const int kRefreshTicks = 4;
     [_spinner startAnimation:nil];
     [self placeStatusAfterSpinner:YES];
     _ticks = 0;
+    _pendingPath = [folder copy];
     _timer = [NSTimer scheduledTimerWithTimeInterval:ST_PROGRESS_INTERVAL
                                               target:self
                                             selector:@selector(tick:)
@@ -447,9 +473,7 @@ static const int kRefreshTicks = 4;
     for (NSUInteger i = 1; i < [chain count]; i++) {
         [names addObject:[_model itemForNode:[chain[i] unsignedIntValue]].name];
     }
-    NSString *path = _model.path;
-    [self scanPath:path title:_title];
-    _pendingPath = names;
+    [self scanPath:_model.path title:_title returnTo:names];
 }
 
 /* Goes to the folder with these names below the root, as far as it
@@ -487,11 +511,21 @@ static const int kRefreshTicks = 4;
         return;
     }
     STItem *folder = [_model itemForNode:_folder];
-    NSString *text = [NSString stringWithFormat:NSLocalizedString(@"%@ in %@ items", @"status: size, count"),
-                                                STFormatSize(folder.size),
-                                                [_numbers stringFromNumber:@(folder.items)]];
+    [_emptyLabel setHidden:folder.items > 0 || _model.state == STScanRunning];
+    /* whole sentences, so that a note after them reads as one */
+    NSString *text;
+    if (folder.items == 0) {
+        text = [NSString stringWithFormat:NSLocalizedString(@"%@, empty.", @"status: size of an empty folder"),
+                                          STFormatSize(folder.size)];
+    } else if (folder.items == 1) {
+        text = [NSString stringWithFormat:NSLocalizedString(@"%@ in 1 item.", @"status: size"),
+                                          STFormatSize(folder.size)];
+    } else {
+        text = [NSString stringWithFormat:NSLocalizedString(@"%@ in %@ items.", @"status: size, count"),
+                                          STFormatSize(folder.size), [_numbers stringFromNumber:@(folder.items)]];
+    }
     if (_model.state == STScanStopped) {
-        text = [text stringByAppendingFormat:@" %@", NSLocalizedString(@"The scan was stopped; sizes may be "
+        text = [text stringByAppendingFormat:@" %@", NSLocalizedString(@"The scan was stopped, so sizes may be "
                                                                        @"incomplete.", @"status")];
     } else if ([_model problems] > 0) {
         text = [text stringByAppendingFormat:@" %@", NSLocalizedString(@"Some items could not be read.", @"status")];
@@ -508,6 +542,7 @@ static const int kRefreshTicks = 4;
     _shownGeneration = generation;
     _items = [_model childrenOfNode:_folder];
     [_list reloadData];
+    [_emptyLabel setHidden:[_items count] > 0 || _model.state == STScanRunning];
     [self selectInList:_selected];
     [_treemap reload];
     _largestItems = [_model largestFilesBelow:0 count:ST_LARGEST_COUNT];
@@ -593,7 +628,8 @@ static const int kRefreshTicks = 4;
 - (void)openNode:(uint32_t)node
 {
     STItem *item = [_model itemForNode:node];
-    if (item.isFolder) {
+    /* the Trash is one item: what is in it is gone already */
+    if (item.isFolder && !item.isTrash) {
         [self goToFolder:node select:ST_NONE];
     }
 }
@@ -694,20 +730,58 @@ static const int kRefreshTicks = 4;
     if (item == nil || _model.state == STScanRunning) {
         return;
     }
+    if ([_model isNodeInTrash:item.node]) {
+        NSAlert *already = [[NSAlert alloc] init];
+        [already setMessageText:item.isTrash
+                     ? NSLocalizedString(@"These items are in the Trash already.", @"alert")
+                     : [NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash already.", @"alert"),
+                                                  item.name]];
+        [already setInformativeText:NSLocalizedString(@"Empty the Trash in Workspace to free this space.", @"alert")];
+        [already addButtonWithTitle:NSLocalizedString(@"OK", @"button")];
+        [already runModal];
+        return;
+    }
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"Move \"%@\" to the Trash?", @"alert"),
                                                      item.name]];
-    NSString *info = item.isFolder
-        ? NSLocalizedString(@"It and everything in it use %@. You can take it out of the Trash later.", @"alert")
-        : NSLocalizedString(@"It uses %@. You can take it out of the Trash later.", @"alert");
-    [alert setInformativeText:[NSString stringWithFormat:info, STFormatSize(item.size)]];
+    /* Space is free only when every name of a file is gone; say so
+     * rather than promise space that hard links keep in use. */
+    uint64_t frees = [_model bytesFreedByRemovingNode:item.node];
+    NSString *info;
+    if (frees == 0 && item.size > 0 && !item.isFolder) {
+        info = NSLocalizedString(@"Other places still use this file, so this frees no space. You can take it out "
+                                 @"of the Trash later.", @"alert");
+    } else if (frees < item.size) {
+        info = [NSString stringWithFormat:NSLocalizedString(@"It and everything in it use %@, but other places "
+                                                            @"still use some of its files, so this frees %@. You "
+                                                            @"can take it out of the Trash later.", @"alert"),
+                                          STFormatSize(item.size), STFormatSize(frees)];
+    } else {
+        info = [NSString stringWithFormat:item.isFolder
+                    ? NSLocalizedString(@"It and everything in it use %@. You can take it out of the Trash later.",
+                                        @"alert")
+                    : NSLocalizedString(@"It uses %@. You can take it out of the Trash later.", @"alert"),
+                    STFormatSize(item.size)];
+    }
+    [alert setInformativeText:info];
     [alert addButtonWithTitle:NSLocalizedString(@"Move to Trash", @"button")];
     [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"button")];
     if ([alert runModal] != NSAlertFirstButtonReturn) {
         return;
     }
     NSString *reason = nil;
-    if (!STMoveToTrash([_model pathBytesOfNode:item.node], STTrashFolder(), &reason)) {
+    NSData *pathBytes = [_model pathBytesOfNode:item.node];
+    if (!STMoveToTrash(pathBytes, STTrashFolder(), &reason)) {
+        /* Gone already (removed by someone else): it leaves the list and
+         * the totals now, as it would after a new scan. */
+        if (!STPathExists(pathBytes)) {
+            [_model removeNode:item.node];
+            _selected = ST_NONE;
+            _shownGeneration = NSNotFound;
+            [self refreshContents];
+            [self updateButtons];
+            [self showFolderStatus];
+        }
         NSAlert *failed = [[NSAlert alloc] init];
         [failed setMessageText:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be moved to the Trash.",
                                                                             @"alert"),
@@ -722,14 +796,55 @@ static const int kRefreshTicks = 4;
     _shownGeneration = NSNotFound;
     [self refreshContents];
     [self updateButtons];
-    [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash. Empty the Trash to free "
-                                                                 @"its %@.", @"status after trashing"),
-                                               item.name, STFormatSize(item.size)]];
+    if (frees == 0 && item.size > 0) {
+        [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash. Other places still "
+                                                                     @"use it, so this frees no space.",
+                                                                     @"status after trashing a hard link"),
+                                                   item.name]];
+    } else {
+        [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash. Empty the Trash to "
+                                                                     @"free %@.", @"status after trashing"),
+                                                   item.name, STFormatSize(frees)]];
+    }
 }
 
 - (void)scanHomeFolder:(id)sender
 {
     [self scanPath:NSHomeDirectory() title:NSLocalizedString(@"Home folder", @"row title")];
+}
+
+/* The folder the person chose.  The desktop's panel, in its list view,
+ * answers with the folder it shows even when a folder in it is
+ * highlighted, which is the one meant: that highlight is read from the
+ * panel's file list (a table with name and size columns). */
+- (NSString *)folderChosenIn:(NSOpenPanel *)panel
+{
+    NSString *path = [[panel filenames] firstObject];
+    NSMutableArray *views = [NSMutableArray arrayWithObject:[panel contentView]];
+    while ([views count] > 0) {
+        NSView *view = [views lastObject];
+        [views removeLastObject];
+        [views addObjectsFromArray:[view subviews]];
+        if (![view isKindOfClass:[NSTableView class]] || [view isHiddenOrHasHiddenAncestor]) {
+            continue;
+        }
+        NSTableView *table = (NSTableView *)view;
+        NSTableColumn *name = [table tableColumnWithIdentifier:@"name"];
+        NSInteger row = [table selectedRow];
+        if (name == nil || [table tableColumnWithIdentifier:@"size"] == nil || row < 0
+            || ![[table dataSource] respondsToSelector:@selector(tableView:objectValueForTableColumn:row:)]) {
+            continue;
+        }
+        id value = [[table dataSource] tableView:table objectValueForTableColumn:name row:row];
+        BOOL folder = NO;
+        if ([value isKindOfClass:[NSString class]] && path != nil) {
+            NSString *inside = [path stringByAppendingPathComponent:value];
+            if ([[NSFileManager defaultManager] fileExistsAtPath:inside isDirectory:&folder] && folder) {
+                return inside;
+            }
+        }
+    }
+    return path;
 }
 
 - (void)chooseFolder:(id)sender
@@ -739,9 +854,12 @@ static const int kRefreshTicks = 4;
     [panel setCanChooseFiles:NO];
     [panel setAllowsMultipleSelection:NO];
     [panel setTitle:NSLocalizedString(@"Choose a Folder", @"open panel title")];
+    /* The prompt names the field here, not the button, so the button,
+     * the panel's default, is titled for what it does as well. */
     [panel setPrompt:NSLocalizedString(@"Scan", @"open panel button")];
+    [(NSButtonCell *)[panel defaultButtonCell] setTitle:NSLocalizedString(@"Scan", @"open panel button")];
     if ([panel runModalForDirectory:NSHomeDirectory() file:nil types:nil] == NSOKButton) {
-        NSString *path = [[panel filenames] firstObject];
+        NSString *path = [self folderChosenIn:panel];
         if (path != nil) {
             [self scanPath:path title:[[NSFileManager defaultManager] displayNameAtPath:path]];
         }
@@ -776,8 +894,20 @@ static const int kRefreshTicks = 4;
         [_status setStringValue:_statusText ?: @""];
         return;
     }
-    [_status setStringValue:[NSString stringWithFormat:@"%@   %@", [_model relativePathOfNode:item.node],
+    NSString *where = item.isTrash ? item.name : [_model relativePathOfNode:item.node];
+    [_status setStringValue:[NSString stringWithFormat:@"%@   %@", where,
                                                        STFormatSize(item.size)]];
+}
+
+- (void)treemapView:(STTreemapView *)view hoversOverSmallItems:(NSUInteger)count
+               size:(uint64_t)size
+           inFolder:(uint32_t)folder
+{
+    NSString *what = [NSString stringWithFormat:NSLocalizedString(@"%@ small items in %@",
+                                                                  @"treemap hover: count, folder"),
+                                                [_numbers stringFromNumber:@(count)],
+                                                [_model relativePathOfNode:folder]];
+    [_status setStringValue:[NSString stringWithFormat:@"%@   %@", what, STFormatSize(size)]];
 }
 
 - (void)treemapView:(STTreemapView *)view selectsTop:(uint32_t)top
@@ -789,6 +919,33 @@ static const int kRefreshTicks = 4;
 - (void)treemapView:(STTreemapView *)view opensTop:(uint32_t)top
 {
     [self openNode:top];
+}
+
+#pragma mark - Sidebar
+
+/* The sidebar keeps its width; the list and the picture take the rest. */
+- (void)splitView:(NSSplitView *)split resizeSubviewsWithOldSize:(NSSize)oldSize
+{
+    NSArray *panes = [split subviews];
+    if ([panes count] != 2) {
+        [split adjustSubviews];
+        return;
+    }
+    NSRect b = [split bounds];
+    CGFloat side = MIN(ST_SIDEBAR_WIDTH, NSWidth(b));
+    [panes[0] setFrame:NSMakeRect(0, 0, side, NSHeight(b))];
+    CGFloat x = side + [split dividerThickness];
+    [panes[1] setFrame:NSMakeRect(x, 0, MAX(NSWidth(b) - x, 0), NSHeight(b))];
+}
+
+- (CGFloat)splitView:(NSSplitView *)split constrainMinCoordinate:(CGFloat)proposed ofSubviewAt:(NSInteger)index
+{
+    return ST_SIDEBAR_WIDTH;
+}
+
+- (CGFloat)splitView:(NSSplitView *)split constrainMaxCoordinate:(CGFloat)proposed ofSubviewAt:(NSInteger)index
+{
+    return ST_SIDEBAR_WIDTH;
 }
 
 #pragma mark - Tables

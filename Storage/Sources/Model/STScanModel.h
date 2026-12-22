@@ -27,6 +27,10 @@
 @property (nonatomic, readonly) BOOL isFolder;
 @property (nonatomic, readonly) BOOL isUnreadable;
 @property (nonatomic, readonly) st_kind kind;
+/// The Trash folder, shown as one item named Trash.
+@property (nonatomic, readonly) BOOL isTrash;
+/// For lists of files from many folders: the folder it is in.
+@property (nonatomic, copy) NSString *folder;
 @end
 
 typedef NS_ENUM(NSInteger, STScanState) {
@@ -49,6 +53,9 @@ typedef NS_ENUM(NSInteger, STScanState) {
 @property (nonatomic, readonly) NSUInteger generation;
 
 - (void)stop;
+
+/// Whether the item is the Trash or in it, so already on its way out.
+- (BOOL)isNodeInTrash:(uint32_t)node;
 
 /// Total size found so far, and how many items.
 - (uint64_t)totalSize;
@@ -78,6 +85,11 @@ typedef NS_ENUM(NSInteger, STScanState) {
 
 /// Takes a node out after it went to the trash; YES when it was in.
 - (BOOL)removeNode:(uint32_t)node;
+
+/// The space moving the item to the Trash and emptying it would free:
+/// nothing for a file that other places still use (hard links), and for
+/// a folder its size less such files.
+- (uint64_t)bytesFreedByRemovingNode:(uint32_t)node;
 
 /// Lays out a folder's treemap, under the lock.
 - (BOOL)buildTiles:(st_tiles *)tiles folder:(uint32_t)node bounds:(st_rect)bounds minArea:(double)minArea;

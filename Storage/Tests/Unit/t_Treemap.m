@@ -13,6 +13,7 @@
 #include "STTestTree.h"
 
 #include <math.h>
+#include <time.h>
 
 static NSString * const kToolDescription = @"Squarified treemap layout";
 
@@ -28,6 +29,67 @@ static double overlap(st_rect a, st_rect b)
     double w = fmin(a.x + a.w, b.x + b.w) - fmax(a.x, b.x);
     double h = fmin(a.y + a.h, b.y + b.h) - fmax(a.y, b.y);
     return (w > 0 && h > 0) ? w * h : 0;
+}
+
+static double seconds_now(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+
+/* The area of the tiles drawn as cushions; they cover the view exactly
+ * when nothing is left out. */
+static double leaf_area(const st_tiles *tiles)
+{
+    double sum = 0;
+    size_t i;
+    for (i = 0; i < tiles->count; i++) {
+        if (tiles->tiles[i].leaf) {
+            sum += tiles->tiles[i].rect.w * tiles->tiles[i].rect.h;
+        }
+    }
+    return sum;
+}
+
+/* Builds and shades a scan's picture as the view does; returns the
+ * seconds it took. */
+static double picture_time(st_scan *scan, st_rect area, st_tiles *tiles)
+{
+    int w = (int)area.w, h = (int)area.h;
+    uint8_t *pixels = calloc((size_t)w * h, 4);
+    double colors[ST_KIND_COUNT][3];
+    int k;
+    for (k = 0; k < ST_KIND_COUNT; k++) {
+        colors[k][0] = colors[k][1] = colors[k][2] = 0.5;
+    }
+    double start = seconds_now();
+    st_treemap_build(scan, 0, area, 64.0, tiles);
+    st_treemap_render(tiles, pixels, w, h, (size_t)w * 4, (const double (*)[3])colors);
+    double took = seconds_now() - start;
+    free(pixels);
+    return took;
+}
+
+/* A chain of "depth" folders, one inside the other, with a picture at
+ * the bottom. */
+static void make_chain(const char *root, int depth)
+{
+    int fd = open(root, O_RDONLY | O_DIRECTORY);
+    mkdirat(fd, "chain", 0755);
+    int cur = openat(fd, "chain", O_RDONLY | O_DIRECTORY);
+    close(fd);
+    int i;
+    for (i = 0; i < depth && cur >= 0; i++) {
+        mkdirat(cur, "d", 0755);
+        int next = openat(cur, "d", O_RDONLY | O_DIRECTORY);
+        close(cur);
+        cur = next;
+    }
+    if (cur >= 0) {
+        st_make_file(cur, "bottom.jpg", 100000);
+        close(cur);
+    }
 }
 
 static double aspect(st_rect r)
@@ -186,6 +248,121 @@ int main(void)
     PASS(painted, "every pixel is painted");
     PASS(varies, "the cushions are shaded");
     free(pixels);
+
+    /* All the folder's space is drawn, small files included. */
+    PASS(fabs(leaf_area(&tiles) - 400 * 300) < 1e-6, "the cushions cover the view, nothing is left out");
+
+    /* A chain of folders thousands deep: the picture is quick, since each
+     * pixel is shaded once, not once per level. */
+    char *deep = st_make_scratch("t_TreemapDeep");
+    make_chain(deep, 5000);
+    st_scan *chain = st_scan_start(deep, NULL);
+    st_scan_wait(chain);
+    st_tiles chainTiles = { 0 };
+    double took = picture_time(chain, (st_rect){ 0, 0, 800, 600 }, &chainTiles);
+    PASS(took < 1.0, "a folder 5000 deep is drawn in under a second (%.2f s)", took);
+    long bottom = st_tiles_hit(&chainTiles, 400, 300);
+    PASS(bottom >= 0 && chainTiles.tiles[bottom].kind == ST_KIND_PICTURES,
+         "the picture at the bottom is what the point finds, colored as a picture");
+    st_tiles_free(&chainTiles);
+    st_scan_free(chain);
+    st_remove_scratch(deep);
+    free(deep);
+
+    /* Thousands of small files in one folder: too small for tiles of
+     * their own, they are drawn together, colored by their kind. */
+    char *many = st_make_scratch("t_TreemapMany");
+    int mr = open(many, O_RDONLY | O_DIRECTORY);
+    mkdirat(mr, "Photos", 0755);
+    int pf = openat(mr, "Photos", O_RDONLY | O_DIRECTORY);
+    for (i = 0; i < 3000; i++) {
+        snprintf(name, sizeof name, "img%zu.jpg", i);
+        st_make_file(pf, name, 4096);
+    }
+    close(pf);
+    mkdirat(mr, "Tunes", 0755);
+    int tf = openat(mr, "Tunes", O_RDONLY | O_DIRECTORY);
+    for (i = 0; i < 3; i++) {
+        snprintf(name, sizeof name, "tune%zu.mp3", i);
+        st_make_file(tf, name, 4096);
+    }
+    close(tf);
+    close(mr);
+    st_scan *manyScan = st_scan_start(many, NULL);
+    st_scan_wait(manyScan);
+    st_tiles manyTiles = { 0 };
+    st_rect small = { 0, 0, 200, 150 };
+    took = picture_time(manyScan, small, &manyTiles);
+    PASS(took < 1.0, "3000 small files are drawn quickly (%.2f s)", took);
+    PASS(fabs(leaf_area(&manyTiles) - 200 * 150) < 1e-6, "they cover their folder's space");
+    long group = -1;
+    for (i = 0; i < manyTiles.count; i++) {
+        if (manyTiles.tiles[i].count > 0) {
+            group = (long)i;
+        }
+    }
+    PASS(group >= 0 && manyTiles.tiles[group].count > 2900 && manyTiles.tiles[group].leaf,
+         "the small files are one tile that says how many they are (%u)",
+         group >= 0 ? manyTiles.tiles[group].count : 0);
+    PASS(group >= 0 && manyTiles.tiles[group].kind == ST_KIND_PICTURES, "colored as the pictures they are");
+    PASS(group >= 0 && manyTiles.tiles[group].bytes > 2900ull * 4096, "and knows their size");
+    long hitGroup = -1;
+    if (group >= 0) {
+        st_rect gr = manyTiles.tiles[group].rect;
+        hitGroup = st_tiles_hit(&manyTiles, gr.x + gr.w / 2, gr.y + gr.h / 2);
+    }
+    PASS(hitGroup == group, "the pointer finds that tile");
+    int tunesMusic = 0;
+    for (i = 0; i < manyTiles.count; i++) {
+        st_node *tn = st_scan_node(manyScan, manyTiles.tiles[i].node);
+        if (manyTiles.tiles[i].count == 0 && tn->name_len == 5 && memcmp(tn->name, "Tunes", 5) == 0) {
+            tunesMusic = manyTiles.tiles[i].leaf && manyTiles.tiles[i].kind == ST_KIND_MUSIC;
+        }
+    }
+    PASS(tunesMusic, "a folder too small to divide is colored by what it holds");
+    st_tiles_free(&manyTiles);
+    st_scan_free(manyScan);
+    st_remove_scratch(many);
+    free(many);
+
+    /* The Trash is one item: one tile, never divided, and its files are
+     * not offered among the largest files. */
+    char *home = st_make_scratch("t_TreemapTrash");
+    int hr0 = open(home, O_RDONLY | O_DIRECTORY);
+    mkdirat(hr0, ".Trash", 0755);
+    int trd = openat(hr0, ".Trash", O_RDONLY | O_DIRECTORY);
+    st_make_file(trd, "big_copy.jpg", 800000);
+    st_make_file(trd, "other.mp3", 300000);
+    close(trd);
+    st_make_file(hr0, "kept.txt", 200000);
+    close(hr0);
+    st_scan *hs = st_scan_start(home, NULL);
+    st_scan_wait(hs);
+    uint32_t trashNode = ST_NONE, c;
+    for (c = st_scan_node(hs, 0)->first_child; c != ST_NONE; c = st_scan_node(hs, c)->next_sibling) {
+        if (st_scan_node(hs, c)->name_len == 6 && memcmp(st_scan_node(hs, c)->name, ".Trash", 6) == 0) {
+            trashNode = c;
+        }
+    }
+    st_scan_mark_trash(hs, trashNode);
+    st_tiles trashTiles = { 0 };
+    st_treemap_build(hs, 0, (st_rect){ 0, 0, 400, 300 }, 16.0, &trashTiles);
+    int trashTile = 0, inside = 0;
+    for (i = 0; i < trashTiles.count; i++) {
+        if (trashTiles.tiles[i].node == trashNode) {
+            trashTile = trashTiles.tiles[i].leaf && trashTiles.tiles[i].kind == ST_KIND_OTHER;
+        } else if (trashTiles.tiles[i].count == 0 && st_scan_is_below(hs, trashTiles.tiles[i].node, trashNode)) {
+            inside++;
+        }
+    }
+    PASS(trashTile && inside == 0, "the Trash is one tile, nothing of it drawn apart");
+    uint32_t found[4];
+    uint32_t nfound = st_scan_largest_files(hs, 0, found, 4);
+    PASS(nfound == 1 && !st_scan_is_below(hs, found[0], trashNode), "its files are not among the largest files");
+    st_tiles_free(&trashTiles);
+    st_scan_free(hs);
+    st_remove_scratch(home);
+    free(home);
 
     st_tiles_free(&tiles);
     st_scan_free(scan);

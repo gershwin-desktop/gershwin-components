@@ -70,3 +70,110 @@ NSString *STPathFromBytes(const char *bytes, size_t length)
     }
     return path;
 }
+
+NSLocale *STDisplayLocale(NSString *language, NSLocale *user)
+{
+    NSString *spoken = [user objectForKey:NSLocaleLanguageCode];
+    if (user != nil && (language == nil || [spoken isEqual:language])) {
+        return user;
+    }
+    return [[NSLocale alloc] initWithLocaleIdentifier:language];
+}
+
+NSString *STFormatDateIn(NSDate *date, NSLocale *locale)
+{
+    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+    [formatter setLocale:locale];
+    [formatter setDateStyle:NSDateFormatterMediumStyle];
+    [formatter setTimeStyle:NSDateFormatterNoStyle];
+    return [formatter stringFromDate:date] ?: @"";
+}
+
+NSString *STSingleLine(NSString *name)
+{
+    NSCharacterSet *breaks = [NSCharacterSet controlCharacterSet];
+    if ([name rangeOfCharacterFromSet:breaks].location == NSNotFound) {
+        return name;
+    }
+    NSMutableString *line = [name mutableCopy];
+    NSUInteger i;
+    for (i = 0; i < [line length]; i++) {
+        if ([breaks characterIsMember:[line characterAtIndex:i]]) {
+            [line replaceCharactersInRange:NSMakeRange(i, 1) withString:@" "];
+        }
+    }
+    return line;
+}
+
+/* The first "keep" characters' worth of text from both ends around
+ * "...", never splitting a character made of several code units. */
+static NSString *middleCut(NSString *text, NSUInteger keep)
+{
+    NSUInteger length = [text length];
+    NSUInteger head = (keep + 1) / 2, tail = keep / 2;
+    if (head > 0) {
+        head = NSMaxRange([text rangeOfComposedCharacterSequenceAtIndex:head - 1]);
+    }
+    NSUInteger from = length - tail;
+    if (tail > 0 && from < length) {
+        from = [text rangeOfComposedCharacterSequenceAtIndex:from].location;
+    }
+    if (from < head) {
+        from = head;
+    }
+    return [NSString stringWithFormat:@"%@...%@", [text substringToIndex:head], [text substringFromIndex:from]];
+}
+
+NSString *STTruncateMiddle(NSString *text, CGFloat width, CGFloat (^measure)(NSString *text))
+{
+    if (measure(text) <= width) {
+        return text;
+    }
+    /* the most characters that fit, found by halving */
+    NSUInteger low = 0, high = [text length] > 0 ? [text length] - 1 : 0;
+    while (low < high) {
+        NSUInteger mid = (low + high + 1) / 2;
+        if (measure(middleCut(text, mid)) <= width) {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    return middleCut(text, low);
+}
+
+NSString *STAbsolutePath(NSString *path, NSString *current)
+{
+    if ([path hasPrefix:@"~"]) {
+        path = [path stringByExpandingTildeInPath];
+    }
+    if (![path hasPrefix:@"/"]) {
+        path = [NSString stringWithFormat:@"%@/%@", current ?: @"/", path];
+    }
+    /* by the names alone, as the shell does, so a link's own name stays */
+    NSMutableArray *parts = [NSMutableArray array];
+    for (NSString *part in [path componentsSeparatedByString:@"/"]) {
+        if ([part length] == 0 || [part isEqual:@"."]) {
+            continue;
+        }
+        if ([part isEqual:@".."]) {
+            if ([parts count] > 0) {
+                [parts removeLastObject];
+            }
+            continue;
+        }
+        [parts addObject:part];
+    }
+    return [@"/" stringByAppendingString:[parts componentsJoinedByString:@"/"]];
+}
+
+NSString *STTitleForFolder(NSString *path)
+{
+    if ([path isEqual:@"/"]) {
+        return NSLocalizedString(@"System Disk", @"the disk mounted at /");
+    }
+    if ([path isEqual:@"/home"] || [path isEqual:@"/usr/home"]) {
+        return NSLocalizedString(@"Home Disk", @"the disk mounted at /home");
+    }
+    return [path lastPathComponent];
+}

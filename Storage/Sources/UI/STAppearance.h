@@ -5,7 +5,7 @@
  */
 
 /*
- * Storage's own measures, colours and icons.  Every measure is built
+ * Storage's own measures, colors and icons.  Every measure is built
  * from the desktop's AppearanceMetrics.h so that Storage lines up with
  * the other applications; the few that are Storage's own (the size of
  * the window, the sidebar, a disk's row) are named here once.
@@ -19,7 +19,12 @@
  * by side, scaled from the classic minimum window width. */
 #define ST_WINDOW_WIDTH (METRICS_WIN_MIN_WIDTH * 2.0f)
 #define ST_WINDOW_HEIGHT (METRICS_WIN_MIN_WIDTH * 1.32f)
-#define ST_WINDOW_MIN_WIDTH (METRICS_WIN_MIN_WIDTH * 1.4f)
+/* At its smallest the window still shows the sidebar and every column
+ * of the list whole, with room for names. */
+#define ST_NAME_COLUMN_MIN_WIDTH (METRICS_BUTTON_MIN_WIDTH * 1.5f)
+#define ST_WINDOW_MIN_WIDTH                                                                                      \
+    (ST_SIDEBAR_WIDTH + ST_NAME_COLUMN_MIN_WIDTH + ST_SIZE_COLUMN_WIDTH + ST_SHARE_COLUMN_WIDTH              \
+     + ST_DATE_COLUMN_WIDTH + METRICS_SCROLLBAR_WIDTH + METRICS_SPACE_24)
 #define ST_WINDOW_MIN_HEIGHT (METRICS_WIN_MIN_WIDTH)
 
 /* The sidebar is as wide as two and a half standard buttons. */
@@ -41,6 +46,9 @@
 #define ST_SHARE_COLUMN_WIDTH (METRICS_BUTTON_MIN_WIDTH)
 #define ST_DATE_COLUMN_WIDTH (METRICS_BUTTON_MIN_WIDTH * 1.3f)
 
+/* Dividers between the panes are hairlines, like the list's grid. */
+#define ST_DIVIDER_THICKNESS 1.0f
+
 /* The bars above and below the window's contents hold one row of
  * buttons with the standard space around them. */
 #define ST_BAR_HEIGHT (METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_12)
@@ -53,20 +61,24 @@
 /* How many files the "Largest Files" list shows. */
 #define ST_LARGEST_COUNT 50
 
-/// The calm colour of a kind, as red, green, blue in 0..1.
+/// The calm color of a kind, as red, green, blue in 0..1.
 void STKindRGB(st_kind kind, double rgb[3]);
 NSColor *STKindColor(st_kind kind);
 NSString *STKindName(st_kind kind);
-/// The colour of folders in the share bars and of disks' used space.
+/// The color of folders in the share bars and of disks' used space.
 NSColor *STFolderColor(void);
 
 /// A soft, friendly backdrop for the disks page and the sidebar.
 NSColor *STSidebarColor(void);
 NSColor *STQuietTextColor(void);
+/// The hairline between panes.
+NSColor *STDividerColor(void);
 
 /// The icon of a disk, the home folder or a folder.
 NSImage *STDiskIcon(void);
 NSImage *STHomeIcon(void);
+/// The Trash, at list size.
+NSImage *STTrashIcon(void);
 /// The icon for a list row, cached by kind of file.
 NSImage *STIconForItem(NSString *name, BOOL isFolder);
 

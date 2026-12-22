@@ -28,3 +28,27 @@ NSString *STNameFromBytes(const char *bytes, size_t length);
 /// A path for the file manager from raw bytes, or nil when the bytes
 /// cannot be given as a string the system turns back into the same bytes.
 NSString *STPathFromBytes(const char *bytes, size_t length);
+
+/// The locale to show dates in: the user's, when it speaks the language
+/// the application speaks ("language", e.g. "de"), and otherwise that
+/// language's own, so that a German window never shows English dates.
+NSLocale *STDisplayLocale(NSString *language, NSLocale *user);
+
+/// A day as dates read in lists: "Dec 22, 2026", "22.12.2026".
+NSString *STFormatDateIn(NSDate *date, NSLocale *locale);
+
+/// A name on one line: line breaks and tabs, which file names may hold,
+/// show as spaces, so a name never draws over its neighbors.
+NSString *STSingleLine(NSString *name);
+
+/// The text shortened in the middle with "..." until "measure" says it is
+/// no wider than "width", keeping its start and its end (the extension).
+NSString *STTruncateMiddle(NSString *text, CGFloat width, CGFloat (^measure)(NSString *text));
+
+/// A folder named on the command line as a full path without "." or
+/// "..", relative names taken from "current".
+NSString *STAbsolutePath(NSString *path, NSString *current);
+
+/// What a folder is called in titles: its name, and for the top folders
+/// of disks the disk ("System Disk", "Home Disk").
+NSString *STTitleForFolder(NSString *path);
