@@ -319,6 +319,10 @@ extern NSString *const SLPlaylistsPboardType;
 - (id)streamTable:(NSTableView *)table valueForColumn:(NSTableColumn *)column row:(NSInteger)row;
 - (void)streamTableSelectionDidChange:(NSTableView *)table;
 - (void)streamTableDoubleClicked:(NSTableView *)table;
+/// The Controls menu's Next and Previous: songs as the buttons, while an
+/// episode plays the next of Up Next and the episode's start
+- (IBAction)nextFromMenu:(id)sender;
+- (IBAction)previousFromMenu:(id)sender;
 /// Dragging rows of Up Next to put it in order
 - (BOOL)tableView:(NSTableView *)table writeUpNextRows:(NSIndexSet *)rows toPasteboard:(NSPasteboard *)pboard;
 - (NSDragOperation)tableView:(NSTableView *)table validateUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row;

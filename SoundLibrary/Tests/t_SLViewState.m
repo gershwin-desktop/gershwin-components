@@ -217,6 +217,27 @@ int main(void)
     PASS_EQUAL(s.repeatToolTip, @"Repeat the current song", "and say what they do");
   END_SET("repeat")
 
+  START_SET("the Controls menu's next and previous")
+    SLViewState *s = [SLViewState stateWithInputs: playing()];
+    PASS_EQUAL(s.nextMenuTitle, @"Next Song", "songs go on to the next song");
+    PASS_EQUAL(s.previousMenuTitle, @"Previous Song", "and back");
+    PASS(s.nextMenuEnabled && s.previousMenuEnabled, "as the buttons do");
+    SLViewInputs *in = playing();
+    in.episode = YES;
+    in.hasNextEpisode = NO;
+    s = [SLViewState stateWithInputs: in];
+    PASS_EQUAL(s.nextMenuTitle, @"Next Episode", "an episode goes on to the next episode");
+    PASS(!s.nextMenuEnabled, "only when Up Next has one");
+    PASS_EQUAL(s.previousMenuTitle, @"Play from Start", "and back to its own start");
+    PASS(s.previousMenuEnabled, "which it always can");
+    in.hasNextEpisode = YES;
+    PASS([SLViewState stateWithInputs: in].nextMenuEnabled, "with Up Next it can");
+    in.playbackState = PlayerPlaybackStopped;
+    in.episode = NO;
+    s = [SLViewState stateWithInputs: in];
+    PASS_EQUAL(s.nextMenuTitle, @"Next Song", "stopped, the songs again");
+  END_SET("the Controls menu's next and previous")
+
   START_SET("the view of each source")
     PASS_EQUAL(SLViewModeKey(SLSourceMusic, nil), @"Music", "the music by its kind");
     PASS_EQUAL(SLViewModeKey(SLSourcePodcasts, @"X"), @"Podcasts", "podcasts too, whatever the ID");

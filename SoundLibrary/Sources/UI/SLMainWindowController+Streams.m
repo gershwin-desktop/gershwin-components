@@ -474,6 +474,24 @@ static const NSInteger kShowUpNext = 3;
     [self updateView];
 }
 
+- (IBAction)nextFromMenu:(id)sender
+{
+    if ([self.playback playingEpisode]) {
+        [self playNextQueuedEpisode];
+    } else {
+        [self nextTrack:sender];
+    }
+}
+
+- (IBAction)previousFromMenu:(id)sender
+{
+    if ([self.playback playingEpisode]) {
+        [self.playback seekTo:0];
+    } else {
+        [self previousTrack:sender];
+    }
+}
+
 - (BOOL)playNextQueuedEpisode
 {
     PodcastQueueItem *item = [self.podcastQueue popNext];
@@ -482,6 +500,8 @@ static const NSInteger kShowUpNext = 3;
     }
     [self.podcastQueue save];
     [self playEpisode:[item episode] ofShow:[self showOfQueueItem:item]];
+    // It left Up Next, which may be in view
+    [self reloadEpisodeRows];
     return YES;
 }
 

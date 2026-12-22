@@ -5,6 +5,7 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "PodcastQueue.h"
 #import "PlayerAsync.h"
 #import "SLUndo.h"
 #import "SLLibraryStore.h"
@@ -693,6 +694,8 @@ static NSString *SLSafeExportName(NSString *name)
     in.buffering = [p buffering];
     in.hasNext = [p hasNext];
     in.hasPrevious = [p hasPrevious];
+    in.episode = [p playingEpisode];
+    in.hasNextEpisode = [[self.podcastQueue items] count] > 0;
     in.errorText = [p errorText];
     SLTrack *current = [p currentTrack];
     if ([p streaming]) {
@@ -1615,6 +1618,14 @@ static NSString *SLSafeExportName(NSString *name)
     if (action == @selector(playPause:)) {
         [item setTitle:[_viewState playShowsPause] ? NSLocalizedString(@"Pause", nil) : NSLocalizedString(@"Play", nil)];
         return [_viewState playEnabled];
+    }
+    if (action == @selector(nextFromMenu:)) {
+        [item setTitle:[_viewState nextMenuTitle]];
+        return [_viewState nextMenuEnabled];
+    }
+    if (action == @selector(previousFromMenu:)) {
+        [item setTitle:[_viewState previousMenuTitle]];
+        return [_viewState previousMenuEnabled];
     }
     if (action == @selector(nextTrack:)) {
         return [_viewState nextEnabled];

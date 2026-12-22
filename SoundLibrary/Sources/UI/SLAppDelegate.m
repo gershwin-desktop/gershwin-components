@@ -169,8 +169,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSMenu *controls = addSubmenu(main, NSLocalizedString(@"Controls", nil));
     addItem(controls, NSLocalizedString(@"Play", nil), @selector(playPause:), nil);
     addItem(controls, NSLocalizedString(@"Stop", nil), @selector(stopPlayback:), @".");
-    addItem(controls, NSLocalizedString(@"Next Song", nil), @selector(nextTrack:), right);
-    addItem(controls, NSLocalizedString(@"Previous Song", nil), @selector(previousTrack:), left);
+    addItem(controls, NSLocalizedString(@"Next Song", nil), @selector(nextFromMenu:), right);
+    addItem(controls, NSLocalizedString(@"Previous Song", nil), @selector(previousFromMenu:), left);
     addItem(controls, NSLocalizedString(@"Go to Current Song", nil), @selector(goToCurrentSong:), @"l");
     [controls addItem:[NSMenuItem separatorItem]];
     item = addItem(controls, NSLocalizedString(@"Skip Back 15 Seconds", nil), @selector(skipBack:), left);
