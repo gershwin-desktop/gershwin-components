@@ -134,7 +134,7 @@ AppGarden shows the programs, Bottler installs them, exactly as with Build.
 - **Built in a temporary folder** next to the destination and moved when complete.
 - **Shortcuts and document types:** Wine's menu builder writes into a private folder (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`), from which Bottler reads the main program, its icon and its types (spike S2). Only types the program registered are declared.
 - **Dock:** `GSX11WindowClass` is the exe name in lower case. The launcher stays the ancestor of the program's processes, because Workspace finds the owner of a window by process first. Wine detaches second processes, so the launcher asks the system to hand them back to it (`PR_SET_CHILD_SUBREAPER`; `PROC_REAP_ACQUIRE` on FreeBSD, unverified) (S3).
-- **Documents:** the launcher turns the path of the file it is asked to open into a Windows one (`Z:\...`). Without that no document opened (S3).
+- **Documents:** the launcher turns the path of the file it is asked to open into a Windows one (`Z:\...`). Tested with Notepad++ and a name with a space.
 - **Scaling** follows `GSScaleFactor` through `LogPixels`. The locale is UTF-8.
 
 ## 8. Wine
@@ -245,4 +245,6 @@ Tried with Notepad++, 7-Zip, SumatraPDF, PuTTY, KeePass, HeidiSQL, VLC, WinMerge
 - **Second processes:** with a plain launcher a detached one ends up without an owner. With the subreaper it stays with its application.
 - **Quit from the menu bar:** 7-Zip, Notepad++, VSCodium and Firefox close their windows in 0.3 to 0.4 s. The Dock's dot stays another 3.5 to 5 s, until Wine's own services end. WinMerge hangs when quitting, also in Wine without Gershwin. Not measured for the other five.
 - **Needs a change in `gershwin-windowmanager`:** when a Windows program loses the focus, Wine asks the window manager to activate the root window. It obeys, no window is active, and the menu bar shows the wrong program. Ignoring such requests made 9 of 9 activations right.
+- **Documents:** the first one opens with the program. When the program runs already, Workspace only brings it to the front and the document is not opened, as with every program that is not one of the desktop's own. The launcher has to answer such requests itself; to be done with phase 2.
+- **Exit status:** Workspace shows every status but 0 as an "Application Error". Windows programs end with any number, so the launcher reports only a Wine that did not start.
 - **Open:** a tray icon (KeePass) appears as a small stray window until there is a tray. Windows programs believe that they run as administrator; some put that into their title or warn about it.
