@@ -1,0 +1,102 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "STCells.h"
+#import "STAppearance.h"
+#import "STScanModel.h"
+
+void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
+{
+    CGFloat radius = NSHeight(frame) / 2;
+    NSBezierPath *track = [NSBezierPath bezierPathWithRoundedRect:frame xRadius:radius yRadius:radius];
+    [[NSColor colorWithCalibratedWhite:0.88 alpha:1.0] set];
+    [track fill];
+    if (fraction > 0) {
+        NSRect used = frame;
+        used.size.width = MAX(NSHeight(frame), NSWidth(frame) * MIN(fraction, 1.0));
+        NSBezierPath *bar = [NSBezierPath bezierPathWithRoundedRect:used xRadius:radius yRadius:radius];
+        [color set];
+        [bar fill];
+        /* a soft light along the top, as on the classic progress bars */
+        NSRect shine = used;
+        shine.size.height = NSHeight(used) / 2;
+        shine.origin.y = NSMaxY(used) - shine.size.height;
+        [[NSColor colorWithCalibratedWhite:1.0 alpha:0.25] set];
+        [[NSBezierPath bezierPathWithRoundedRect:shine xRadius:radius / 2 yRadius:radius / 2] fill];
+    }
+    [[NSColor colorWithCalibratedWhite:0.0 alpha:0.15] set];
+    [track setLineWidth:1];
+    [track stroke];
+}
+
+@implementation STNameCell
+
+- (void)drawInteriorWithFrame:(NSRect)frame inView:(NSView *)view
+{
+    STItem *item = [self objectValue];
+    if (![item isKindOfClass:[STItem class]]) {
+        return;
+    }
+    NSImage *icon = STIconForItem(item.name, item.isFolder);
+    NSRect iconRect = NSMakeRect(NSMinX(frame) + METRICS_SPACE_8 / 2,
+                                 NSMidY(frame) - ST_LIST_ICON_SIDE / 2, ST_LIST_ICON_SIDE, ST_LIST_ICON_SIDE);
+    [icon drawInRect:iconRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0
+      respectFlipped:YES hints:nil];
+
+    NSColor *color = [self isHighlighted] ? [NSColor selectedControlTextColor] : [NSColor controlTextColor];
+    NSString *text = item.name;
+    if (item.isUnreadable) {
+        text = [NSString stringWithFormat:NSLocalizedString(@"%@ (could not be read)", @"list name"), text];
+        color = [self isHighlighted] ? color : STQuietTextColor();
+    }
+    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
+    [style setLineBreakMode:NSLineBreakByTruncatingMiddle];
+    NSDictionary *attrs = @{
+        NSFontAttributeName : METRICS_FONT_SYSTEM_REGULAR_13,
+        NSForegroundColorAttributeName : color,
+        NSParagraphStyleAttributeName : style
+    };
+    CGFloat left = NSMaxX(iconRect) + METRICS_SPACE_8 / 2;
+    NSSize size = [text sizeWithAttributes:attrs];
+    NSRect textRect = NSMakeRect(left, NSMidY(frame) - size.height / 2, NSMaxX(frame) - left, size.height);
+    [text drawInRect:textRect withAttributes:attrs];
+}
+
+@end
+
+@implementation STShareCell
+
+- (void)drawInteriorWithFrame:(NSRect)frame inView:(NSView *)view
+{
+    NSArray *value = [self objectValue];
+    if (![value isKindOfClass:[NSArray class]] || [value count] < 2) {
+        return;
+    }
+    double fraction = [value[0] doubleValue];
+    int kind = [value[1] intValue];
+    NSRect bar = NSInsetRect(frame, METRICS_SPACE_8 / 2, 0);
+    bar.origin.y = NSMidY(frame) - ST_SHARE_BAR_HEIGHT / 2;
+    bar.size.height = ST_SHARE_BAR_HEIGHT;
+    /* folders hold all kinds, so they get a colour of their own */
+    STDrawCapacityBar(bar, fraction, kind < 0 ? STFolderColor() : STKindColor((st_kind)kind));
+}
+
+@end
+
+@implementation STCapacityView
+
+- (void)setFraction:(double)fraction
+{
+    _fraction = fraction;
+    [self setNeedsDisplay:YES];
+}
+
+- (void)drawRect:(NSRect)dirtyRect
+{
+    STDrawCapacityBar(NSInsetRect([self bounds], 0.5, 0.5), _fraction, STFolderColor());
+}
+
+@end

@@ -1,0 +1,76 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/*
+ * Storage's own measures, colours and icons.  Every measure is built
+ * from the desktop's AppearanceMetrics.h so that Storage lines up with
+ * the other applications; the few that are Storage's own (the size of
+ * the window, the sidebar, a disk's row) are named here once.
+ */
+
+#import <AppKit/AppKit.h>
+#import "AppearanceMetrics.h"
+#include "STKind.h"
+
+/* The window opens at a size that shows list, treemap and sidebar side
+ * by side, scaled from the classic minimum window width. */
+#define ST_WINDOW_WIDTH (METRICS_WIN_MIN_WIDTH * 2.0f)
+#define ST_WINDOW_HEIGHT (METRICS_WIN_MIN_WIDTH * 1.32f)
+#define ST_WINDOW_MIN_WIDTH (METRICS_WIN_MIN_WIDTH * 1.4f)
+#define ST_WINDOW_MIN_HEIGHT (METRICS_WIN_MIN_WIDTH)
+
+/* The sidebar is as wide as two and a half standard buttons. */
+#define ST_SIDEBAR_WIDTH (METRICS_BUTTON_MIN_WIDTH * 2.5f)
+
+/* A row of the disks page: a dialog-sized icon with room around it. */
+#define ST_DISK_ROW_HEIGHT (METRICS_ICON_SIDE + METRICS_SPACE_24)
+/* Disk capacity bars: as thick as a small button, a page wide at most. */
+#define ST_CAPACITY_BAR_HEIGHT (METRICS_BUTTON_SMALL_HEIGHT * 0.7f)
+#define ST_DISKS_WIDTH (METRICS_WIN_MIN_WIDTH * 1.3f)
+
+/* List rows hold a small file icon and one line of the system font. */
+#define ST_ROW_HEIGHT (METRICS_BUTTON_HEIGHT)
+#define ST_LIST_ICON_SIDE (METRICS_RADIO_BUTTON_SIZE - 2.0f)
+#define ST_SHARE_BAR_HEIGHT (METRICS_SPACE_8)
+
+/* List columns, in standard button widths. */
+#define ST_SIZE_COLUMN_WIDTH (METRICS_BUTTON_MIN_WIDTH * 0.8f)
+#define ST_SHARE_COLUMN_WIDTH (METRICS_BUTTON_MIN_WIDTH)
+#define ST_DATE_COLUMN_WIDTH (METRICS_BUTTON_MIN_WIDTH * 1.3f)
+
+/* The bars above and below the window's contents hold one row of
+ * buttons with the standard space around them. */
+#define ST_BAR_HEIGHT (METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_12)
+
+/* Treemap tiles smaller than this many square points are not divided. */
+#define ST_TREEMAP_MIN_AREA (METRICS_SPACE_8 * METRICS_SPACE_8)
+
+/* How often the window looks at a running scan, in seconds. */
+#define ST_PROGRESS_INTERVAL 0.25
+/* How many files the "Largest Files" list shows. */
+#define ST_LARGEST_COUNT 50
+
+/// The calm colour of a kind, as red, green, blue in 0..1.
+void STKindRGB(st_kind kind, double rgb[3]);
+NSColor *STKindColor(st_kind kind);
+NSString *STKindName(st_kind kind);
+/// The colour of folders in the share bars and of disks' used space.
+NSColor *STFolderColor(void);
+
+/// A soft, friendly backdrop for the disks page and the sidebar.
+NSColor *STSidebarColor(void);
+NSColor *STQuietTextColor(void);
+
+/// The icon of a disk, the home folder or a folder.
+NSImage *STDiskIcon(void);
+NSImage *STHomeIcon(void);
+/// The icon for a list row, cached by kind of file.
+NSImage *STIconForItem(NSString *name, BOOL isFolder);
+
+/// A label in the given font, not editable, without bezel.
+NSTextField *STLabel(NSString *text, NSFont *font);
+/// A push button of the standard height and at least the standard width.
+NSButton *STButton(NSString *title, id target, SEL action);

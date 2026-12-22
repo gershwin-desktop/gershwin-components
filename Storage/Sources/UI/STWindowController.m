@@ -1,0 +1,852 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "STWindowController.h"
+#import "STAppearance.h"
+#import "STCells.h"
+#import "STDisksView.h"
+#import "STFormat.h"
+#import "STKindsView.h"
+#import "STPathBar.h"
+#import "STScanModel.h"
+#import "STTrash.h"
+#import "STTreemapView.h"
+#import "STWorkspace.h"
+
+#include <errno.h>
+#include <string.h>
+
+/* The sidebar's soft backdrop. */
+@interface STSidebarBackground : NSView
+@end
+
+@implementation STSidebarBackground
+
+- (void)drawRect:(NSRect)dirtyRect
+{
+    [STSidebarColor() set];
+    NSRectFill(dirtyRect);
+}
+
+@end
+
+/* The window refreshes its list and picture every this many progress
+ * ticks while a scan runs: often enough to watch, seldom enough to stay
+ * light. */
+static const int kRefreshTicks = 4;
+
+@interface STWindowController () <NSTableViewDataSource, NSTableViewDelegate, NSWindowDelegate,
+                                  STDisksViewDelegate, STTreemapViewDelegate>
+@end
+
+@implementation STWindowController {
+    NSScrollView *_disksScroll;
+    STDisksView *_disks;
+    NSView *_results;
+
+    NSButton *_disksButton;
+    STPathBar *_pathBar;
+
+    NSTableView *_list;
+    STTreemapView *_treemap;
+    NSTableView *_largest;
+    STKindsView *_kinds;
+
+    NSProgressIndicator *_spinner;
+    NSTextField *_status;
+    NSButton *_rescanButton;
+    NSButton *_revealButton;
+    NSButton *_trashButton;
+
+    STScanModel *_model;
+    NSString *_title;
+    uint32_t _folder;
+    uint32_t _selected;
+    NSArray *_items;
+    NSArray *_largestItems;
+    NSString *_statusText;
+    NSArray *_pendingPath;  /* names to go back to after a rescan */
+    NSTimer *_timer;
+    int _ticks;
+    NSUInteger _shownGeneration;
+    NSDateFormatter *_dates;
+    NSNumberFormatter *_numbers;
+}
+
+- (instancetype)init
+{
+    if ((self = [super init])) {
+        _selected = ST_NONE;
+        _dates = [[NSDateFormatter alloc] init];
+        [_dates setDateStyle:NSDateFormatterMediumStyle];
+        [_dates setTimeStyle:NSDateFormatterNoStyle];
+        _numbers = [[NSNumberFormatter alloc] init];
+        [_numbers setNumberStyle:NSNumberFormatterDecimalStyle];
+        /* the language's grouping, also where the system has no locale data */
+        [_numbers setUsesGroupingSeparator:YES];
+        [_numbers setGroupingSize:3];
+        [_numbers setGroupingSeparator:NSLocalizedString(@",", @"thousands separator")];
+        [self buildWindow];
+    }
+    return self;
+}
+
+#pragma mark - Building
+
+- (void)buildWindow
+{
+    NSRect frame = NSMakeRect(0, 0, ST_WINDOW_WIDTH, ST_WINDOW_HEIGHT);
+    _window = [[NSWindow alloc] initWithContentRect:frame
+                                          styleMask:NSTitledWindowMask | NSClosableWindowMask
+                                                    | NSMiniaturizableWindowMask | NSResizableWindowMask
+                                            backing:NSBackingStoreBuffered
+                                              defer:NO];
+    [_window setTitle:@"Storage"];
+    [_window setMinSize:NSMakeSize(ST_WINDOW_MIN_WIDTH, ST_WINDOW_MIN_HEIGHT)];
+    [_window setDelegate:self];
+    [_window setReleasedWhenClosed:NO];
+    [_window setFrameAutosaveName:@"StorageWindow"];
+    [_window center];
+
+    NSView *content = [_window contentView];
+    _disksScroll = [[NSScrollView alloc] initWithFrame:[content bounds]];
+    [_disksScroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+    [_disksScroll setHasVerticalScroller:YES];
+    [_disksScroll setAutohidesScrollers:YES];
+    [_disksScroll setBorderType:NSNoBorder];
+    [_disksScroll setDrawsBackground:YES];
+    [_disksScroll setBackgroundColor:STSidebarColor()];
+    _disks = [[STDisksView alloc] initWithFrame:[content bounds]];
+    _disks.delegate = self;
+    [_disksScroll setDocumentView:_disks];
+
+    _results = [[NSView alloc] initWithFrame:[content bounds]];
+    [_results setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+    [self buildResults];
+}
+
+- (NSTableColumn *)columnNamed:(NSString *)identifier title:(NSString *)title width:(CGFloat)width
+{
+    NSTableColumn *column = [[NSTableColumn alloc] initWithIdentifier:identifier];
+    [[column headerCell] setStringValue:title];
+    [column setWidth:width];
+    [column setMinWidth:width / 2];
+    [column setEditable:NO];
+    return column;
+}
+
+- (NSScrollView *)scrollViewFor:(NSView *)view frame:(NSRect)frame
+{
+    NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:frame];
+    [scroll setHasVerticalScroller:YES];
+    [scroll setAutohidesScrollers:YES];
+    [scroll setBorderType:NSNoBorder];
+    [scroll setDocumentView:view];
+    return scroll;
+}
+
+- (void)buildResults
+{
+    NSRect b = [_results bounds];
+    CGFloat W = NSWidth(b), H = NSHeight(b);
+
+    /* top bar: back to the disks, and where you are */
+    NSView *top = [[NSView alloc] initWithFrame:NSMakeRect(0, H - ST_BAR_HEIGHT, W, ST_BAR_HEIGHT)];
+    [top setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
+    _disksButton = STButton(NSLocalizedString(@"All Disks", @"button back to the disks page"), self,
+                            @selector(showDisks:));
+    [_disksButton setFrameOrigin:NSMakePoint(METRICS_SPACE_12, METRICS_SPACE_12)];
+    [top addSubview:_disksButton];
+    CGFloat px = NSMaxX([_disksButton frame]) + METRICS_SPACE_16;
+    _pathBar = [[STPathBar alloc] initWithFrame:NSMakeRect(px, METRICS_SPACE_12, W - px - METRICS_SPACE_12,
+                                                           METRICS_BUTTON_HEIGHT)];
+    [_pathBar setAutoresizingMask:NSViewWidthSizable];
+    _pathBar.target = self;
+    _pathBar.action = @selector(pathClicked:);
+    [top addSubview:_pathBar];
+    [_results addSubview:top];
+
+    /* bottom bar: what is going on, and what can be done */
+    NSView *bottom = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, W, ST_BAR_HEIGHT)];
+    [bottom setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
+    _trashButton = STButton(NSLocalizedString(@"Move to Trash", @"button"), self, @selector(moveToTrash:));
+    _revealButton = STButton(NSLocalizedString(@"Show in Workspace", @"button"), self, @selector(showInWorkspace:));
+    _rescanButton = STButton(NSLocalizedString(@"Rescan", @"button"), self, @selector(rescan:));
+    CGFloat x = W - METRICS_SPACE_12;
+    for (NSButton *button in @[ _trashButton, _revealButton, _rescanButton ]) {
+        x -= NSWidth([button frame]);
+        [button setFrameOrigin:NSMakePoint(x, METRICS_SPACE_12)];
+        [button setAutoresizingMask:NSViewMinXMargin];
+        [bottom addSubview:button];
+        x -= METRICS_BUTTON_HORIZ_INTERSPACE;
+    }
+    _spinner = [[NSProgressIndicator alloc]
+        initWithFrame:NSMakeRect(METRICS_SPACE_12, (ST_BAR_HEIGHT - METRICS_SPACE_16) / 2, METRICS_SPACE_16,
+                                 METRICS_SPACE_16)];
+    [_spinner setStyle:NSProgressIndicatorSpinningStyle];
+    [_spinner setIndeterminate:YES];
+    [_spinner setDisplayedWhenStopped:NO];
+    [bottom addSubview:_spinner];
+    CGFloat sx = NSMaxX([_spinner frame]) + METRICS_SPACE_8;
+    _status = STLabel(@"", METRICS_FONT_SYSTEM_REGULAR_11);
+    [_status setTextColor:STQuietTextColor()];
+    [[_status cell] setLineBreakMode:NSLineBreakByTruncatingMiddle];
+    CGFloat lh = NSHeight([_status frame]);
+    [_status setFrame:NSMakeRect(sx, (ST_BAR_HEIGHT - lh) / 2, x - sx - METRICS_SPACE_12, lh)];
+    [_status setAutoresizingMask:NSViewWidthSizable];
+    [bottom addSubview:_status];
+    [_results addSubview:bottom];
+
+    /* middle: sidebar | list over treemap */
+    NSRect middle = NSMakeRect(0, ST_BAR_HEIGHT, W, H - 2 * ST_BAR_HEIGHT);
+    NSSplitView *split = [[NSSplitView alloc] initWithFrame:middle];
+    [split setVertical:YES];
+    [split setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+
+    NSView *sidebar = [self buildSidebarWithHeight:NSHeight(middle)];
+    [split addSubview:sidebar];
+
+    NSRect mainRect = NSMakeRect(0, 0, W - ST_SIDEBAR_WIDTH, NSHeight(middle));
+    NSSplitView *stack = [[NSSplitView alloc] initWithFrame:mainRect];
+    [stack setVertical:NO];
+    [stack setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
+
+    _list = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) / 2)];
+    NSTableColumn *name = [self columnNamed:@"name" title:NSLocalizedString(@"Name", @"column")
+                                      width:NSWidth(mainRect) - ST_SIZE_COLUMN_WIDTH - ST_SHARE_COLUMN_WIDTH
+                                            - ST_DATE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH - METRICS_SPACE_8];
+    [name setDataCell:[[STNameCell alloc] init]];
+    [name setResizingMask:NSTableColumnAutoresizingMask];
+    NSTableColumn *size = [self columnNamed:@"size" title:NSLocalizedString(@"Size", @"column")
+                                      width:ST_SIZE_COLUMN_WIDTH];
+    [[size dataCell] setAlignment:NSRightTextAlignment];
+    [[size dataCell] setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [[size headerCell] setAlignment:NSRightTextAlignment];
+    NSTableColumn *share = [self columnNamed:@"share" title:@"" width:ST_SHARE_COLUMN_WIDTH];
+    [share setDataCell:[[STShareCell alloc] init]];
+    NSTableColumn *date = [self columnNamed:@"date" title:NSLocalizedString(@"Date Modified", @"column")
+                                      width:ST_DATE_COLUMN_WIDTH];
+    [[date dataCell] setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    for (NSTableColumn *c in @[ name, size, share, date ]) {
+        [_list addTableColumn:c];
+    }
+    [_list setRowHeight:ST_ROW_HEIGHT];
+    [_list setUsesAlternatingRowBackgroundColors:YES];
+    [_list setAllowsMultipleSelection:NO];
+    [_list setAllowsEmptySelection:YES];
+    [_list setColumnAutoresizingStyle:NSTableViewFirstColumnOnlyAutoresizingStyle];
+    [_list setDataSource:self];
+    [_list setDelegate:self];
+    [_list setTarget:self];
+    [_list setDoubleAction:@selector(listDoubleClicked:)];
+    NSScrollView *listScroll = [self scrollViewFor:_list
+                                             frame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) * 0.42)];
+    [stack addSubview:listScroll];
+
+    _treemap = [[STTreemapView alloc]
+        initWithFrame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) * 0.58)];
+    _treemap.delegate = self;
+    [stack addSubview:_treemap];
+    [stack adjustSubviews];
+    [split addSubview:stack];
+    [split adjustSubviews];
+    /* the sidebar keeps its width; the rest goes to the list and picture */
+    NSRect sf = [sidebar frame];
+    sf.size.width = ST_SIDEBAR_WIDTH;
+    [sidebar setFrame:sf];
+    [split adjustSubviews];
+    [_results addSubview:split];
+}
+
+- (NSView *)buildSidebarWithHeight:(CGFloat)height
+{
+    CGFloat w = ST_SIDEBAR_WIDTH;
+    NSView *sidebar = [[STSidebarBackground alloc] initWithFrame:NSMakeRect(0, 0, w, height)];
+    [sidebar setAutoresizingMask:NSViewHeightSizable];
+    CGFloat inner = w - 2 * METRICS_SPACE_12;
+
+    _kinds = [[STKindsView alloc] initWithFrame:NSMakeRect(METRICS_SPACE_12, METRICS_SPACE_12, inner, 0)];
+    NSRect kf = [_kinds frame];
+    kf.size.height = [_kinds neededHeight];
+    [_kinds setFrame:kf];
+    [_kinds setAutoresizingMask:NSViewMaxYMargin];
+    [sidebar addSubview:_kinds];
+
+    NSTextField *kindsTitle = STLabel(NSLocalizedString(@"Space by kind", @"sidebar heading"),
+                                      METRICS_FONT_SYSTEM_BOLD_11);
+    [kindsTitle setFrameOrigin:NSMakePoint(METRICS_SPACE_12, NSMaxY(kf) + METRICS_SPACE_8)];
+    [kindsTitle setAutoresizingMask:NSViewMaxYMargin];
+    [sidebar addSubview:kindsTitle];
+
+    NSTextField *largestTitle = STLabel(NSLocalizedString(@"Largest files", @"sidebar heading"),
+                                        METRICS_FONT_SYSTEM_BOLD_11);
+    CGFloat ty = height - METRICS_SPACE_12 - NSHeight([largestTitle frame]);
+    [largestTitle setFrameOrigin:NSMakePoint(METRICS_SPACE_12, ty)];
+    [largestTitle setAutoresizingMask:NSViewMinYMargin];
+    [sidebar addSubview:largestTitle];
+
+    CGFloat listBottom = NSMaxY([kindsTitle frame]) + METRICS_SPACE_20;
+    CGFloat listTop = ty - METRICS_SPACE_8;
+    _largest = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, w, listTop - listBottom)];
+    NSTableColumn *name = [self columnNamed:@"name" title:@"" width:w - ST_SIZE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH];
+    [name setDataCell:[[STNameCell alloc] init]];
+    NSTableColumn *size = [self columnNamed:@"size" title:@"" width:ST_SIZE_COLUMN_WIDTH * 0.8];
+    [[size dataCell] setAlignment:NSRightTextAlignment];
+    [[size dataCell] setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [(NSTextFieldCell *)[size dataCell] setTextColor:STQuietTextColor()];
+    [_largest addTableColumn:name];
+    [_largest addTableColumn:size];
+    [_largest setHeaderView:nil];
+    [_largest setRowHeight:ST_ROW_HEIGHT];
+    [_largest setBackgroundColor:STSidebarColor()];
+    [_largest setGridStyleMask:NSTableViewGridNone];
+    [_largest setColumnAutoresizingStyle:NSTableViewFirstColumnOnlyAutoresizingStyle];
+    [_largest setDataSource:self];
+    [_largest setDelegate:self];
+    NSScrollView *scroll = [self scrollViewFor:_largest
+                                         frame:NSMakeRect(0, listBottom, w, listTop - listBottom)];
+    [scroll setDrawsBackground:NO];
+    [scroll setAutoresizingMask:NSViewHeightSizable | NSViewWidthSizable];
+    [sidebar addSubview:scroll];
+    return sidebar;
+}
+
+#pragma mark - Pages
+
+- (void)showWindow
+{
+    if ([_results superview] == nil && [_disksScroll superview] == nil) {
+        [self showDisks:nil];
+    }
+    [_window makeKeyAndOrderFront:nil];
+}
+
+- (void)showPage:(NSView *)page
+{
+    NSView *content = [_window contentView];
+    for (NSView *v in [[content subviews] copy]) {
+        [v removeFromSuperview];
+    }
+    [page setFrame:[content bounds]];
+    [content addSubview:page];
+}
+
+- (void)showDisks:(id)sender
+{
+    [self stopTimer];
+    [_model stop];
+    _model = nil;
+    [_window setTitle:@"Storage"];
+    [self showPage:_disksScroll];
+    [_disks setFrame:[[_disksScroll contentView] bounds]];
+    [_disks reload];
+}
+
+#pragma mark - Scanning
+
+- (void)scanPath:(NSString *)path title:(NSString *)title
+{
+    [self stopTimer];
+    [_model stop];
+    STScanModel *model = [[STScanModel alloc] initWithPath:path];
+    if (model == nil || model.state == STScanFailed) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be read.", @"alert"),
+                                                         title]];
+        [alert setInformativeText:model.error == EACCES
+                   ? NSLocalizedString(@"You do not have permission to look inside it.", @"alert")
+                   : NSLocalizedString(@"It may have been moved, or the disk may no longer be connected.", @"alert")];
+        [alert addButtonWithTitle:NSLocalizedString(@"OK", @"button")];
+        [alert runModal];
+        return;
+    }
+    _model = model;
+    _title = [title copy];
+    _folder = 0;
+    _selected = ST_NONE;
+    _items = @[];
+    _largestItems = @[];
+    _shownGeneration = NSNotFound;
+    [_window setTitle:title];
+    [self showPage:_results];
+    _treemap.model = model;
+    _treemap.folder = 0;
+    [self updateButtons];
+    [_spinner startAnimation:nil];
+    [self placeStatusAfterSpinner:YES];
+    _ticks = 0;
+    _timer = [NSTimer scheduledTimerWithTimeInterval:ST_PROGRESS_INTERVAL
+                                              target:self
+                                            selector:@selector(tick:)
+                                            userInfo:nil
+                                             repeats:YES];
+    [self tick:nil];
+}
+
+- (void)stopTimer
+{
+    [_timer invalidate];
+    _timer = nil;
+    [_spinner stopAnimation:nil];
+    [self placeStatusAfterSpinner:NO];
+}
+
+/* The status line starts at the margin, and moves aside for the spinner
+ * while a scan runs. */
+- (void)placeStatusAfterSpinner:(BOOL)spinning
+{
+    NSRect frame = [_status frame];
+    CGFloat right = NSMaxX(frame);
+    frame.origin.x = spinning ? NSMaxX([_spinner frame]) + METRICS_SPACE_8 : METRICS_SPACE_12;
+    frame.size.width = right - frame.origin.x;
+    [_status setFrame:frame];
+    [[_status superview] setNeedsDisplay:YES];
+}
+
+- (void)tick:(NSTimer *)timer
+{
+    if (_model == nil) {
+        [self stopTimer];
+        return;
+    }
+    STScanState state = _model.state;
+    if (state == STScanRunning) {
+        NSString *where = [_model currentFolderPath];
+        [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"%@ found so far. Reading %@...", @"status"),
+                                                   STFormatSize([_model totalSize]), where]];
+        if (_ticks++ % kRefreshTicks == 0) {
+            [self refreshContents];
+        }
+        return;
+    }
+    [self stopTimer];
+    [self refreshContents];
+    if (_pendingPath != nil) {
+        [self goToNames:_pendingPath];
+        _pendingPath = nil;
+    }
+    [self updateButtons];
+    [self showFolderStatus];
+}
+
+- (void)stopScan:(id)sender
+{
+    [_model stop];
+}
+
+- (void)rescan:(id)sender
+{
+    if (_model == nil || _model.state == STScanRunning) {
+        return;
+    }
+    NSArray *chain = [_model ancestorsOfNode:_folder];
+    NSMutableArray *names = [NSMutableArray array];
+    for (NSUInteger i = 1; i < [chain count]; i++) {
+        [names addObject:[_model itemForNode:[chain[i] unsignedIntValue]].name];
+    }
+    NSString *path = _model.path;
+    [self scanPath:path title:_title];
+    _pendingPath = names;
+}
+
+/* Goes to the folder with these names below the root, as far as it
+ * still exists. */
+- (void)goToNames:(NSArray *)names
+{
+    uint32_t node = 0;
+    for (NSString *name in names) {
+        uint32_t next = ST_NONE;
+        for (STItem *item in [_model childrenOfNode:node]) {
+            if (item.isFolder && [item.name isEqual:name]) {
+                next = item.node;
+                break;
+            }
+        }
+        if (next == ST_NONE) {
+            break;
+        }
+        node = next;
+    }
+    [self goToFolder:node select:ST_NONE];
+}
+
+#pragma mark - Showing a folder
+
+- (void)setStatus:(NSString *)text
+{
+    _statusText = [text copy];
+    [_status setStringValue:text ?: @""];
+}
+
+- (void)showFolderStatus
+{
+    if (_model == nil) {
+        return;
+    }
+    STItem *folder = [_model itemForNode:_folder];
+    NSString *text = [NSString stringWithFormat:NSLocalizedString(@"%@ in %@ items", @"status: size, count"),
+                                                STFormatSize(folder.size),
+                                                [_numbers stringFromNumber:@(folder.items)]];
+    if (_model.state == STScanStopped) {
+        text = [text stringByAppendingFormat:@" %@", NSLocalizedString(@"The scan was stopped; sizes may be "
+                                                                       @"incomplete.", @"status")];
+    } else if ([_model problems] > 0) {
+        text = [text stringByAppendingFormat:@" %@", NSLocalizedString(@"Some items could not be read.", @"status")];
+    }
+    [self setStatus:text];
+}
+
+- (void)refreshContents
+{
+    NSUInteger generation = _model.generation;
+    if (generation == _shownGeneration) {
+        return;
+    }
+    _shownGeneration = generation;
+    _items = [_model childrenOfNode:_folder];
+    [_list reloadData];
+    [self selectInList:_selected];
+    [_treemap reload];
+    _largestItems = [_model largestFilesBelow:0 count:ST_LARGEST_COUNT];
+    [_largest reloadData];
+    uint64_t totals[ST_KIND_COUNT];
+    [_model kindTotalsBelow:0 into:totals];
+    [_kinds setTotals:totals];
+    [self updatePathBar];
+}
+
+- (void)updatePathBar
+{
+    NSArray *chain = [_model ancestorsOfNode:_folder];
+    NSMutableArray *names = [NSMutableArray arrayWithObject:_title ?: @""];
+    for (NSUInteger i = 1; i < [chain count]; i++) {
+        [names addObject:[_model itemForNode:[chain[i] unsignedIntValue]].name];
+    }
+    _pathBar.names = names;
+}
+
+- (void)goToFolder:(uint32_t)folder select:(uint32_t)node
+{
+    _folder = folder;
+    _selected = node;
+    _shownGeneration = NSNotFound;
+    _treemap.folder = folder;
+    [self refreshContents];
+    [self selectInList:node];
+    if (_model.state != STScanRunning) {
+        [self showFolderStatus];
+    }
+    [self updateButtons];
+}
+
+- (void)selectInList:(uint32_t)node
+{
+    NSUInteger row = NSNotFound, i;
+    for (i = 0; i < [_items count]; i++) {
+        if (((STItem *)_items[i]).node == node) {
+            row = i;
+            break;
+        }
+    }
+    if (row == NSNotFound) {
+        [_list deselectAll:nil];
+        _treemap.selectedTop = ST_NONE;
+        if (node != ST_NONE && _selected == node) {
+            /* the selected item went away (it was in the trash) */
+            _selected = ST_NONE;
+        }
+        return;
+    }
+    _selected = node;
+    [_list selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+    [_list scrollRowToVisible:(NSInteger)row];
+    _treemap.selectedTop = node;
+}
+
+- (void)pathClicked:(id)sender
+{
+    NSArray *chain = [_model ancestorsOfNode:_folder];
+    NSInteger index = _pathBar.clickedIndex;
+    if (index >= 0 && (NSUInteger)index < [chain count]) {
+        uint32_t target = [chain[(NSUInteger)index] unsignedIntValue];
+        /* coming back up, the folder you were in stays selected */
+        uint32_t select = (NSUInteger)index + 1 < [chain count] ? [chain[(NSUInteger)index + 1] unsignedIntValue]
+                                                                : ST_NONE;
+        [self goToFolder:target select:select];
+    }
+}
+
+- (void)enclosingFolder:(id)sender
+{
+    if (_model == nil || _folder == 0) {
+        return;
+    }
+    NSArray *chain = [_model ancestorsOfNode:_folder];
+    if ([chain count] >= 2) {
+        [self goToFolder:[chain[[chain count] - 2] unsignedIntValue] select:_folder];
+    }
+}
+
+- (void)openNode:(uint32_t)node
+{
+    STItem *item = [_model itemForNode:node];
+    if (item.isFolder) {
+        [self goToFolder:node select:ST_NONE];
+    }
+}
+
+- (void)openSelection:(id)sender
+{
+    if (_selected != ST_NONE) {
+        [self openNode:_selected];
+    }
+}
+
+- (void)listDoubleClicked:(id)sender
+{
+    NSInteger row = [_list clickedRow];
+    if (row >= 0 && (NSUInteger)row < [_items count]) {
+        [self openNode:((STItem *)_items[(NSUInteger)row]).node];
+    }
+}
+
+#pragma mark - Actions
+
+- (STItem *)selectedItem
+{
+    if (_model == nil || _selected == ST_NONE || _selected == 0) {
+        return nil;
+    }
+    return [_model itemForNode:_selected];
+}
+
+- (void)updateButtons
+{
+    BOOL running = _model.state == STScanRunning;
+    BOOL selection = [self selectedItem] != nil;
+    [_revealButton setEnabled:selection];
+    [_trashButton setEnabled:selection && !running];
+    [_rescanButton setTitle:running ? NSLocalizedString(@"Stop", @"button") : NSLocalizedString(@"Rescan", @"button")];
+    [_rescanButton setAction:running ? @selector(stopScan:) : @selector(rescan:)];
+    [_rescanButton setEnabled:_model != nil];
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item
+{
+    SEL action = [item action];
+    BOOL results = [_results superview] != nil && _model != nil;
+    BOOL running = _model.state == STScanRunning;
+    if (action == @selector(showInWorkspace:)) {
+        return results && [self selectedItem] != nil;
+    }
+    if (action == @selector(moveToTrash:)) {
+        return results && !running && [self selectedItem] != nil;
+    }
+    if (action == @selector(rescan:)) {
+        return results && !running;
+    }
+    if (action == @selector(stopScan:)) {
+        return results && running;
+    }
+    if (action == @selector(enclosingFolder:)) {
+        return results && _folder != 0;
+    }
+    if (action == @selector(openSelection:)) {
+        return results && [self selectedItem].isFolder;
+    }
+    if (action == @selector(showDisks:)) {
+        return [_disksScroll superview] == nil;
+    }
+    return YES;
+}
+
+- (NSString *)pathOfNode:(uint32_t)node
+{
+    NSData *bytes = [_model pathBytesOfNode:node];
+    return STPathFromBytes([bytes bytes], [bytes length]);
+}
+
+- (void)showInWorkspace:(id)sender
+{
+    STItem *item = [self selectedItem];
+    if (item == nil) {
+        return;
+    }
+    NSString *path = [self pathOfNode:item.node];
+    NSString *reason = nil;
+    if (path == nil || !STShowInWorkspace(path, &reason)) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be shown.", @"alert"),
+                                                         item.name]];
+        [alert setInformativeText:reason ?: NSLocalizedString(@"Its name cannot be handed to the file manager.",
+                                                              @"alert")];
+        [alert addButtonWithTitle:NSLocalizedString(@"OK", @"button")];
+        [alert runModal];
+    }
+}
+
+- (void)moveToTrash:(id)sender
+{
+    STItem *item = [self selectedItem];
+    if (item == nil || _model.state == STScanRunning) {
+        return;
+    }
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"Move \"%@\" to the Trash?", @"alert"),
+                                                     item.name]];
+    NSString *info = item.isFolder
+        ? NSLocalizedString(@"It and everything in it use %@. You can take it out of the Trash later.", @"alert")
+        : NSLocalizedString(@"It uses %@. You can take it out of the Trash later.", @"alert");
+    [alert setInformativeText:[NSString stringWithFormat:info, STFormatSize(item.size)]];
+    [alert addButtonWithTitle:NSLocalizedString(@"Move to Trash", @"button")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"button")];
+    if ([alert runModal] != NSAlertFirstButtonReturn) {
+        return;
+    }
+    NSString *reason = nil;
+    if (!STMoveToTrash([_model pathBytesOfNode:item.node], STTrashFolder(), &reason)) {
+        NSAlert *failed = [[NSAlert alloc] init];
+        [failed setMessageText:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be moved to the Trash.",
+                                                                            @"alert"),
+                                                          item.name]];
+        [failed setInformativeText:reason ?: @""];
+        [failed addButtonWithTitle:NSLocalizedString(@"OK", @"button")];
+        [failed runModal];
+        return;
+    }
+    [_model removeNode:item.node];
+    _selected = ST_NONE;
+    _shownGeneration = NSNotFound;
+    [self refreshContents];
+    [self updateButtons];
+    [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash. Empty the Trash to free "
+                                                                 @"its %@.", @"status after trashing"),
+                                               item.name, STFormatSize(item.size)]];
+}
+
+- (void)scanHomeFolder:(id)sender
+{
+    [self scanPath:NSHomeDirectory() title:NSLocalizedString(@"Home folder", @"row title")];
+}
+
+- (void)chooseFolder:(id)sender
+{
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    [panel setCanChooseDirectories:YES];
+    [panel setCanChooseFiles:NO];
+    [panel setAllowsMultipleSelection:NO];
+    [panel setTitle:NSLocalizedString(@"Choose a Folder", @"open panel title")];
+    [panel setPrompt:NSLocalizedString(@"Scan", @"open panel button")];
+    if ([panel runModalForDirectory:NSHomeDirectory() file:nil types:nil] == NSOKButton) {
+        NSString *path = [[panel filenames] firstObject];
+        if (path != nil) {
+            [self scanPath:path title:[[NSFileManager defaultManager] displayNameAtPath:path]];
+        }
+    }
+}
+
+#pragma mark - Disks page
+
+- (void)disksView:(STDisksView *)view scanPath:(NSString *)path title:(NSString *)title
+{
+    [self scanPath:path title:title];
+}
+
+- (void)disksViewChooseFolder:(STDisksView *)view
+{
+    [self chooseFolder:nil];
+}
+
+- (void)windowDidResize:(NSNotification *)notification
+{
+    if ([_disksScroll superview] != nil) {
+        [_disks setFrame:[[_disksScroll contentView] bounds]];
+        [_disks reload];
+    }
+}
+
+#pragma mark - Treemap
+
+- (void)treemapView:(STTreemapView *)view hoversOver:(STItem *)item
+{
+    if (item == nil) {
+        [_status setStringValue:_statusText ?: @""];
+        return;
+    }
+    [_status setStringValue:[NSString stringWithFormat:@"%@   %@", [_model relativePathOfNode:item.node],
+                                                       STFormatSize(item.size)]];
+}
+
+- (void)treemapView:(STTreemapView *)view selectsTop:(uint32_t)top
+{
+    [self selectInList:top];
+    [self updateButtons];
+}
+
+- (void)treemapView:(STTreemapView *)view opensTop:(uint32_t)top
+{
+    [self openNode:top];
+}
+
+#pragma mark - Tables
+
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)table
+{
+    return (NSInteger)[(table == _list ? _items : _largestItems) count];
+}
+
+- (id)tableView:(NSTableView *)table objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row
+{
+    NSArray *items = table == _list ? _items : _largestItems;
+    if (row < 0 || (NSUInteger)row >= [items count]) {
+        return nil;
+    }
+    STItem *item = items[(NSUInteger)row];
+    NSString *identifier = [column identifier];
+    if ([identifier isEqual:@"name"]) {
+        return item;
+    }
+    if ([identifier isEqual:@"size"]) {
+        return STFormatSize(item.size);
+    }
+    if ([identifier isEqual:@"share"]) {
+        STItem *folder = [_model itemForNode:_folder];
+        double fraction = folder.size ? (double)item.size / (double)folder.size : 0;
+        return @[ @(fraction), @(item.isFolder && item.kind != ST_KIND_APPS ? -1 : (int)item.kind) ];
+    }
+    if ([identifier isEqual:@"date"]) {
+        return [_dates stringFromDate:item.modified];
+    }
+    return nil;
+}
+
+- (void)tableViewSelectionDidChange:(NSNotification *)notification
+{
+    NSTableView *table = [notification object];
+    NSInteger row = [table selectedRow];
+    if (table == _list) {
+        if (row >= 0 && (NSUInteger)row < [_items count]) {
+            _selected = ((STItem *)_items[(NSUInteger)row]).node;
+            _treemap.selectedTop = _selected;
+        } else {
+            _selected = ST_NONE;
+            _treemap.selectedTop = ST_NONE;
+        }
+        [self updateButtons];
+        return;
+    }
+    if (row >= 0 && (NSUInteger)row < [_largestItems count]) {
+        /* a largest file: show it in its folder */
+        STItem *item = _largestItems[(NSUInteger)row];
+        NSArray *chain = [_model ancestorsOfNode:item.node];
+        if ([chain count] >= 2) {
+            [self goToFolder:[chain[[chain count] - 2] unsignedIntValue] select:item.node];
+        }
+        [_largest deselectAll:nil];
+    }
+}
+
+@end

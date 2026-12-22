@@ -1,0 +1,51 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/*
+ * The disks worth offering: the mounted file systems a person keeps
+ * files on, without the system's own bookkeeping mounts, network shares,
+ * the same disk mounted twice, or the small boot partitions.
+ */
+
+#ifndef STVolumes_h
+#define STVolumes_h
+
+#include <stddef.h>
+#include <stdint.h>
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef struct st_mount {
+    char device[256];   /* what is mounted, e.g. /dev/sda1 */
+    char path[1024];    /* where */
+    char type[64];      /* file system type */
+    uint64_t total;     /* bytes; 0 when not known */
+    uint64_t available; /* bytes free for an ordinary user */
+    uint64_t dev;       /* st_dev of the mount point, to find duplicates */
+} st_mount;
+
+/* Smaller file systems are system partitions, not disks for files. */
+#define ST_VOLUME_MIN_BYTES (1024ull * 1024ull * 1024ull)
+
+/* Whether a mount, by itself, is a disk to offer. */
+int st_volume_is_offered(const st_mount *mount);
+
+/* Keeps the offered mounts of "mounts" in place, drops duplicates (same
+ * dev: the shortest path wins), and puts the one holding "home" first
+ * and the rest by path.  Returns the new count. */
+size_t st_volumes_filter(st_mount *mounts, size_t count, const char *home);
+
+/* Reads the system's mount table with sizes; returns a malloc'd array
+ * (caller frees) and its length in *count, not yet filtered. */
+st_mount *st_volumes_read(size_t *count);
+
+#ifdef __cplusplus
+}
+#endif
+
+#endif /* STVolumes_h */

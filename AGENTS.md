@@ -152,6 +152,13 @@ to the SYSTEM domain unless noted.
   rtpmidid binary in `RTPMIDID`) tests against rtpmidid on loopback. Both
   use a private GNUstep defaults directory and the user's control name, so
   no networkmidid of the user may run meanwhile.
+- `Storage/` shows what fills a disk (list, squarified treemap, largest
+  files) and moves things to `~/.Trash`. Its scanner, treemap and disk
+  list are plain C in `Sources/Core` (threads over one tree, relative to
+  directory descriptors, one disk only, hard links once, sizes as du
+  counts them). `Storage/Tests/Unit`: `gmake`, then run `./obj/t_*`,
+  headless (`t_Scan` compares its totals with GNU du when present);
+  `Tests/Bench/storage-bench.c` times a scan of a real folder.
 - `Profiler/Tests/Unit/`: ObjectTesting tools for the profile model (symbol
   demangling, the perf/folded/DTrace stack parsers, call trees and the flat
   cost lists): `gmake`, then run `./obj/t_*`. `Profiler/Tests/*.uitest` drives

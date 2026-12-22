@@ -1,0 +1,30 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/*
+ * Sizes and names as a person reads them.  Sizes use the decimal units
+ * disks are sold in (1 GB = 1000 MB), so a "500 GB" disk shows as 500 GB.
+ */
+
+#import <Foundation/Foundation.h>
+#include <stdint.h>
+
+/// A size with the given word for bytes and decimal separator:
+/// "0 bytes", "999 bytes", "1.2 KB", "12 MB", "120 GB".
+NSString *STFormatSizeWith(uint64_t bytes, NSString *bytesWord, NSString *oneByte,
+                           NSString *separator);
+
+/// A size in the user's language.
+NSString *STFormatSize(uint64_t bytes);
+
+/// A file name from the raw bytes the disk keeps: UTF-8 when it is, and
+/// otherwise one character per byte (Latin-1), so that no name is lost
+/// or shown as empty.
+NSString *STNameFromBytes(const char *bytes, size_t length);
+
+/// A path for the file manager from raw bytes, or nil when the bytes
+/// cannot be given as a string the system turns back into the same bytes.
+NSString *STPathFromBytes(const char *bytes, size_t length);
