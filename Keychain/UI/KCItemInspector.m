@@ -39,7 +39,7 @@ static NSTextField *KCReadOnlyField(void)
 
 - (instancetype) initWithController: (KCKeychainWindowController *)controller
 {
-  CGFloat width = METRICS_WIN_MIN_WIDTH;
+  CGFloat width = KC_FORM_WIDTH;
   NSUInteger rowCount = 6;
   CGFloat height = METRICS_CONTENT_TOP_MARGIN + KCFormHeight(rowCount)
     + METRICS_SPACE_8 + METRICS_RADIO_BUTTON_SIZE
