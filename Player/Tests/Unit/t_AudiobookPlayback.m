@@ -101,6 +101,38 @@ int main(void)
          "and back again");
   END_SET("switching books keeps the place of both")
 
+  START_SET("skips across files while one opens")
+    PlayerResumeStore *store = [[[PlayerResumeStore alloc] initWithPath: nil] autorelease];
+    AudiobookLibrary *library = [[[AudiobookLibrary alloc] initWithPath: nil store: store] autorelease];
+    FakeMedia *m = [[FakeMedia new] autorelease];
+    m->length = 60;
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];
+    AudiobookPlayback *p = [[[AudiobookPlayback alloc] initWithSession: s library: library] autorelease];
+    Forwarder *f = [[Forwarder new] autorelease];
+    f->playback = p;
+    [s setDelegate: f];
+    [library addBook: twelve];
+    m->slow = YES;
+    [p playBook: twelve atTime: 43];
+    PASS([s state] == PlayerPlaybackOpening && near([p currentTime], 43),
+         "a book opening is where it will start");
+    [m finishConnecting];
+    int i;
+    for (i = 0; i < 6; i++)
+      {
+        [p skipBy: 5];
+      }
+    PASS([s state] == PlayerPlaybackOpening && [[s playlist] currentIndex] == 1,
+         "skipping past the end of a file opens the next one");
+    PASS(near([p currentTime], 73), "six skips of 5 s from 0:43 are at 1:13 while it opens");
+    [m finishConnecting];
+    PASS([s state] == PlayerPlaybackPlaying && near(m->position, 13) && near([p currentTime], 73),
+         "and it plays there");
+    [p skipBy: -20];
+    PASS([[s playlist] currentIndex] == 0 && near([p currentTime], 53),
+         "skipping back opens the file before");
+  END_SET("skips across files while one opens")
+
   START_SET("a book that plays to its end is finished")
     PlayerResumeStore *store = [[[PlayerResumeStore alloc] initWithPath: nil] autorelease];
     AudiobookLibrary *library = [[[AudiobookLibrary alloc] initWithPath: nil store: store] autorelease];

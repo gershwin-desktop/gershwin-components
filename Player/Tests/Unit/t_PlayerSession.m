@@ -736,6 +736,25 @@ int main(void)
     PASS([s playbackRate] == 1.0f, "a speed that makes no sense is normal");
   END_SET("speed and starting in the middle")
 
+  START_SET("where an item opening will start")
+    FakeMedia *m = [[FakeMedia new] autorelease];
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];
+    PASS([s position] == 0, "nothing loaded is at the start");
+    m->slow = YES;
+    [s playItems: tracks() fromIndex: 1 atTime: 42];
+    PASS([s state] == PlayerPlaybackOpening && [s position] == 42,
+         "an item still opening is where it will start");
+    [s skipBy: 5];
+    PASS([s position] == 47, "skips while it opens add up there");
+    [m finishConnecting];
+    PASS([s state] == PlayerPlaybackPlaying && [s position] == 47 && m->position == 47,
+         "and it starts there once open");
+    m->position = 60;
+    PASS([s position] == 60, "an open item is where it plays");
+    [s stop];
+    PASS([s position] == 0, "a stopped one has no position");
+  END_SET("where an item opening will start")
+
   START_SET("a list that played through")
     FakeMedia *m = [[FakeMedia new] autorelease];
     PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];

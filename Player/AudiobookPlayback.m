@@ -52,16 +52,19 @@
     return _book && [[[_session playlist] items] isEqualToArray:[_book files]];
 }
 
-// The session's place in the book, or -1 when it has none
+// The session's place in the book, or -1 when it has none.  A file still
+// opening is where it will start: skips in quick succession across the
+// end of a file add up from there, not from the place kept before.
 - (NSTimeInterval)sessionTime
 {
     PlayerPlaybackState state = [_session state];
     NSUInteger index = [[_session playlist] currentIndex];
     if (![self sessionHoldsBook] || index == NSNotFound
-        || (state != PlayerPlaybackPlaying && state != PlayerPlaybackPaused)) {
+        || (state != PlayerPlaybackPlaying && state != PlayerPlaybackPaused
+            && state != PlayerPlaybackOpening)) {
         return -1;
     }
-    return [_book bookTimeForFileIndex:index offset:[_session currentTime]];
+    return [_book bookTimeForFileIndex:index offset:[_session position]];
 }
 
 - (NSTimeInterval)currentTime
@@ -110,8 +113,10 @@
     NSTimeInterval offset = 0;
     NSUInteger index = [_book fileIndexAtTime:time offset:&offset];
     PlayerPlaybackState state = [_session state];
-    BOOL open = state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused;
-    if (open && index == [[_session playlist] currentIndex]) {
+    BOOL active = state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused
+        || state == PlayerPlaybackOpening;
+    if (active && [self sessionHoldsBook] && index == [[_session playlist] currentIndex]) {
+        // A file still opening starts there; it is not opened again
         [_session seekToTime:offset];
     } else if (state == PlayerPlaybackStopped || state == PlayerPlaybackEmpty) {
         [_library setPosition:time ofBook:_book];

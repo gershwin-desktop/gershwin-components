@@ -145,6 +145,9 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// YES when playback stopped because the last item played to its end,
 /// not because of Stop or a failure; NO again once anything else plays.
 - (BOOL)playedThrough;
+/// Where the current item plays, or, while it opens, where it will start;
+/// 0 when nothing is open or opening.
+- (NSTimeInterval)position;
 - (NSTimeInterval)duration;
 - (BOOL)hasVideo;
 /// The size in pixels the picture is shown at (see StreamPlayer).

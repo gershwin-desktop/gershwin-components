@@ -315,6 +315,14 @@ static NSString *const kStateStopped = @"stopped";
     return [self hasOpenMedia] ? [_media currentTime] : 0.0;
 }
 
+- (NSTimeInterval)position
+{
+    if ([_machine state] == PlayerPlaybackOpening) {
+        return MAX(0.0, [_machine pendingSeek]);
+    }
+    return [self currentTime];
+}
+
 - (BOOL)playedThrough
 {
     return _playedThrough;
