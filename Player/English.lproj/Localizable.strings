@@ -228,3 +228,5 @@
 "The file could not be read." = "The file could not be read.";
 
 "The connection to the server failed." = "The connection to the server failed.";
+
+"The feed is damaged and cannot be read." = "The feed is damaged and cannot be read.";

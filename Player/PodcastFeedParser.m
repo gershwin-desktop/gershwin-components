@@ -24,6 +24,7 @@
     BOOL _inChannelImage;
     PodcastFeed *_feed;                 // the channel's own details
     NSString *_imageElementURL;         // <image><url>, if no itunes:image
+    BOOL _wellFormed;                   // the XML parsed to its end
 }
 @end
 
@@ -176,6 +177,16 @@ static NSString *wholeAddress(NSString *address, NSURL *base)
 
 + (PodcastFeed *)feedWithData:(NSData *)data baseURL:(NSURL *)base
 {
+    return [self feedWithData:data baseURL:base damaged:NULL];
+}
+
+/// DAMAGED says whether data that is no feed was a feed broken off or
+/// written wrong, rather than something else (a web page)
++ (PodcastFeed *)feedWithData:(NSData *)data baseURL:(NSURL *)base damaged:(BOOL *)damaged
+{
+    if (damaged) {
+        *damaged = NO;
+    }
     if ([data length] == 0) {
         return nil;
     }
@@ -183,8 +194,17 @@ static NSString *wholeAddress(NSString *address, NSURL *base)
     NSArray *episodes = [parser parseFeedData:data];
     PodcastFeed *feed = nil;
     NSString *root = parser->_rootElement;
+    BOOL feedLike = [root isEqualToString:@"rss"] || [root hasSuffix:@"RDF"];
+    // A feed cut off or written wrong would be taken in with what it had
+    // up to there, as a show of no or of too few episodes
+    if (feedLike && !parser->_wellFormed) {
+        if (damaged) {
+            *damaged = YES;
+        }
+        feedLike = NO;
+    }
     // A web page or an error page parses as XML at times; only RSS is a feed
-    if ([root isEqualToString:@"rss"] || [root hasSuffix:@"RDF"]) {
+    if (feedLike) {
         feed = [[parser->_feed retain] autorelease];
         if ([feed imageURL] == nil) {
             [feed setImageURL:parser->_imageElementURL];
@@ -259,10 +279,12 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
         [result setErrorText:error ? PodcastNetworkErrorText(error) : NSLocalizedString(@"The feed could not be read.", @"")];
         return result;
     }
-    PodcastFeed *feed = [self feedWithData:data baseURL:[response URL]];
+    BOOL damaged = NO;
+    PodcastFeed *feed = [self feedWithData:data baseURL:[response URL] damaged:&damaged];
     if (feed == nil) {
         [result setOutcome:PodcastFetchFailed];
-        [result setErrorText:NSLocalizedString(@"This is not a podcast feed.", @"")];
+        [result setErrorText:damaged ? NSLocalizedString(@"The feed is damaged and cannot be read.", @"")
+                                     : NSLocalizedString(@"This is not a podcast feed.", @"")];
         return result;
     }
     [result setOutcome:PodcastFetchRead];
@@ -321,7 +343,7 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
     _feed = [[PodcastFeed alloc] init];
     NSXMLParser *parser = [[NSXMLParser alloc] initWithData:data];
     [parser setDelegate:self];
-    [parser parse];
+    _wellFormed = [parser parse];
     [parser release];
     return [[_episodes copy] autorelease];
 }

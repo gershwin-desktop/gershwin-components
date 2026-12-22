@@ -77,6 +77,16 @@ int main()
     PASS([PodcastFeedParser feedWithData: nil] == nil, "nothing is not a feed");
     PASS([PodcastFeedParser feedWithData: dataOf(@"<rss><channel><title>Quiet</title></channel></rss>")] != nil,
          "a feed without episodes yet is still a feed");
+    PASS([PodcastFeedParser feedWithData: dataOf(@"<?xml version=\"1.0\"?><rss version=\"2.0\"><channel>"
+                                                 @"<title>Broken<item><title>x</title></channel>")] == nil,
+         "a feed whose XML is broken is not read");
+    NSString *cut = [rss substringToIndex: [rss length] - 40];
+    PASS([PodcastFeedParser feedWithData: dataOf(cut)] == nil, "nor one cut off before its end");
+    PodcastFeedFetch *damaged = [PodcastFeedParser fetchResultWithData: dataOf(cut)
+                                                              response: answer(200, nil) error: nil];
+    PASS([damaged outcome] == PodcastFetchFailed
+         && [[damaged errorText] isEqual: @"The feed is damaged and cannot be read."],
+         "and that is what the person is told (%s)", [[damaged errorText] UTF8String]);
   END_SET("what is not a feed")
 
   START_SET("episodes")
