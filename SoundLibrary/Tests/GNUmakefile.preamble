@@ -76,3 +76,4 @@ t_PodcastFeed_OBJC_FILES += $(PODCAST_MODEL)
 t_PodcastLibrary_OBJC_FILES += $(PODCAST_MODEL)
 t_PodcastQueue_OBJC_FILES += $(PODCAST_MODEL)
 t_PodcastShowNotes_OBJC_FILES += $(PODCAST_MODEL)
+t_PodcastOPML_OBJC_FILES += $(PODCAST_MODEL) ../../Player/Podcast.m ../../Player/PodcastOPML.m

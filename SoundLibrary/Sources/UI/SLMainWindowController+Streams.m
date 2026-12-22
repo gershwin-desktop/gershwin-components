@@ -18,6 +18,7 @@
 #import "SLPodcastSettingsPanel.h"
 #import "PodcastQueue.h"
 #import "SLEpisodeNotesPanel.h"
+#import "PodcastOPML.h"
 
 /// The fourth choice of the episode filter: Up Next, in its own order
 static const NSInteger kShowUpNext = 3;
@@ -864,6 +865,59 @@ static const NSInteger kShowUpNext = 3;
         [self.podcastCenter noteEpisodes:[feed episodes] ofShow:p];
         [self showSubscribedPodcast:p];
     }];
+}
+
+- (IBAction)importPodcasts:(id)sender
+{
+    NSOpenPanel *open = [NSOpenPanel openPanel];
+    [open setCanChooseFiles:YES];
+    [open setCanChooseDirectories:NO];
+    [open setAllowsMultipleSelection:NO];
+    [open setTitle:NSLocalizedString(@"Import Podcasts", nil)];
+    if ([open runModalForDirectory:nil file:nil types:@[@"opml", @"xml"]] != NSOKButton) {
+        return;
+    }
+    NSString *path = [[open filenames] firstObject];
+    NSArray *shows = [PodcastOPML podcastsInData:[NSData dataWithContentsOfFile:path]];
+    if (shows == nil) {
+        NSRunAlertPanel(NSLocalizedString(@"The podcasts could not be imported", nil),
+                        NSLocalizedString(@"%@ is not an OPML file.", nil), @"OK", nil, nil, [path lastPathComponent]);
+        return;
+    }
+    PodcastManager *podcasts = [PodcastManager sharedManager];
+    NSUInteger added = 0;
+    for (Podcast *show in shows) {
+        if ([podcasts isSubscribed:show]) {
+            continue;
+        }
+        [podcasts subscribeToPodcast:show];
+        [self.podcastCenter refreshShow:show];
+        added++;
+    }
+    [self reloadStreams];
+    if ([shows count] == 0) {
+        [self showNotice:NSLocalizedString(@"That file lists no podcasts.", nil)];
+        return;
+    }
+    [self showNotice:added == 0 ? NSLocalizedString(@"You are subscribed to all of these podcasts already.", nil)
+                    : added == 1 ? NSLocalizedString(@"Subscribed to 1 podcast.", nil)
+                    : [NSString stringWithFormat:NSLocalizedString(@"Subscribed to %lu podcasts.", nil), (unsigned long)added]];
+}
+
+- (IBAction)exportPodcasts:(id)sender
+{
+    NSSavePanel *save = [NSSavePanel savePanel];
+    [save setTitle:NSLocalizedString(@"Export Podcasts", nil)];
+    [save setRequiredFileType:@"opml"];
+    if ([save runModalForDirectory:nil file:NSLocalizedString(@"Podcasts", nil)] != NSModalResponseOK) {
+        return;
+    }
+    NSData *data = [PodcastOPML dataWithPodcasts:[[PodcastManager sharedManager] subscriptions]
+                                           title:NSLocalizedString(@"Podcasts", nil)];
+    if (![data writeToFile:[save filename] atomically:YES]) {
+        NSRunAlertPanel(NSLocalizedString(@"The podcasts could not be exported", nil), NSLocalizedString(@"%@ cannot be written.", nil),
+                        @"OK", nil, nil, [save filename]);
+    }
 }
 
 /// The podcast subscribed to, chosen in the list of subscriptions

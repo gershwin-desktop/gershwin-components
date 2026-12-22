@@ -1623,6 +1623,9 @@ static NSString *SLSafeExportName(NSString *name)
         [item setState:[_playback repeatMode] == mode ? NSOnState : NSOffState];
         return YES;
     }
+    if (action == @selector(exportPodcasts:)) {
+        return [[[PodcastManager sharedManager] subscriptions] count] > 0;
+    }
     if (action == @selector(getInfo:) && _selectedSource.kind == SLSourcePodcasts) {
         return [self chosenEpisode] != nil;
     }

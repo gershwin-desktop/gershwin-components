@@ -315,6 +315,9 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)subscribeToPodcast:(id)sender;
 /// Asks for the address of a feed and subscribes to it once it reads as one.
 - (IBAction)subscribeToPodcastFeed:(id)sender;
+/// Subscriptions from and to OPML files, as other podcast programs keep them
+- (IBAction)importPodcasts:(id)sender;
+- (IBAction)exportPodcasts:(id)sender;
 - (IBAction)updatePodcasts:(id)sender;
 - (IBAction)refreshPodcast:(id)sender;
 - (IBAction)refreshAllPodcasts:(id)sender;

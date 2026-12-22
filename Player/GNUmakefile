@@ -67,7 +67,8 @@ Player_HEADER_FILES = \
 	PodcastLibrary.h \
 	PodcastShowSettings.h \
 	PodcastQueue.h \
-	PodcastShowNotes.h
+	PodcastShowNotes.h \
+	PodcastOPML.h
 
 Player_OBJC_FILES = \
 	PlayerController.m \
@@ -102,6 +103,7 @@ Player_OBJC_FILES = \
 	PodcastShowSettings.m \
 	PodcastQueue.m \
 	PodcastShowNotes.m \
+	PodcastOPML.m \
 	PlayerController+Podcast.m \
 	PlayerController+Audiobook.m
 

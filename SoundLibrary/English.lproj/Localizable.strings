@@ -1384,3 +1384,25 @@
 "No Episode Chosen" = "No Episode Chosen";
 
 "This episode has no notes." = "This episode has no notes.";
+
+"Import Podcasts..." = "Import Podcasts...";
+
+"Export Podcasts..." = "Export Podcasts...";
+
+"Import Podcasts" = "Import Podcasts";
+
+"Export Podcasts" = "Export Podcasts";
+
+"The podcasts could not be imported" = "The podcasts could not be imported";
+
+"The podcasts could not be exported" = "The podcasts could not be exported";
+
+"%@ is not an OPML file." = "%@ is not an OPML file.";
+
+"That file lists no podcasts." = "That file lists no podcasts.";
+
+"You are subscribed to all of these podcasts already." = "You are subscribed to all of these podcasts already.";
+
+"Subscribed to 1 podcast." = "Subscribed to 1 podcast.";
+
+"Subscribed to %lu podcasts." = "Subscribed to %lu podcasts.";
