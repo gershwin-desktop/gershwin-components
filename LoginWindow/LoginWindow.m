@@ -728,17 +728,17 @@ static NSDictionary *parseStringsFile(NSString *path)
         }
     }
 
-    // NextBSD: the greeter root is always the solid boot splash grey, #5F6770
-    // (the Workspace backcolor 0.372/0.403/0.439), never the desktop picture,
-    // so the splash, the frame X inherits and the root are the same pixels.
-    // The channels are set exactly below, so XAllocColor gives 5F 67 70.
+    // NextBSD: the greeter root is always the solid boot splash grey, #BEBEBE
+    // (the kernel's PE_STYLE_GREY_BG), never the desktop picture, so the
+    // splash, the frame X inherits and the root are the same pixels.
+    // The channels are set exactly below, so XAllocColor gives BE BE BE.
     BOOL nextBSDGreeter = LWIsNextBSD();
     if (nextBSDGreeter) {
         haveImage = NO;
-        bgRed   = (double)0x5F / 255.0;
-        bgGreen = (double)0x67 / 255.0;
-        bgBlue  = (double)0x70 / 255.0;
-        NSLog(@"[LoginWindow] Desktop background: NextBSD greeter, solid #5F6770");
+        bgRed   = (double)0xBE / 255.0;
+        bgGreen = (double)0xBE / 255.0;
+        bgBlue  = (double)0xBE / 255.0;
+        NSLog(@"[LoginWindow] Desktop background: NextBSD greeter, solid #BEBEBE");
     }
 
     // Open X display for all X11 operations
@@ -910,9 +910,9 @@ static NSDictionary *parseStringsFile(NSString *path)
             xc.blue  = (unsigned short)(bgBlue  * 0xFFFF);
             if (nextBSDGreeter) {
                 // 8-bit value repeated into 16 bits: exact on every visual.
-                xc.red   = 0x5F5F;
-                xc.green = 0x6767;
-                xc.blue  = 0x7070;
+                xc.red   = 0xBEBE;
+                xc.green = 0xBEBE;
+                xc.blue  = 0xBEBE;
             }
             xc.flags = DoRed | DoGreen | DoBlue;
             if (XAllocColor(display, cmap, &xc)) {
