@@ -84,9 +84,13 @@ NSTextField *PlayerMakeLabel(NSFont *font);
 @interface PlayerContextTableView : NSTableView
 {
     NSInteger _menuRow;
+    NSInteger _pendingRow;     // to show once the list has a size
 }
 /// The row of the last context menu, -1 if none.
 @property (nonatomic, readonly) NSInteger menuRow;
+/// Scrolls so that the whole row is in view, none of it under the header
+/// or past the edge; asked before the list is laid out, once it is.
+- (void)showRowFully:(NSInteger)row;
 @end
 
 /// Asks the window manager to show the window full screen (above the menu

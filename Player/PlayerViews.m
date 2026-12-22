@@ -531,8 +531,56 @@ NSTextField *PlayerMakeLabel(NSFont *font)
     self = [super initWithFrame:frame];
     if (self) {
         _menuRow = -1;
+        _pendingRow = -1;
     }
     return self;
+}
+
+- (void)dealloc
+{
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [super dealloc];
+}
+
+// Scrolled while the list has no height, a row ends up below the top by
+// that much once it gets one: asked then, it is shown when laid out
+- (BOOL)hasRoomForRows
+{
+    return NSHeight([[self superview] bounds]) >= [self rowHeight];
+}
+
+- (void)showRowFully:(NSInteger)row
+{
+    if (row < 0 || row >= [self numberOfRows]) {
+        _pendingRow = -1;
+        return;
+    }
+    if (![self hasRoomForRows]) {
+        _pendingRow = row;
+        return;
+    }
+    _pendingRow = -1;
+    [self scrollRectToVisible:[self rectOfRow:row]];
+}
+
+- (void)viewDidMoveToSuperview
+{
+    [super viewDidMoveToSuperview];
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center removeObserver:self name:NSViewFrameDidChangeNotification object:nil];
+    NSView *clip = [self superview];
+    if (clip) {
+        [clip setPostsFrameChangedNotifications:YES];
+        [center addObserver:self selector:@selector(clipFrameDidChange:)
+                       name:NSViewFrameDidChangeNotification object:clip];
+    }
+}
+
+- (void)clipFrameDidChange:(NSNotification *)note
+{
+    if (_pendingRow >= 0 && [self hasRoomForRows]) {
+        [self showRowFully:_pendingRow];
+    }
 }
 
 // NSTableView leaves -clickedRow alone on a right-click, so the menu

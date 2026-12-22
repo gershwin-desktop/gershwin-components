@@ -18,7 +18,7 @@
 @end
 
 @implementation FiveRows
-- (NSInteger)numberOfRowsInTableView:(NSTableView *)t { return 5; }
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)t { return [t tag] > 0 ? [t tag] : 5; }
 - (id)tableView:(NSTableView *)t objectValueForTableColumn:(NSTableColumn *)c row:(NSInteger)row
 {
   return [NSString stringWithFormat: @"Row %ld", (long)row];
@@ -109,6 +109,45 @@ int main(void)
     PASS(shown == nil && [table menuRow] == -1, "below the rows there is no menu");
     [window release];
   END_SET("a table's context menu acts on the row clicked")
+
+  START_SET("a row is scrolled fully into view")
+    NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(0, 0, 300, 300)
+                                                   styleMask: NSTitledWindowMask
+                                                     backing: NSBackingStoreBuffered defer: YES];
+    PlayerContextTableView *table = [[[PlayerContextTableView alloc]
+      initWithFrame: NSZeroRect] autorelease];
+    NSTableColumn *column = [[[NSTableColumn alloc] initWithIdentifier: @"text"] autorelease];
+    [column setWidth: 200];
+    [table addTableColumn: column];
+    [table setTag: 12];
+    FiveRows *rows = [[FiveRows new] autorelease];
+    [table setDataSource: rows];
+    [table setRowHeight: 20];
+    NSScrollView *scroll = [[[NSScrollView alloc] initWithFrame: NSZeroRect] autorelease];
+    [scroll setDocumentView: table];
+    [scroll setHasVerticalScroller: YES];
+    [[window contentView] addSubview: scroll];
+    [table reloadData];
+    /* Asked before the list has its size, as when a book is shown */
+    [table showRowFully: 0];
+    [scroll setFrame: NSMakeRect(0, 0, 250, 200)];
+    NSRect visible = [table visibleRect];
+    PASS(NSContainsRect(visible, [table rectOfRow: 0]),
+         "a row asked for before the list has its size is all in view once it has");
+    [table showRowFully: 11];
+    visible = [table visibleRect];
+    PASS(NSContainsRect(visible, [table rectOfRow: 11]), "so is the last");
+    [table showRowFully: 5];
+    PASS(NSEqualRects(visible, [table visibleRect]), "a row in view already does not scroll");
+    /* Scrolled down a little, so the first row is partly hidden */
+    NSClipView *clip = [scroll contentView];
+    [clip scrollToPoint: [clip constrainScrollPoint: NSMakePoint(0, NSMinY([table rectOfRow: 0]) + 6)]];
+    [scroll reflectScrolledClipView: clip];
+    PASS(!NSContainsRect([table visibleRect], [table rectOfRow: 0]), "a row partly in view");
+    [table showRowFully: 0];
+    PASS(NSContainsRect([table visibleRect], [table rectOfRow: 0]), "is scrolled fully into view");
+    [window release];
+  END_SET("a row is scrolled fully into view")
 
 
   [arp release];

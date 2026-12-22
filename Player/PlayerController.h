@@ -137,11 +137,11 @@
     AudiobookPlayback *bookPlayback; // the book in bookSession
     Audiobook *shownBook;          // the book whose chapters are shown; nil: the list
     NSScrollView *bookScrollView;
-    NSTableView *bookTableView;
+    PlayerContextTableView *bookTableView;
     NSScrollView *chapterScrollView;
-    NSTableView *chapterTableView;
+    PlayerContextTableView *chapterTableView;
     NSScrollView *bookmarkScrollView;
-    NSTableView *bookmarkTableView;
+    PlayerContextTableView *bookmarkTableView;
     NSButton *booksBackButton;
     NSButton *addBookmarkButton;
     NSPopUpButton *speedPopUp;

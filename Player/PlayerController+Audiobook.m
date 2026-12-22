@@ -70,9 +70,9 @@ static const float kSpeedStep = 0.25f;
     return scroll;
 }
 
-- (NSTableView *)tableWithColumns:(NSArray *)columns doubleAction:(SEL)action
+- (PlayerContextTableView *)tableWithColumns:(NSArray *)columns doubleAction:(SEL)action
 {
-    NSTableView *table = [[[PlayerContextTableView alloc] initWithFrame:NSZeroRect] autorelease];
+    PlayerContextTableView *table = [[[PlayerContextTableView alloc] initWithFrame:NSZeroRect] autorelease];
     [table setUsesAlternatingRowBackgroundColors:YES];
     for (NSArray *spec in columns) {
         NSTableColumn *column = [[[NSTableColumn alloc] initWithIdentifier:[spec objectAtIndex:0]] autorelease];
@@ -453,7 +453,7 @@ static const float kSpeedStep = 0.25f;
     for (Audiobook *listed in [[self library] books]) {
         if ([[listed identifier] isEqualToString:[book identifier]]) {
             [bookTableView selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
-            [bookTableView scrollRowToVisible:index];
+            [bookTableView showRowFully:(NSInteger)index];
             return;
         }
         index++;
@@ -577,7 +577,7 @@ static const float kSpeedStep = 0.25f;
     }
     shownChapterIndex = index;
     [chapterTableView reloadData];
-    [chapterTableView scrollRowToVisible:index];
+    [chapterTableView showRowFully:(NSInteger)index];
 }
 
 - (NSString *)titleOfCurrentChapter
@@ -812,7 +812,7 @@ static const float kSpeedStep = 0.25f;
 // opened on
 - (void)removeBookmark:(id)sender
 {
-    NSInteger row = [(PlayerContextTableView *)bookmarkTableView menuRow];
+    NSInteger row = [bookmarkTableView menuRow];
     NSArray *marks = [self shownBookmarks];
     if (row >= 0 && (NSUInteger)row < [marks count]) {
         [[[self library] store] removeBookmark:[marks objectAtIndex:(NSUInteger)row]
