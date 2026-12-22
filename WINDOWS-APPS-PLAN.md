@@ -134,7 +134,9 @@ AppGarden shows the programs, Bottler installs them, exactly as with Build.
 - **Wine is shared**, in `~/Library/Application Support/Bottler/Wine/<version>`, read-only. The bundle names its version; an update of Wine never changes an existing application by itself.
 - **Size.** 536 of 549 MB of a new prefix are copies of Wine's DLLs. After installing they are replaced by links, which leaves about 10 MB plus the program. Installers always run on real copies: one that runs on links writes into the shared Wine even when that is read-only (measured, S1).
 - **Built in a temporary folder** next to the destination and moved when complete.
-- **Shortcuts:** Wine's menu builder writes into a private folder (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`), from which Bottler reads the main program (spike S2).
+- **Main program:** from the shortcuts the installer made and its entry in the list of installed programs (S2). Wine's menu builder is not used: the Wine build we take has none, and it would miss most document types.
+- **Nothing on the person's desktop:** the Windows folder is prepared with an empty home folder. Wine otherwise leads its Desktop to the real one, and installers put their shortcuts there. Documents, Downloads and the like are led to the person's own only after the installation.
+- **Drives:** Wine wants files named `c:` and `z:`. They are made in a private temporary folder before each start, and the application holds a link to it. Foundation takes such a name for a drive and drops it; removing the folder, also by emptying the Trash, then recursed until the program crashed (measured).
 - **Document types** go into the application's `Info.plist` as `NSTypes`, with `NSRole`, which is the only role key the desktop reads. They come from the registry of the new Windows folder: what the program opens itself or offers to open, with its own names and icons. A program that registers nothing when it is installed (7-Zip, Notepad++, portable ones) declares none; when the person turns its associations on inside the program, Bottler has to read the registry again (phase 4, Compatibility). A type without an icon of its own gets the document the desktop draws, with the application's icon on it. The role is always Viewer, so a Windows program is offered but takes no type away from the desktop's own applications.
 - **Dock:** `GSX11WindowClass` is the exe name in lower case. The launcher stays the ancestor of the program's processes, because Workspace finds the owner of a window by process first. Wine detaches second processes, so the launcher asks the system to hand them back to it (`PR_SET_CHILD_SUBREAPER`; `PROC_REAP_ACQUIRE` on FreeBSD, unverified) (S3).
 - **Documents:** the launcher turns the path of the file it is asked to open into a Windows one (`Z:\...`). Tested with Notepad++ and a name with a space.
@@ -159,7 +161,7 @@ AppGarden shows the programs, Bottler installs them, exactly as with Build.
 | | Question | Pass |
 | --- | --- | --- |
 | S1 | Prefix linked into a read-only Wine | starts, runs a runtime installer, survives moving and copying the bundle; the shared Wine is byte-identical afterwards |
-| S2 | Menu builder into a private folder | main program, icon and types of 10 installers found; nothing added to the desktop |
+| S2 | Menu builder into a private folder (replaced, see section 13) | main program, icon and types of 10 installers found; nothing added to the desktop |
 | S3 | Dock icon, name, Quit | right for 10 programs, some with a second process |
 | S4 | When is an installer finished | 10 installers, some leaving a tray program running; otherwise a visible "The installer is finished" button |
 | S5 | DLL matching | 30 winget programs, among them VB6, MFC, Delphi, .NET, Qt: how many start without help, with matching, only after Compatibility |
@@ -242,6 +244,14 @@ Tried with Notepad++ 8.9.9.1 and the Visual C++ runtime 14.52 (x64 and x86).
 - A program that replaces a system DLL while it runs could still write through a link (not tried). The launcher therefore checks the sizes and times of the shared Wine before it starts, and Bottler repairs it.
 - The links are absolute; a Wine folder that moves needs new links.
 
+### S2: main program and documents - passes with another source
+
+Ten installers, three more for comparison, then four with the rule frozen beforehand.
+
+- The Wine build we take has no menu builder. The shortcuts and the entry in the list of installed programs name the right main program for 10 of 10, 3 of 3 and 4 of 4. No single source does: one installer writes no shortcut, one names no icon, three write several shortcuts.
+- The person has to be asked for two of the 17: PuTTY (four programs) and AutoHotkey. The likely answer is preselected.
+- An icon was found for all ten. Types: a program can register itself as the one that opens a type, or only offer to; both count.
+
 ### S3: Dock icon, name, Quit - passes with a launcher that keeps its processes
 
 Tried with Notepad++, 7-Zip, SumatraPDF, PuTTY, KeePass, HeidiSQL, VLC, WinMerge, Firefox and VSCodium, started through Workspace. The bundles have 16 to 669 MB.
@@ -255,6 +265,16 @@ Tried with Notepad++, 7-Zip, SumatraPDF, PuTTY, KeePass, HeidiSQL, VLC, WinMerge
 - Left to do: several files opened at once lose the second one, because Workspace asks only once, before the program can answer (`openFile:` in `gershwin-workspace`). A new application shows its types only after `make_services`, which Bottler has to run. VLC opens a second window per document unless the arguments of its registered open command are passed. Types that a program registers later (7-Zip) need a second look at the registry when it ends.
 - **Exit status:** Workspace shows every status but 0 as an "Application Error". Windows programs end with any number, so the launcher reports only a Wine that did not start.
 - **Open:** a tray icon (KeePass) appears as a small stray window until there is a tray. Windows programs believe that they run as administrator; some put that into their title or warn about it.
+
+### S4: when an installer is finished - passes
+
+13 silent runs, 10 with windows, 2 uninstallers.
+
+- **Rule:** finished when its first process has ended and for 2 s no process of an installer is left. Wine's own processes and programs that were just installed do not count. Right in all 25; costs 2 to 3 s.
+- The first process alone was wrong for both uninstallers. Waiting for all of Wine never returned in 11 runs, because the new program or its tray icon was running.
+- The button is still needed for an installer that waits in a window nobody sees.
+- Exit codes arrive with their low 8 bits only (3010 as 194), and zero does not prove success, so Bottler also checks that the program is there.
+- Without a display Inno Setup and burn installers fail even when silent.
 
 ### Menus in the global menu bar - possible for classic Windows menus
 
