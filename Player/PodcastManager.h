@@ -14,6 +14,11 @@
 @class PodcastEpisode;
 @class PodcastFeed;
 @class PodcastManager;
+@class PodcastSharedFile;
+
+/// Posted by the shared manager when it read again what the other
+/// program changed: subscriptions, or which episodes were played.
+extern NSString *const PodcastManagerFilesDidChangeNotification;
 
 @protocol PodcastManagerDelegate <NSObject>
 @optional
@@ -38,7 +43,9 @@
  *
  * Central coordinator for podcast search and subscriptions. Searches via
  * PodcastSearch (iTunes Search API), reads episode lists from a show's own
- * feed via PodcastFeedParser, and keeps subscriptions in the defaults.
+ * feed via PodcastFeedParser, and keeps subscriptions and played marks in
+ * the podcast folder Player and SoundLibrary share (PodcastSharedFile):
+ * either program's changes reach the other within seconds.
  * Episode playback itself goes through RadioManager, which already streams
  * an arbitrary URL - podcasts are stream-only, there is no downloading.
  */
@@ -54,7 +61,11 @@
     NSMutableSet *_downloadingArtworkKeys;
     NSOperationQueue *_artworkQueue;
     NSUInteger _episodeFetchAttempt;  // bumped by every -selectShow: and -clearSelectedShow
-    NSMutableSet *_playedEpisodeIdentifiers;  // guid (or streamURL), persisted
+    NSMutableDictionary *_playedEpisodeDates;  // episode identifier -> NSDate, persisted
+    NSMutableDictionary *_addedDates;          // feed URL -> NSDate subscribed
+    PodcastSharedFile *_subscriptionsFile;
+    PodcastSharedFile *_playedFile;
+    NSTimer *_lookTimer;
 }
 
 @property (nonatomic, assign) id<PodcastManagerDelegate> delegate;
@@ -63,7 +74,16 @@
 @property (nonatomic, readonly) Podcast *currentShow;
 @property (nonatomic, readonly) NSArray *episodes;
 
+/// The manager on the shared podcast folder; it reads again what the
+/// other program writes every few seconds.
 + (instancetype)sharedManager;
+/// A manager on the files of DIRECTORY, which takes over subscriptions
+/// and played marks kept in this program's defaults before.
+- (instancetype)initWithDirectory:(NSString *)directory;
+/// Reads the subscriptions and played marks again if the other program
+/// changed them, telling the delegate of new subscriptions; YES if
+/// anything was read again.
+- (BOOL)reloadIfChanged;
 
 /// Search podcasts by query string; an empty query clears the results.
 - (void)searchPodcasts:(NSString *)query;

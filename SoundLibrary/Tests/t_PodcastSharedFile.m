@@ -84,6 +84,15 @@ int main()
     PodcastSetStorageDirectory(dir);
     PASS_EQUAL(PodcastStorageFile(@"Subscriptions.plist"), [dir stringByAppendingPathComponent: @"Subscriptions.plist"],
                "files are kept in one folder");
+    NSString *old = [dir stringByAppendingPathComponent: @"Old Up Next.plist"];
+    [@"old" writeToFile: old atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+    NSString *adopted = PodcastStorageFileAdopting(@"Up Next.plist", old);
+    PASS_EQUAL([NSString stringWithContentsOfFile: adopted encoding: NSUTF8StringEncoding error: NULL], @"old",
+               "a program's own file from before is taken over once");
+    [@"older" writeToFile: old atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+    adopted = PodcastStorageFileAdopting(@"Up Next.plist", old);
+    PASS_EQUAL([NSString stringWithContentsOfFile: adopted encoding: NSUTF8StringEncoding error: NULL], @"old",
+               "and never over the shared one");
     PodcastSetStorageDirectory(nil);
     NSString *support = [[[PlayerResumeStore defaultPath] stringByDeletingLastPathComponent]
                           stringByDeletingLastPathComponent];

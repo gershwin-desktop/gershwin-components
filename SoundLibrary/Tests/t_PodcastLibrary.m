@@ -304,6 +304,23 @@ int main()
     PASS(![store hasPositionForKey: @"podcast:old-1"], "and is not kept twice");
   END_SET("what was kept before episodes were known within their show")
 
+  START_SET("Player and SoundLibrary at once")
+    NSString *both = [dir stringByAppendingPathComponent: @"Both.plist"];
+    NSString *feed = @"https://example.com/both.xml";
+    PodcastLibrary *player = [[[PodcastLibrary alloc] initWithFile: both] autorelease];
+    PodcastLibrary *library = [[[PodcastLibrary alloc] initWithFile: both] autorelease];
+    PodcastEpisode *e = episode(@"b1", 1000);
+    [e setFeedURL: feed];
+    [player noteEpisodes: [NSArray arrayWithObject: e] ofFeed: feed atDate: [NSDate date]];
+    PASS([player save], "one program keeps a show's episodes");
+    [library setPlayedDate: [NSDate date] ofEpisode: e];
+    PASS([library save], "the other, not having read them, a played date");
+    PodcastLibrary *fresh = [[[PodcastLibrary alloc] initWithFile: both] autorelease];
+    PASS([[fresh episodesOfFeed: feed] count] == 1 && [fresh playedDateOfEpisode: e] != nil, "the file keeps both");
+    PASS([[library episodesOfFeed: feed] count] == 1, "the saving program has the episodes too");
+    PASS([player reloadIfChanged] && [player playedDateOfEpisode: e] != nil, "the first reads the date");
+  END_SET("Player and SoundLibrary at once")
+
   [[NSFileManager defaultManager] removeItemAtPath: dir error: NULL];
   [arp release];
   return 0;

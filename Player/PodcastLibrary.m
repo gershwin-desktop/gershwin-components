@@ -5,6 +5,7 @@
  */
 
 #import "PodcastLibrary.h"
+#import "PodcastSharedFile.h"
 #import "PodcastEpisode.h"
 #import "PodcastFeedParser.h"
 #import "PodcastShowSettings.h"
@@ -24,9 +25,21 @@ static const NSUInteger kEpisodeLimit = 1000;
         _shows = [[NSMutableDictionary alloc] init];
         _episodeCache = [[NSMutableDictionary alloc] init];
         _playedDates = [[NSMutableDictionary alloc] init];
-        NSData *data = path ? [NSData dataWithContentsOfFile:path] : nil;
-        id plist = data ? [NSPropertyListSerialization propertyListWithData:data
-            options:NSPropertyListMutableContainersAndLeaves format:NULL error:NULL] : nil;
+        if (path) {
+            _file = [[PodcastSharedFile alloc] initWithPath:path];
+            [_file setFormat:NSPropertyListBinaryFormat_v1_0];
+            [self takePropertyList:[_file read]];
+        }
+    }
+    return self;
+}
+
+- (void)takePropertyList:(id)plist
+{
+    [_shows removeAllObjects];
+    [_playedDates removeAllObjects];
+    [_episodeCache removeAllObjects];
+    {
         if ([plist isKindOfClass:[NSDictionary class]]) {
             NSDictionary *shows = [plist objectForKey:@"Shows"];
             if ([shows isKindOfClass:[NSDictionary class]]) {
@@ -44,12 +57,32 @@ static const NSUInteger kEpisodeLimit = 1000;
             [self moveLegacyKeys];
         }
     }
-    return self;
+}
+
+- (BOOL)reloadIfChanged
+{
+    [_lastLook release];
+    _lastLook = [[NSDate alloc] init];
+    if (_file == nil || _dirty || ![_file changedOnDisk]) {
+        return NO;
+    }
+    [self takePropertyList:[_file read]];
+    return YES;
+}
+
+/// What the other program wrote shows here within a second
+- (void)lookAtFile
+{
+    if (_lastLook == nil || -[_lastLook timeIntervalSinceNow] >= 1.0) {
+        [self reloadIfChanged];
+    }
 }
 
 - (void)dealloc
 {
     [_path release];
+    [_file release];
+    [_lastLook release];
     [_shows release];
     [_episodeCache release];
     [_playedDates release];
@@ -114,6 +147,7 @@ static void setFeedOfEpisodes(NSArray *episodes, NSString *feedURL)
 
 - (NSMutableDictionary *)showOfFeed:(NSString *)feedURL create:(BOOL)create
 {
+    [self lookAtFile];
     if (feedURL == nil) {
         return nil;
     }
@@ -129,6 +163,7 @@ static void setFeedOfEpisodes(NSArray *episodes, NSString *feedURL)
 
 - (NSArray *)episodesOfFeed:(NSString *)feedURL
 {
+    [self lookAtFile];
     if (feedURL == nil) {
         return nil;
     }
@@ -314,6 +349,7 @@ static void setFeedOfEpisodes(NSArray *episodes, NSString *feedURL)
 
 - (NSDate *)playedDateOfEpisode:(PodcastEpisode *)episode
 {
+    [self lookAtFile];
     NSString *identifier = [episode identifier];
     id date = identifier ? [_playedDates objectForKey:identifier] : nil;
     return [date isKindOfClass:[NSDate class]] ? date : nil;
@@ -352,6 +388,7 @@ static void setFeedOfEpisodes(NSArray *episodes, NSString *feedURL)
 
 - (NSArray *)feeds
 {
+    [self lookAtFile];
     return [_shows allKeys];
 }
 
@@ -367,14 +404,12 @@ static void setFeedOfEpisodes(NSArray *episodes, NSString *feedURL)
     }
     NSDictionary *plist = [NSDictionary dictionaryWithObjectsAndKeys:
         _shows, @"Shows", _playedDates, @"Played", nil];
-    NSData *data = [NSPropertyListSerialization dataWithPropertyList:plist
-                                                              format:NSPropertyListBinaryFormat_v1_0
-                                                             options:0 error:NULL];
-    [[NSFileManager defaultManager] createDirectoryAtPath:[_path stringByDeletingLastPathComponent]
-                              withIntermediateDirectories:YES attributes:nil error:NULL];
-    if (data == nil || ![data writeToFile:_path atomically:YES]) {
+    // With what the other program wrote since, taken in here too
+    id written = [_file save:plist];
+    if (written == nil) {
         return NO;
     }
+    [self takePropertyList:written];
     _dirty = NO;
     return YES;
 }

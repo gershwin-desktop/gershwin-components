@@ -10,6 +10,7 @@
 #import <Foundation/Foundation.h>
 
 @class PodcastEpisode;
+@class PodcastSharedFile;
 
 /// One episode waiting in Up Next, with the show it belongs to.
 @interface PodcastQueueItem : NSObject
@@ -35,6 +36,8 @@
 {
 @private
     NSString *_path;
+    PodcastSharedFile *_file;
+    NSDate *_lastLook;
     NSMutableArray *_items;
 }
 
@@ -59,6 +62,9 @@
 
 /// Writes the queue atomically.
 - (BOOL)save;
+/// Reads the file again if the other program wrote it since; YES if it
+/// was. Done on its own, at most every second, when -items is asked.
+- (BOOL)reloadIfChanged;
 
 @end
 

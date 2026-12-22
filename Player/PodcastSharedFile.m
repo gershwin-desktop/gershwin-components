@@ -30,6 +30,18 @@ NSString *PodcastStorageFile(NSString *name)
     return [PodcastStorageDirectory() stringByAppendingPathComponent:name];
 }
 
+NSString *PodcastStorageFileAdopting(NSString *name, NSString *oldPath)
+{
+    NSString *path = PodcastStorageFile(name);
+    NSFileManager *fm = [NSFileManager defaultManager];
+    if (oldPath && ![fm fileExistsAtPath:path] && [fm fileExistsAtPath:oldPath]) {
+        [fm createDirectoryAtPath:PodcastStorageDirectory() withIntermediateDirectories:YES
+                       attributes:nil error:NULL];
+        [fm copyItemAtPath:oldPath toPath:path error:NULL];
+    }
+    return path;
+}
+
 id PodcastMergeChanges(id base, id mine, id theirs)
 {
     BOOL lists = [mine isKindOfClass:[NSDictionary class]] && [theirs isKindOfClass:[NSDictionary class]];
@@ -76,14 +88,13 @@ static NSDictionary *stampOfFile(NSString *path)
     return s;
 }
 
-static id readFile(NSString *path)
+static id parse(NSData *data)
 {
-    NSData *data = [NSData dataWithContentsOfFile:path];
     if (data == nil) {
         return nil;
     }
     id plist = [NSPropertyListSerialization propertyListWithData:data
-                                                         options:NSPropertyListImmutable
+                                                         options:NSPropertyListMutableContainersAndLeaves
                                                           format:NULL error:NULL];
     return [plist isKindOfClass:[NSDictionary class]] || [plist isKindOfClass:[NSArray class]] ? plist : nil;
 }
@@ -91,11 +102,13 @@ static id readFile(NSString *path)
 @implementation PodcastSharedFile
 
 @synthesize path = _path;
+@synthesize format = _format;
 
 - (instancetype)initWithPath:(NSString *)path
 {
     if ((self = [super init])) {
         _path = [path copy];
+        _format = NSPropertyListXMLFormat_v1_0;
     }
     return self;
 }
@@ -112,11 +125,12 @@ static id readFile(NSString *path)
 {
     // The stamp first: a write meanwhile is then noticed next time
     NSDictionary *stamp = stampOfFile(_path);
-    id plist = readFile(_path);
+    NSData *data = [NSData dataWithContentsOfFile:_path];
+    id plist = parse(data);
     [_stamp release];
     _stamp = [stamp retain];
     [_base release];
-    _base = [plist retain];
+    _base = plist ? [data retain] : nil;
     return plist;
 }
 
@@ -124,15 +138,15 @@ static id readFile(NSString *path)
 {
     id written = mine;
     if ([self changedOnDisk]) {
-        id theirs = readFile(_path);
+        id theirs = parse([NSData dataWithContentsOfFile:_path]);
         if (theirs) {
-            written = PodcastMergeChanges(_base, mine, theirs);
+            written = PodcastMergeChanges(parse(_base), mine, theirs);
         }
     }
     [[NSFileManager defaultManager] createDirectoryAtPath:[_path stringByDeletingLastPathComponent]
                               withIntermediateDirectories:YES attributes:nil error:NULL];
     NSData *data = [NSPropertyListSerialization dataWithPropertyList:written
-                                                              format:NSPropertyListXMLFormat_v1_0
+                                                              format:_format
                                                              options:0 error:NULL];
     if (data == nil || ![data writeToFile:_path atomically:YES]) {
         return nil;
@@ -140,8 +154,9 @@ static id readFile(NSString *path)
     [_stamp release];
     _stamp = [stampOfFile(_path) retain];
     [_base release];
-    _base = [written retain];
-    return written;
+    _base = [data retain];
+    // Objects of the caller's own, apart from what is merged next time
+    return parse(data);
 }
 
 - (BOOL)changedOnDisk

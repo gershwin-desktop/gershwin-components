@@ -23,6 +23,7 @@
 #import "PodcastChapter.h"
 #import "PlayerResumeStore.h"
 #import "SLEpisodeList.h"
+#import "PodcastSharedFile.h"
 
 /// How often, in seconds of listening, the place in an episode is noted
 static const NSTimeInterval kNotePositionEvery = 10;
@@ -137,14 +138,24 @@ static const NSInteger kShowUpNext = 3;
     self.podcastShows = [[PodcastManager sharedManager] subscriptions];
     self.podcastEpisodes = @[];
 
-    NSString *list = [[self.store directory] stringByAppendingPathComponent:@"Podcasts.plist"];
-    NSString *library = [[self.store directory] stringByAppendingPathComponent:@"Podcast Library.plist"];
+    // What Player shows too: the shows' episodes, Up Next and pictures in
+    // the podcast folder both programs share; the downloads are this one's
+    NSString *mine = [self.store directory];
+    NSString *list = [mine stringByAppendingPathComponent:@"Podcasts.plist"];
+    NSString *library = PodcastStorageFileAdopting(@"Podcast Library.plist",
+                                                   [mine stringByAppendingPathComponent:@"Podcast Library.plist"]);
     NSString *folder = [[self.store musicFolderPath] stringByAppendingPathComponent:@"Podcasts"];
     self.podcastCenter = [[SLPodcastCenter alloc] initWithListFile:list libraryFile:library folder:folder];
     [self.podcastCenter setDelegate:self];
     self.podcastQueue = [[PodcastQueue alloc] initWithFile:
-        [[self.store directory] stringByAppendingPathComponent:@"Podcast Up Next.plist"]];
-    [self.podcastCenter setArtworkFolder:[[self.store directory] stringByAppendingPathComponent:@"Podcast Artwork"]];
+        PodcastStorageFileAdopting(@"Up Next.plist", [mine stringByAppendingPathComponent:@"Podcast Up Next.plist"])];
+    [self.podcastCenter setArtworkFolder:
+        PodcastStorageFileAdopting(@"Artwork", [mine stringByAppendingPathComponent:@"Podcast Artwork"])];
+    // Subscribed, played or queued in Player meanwhile
+    [[NSNotificationCenter defaultCenter] addObserver:self selector:@selector(sharedPodcastFilesDidChange:)
+                                                 name:PodcastManagerFilesDidChangeNotification object:nil];
+    [NSTimer scheduledTimerWithTimeInterval:3.0 target:self selector:@selector(lookAtUpNext:)
+                                   userInfo:nil repeats:YES];
     // Soon after launch, then whenever the schedule says a show is due:
     // a timer finer than the shortest interval, so no show waits long
     [self.podcastCenter performSelector:@selector(refreshAtLaunch) withObject:nil afterDelay:5.0];
@@ -393,6 +404,21 @@ static const NSInteger kShowUpNext = 3;
     NSUInteger at = MIN((NSUInteger)row - above, [[self.podcastQueue items] count] - [moved count]);
     [table selectRowIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(at, [moved count])] byExtendingSelection:NO];
     return YES;
+}
+
+- (void)lookAtUpNext:(NSTimer *)timer
+{
+    if ([self.podcastQueue reloadIfChanged] && [self showingUpNext]) {
+        [self reloadEpisodeRows];
+    }
+}
+
+- (void)sharedPodcastFilesDidChange:(NSNotification *)note
+{
+    [self.podcastCenter playedEpisodesDidChange];
+    [self.showTable reloadData];
+    [self reloadEpisodeRows];
+    [self updateView];
 }
 
 - (BOOL)showingUpNext

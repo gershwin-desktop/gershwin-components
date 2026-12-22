@@ -96,6 +96,30 @@ int main()
     PASS([again count] == 0, "cleared");
   END_SET("up next")
 
+  START_SET("one Up Next for Player and SoundLibrary")
+    NSString *both = [dir stringByAppendingPathComponent: @"Both Up Next.plist"];
+    PodcastQueue *player = [[[PodcastQueue alloc] initWithFile: both] autorelease];
+    PodcastQueue *library = [[[PodcastQueue alloc] initWithFile: both] autorelease];
+    [player addEpisode: episode(@"p1") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: NO];
+    [player save];
+    PASS([library reloadIfChanged], "the other program notices an episode queued");
+    PASS_EQUAL(queued(library), [NSArray arrayWithObject: @"p1"], "and has it");
+    PASS(![library reloadIfChanged], "once");
+    [library addEpisode: episode(@"p2") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: NO];
+    [library save];
+    [player popNext];
+    [player save];
+    PodcastQueue *fresh = [[[PodcastQueue alloc] initWithFile: both] autorelease];
+    PASS_EQUAL(queued(fresh), [NSArray arrayWithObject: @"p2"],
+               "an episode queued in one and one taken in the other: both count");
+    PASS_EQUAL(queued(player), [NSArray arrayWithObject: @"p2"], "the saving program has it too");
+    NSArray *old = [NSArray arrayWithObject: [NSDictionary dictionaryWithObjectsAndKeys:
+      [episode(@"o1") propertyList], @"Episode", @"https://example.com/feed", @"Feed", nil]];
+    [old writeToFile: both atomically: YES];
+    fresh = [[[PodcastQueue alloc] initWithFile: both] autorelease];
+    PASS_EQUAL(queued(fresh), [NSArray arrayWithObject: @"o1"], "Up Next as kept before is read");
+  END_SET("one Up Next for Player and SoundLibrary")
+
   [[NSFileManager defaultManager] removeItemAtPath: dir error: NULL];
   [arp release];
   return 0;

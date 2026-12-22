@@ -9,6 +9,8 @@
 
 #import <Foundation/Foundation.h>
 
+@class PodcastSharedFile;
+
 /// The speeds an item can be played at.
 extern const float PlayerResumeMinimumSpeed;   // 0.5
 extern const float PlayerResumeMaximumSpeed;   // 3.0
@@ -53,7 +55,7 @@ NSTimeInterval PlayerResumeTimeAfterPause(NSTimeInterval position, NSTimeInterva
 @interface PlayerResumeStore : NSObject
 {
     NSString *_path;
-    id _file;                      // PodcastSharedFile
+    PodcastSharedFile *_file;
     NSDate *_lastLook;
     NSMutableDictionary *_items;   // key -> NSMutableDictionary
     BOOL _dirty;

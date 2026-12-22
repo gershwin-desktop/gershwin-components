@@ -12,6 +12,7 @@
 @class PodcastEpisode;
 @class PodcastFeedFetch;
 @class PodcastShowSettings;
+@class PodcastSharedFile;
 
 /// Which episodes of a show a list shows.
 typedef enum {
@@ -38,6 +39,8 @@ extern const NSTimeInterval PodcastNewEpisodeAge;
 {
 @private
     NSString *_path;
+    PodcastSharedFile *_file;
+    NSDate *_lastLook;
     NSMutableDictionary *_shows;   // feed URL -> NSMutableDictionary
     NSMutableDictionary *_episodeCache;  // feed URL -> NSArray of PodcastEpisode
     NSMutableDictionary *_playedDates;   // episode identifier -> NSDate
@@ -79,6 +82,11 @@ extern const NSTimeInterval PodcastNewEpisodeAge;
 - (void)forgetFeed:(NSString *)feedURL;
 /// The feeds known.
 - (NSArray *)feeds;
+
+/// Reads the file again if the other program wrote it since and nothing
+/// waits to be saved here (else the save merges); YES if read again.
+/// Done on its own, at most every second, when the library is asked.
+- (BOOL)reloadIfChanged;
 
 - (BOOL)isDirty;
 /// Writes the list atomically.
