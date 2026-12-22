@@ -625,20 +625,22 @@ static GNUStepMenuImporter *sSharedImporter = nil;
           (unsigned long)[deadClients count]);
 }
 
-/* A cached menu is only used while it still belongs to the process that owns
-   the window (see forgetMenusOfPreviousOwnerOfWindow:). */
 /* Menu bars of GTK and Qt programs are also offered by the D-Bus and GTK protocols
    (their windows carry the properties for those); the menu the toolkit module
-   pushed is the complete one and wins. */
+   pushed is the complete one and wins, as long as it belongs to the process that
+   owns the window (see forgetMenusOfPreviousOwnerOfWindow:). */
 - (BOOL)menuIsAuthoritativeForWindow:(unsigned long)windowId
 {
     BOOL authoritative;
     @synchronized (_authoritativeWindows()) {
         authoritative = [_authoritativeWindows() containsObject:@(windowId)];
     }
-    return authoritative && [self findCachedMenuForWindow:windowId];
+    return authoritative && [self findCachedMenuForWindow:windowId]
+        && ![self forgetMenusOfPreviousOwnerOfWindow:windowId];
 }
 
+/* A cached menu is only used while it still belongs to the process that owns
+   the window (see forgetMenusOfPreviousOwnerOfWindow:). */
 - (BOOL)hasMenuForWindow:(unsigned long)windowId
 {
     if ([self findCachedMenuForWindow:windowId]
@@ -677,6 +679,9 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 /* Drop everything cached for one window. */
 - (void)forgetWindow:(NSNumber *)windowKey
 {
+    @synchronized (_authoritativeWindows()) {
+        [_authoritativeWindows() removeObject:windowKey];
+    }
     [self.menusByWindow removeObjectForKey:windowKey];
     [self.clientNamesByWindow removeObjectForKey:windowKey];
     [self.lastMenuDataByWindow removeObjectForKey:windowKey];
@@ -865,9 +870,6 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 
 - (void)unregisterWindow:(unsigned long)windowId
 {
-    @synchronized (_authoritativeWindows()) {
-        [_authoritativeWindows() removeObject:@(windowId)];
-    }
     [self forgetWindow:@(windowId)];
 
     if (self.appMenuWidget && self.appMenuWidget.currentWindowId == windowId) {
