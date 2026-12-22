@@ -119,8 +119,18 @@ static DBusHandlerResult gw_dbus_signal_filter(DBusConnection *connection,
     if ([gw_signal_watchers objectForKey:interfaceName] == nil) {
         return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
     }
+    NSMutableArray *strings = [NSMutableArray array];
+    DBusMessageIter argument;
+    dbus_message_iter_init(message, &argument);
+    while (dbus_message_iter_get_arg_type(&argument) == DBUS_TYPE_STRING) {
+        const char *value = NULL;
+        dbus_message_iter_get_basic(&argument, &value);
+        [strings addObject:[NSString stringWithUTF8String:value]];
+        dbus_message_iter_next(&argument);
+    }
     NSDictionary *info = [NSDictionary dictionaryWithObjectsAndKeys:
         interfaceName, @"interface",
+        strings, @"strings",
         [NSString stringWithUTF8String:member], @"member",
         [NSString stringWithUTF8String:sender], @"sender",
         [NSString stringWithUTF8String:path], @"path", nil];
