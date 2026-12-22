@@ -150,6 +150,17 @@ static int tiles_push(st_tiles *t, const st_tile *tile)
     return 0;
 }
 
+static int has_size(st_scan *scan, const st_node *folder)
+{
+    uint32_t c;
+    for (c = folder->first_child; c != ST_NONE; c = st_scan_node(scan, c)->next_sibling) {
+        if (st_scan_node(scan, c)->alloc > 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
 typedef struct {
     uint32_t node;
     uint32_t top;
@@ -195,7 +206,8 @@ int st_treemap_build(st_scan *scan, uint32_t index, st_rect bounds, double min_a
             add_ridge(w.rect.x, w.rect.x + w.rect.w, h, &w.surface[1], &w.surface[0]);
             add_ridge(w.rect.y, w.rect.y + w.rect.h, h, &w.surface[3], &w.surface[2]);
         }
-        int divide = n->type == ST_TYPE_DIR && n->first_child != ST_NONE
+        /* A folder whose contents take no space has nothing to divide. */
+        int divide = n->type == ST_TYPE_DIR && n->first_child != ST_NONE && has_size(scan, n)
             && (root || (w.rect.w * w.rect.h >= min_area * 4 && w.rect.w >= 3 && w.rect.h >= 3));
         int in_app = w.in_app;
         if (!root) {
@@ -245,14 +257,57 @@ int st_treemap_build(st_scan *scan, uint32_t index, st_rect bounds, double min_a
             count = st_scan_children(scan, w.node, kids, kidsCap);
         }
         uint32_t i;
+        double sum = 0;
         for (i = 0; i < count; i++) {
             sizes[i] = (double)st_scan_node(scan, kids[i])->alloc;
+            sum += sizes[i];
         }
-        st_squarify(sizes, count, w.rect, rects);
-        for (i = count; i > 0; i--) {
+        /* The items too small for a tile one could point at are drawn
+         * together as one, so that a folder of thousands of small files
+         * still shows, and says what it holds, instead of a blank.  They
+         * come last, as the children are sorted largest first. */
+        uint32_t laid = count, small = 0;
+        double scale = sum > 0 ? w.rect.w * w.rect.h / sum : 0;
+        for (i = 0; i < count; i++) {
+            if (sizes[i] * scale < min_area) {
+                break;
+            }
+        }
+        if (count - i >= 2) {
+            small = i;
+            laid = i + 1;
+            double rest = 0;
+            uint32_t j;
+            for (j = i; j < count; j++) {
+                rest += sizes[j];
+            }
+            sizes[i] = rest;
+        }
+        st_squarify(sizes, laid, w.rect, rects);
+        if (laid < count) {
+            st_rect r = rects[laid - 1];
+            st_tile tile;
+            memset(&tile, 0, sizeof tile);
+            tile.rect = r;
+            tile.node = w.node;
+            tile.top = root ? ST_NONE : w.top;
+            tile.depth = (uint16_t)(root ? 0 : w.depth + 1);
+            tile.kind = ST_KIND_OTHER;
+            tile.leaf = 1;
+            tile.count = count - small;
+            tile.bytes = (uint64_t)sizes[laid - 1];
+            double h = ST_CUSHION_HEIGHT * pow(ST_CUSHION_FALLOFF, tile.depth);
+            memcpy(tile.surface, w.surface, sizeof tile.surface);
+            add_ridge(r.x, r.x + r.w, h, &tile.surface[1], &tile.surface[0]);
+            add_ridge(r.y, r.y + r.h, h, &tile.surface[3], &tile.surface[2]);
+            if (r.w > 0 && r.h > 0 && tiles_push(tiles, &tile) != 0) {
+                failed = 1;
+                break;
+            }
+        }
+        for (i = laid < count ? laid - 1 : count; i > 0; i--) {
             st_rect r = rects[i - 1];
-            if (r.w <= 0 || r.h <= 0 || r.w * r.h < min_area / 4) {
-                /* too small to see: left inside the folder's tile */
+            if (r.w <= 0 || r.h <= 0) {
                 continue;
             }
             if (top == cap) {

@@ -8,6 +8,7 @@
 "%@ found so far. Reading %@..." = "%@ found so far. Reading %@...";
 "%@ in %@ items" = "%@ in %@ items";
 "%@ of %@ used, %@ available" = "%@ of %@ used, %@ available";
+"%@ small items in %@" = "%@ small items in %@";
 "," = ",";
 "." = ".";
 "About Storage" = "About Storage";
@@ -28,7 +29,6 @@
 "File" = "File";
 "Help" = "Help";
 "HelpText" = "Storage shows what takes up the space on your disks, so you can decide what you no longer need.\n\nChoose what to look at\nClick Scan next to a disk, or next to your home folder. To look at any other folder, click Choose Folder.\n\nWhile Storage reads\nThe bottom of the window shows how much has been found so far. The list and the picture fill in as Storage reads. Click Stop to end early.\n\nFinding what is large\nThe list shows the items of the folder you are in, largest first. Double-click a folder to go into it. Click a name in the bar at the top to go back out.\n\nThe picture below the list shows every file as a tile, as big as the space it takes. Its colour says what kind of file it is; the colours are explained at the bottom left. Point at a tile to see its name and size, click to select it, and double-click to go into a folder.\n\nLargest files, at the left, lists the biggest files of everything Storage read. Click one to see it in its folder.\n\nMaking room\nSelect an item and click Move to Trash. Storage asks first, then moves it to the Trash and updates the sizes. The space becomes free when you empty the Trash. Show in Workspace opens the folder that holds the item.";
-
 "Hide Others" = "Hide Others";
 "Hide Storage" = "Hide Storage";
 "Home Disk" = "Home Disk";
@@ -53,19 +53,19 @@
 "Pictures" = "Pictures";
 "Quit Storage" = "Quit Storage";
 "Rescan" = "Rescan";
-"Scan Home Folder" = "Scan Home Folder";
 "Scan" = "Scan";
+"Scan Home Folder" = "Scan Home Folder";
 "Select All" = "Select All";
 "Show All" = "Show All";
 "Show in Workspace" = "Show in Workspace";
 "Size" = "Size";
 "Some items could not be read." = "Some items could not be read.";
 "Space by kind" = "Space by kind";
-"Stop Scan" = "Stop Scan";
 "Stop" = "Stop";
+"Stop Scan" = "Stop Scan";
+"Storage" = "Storage";
 "Storage Help" = "Storage Help";
 "Storage shows what takes up space, largest first, so you can decide what to move to the Trash." = "Storage shows what takes up space, largest first, so you can decide what to move to the Trash.";
-"Storage" = "Storage";
 "System Disk" = "System Disk";
 "The Trash folder could not be made." = "The Trash folder could not be made.";
 "The file manager is not running, or it could not show the item." = "The file manager is not running, or it could not show the item.";

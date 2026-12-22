@@ -43,6 +43,10 @@ typedef struct st_tile {
     uint16_t depth;    /* 0 for the children of the shown folder */
     uint8_t kind;      /* st_kind, for the colour */
     uint8_t leaf;      /* drawn as a cushion (not divided further) */
+    uint32_t count;    /* when not 0: this many small items of the folder
+                          "node", too small for tiles of their own, shown
+                          together */
+    uint64_t bytes;    /* the space those small items take */
     double surface[4]; /* cushion coefficients: x^2, x, y^2, y */
 } st_tile;
 

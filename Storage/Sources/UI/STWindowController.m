@@ -780,6 +780,17 @@ static const int kRefreshTicks = 4;
                                                        STFormatSize(item.size)]];
 }
 
+- (void)treemapView:(STTreemapView *)view hoversOverSmallItems:(NSUInteger)count
+               size:(uint64_t)size
+           inFolder:(uint32_t)folder
+{
+    NSString *what = [NSString stringWithFormat:NSLocalizedString(@"%@ small items in %@",
+                                                                  @"treemap hover: count, folder"),
+                                                [_numbers stringFromNumber:@(count)],
+                                                [_model relativePathOfNode:folder]];
+    [_status setStringValue:[NSString stringWithFormat:@"%@   %@", what, STFormatSize(size)]];
+}
+
 - (void)treemapView:(STTreemapView *)view selectsTop:(uint32_t)top
 {
     [self selectInList:top];

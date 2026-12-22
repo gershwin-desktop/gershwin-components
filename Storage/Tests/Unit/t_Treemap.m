@@ -13,6 +13,7 @@
 #include "STTestTree.h"
 
 #include <math.h>
+#include <time.h>
 
 static NSString * const kToolDescription = @"Squarified treemap layout";
 
@@ -28,6 +29,46 @@ static double overlap(st_rect a, st_rect b)
     double w = fmin(a.x + a.w, b.x + b.w) - fmax(a.x, b.x);
     double h = fmin(a.y + a.h, b.y + b.h) - fmax(a.y, b.y);
     return (w > 0 && h > 0) ? w * h : 0;
+}
+
+static double seconds_now(void)
+{
+    struct timespec ts;
+    clock_gettime(CLOCK_MONOTONIC, &ts);
+    return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+
+/* The area of the tiles drawn as cushions; they cover the view exactly
+ * when nothing is left out. */
+static double leaf_area(const st_tiles *tiles)
+{
+    double sum = 0;
+    size_t i;
+    for (i = 0; i < tiles->count; i++) {
+        if (tiles->tiles[i].leaf) {
+            sum += tiles->tiles[i].rect.w * tiles->tiles[i].rect.h;
+        }
+    }
+    return sum;
+}
+
+/* Builds and shades a scan's picture as the view does; returns the
+ * seconds it took. */
+static double picture_time(st_scan *scan, st_rect area, st_tiles *tiles)
+{
+    int w = (int)area.w, h = (int)area.h;
+    uint8_t *pixels = calloc((size_t)w * h, 4);
+    double colors[ST_KIND_COUNT][3];
+    int k;
+    for (k = 0; k < ST_KIND_COUNT; k++) {
+        colors[k][0] = colors[k][1] = colors[k][2] = 0.5;
+    }
+    double start = seconds_now();
+    st_treemap_build(scan, 0, area, 64.0, tiles);
+    st_treemap_render(tiles, pixels, w, h, (size_t)w * 4, (const double (*)[3])colors);
+    double took = seconds_now() - start;
+    free(pixels);
+    return took;
 }
 
 static double aspect(st_rect r)
@@ -186,6 +227,56 @@ int main(void)
     PASS(painted, "every pixel is painted");
     PASS(varies, "the cushions are shaded");
     free(pixels);
+
+    /* All the folder's space is drawn, small files included. */
+    PASS(fabs(leaf_area(&tiles) - 400 * 300) < 1e-6, "the cushions cover the view, nothing is left out");
+
+    /* Thousands of small files in one folder: too small for tiles of
+     * their own, they are drawn together, and say how many they are. */
+    char *many = st_make_scratch("t_TreemapMany");
+    int mr = open(many, O_RDONLY | O_DIRECTORY);
+    mkdirat(mr, "Photos", 0755);
+    int pf = openat(mr, "Photos", O_RDONLY | O_DIRECTORY);
+    for (i = 0; i < 3000; i++) {
+        snprintf(name, sizeof name, "img%zu.jpg", i);
+        st_make_file(pf, name, 4096);
+    }
+    close(pf);
+    mkdirat(mr, "Tunes", 0755);
+    int tf = openat(mr, "Tunes", O_RDONLY | O_DIRECTORY);
+    for (i = 0; i < 3; i++) {
+        snprintf(name, sizeof name, "tune%zu.mp3", i);
+        st_make_file(tf, name, 4096);
+    }
+    close(tf);
+    close(mr);
+    st_scan *manyScan = st_scan_start(many, NULL);
+    st_scan_wait(manyScan);
+    st_tiles manyTiles = { 0 };
+    st_rect small = { 0, 0, 200, 150 };
+    double took = picture_time(manyScan, small, &manyTiles);
+    PASS(took < 1.0, "3000 small files are drawn quickly (%.2f s)", took);
+    PASS(fabs(leaf_area(&manyTiles) - 200 * 150) < 1e-6, "they cover their folder's space");
+    long group = -1;
+    for (i = 0; i < manyTiles.count; i++) {
+        if (manyTiles.tiles[i].count > 0) {
+            group = (long)i;
+        }
+    }
+    PASS(group >= 0 && manyTiles.tiles[group].count > 2900 && manyTiles.tiles[group].leaf,
+         "the small files are one tile that says how many they are (%u)",
+         group >= 0 ? manyTiles.tiles[group].count : 0);
+    PASS(group >= 0 && manyTiles.tiles[group].bytes > 2900ull * 4096, "and knows their size");
+    long hitGroup = -1;
+    if (group >= 0) {
+        st_rect gr = manyTiles.tiles[group].rect;
+        hitGroup = st_tiles_hit(&manyTiles, gr.x + gr.w / 2, gr.y + gr.h / 2);
+    }
+    PASS(hitGroup == group, "the pointer finds that tile");
+    st_tiles_free(&manyTiles);
+    st_scan_free(manyScan);
+    st_remove_scratch(many);
+    free(many);
 
     st_tiles_free(&tiles);
     st_scan_free(scan);
