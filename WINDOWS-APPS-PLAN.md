@@ -180,6 +180,7 @@ S5 decides whether the approach is good enough as it is. Report its numbers befo
 | 5 | FreeBSD and NextBSD x86_64 (S6) |
 | 6 | aarch64; export of an application that needs nothing installed |
 | 1 | Menus of Windows programs with classic menus in the global menu bar (section 13); a switch per program |
+| Later | Programs that exist only as an MSIX package, unpacked and started directly (section 13) |
 | Later | Tray icons of Windows programs go into MenuNext.app, on the `rewrite` branch of `gershwin-developer` |
 
 **Done for phase 2:** on a clean Linux system, without knowing Wine, somebody turns these into applications: Notepad++, 7-Zip, IrfanView, SumatraPDF (portable), KeePass (.NET), and a VB6 program that lacks its runtime. Each opens a document by double-click, has its own Dock icon, quits from the menu, survives a move, and leaves nothing behind.
@@ -267,3 +268,15 @@ Tried with a prototype and 18 programs. Notepad++'s menus appeared in the menu b
 - Design: a helper for each kind of program reads menus and starts commands; the launcher passes them to Menu through its Distributed Objects interface, for which Menu needs no change and no D-Bus is needed. A program without a readable menu keeps its own bar.
 - To solve: a menu announced late showed only after the window got the focus again; new states have to be sent on every press of the menu bar; commands have to be held back while a dialog is open; the hidden menu still opens with Alt; a helper that ends has to take its hooks along. Stability over hours was not tested, and every program needs a switch to turn it off.
 - Programs with the newer XAML menus: Wine 11.0 has almost nothing of `windows.ui.xaml`, so the older kind does not run at all. The newer kind (WinUI 3) was not tested.
+
+### Programs from the Store - partly possible, small gain
+
+- 240 of the 17,530 listed programs (1.4 %) exist only as MSIX or APPX. 166 of these are real programs (0.95 %), the rest are components, extensions and Linux systems. How many exist only in the Store itself is unknown, because the list does not contain it.
+- Bottler does not download from the Store: the official way needs a Microsoft work account, and the standard license covers use on Windows devices and consoles only.
+- MSIX packages whose address winget gives were unpacked and started, 8 programs: ImageMagick and Charles work; MyMoney.Net, ImageGlass and Firefox fail on gaps in Wine that have nothing to do with the packaging; Windows Terminal, WinGet Studio and Screenbox need parts of Windows that Wine does not have (XAML, `icu.dll`).
+- WinUI 3 and UWP programs do not run, also not on the development version of Wine (12.0-rc3).
+- Bottles and winetricks closed such requests as not planned. Nothing was found in the descriptions of Lutris, Heroic, PlayOnLinux, Proton and umu-launcher. Two young projects that change Wine claim support for UWP; neither was tried.
+
+Steps: first say why a program is not offered, and look for the maker's classic installer (about a day). Later ordinary programs without XAML, up to about 80, of which perhaps half would work (one to two weeks). WinUI 3 is tried again with each Wine version. UWP is not planned. Effort and gain are guesses.
+
+Text for a program that cannot run: "Windows Terminal cannot be used here. It needs parts of Windows that are not available yet."
