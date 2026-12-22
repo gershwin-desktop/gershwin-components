@@ -8,7 +8,7 @@
 #import "SLFormat.h"
 #import "PodcastEpisode.h"
 #import "PodcastNotesText.h"
-#import "AppearanceMetrics.h"
+#import "SLLayout.h"
 
 static const CGFloat kWidth = 440;
 static const CGFloat kHeight = 420;

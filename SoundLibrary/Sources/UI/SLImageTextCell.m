@@ -5,7 +5,7 @@
  */
 
 #import "SLImageTextCell.h"
-#import "AppearanceMetrics.h"
+#import "SLLayout.h"
 
 static const CGFloat kImageSide = 16.0;
 static const CGFloat kGap = 4.0;

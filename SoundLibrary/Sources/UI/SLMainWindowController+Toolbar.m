@@ -7,7 +7,7 @@
 #import "SLMainWindowController+Private.h"
 #import "SLGlyphs.h"
 #import "SLStatusDisplay.h"
-#import "AppearanceMetrics.h"
+#import "SLLayout.h"
 
 static NSString *const kToolbarIdentifier = @"SoundLibraryMainToolbar";
 static NSString *const kTransportItem = @"SoundLibraryTransport";

@@ -52,7 +52,7 @@ static NSInteger runPanel(NSPanel *panel, NSWindow *over)
 
 static NSPanel *makePanel(NSString *title, CGFloat height)
 {
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, METRICS_WIN_MIN_WIDTH, height)
+    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, METRICS_ALERT_MIN_WIDTH, height)
                                                 styleMask:NSTitledWindowMask
                                                   backing:NSBackingStoreBuffered defer:NO];
     [panel setTitle:title];
@@ -76,7 +76,7 @@ BOOL SLRunDialog(NSPanel *panel, NSWindow *over, NSString *okTitle)
 BOOL SLAskForChoices(NSWindow *over, NSString *title, NSString *message,
                      NSArray *choices, NSMutableArray *checked, NSString *okTitle)
 {
-    CGFloat inner = METRICS_WIN_MIN_WIDTH - 2 * METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat inner = METRICS_ALERT_MIN_WIDTH - 2 * METRICS_CONTENT_SIDE_MARGIN;
     NSTextField *label = SLMakeLabel(message, nil);
     CGFloat textHeight = SLLabelHeight(label, inner);
     CGFloat boxesHeight = [choices count] > 0
@@ -115,7 +115,7 @@ BOOL SLAskForChoices(NSWindow *over, NSString *title, NSString *message,
 NSString *SLAskForText(NSWindow *over, NSString *title, NSString *prompt,
                        NSString *placeholder, NSString *initial, NSString *okTitle)
 {
-    CGFloat inner = METRICS_WIN_MIN_WIDTH - 2 * METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat inner = METRICS_ALERT_MIN_WIDTH - 2 * METRICS_CONTENT_SIDE_MARGIN;
     NSTextField *label = SLMakeLabel(prompt, nil);
     CGFloat textHeight = SLLabelHeight(label, inner);
     CGFloat height = METRICS_CONTENT_TOP_MARGIN + textHeight + METRICS_SPACE_8
