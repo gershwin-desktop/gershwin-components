@@ -59,6 +59,12 @@
 /// CHOSEN, or with nil (Import All New) every video on the card.
 + (NSUInteger)videosLeftOfItems:(NSArray *)items atIndexes:(NSIndexSet *)chosen;
 
+/// What the event name field holds after an import of IMPORTED photos
+/// named NAME: empty once photos came in, so the next import does not
+/// make a second event of the same name; kept when nothing came in, to
+/// try again.
++ (NSString *)eventNameAfterImport:(NSString *)name imported:(NSUInteger)imported;
+
 /// The bottom bar's line for a card: how much is on it, how much is new
 /// and how much is chosen.
 + (NSString *)statusLineForItems:(NSArray *)items selected:(NSUInteger)selected;

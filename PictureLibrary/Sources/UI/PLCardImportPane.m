@@ -284,6 +284,12 @@ static const NSUInteger kCachedPictures = 400;
     [self updateControls];
 }
 
+- (void)importDidFinishWithCount:(NSUInteger)imported
+{
+    [_eventField setStringValue:[PLCardContents eventNameAfterImport:[self eventName] imported:imported]];
+    self.importing = NO;
+}
+
 - (void)updateControls
 {
     BOOL ready = !_importing && !_reading && _card != nil;

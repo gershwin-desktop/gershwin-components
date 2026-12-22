@@ -109,6 +109,10 @@ int main(void)
                "the bar counts what is on the card");
     PASS_EQUAL([PLCardContents statusLineForItems: @[items[0]] selected: 0], @"1 item, 1 new",
                "one of each");
+    PASS_EQUAL([PLCardContents eventNameAfterImport: @"Beach Day" imported: 3], @"",
+               "the event name is cleared once photos came in, so the next import makes its own event");
+    PASS_EQUAL([PLCardContents eventNameAfterImport: @"Beach Day" imported: 0], @"Beach Day",
+               "and kept when nothing came in, to try again");
   END_SET("what is on a card")
 
   START_SET("photos that cannot be read")

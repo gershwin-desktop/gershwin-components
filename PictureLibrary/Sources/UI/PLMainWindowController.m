@@ -1024,7 +1024,7 @@ static BOOL textHas(NSString *text, NSString *word)
 {
     _cardImport = NO;
     _importer.verifiesCopies = NO;
-    _cardPane.importing = NO;
+    [_cardPane importDidFinishWithCount:[photos count]];
     if ([photos count] > 0) {
         BOOL named = [_cardEventName length] > 0;
         // A name the person gave makes the import one event

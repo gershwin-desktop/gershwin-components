@@ -41,6 +41,9 @@
 /// An import runs: the buttons wait.
 @property (nonatomic, assign) BOOL importing;
 
+/// An import of IMPORTED photos ended: the buttons are back and the
+/// event name is cleared for the next import.
+- (void)importDidFinishWithCount:(NSUInteger)imported;
 /// Shows CARD, read again; KNOWN holds the duplicate keys of the
 /// library's photos.  The same card read again keeps its pictures.
 - (void)showCard:(PLCameraCard *)card known:(NSSet *)known;

@@ -155,6 +155,11 @@
     return videos;
 }
 
++ (NSString *)eventNameAfterImport:(NSString *)name imported:(NSUInteger)imported
+{
+    return imported > 0 ? @"" : (name ?: @"");
+}
+
 + (NSString *)statusLineForItems:(NSArray *)items selected:(NSUInteger)selected
 {
     NSUInteger fresh = [[self newIndexesOfItems:items] count];
