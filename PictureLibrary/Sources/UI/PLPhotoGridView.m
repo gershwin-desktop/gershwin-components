@@ -293,16 +293,20 @@ static const CGFloat kDragDistance = 4.0;
     NSDictionary *attrs = @{NSFontAttributeName: METRICS_FONT_LABEL_BOLD_10,
                             NSForegroundColorAttributeName: [NSColor whiteColor]};
     NSSize text = [badge sizeWithAttributes:attrs];
+    // Off the picture's corner by half the gap between a control and its label
     CGFloat inset = METRICS_SPACE_8 / 2;
-    CGFloat height = ceil(text.height) + 2;
-    CGFloat width = MIN(ceil(text.width) + 2 * inset, NSWidth(picture) - 2 * inset);
-    if (width <= 0 || height + 2 * inset > NSHeight(picture)) {
+    CGFloat height = 2 * ceil((ceil(text.height) + METRICS_BADGE_VERTICAL_PADDING) / 2);
+    // The round ends are half the height; the text stays between them
+    CGFloat end = height / 2;
+    CGFloat width = MIN(ceil(text.width) + 2 * end, NSWidth(picture) - 2 * inset);
+    if (width <= 2 * end || height + 2 * inset > NSHeight(picture)) {
         return;
     }
     NSRect r = NSMakeRect(NSMaxX(picture) - inset - width, NSMaxY(picture) - inset - height, width, height);
     [[NSColor colorWithCalibratedWhite:0 alpha:0.6] set];
-    [[NSBezierPath bezierPathWithRoundedRect:r xRadius:height / 2 yRadius:height / 2] fill];
-    [badge drawInRect:NSMakeRect(NSMinX(r) + inset, NSMinY(r) + 1, width - 2 * inset, ceil(text.height))
+    [[NSBezierPath bezierPathWithRoundedRect:r xRadius:end yRadius:end] fill];
+    [badge drawInRect:NSMakeRect(NSMinX(r) + end, NSMinY(r) + floor((height - ceil(text.height)) / 2),
+                                 width - 2 * end, ceil(text.height))
        withAttributes:attrs];
 }
 

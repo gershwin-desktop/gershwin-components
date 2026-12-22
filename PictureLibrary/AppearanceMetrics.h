@@ -241,5 +241,10 @@ static const float METRICS_BAR_SLIDER_WIDTH = 120.0;
 // segmented control is 30px wide, the search field 180px
 static const float METRICS_TOOLBAR_SEGMENT_WIDTH = 30.0;
 static const float METRICS_TOOLBAR_SEARCH_WIDTH = 180.0;
+// A badge on a picture (Imported, Video) is a pill in the emphasized
+// label font, its height the text's and this much more, rounded up to
+// the 2px grid.  Its text keeps half the height from either end, so no
+// letter runs into the round ends.
+static const float METRICS_BADGE_VERTICAL_PADDING = 2.0;
 
 #endif // APPEARANCE_METRICS_H
