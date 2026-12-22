@@ -71,6 +71,20 @@ int main(void)
     PASS(kind("weird.", 0, 0) == ST_KIND_OTHER, "a name ending in a dot");
     PASS(kind("", 0, 0) == ST_KIND_OTHER, "an empty name");
 
+    /* dates in the language the application speaks */
+    NSDate *day = [NSDate dateWithTimeIntervalSince1970: 1797940800]; /* 22 Dec 2026, 12:00 UTC */
+    NSLocale *german = [[[NSLocale alloc] initWithLocaleIdentifier: @"de_DE"] autorelease];
+    NSLocale *english = [[[NSLocale alloc] initWithLocaleIdentifier: @"en_US"] autorelease];
+    NSString *de = STFormatDateIn(day, german);
+    NSString *en = STFormatDateIn(day, english);
+    PASS([de isEqual: @"22.12.2026"], "a German date reads 22.12.2026 (%s)", [de UTF8String]);
+    PASS([en isEqual: @"Dec 22, 2026"], "an English one Dec 22, 2026 (%s)", [en UTF8String]);
+    PASS([[STDisplayLocale(@"de", german) localeIdentifier] hasPrefix: @"de"],
+         "a German user of the German application keeps the region");
+    PASS([[STDisplayLocale(@"de", english) localeIdentifier] hasPrefix: @"de"],
+         "an English region does not turn the German application's dates English");
+    PASS([[STDisplayLocale(@"en", english) localeIdentifier] isEqual: @"en_US"], "and English stays English");
+
     [arp release];
     return 0;
 }

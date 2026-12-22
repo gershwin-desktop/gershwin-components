@@ -28,3 +28,11 @@ NSString *STNameFromBytes(const char *bytes, size_t length);
 /// A path for the file manager from raw bytes, or nil when the bytes
 /// cannot be given as a string the system turns back into the same bytes.
 NSString *STPathFromBytes(const char *bytes, size_t length);
+
+/// The locale to show dates in: the user's, when it speaks the language
+/// the application speaks ("language", e.g. "de"), and otherwise that
+/// language's own, so that a German window never shows English dates.
+NSLocale *STDisplayLocale(NSString *language, NSLocale *user);
+
+/// A day as dates read in lists: "Dec 22, 2026", "22.12.2026".
+NSString *STFormatDateIn(NSDate *date, NSLocale *locale);

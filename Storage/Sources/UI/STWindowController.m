@@ -81,6 +81,10 @@ static const int kRefreshTicks = 4;
     if ((self = [super init])) {
         _selected = ST_NONE;
         _dates = [[NSDateFormatter alloc] init];
+        /* the dates speak the window's language, in the user's region
+         * when that speaks it too */
+        [_dates setLocale:STDisplayLocale(NSLocalizedString(@"LanguageCode", @"two-letter code of this language"),
+                                          [NSLocale currentLocale])];
         [_dates setDateStyle:NSDateFormatterMediumStyle];
         [_dates setTimeStyle:NSDateFormatterNoStyle];
         _numbers = [[NSNumberFormatter alloc] init];

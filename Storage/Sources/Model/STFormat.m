@@ -70,3 +70,21 @@ NSString *STPathFromBytes(const char *bytes, size_t length)
     }
     return path;
 }
+
+NSLocale *STDisplayLocale(NSString *language, NSLocale *user)
+{
+    NSString *spoken = [user objectForKey:NSLocaleLanguageCode];
+    if (user != nil && (language == nil || [spoken isEqual:language])) {
+        return user;
+    }
+    return [[NSLocale alloc] initWithLocaleIdentifier:language];
+}
+
+NSString *STFormatDateIn(NSDate *date, NSLocale *locale)
+{
+    NSDateFormatter *formatter = [[NSDateFormatter alloc] init];
+    [formatter setLocale:locale];
+    [formatter setDateStyle:NSDateFormatterMediumStyle];
+    [formatter setTimeStyle:NSDateFormatterNoStyle];
+    return [formatter stringFromDate:date] ?: @"";
+}
