@@ -141,6 +141,32 @@ int main(void)
     PASS(![mixed hasPositionForKey: @"bad"], "unreadable entries are skipped");
   END_SET("Persistence")
 
+  START_SET("Two programs at once")
+    NSString *both = [dir stringByAppendingPathComponent: @"both.plist"];
+    PlayerResumeStore *player = [[[PlayerResumeStore alloc] initWithPath: both] autorelease];
+    PlayerResumeStore *library = [[[PlayerResumeStore alloc] initWithPath: both] autorelease];
+    [player setPosition: 30 forKey: @"podcast:a"];
+    PASS([player save], "one program keeps a place");
+    [library setPosition: 60 forKey: @"podcast:b"];
+    [library setSpeed: 1.5 forKey: @"podcast:a"];
+    PASS([library save], "the other keeps another, not having read the first");
+    PlayerResumeStore *fresh = [[[PlayerResumeStore alloc] initWithPath: both] autorelease];
+    PASS([fresh positionForKey: @"podcast:a"] == 30 && [fresh positionForKey: @"podcast:b"] == 60,
+         "the file keeps both places");
+    PASS([fresh speedForKey: @"podcast:a"] == 1.5f, "and a speed set beside a place the other kept");
+    PASS([library positionForKey: @"podcast:a"] == 30, "the saving program has the other's place too");
+    PASS([player reloadIfChanged], "the first notices the change");
+    PASS([player positionForKey: @"podcast:b"] == 60, "and reads it");
+    PASS(![player reloadIfChanged], "once");
+    [library forgetKey: @"podcast:b"];
+    [library save];
+    [player setPosition: 45 forKey: @"podcast:a"];
+    [player save];
+    fresh = [[[PlayerResumeStore alloc] initWithPath: both] autorelease];
+    PASS(![fresh hasPositionForKey: @"podcast:b"] && [fresh positionForKey: @"podcast:a"] == 45,
+         "a place forgotten by one stays forgotten when the other saves");
+  END_SET("Two programs at once")
+
   {
     NSString *support = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
                                                               NSUserDomainMask, YES) objectAtIndex: 0];

@@ -72,7 +72,8 @@ Player_HEADER_FILES = \
 	PodcastOPML.h \
 	PodcastListening.h \
 	PodcastNotesText.h \
-	PodcastHTTP.h
+	PodcastHTTP.h \
+	PodcastSharedFile.h
 
 Player_OBJC_FILES = \
 	PlayerController.m \
@@ -112,6 +113,7 @@ Player_OBJC_FILES = \
 	PodcastListening.m \
 	PodcastNotesText.m \
 	PodcastHTTP.m \
+	PodcastSharedFile.m \
 	PlayerController+Podcast.m \
 	PlayerController+Audiobook.m
 

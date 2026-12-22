@@ -113,6 +113,7 @@ PLAYER_ENGINE = \
 	../Player/PodcastListening.m \
 	../Player/PodcastNotesText.m \
 	../Player/PodcastHTTP.m \
+	../Player/PodcastSharedFile.m \
 	../Player/PlayerResumeStore.m
 
 SoundLibrary_OBJC_FILES = $(SL_MODEL) $(SL_UI) $(PLAYER_ENGINE)

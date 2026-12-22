@@ -47,7 +47,7 @@ ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
 # Audiobooks: the model, the tags and chapters read with FFmpeg, and the
 # playback memory they are kept in
 t_Audiobook_OBJC_FILES += Support/TestMedia.m ../../Audiobook.m ../../AudiobookLibrary.m \
-	../../PlayerMediaInfo.m ../../PlayerResumeStore.m
+	../../PlayerMediaInfo.m ../../PlayerResumeStore.m ../../PodcastSharedFile.m
 t_Audiobook_TOOL_LIBS += $(FFMPEG_LIBS)
 
 # The show notes text both programs show
@@ -56,6 +56,9 @@ t_PodcastNotesText_TOOL_LIBS += -lgnustep-gui
 
 # The book that plays, through a session with a fake media player
 t_AudiobookPlayback_OBJC_FILES += Support/FakeMedia.m ../../AudiobookPlayback.m \
-	../../Audiobook.m ../../AudiobookLibrary.m ../../PlayerMediaInfo.m ../../PlayerResumeStore.m \
+	../../Audiobook.m ../../AudiobookLibrary.m ../../PlayerMediaInfo.m ../../PlayerResumeStore.m ../../PodcastSharedFile.m \
 	../../PlayerSession.m ../../PlayerPlaybackMachine.m ../../PlayerPlaylist.m ../../PlayerAsync.m
 t_AudiobookPlayback_TOOL_LIBS += $(FFMPEG_LIBS)
+
+# The playback memory Player and SoundLibrary share while both run
+t_PlayerResumeStore_OBJC_FILES += ../../PodcastSharedFile.m

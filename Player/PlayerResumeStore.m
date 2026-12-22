@@ -5,6 +5,7 @@
  */
 
 #import "PlayerResumeStore.h"
+#import "PodcastSharedFile.h"
 
 #include <math.h>
 
@@ -142,6 +143,7 @@ static BOOL isNumber(id value)
     self = [super init];
     if (self) {
         _path = [path copy];
+        _file = _path ? [[PodcastSharedFile alloc] initWithPath:_path] : nil;
         _items = [[NSMutableDictionary alloc] init];
         _rewindSeconds = PlayerResumeDefaultRewind;
         _rewindAfterPause = PlayerResumeDefaultRewindAfterPause;
@@ -153,21 +155,39 @@ static BOOL isNumber(id value)
 - (void)dealloc
 {
     [_path release];
+    [_file release];
+    [_lastLook release];
     [_items release];
     [super dealloc];
 }
 
 - (void)readFile
 {
-    if (!_path) {
-        return;
+    [self takePropertyList:[_file read]];
+}
+
+- (BOOL)reloadIfChanged
+{
+    [_lastLook release];
+    _lastLook = [[NSDate alloc] init];
+    if (_file == nil || _dirty || ![_file changedOnDisk]) {
+        return NO;
     }
-    NSData *data = [NSData dataWithContentsOfFile:_path];
-    if (!data) {
-        return;
+    [self readFile];
+    return YES;
+}
+
+/// What another program wrote shows here within a second
+- (void)lookAtFile
+{
+    if (_lastLook == nil || -[_lastLook timeIntervalSinceNow] >= 1.0) {
+        [self reloadIfChanged];
     }
-    id plist = [NSPropertyListSerialization propertyListWithData:data options:0
-                                                          format:NULL error:NULL];
+}
+
+- (void)takePropertyList:(id)plist
+{
+    [_items removeAllObjects];
     NSDictionary *items = [plist isKindOfClass:[NSDictionary class]] ? [plist objectForKey:kItemsKey] : nil;
     if (![items isKindOfClass:[NSDictionary class]]) {
         return;
@@ -215,6 +235,7 @@ static BOOL isNumber(id value)
 
 - (NSArray *)keys
 {
+    [self lookAtFile];
     return [_items allKeys];
 }
 
@@ -223,6 +244,7 @@ static BOOL isNumber(id value)
     if (!key) {
         return nil;
     }
+    [self lookAtFile];
     NSMutableDictionary *entry = [_items objectForKey:key];
     if (!entry && create) {
         entry = [NSMutableDictionary dictionary];
@@ -386,20 +408,13 @@ static BOOL isNumber(id value)
         _dirty = _dirty && _path;
         return YES;
     }
-    NSError *error = nil;
-    NSData *data = [NSPropertyListSerialization dataWithPropertyList:[self propertyList]
-                                                              format:NSPropertyListXMLFormat_v1_0
-                                                             options:0
-                                                               error:&error];
-    NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *dir = [_path stringByDeletingLastPathComponent];
-    if (!data || ![fm createDirectoryAtPath:dir withIntermediateDirectories:YES
-                                 attributes:nil error:&error]
-        || ![data writeToFile:_path atomically:YES]) {
-        NSLog(@"Player: cannot keep the playback memory in %@: %@", _path,
-              [error localizedDescription] ?: @"write failed");
+    // Merged with what the other program wrote since, which is taken in
+    id written = [_file save:[self propertyList]];
+    if (written == nil) {
+        NSLog(@"Player: cannot keep the playback memory in %@", _path);
         return NO;
     }
+    [self takePropertyList:written];
     _dirty = NO;
     return YES;
 }
