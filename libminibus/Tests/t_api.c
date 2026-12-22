@@ -323,9 +323,11 @@ static void test_fd(DBusConnection *a)
 
 /* ---- the event loop hooks ---- */
 
-typedef struct { DBusWatch *watch; int adds, removes, toggles; DBusTimeout *timeout; int tadds, tremoves; } hooks;
-static dbus_bool_t h_add_watch(DBusWatch *w, void *d) { hooks *h = d; h->watch = w; h->adds++; return TRUE; }
-static void h_remove_watch(DBusWatch *w, void *d) { (void)w; ((hooks *)d)->removes++; }
+typedef struct { DBusWatch *watch; int adds, removes, toggles; DBusTimeout *timeout; int tadds, tremoves; int added_fd, removed_fd; } hooks;
+static dbus_bool_t h_add_watch(DBusWatch *w, void *d) { hooks *h = d; h->watch = w; h->adds++; h->added_fd = dbus_watch_get_unix_fd(w); return TRUE; }
+/* A main loop takes back what it registered by asking the watch for its
+   socket, so the socket must still be there while the watch is removed. */
+static void h_remove_watch(DBusWatch *w, void *d) { hooks *h = d; h->removes++; h->removed_fd = dbus_watch_get_unix_fd(w); }
 static void h_toggle_watch(DBusWatch *w, void *d) { (void)w; ((hooks *)d)->toggles++; }
 static dbus_bool_t h_add_timeout(DBusTimeout *t, void *d) { hooks *h = d; h->timeout = t; h->tadds++; return TRUE; }
 static void h_remove_timeout(DBusTimeout *t, void *d) { (void)t; ((hooks *)d)->tremoves++; }
@@ -392,6 +394,7 @@ static void test_hooks(void)
 
     dbus_connection_close(c);
     CHECK(h.removes == 1, "watch removed on close");
+    CHECK(h.added_fd >= 0 && h.removed_fd == h.added_fd, "its socket is still there while it is removed");
     dbus_connection_unref(c);
 }
 

@@ -970,6 +970,19 @@ static void disconnect_locked(DBusConnection *c)
         return;
     }
     c->connected = false;
+    /* The watch goes first, while its socket and flags are still the
+       ones it was added with, as with libdbus: a main loop takes back
+       what it registered by asking the watch for them. */
+    if (c->watch) {
+        if (c->remove_watch) {
+            c->remove_watch(c->watch, c->watch_data);
+        }
+        if (c->watch->free_data) {
+            c->watch->free_data(c->watch->data);
+        }
+        free(c->watch);
+        c->watch = NULL;
+    }
     shutdown(c->fd, SHUT_RDWR);
     if (!c->io_busy) {
         close(c->fd);
@@ -989,16 +1002,6 @@ static void disconnect_locked(DBusConnection *c)
     DBusMessage *d = dbus_message_new_signal(DBUS_PATH_LOCAL, DBUS_INTERFACE_LOCAL, "Disconnected");
     if (d) {
         received_locked(c, d);
-    }
-    if (c->watch) {
-        if (c->remove_watch) {
-            c->remove_watch(c->watch, c->watch_data);
-        }
-        if (c->watch->free_data) {
-            c->watch->free_data(c->watch->data);
-        }
-        free(c->watch);
-        c->watch = NULL;
     }
     pthread_cond_broadcast(&c->cond);
 }
