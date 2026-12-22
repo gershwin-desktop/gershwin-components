@@ -15,6 +15,7 @@
 #import "STTrash.h"
 #import "STTreemapView.h"
 #import "STWorkspace.h"
+#include "STLayout.h"
 #include "STVolumes.h"
 
 #include <errno.h>
@@ -165,14 +166,16 @@ static const int kRefreshTicks = 4;
     CGFloat W = NSWidth(b), H = NSHeight(b);
 
     /* top bar: back to the disks, and where you are */
-    NSView *top = [[NSView alloc] initWithFrame:NSMakeRect(0, H - ST_BAR_HEIGHT, W, ST_BAR_HEIGHT)];
+    NSView *top = [[NSView alloc] initWithFrame:NSMakeRect(0, H - ST_TOP_BAR_HEIGHT, W, ST_TOP_BAR_HEIGHT)];
     [top setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     _disksButton = STButton(NSLocalizedString(@"All Disks", @"button back to the disks page"), self,
                             @selector(showDisks:));
-    [_disksButton setFrameOrigin:NSMakePoint(METRICS_SPACE_12, METRICS_SPACE_12)];
+    [_disksButton setFrameOrigin:NSMakePoint(METRICS_CONTENT_SIDE_MARGIN, METRICS_SPACE_12)];
     [top addSubview:_disksButton];
-    CGFloat px = NSMaxX([_disksButton frame]) + METRICS_SPACE_16;
-    _pathBar = [[STPathBar alloc] initWithFrame:NSMakeRect(px, METRICS_SPACE_12, W - px - METRICS_SPACE_12,
+    /* the path reads as a label beside the button, a control's spacing
+     * away */
+    CGFloat px = NSMaxX([_disksButton frame]) + METRICS_SPACE_12;
+    _pathBar = [[STPathBar alloc] initWithFrame:NSMakeRect(px, METRICS_SPACE_12, W - px - METRICS_CONTENT_SIDE_MARGIN,
                                                            METRICS_BUTTON_HEIGHT)];
     [_pathBar setAutoresizingMask:NSViewWidthSizable];
     _pathBar.target = self;
@@ -180,39 +183,54 @@ static const int kRefreshTicks = 4;
     [top addSubview:_pathBar];
     [_results addSubview:top];
 
-    /* bottom bar: what is going on, and what can be done */
-    NSView *bottom = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, W, ST_BAR_HEIGHT)];
+    /* bottom bar: what is going on, and what can be done.  The buttons
+     * for the selected item come last, the harmless one in the corner
+     * where a default button would stand, so the Trash is never the
+     * button the eye lands on first; Rescan, which acts on the whole
+     * scan, stands apart as a group of its own. */
+    NSView *bottom = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, W, ST_BOTTOM_BAR_HEIGHT)];
     [bottom setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
-    _trashButton = STButton(NSLocalizedString(@"Move to Trash", @"button"), self, @selector(moveToTrash:));
     _revealButton = STButton(NSLocalizedString(@"Show in Workspace", @"button"), self, @selector(showInWorkspace:));
+    _trashButton = STButton(NSLocalizedString(@"Move to Trash", @"button"), self, @selector(moveToTrash:));
     _rescanButton = STButton(NSLocalizedString(@"Rescan", @"button"), self, @selector(rescan:));
-    CGFloat x = W - METRICS_SPACE_12;
-    for (NSButton *button in @[ _trashButton, _revealButton, _rescanButton ]) {
-        x -= NSWidth([button frame]);
-        [button setFrameOrigin:NSMakePoint(x, METRICS_SPACE_12)];
+    NSArray *buttons = @[ _revealButton, _trashButton, _rescanButton ];
+    double widths[3], lefts[3];
+    const int newGroup[3] = { 0, 0, 1 };
+    NSUInteger i;
+    for (i = 0; i < 3; i++) {
+        widths[i] = NSWidth([buttons[i] frame]);
+    }
+    CGFloat buttonsLeft = st_row_from_right(W - METRICS_CONTENT_SIDE_MARGIN, widths, newGroup, 3,
+                                            METRICS_BUTTON_HORIZ_INTERSPACE, ST_BUTTON_GROUP_GAP, lefts);
+    for (i = 0; i < 3; i++) {
+        NSButton *button = buttons[i];
+        [button setFrameOrigin:NSMakePoint(lefts[i], METRICS_CONTENT_BOTTOM_MARGIN)];
         [button setAutoresizingMask:NSViewMinXMargin];
         [bottom addSubview:button];
-        x -= METRICS_BUTTON_HORIZ_INTERSPACE;
     }
+    /* the spinner and the status line share the buttons' row */
+    CGFloat spinnerSide = METRICS_SPACE_16;
     _spinner = [[NSProgressIndicator alloc]
-        initWithFrame:NSMakeRect(METRICS_SPACE_12, (ST_BAR_HEIGHT - METRICS_SPACE_16) / 2, METRICS_SPACE_16,
-                                 METRICS_SPACE_16)];
+        initWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN,
+                                 st_center_in_row(METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_HEIGHT, spinnerSide),
+                                 spinnerSide, spinnerSide)];
     [_spinner setStyle:NSProgressIndicatorSpinningStyle];
     [_spinner setIndeterminate:YES];
     [_spinner setDisplayedWhenStopped:NO];
     [bottom addSubview:_spinner];
-    CGFloat sx = NSMaxX([_spinner frame]) + METRICS_SPACE_8;
     _status = STLabel(@"", METRICS_FONT_SYSTEM_REGULAR_11);
     [_status setTextColor:STQuietTextColor()];
     [[_status cell] setLineBreakMode:NSLineBreakByTruncatingMiddle];
     CGFloat lh = NSHeight([_status frame]);
-    [_status setFrame:NSMakeRect(sx, (ST_BAR_HEIGHT - lh) / 2, x - sx - METRICS_SPACE_12, lh)];
+    CGFloat sx = METRICS_CONTENT_SIDE_MARGIN;
+    [_status setFrame:NSMakeRect(sx, st_center_in_row(METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_HEIGHT, lh),
+                                 buttonsLeft - METRICS_SPACE_12 - sx, lh)];
     [_status setAutoresizingMask:NSViewWidthSizable];
     [bottom addSubview:_status];
     [_results addSubview:bottom];
 
     /* middle: sidebar | list over treemap */
-    NSRect middle = NSMakeRect(0, ST_BAR_HEIGHT, W, H - 2 * ST_BAR_HEIGHT);
+    NSRect middle = NSMakeRect(0, ST_BOTTOM_BAR_HEIGHT, W, H - ST_TOP_BAR_HEIGHT - ST_BOTTOM_BAR_HEIGHT);
     NSSplitView *split = [[STSplitView alloc] initWithFrame:middle];
     [split setDelegate:self];
     [split setVertical:YES];
@@ -430,7 +448,7 @@ static const int kRefreshTicks = 4;
 {
     NSRect frame = [_status frame];
     CGFloat right = NSMaxX(frame);
-    frame.origin.x = spinning ? NSMaxX([_spinner frame]) + METRICS_SPACE_8 : METRICS_SPACE_12;
+    frame.origin.x = spinning ? NSMaxX([_spinner frame]) + METRICS_SPACE_8 : METRICS_CONTENT_SIDE_MARGIN;
     frame.size.width = right - frame.origin.x;
     [_status setFrame:frame];
     [[_status superview] setNeedsDisplay:YES];

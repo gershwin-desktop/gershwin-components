@@ -54,9 +54,15 @@
  * metrics Storage builds with does not have yet. */
 #define ST_BUTTON_TITLE_MARGIN (METRICS_SPACE_16)
 
-/* The bars above and below the window's contents hold one row of
- * buttons with the standard space around them. */
-#define ST_BAR_HEIGHT (METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_12)
+/* The bars above and below the results hold one row of controls with
+ * the window's margins toward its edges (16 px at the top, the topmost
+ * controls' space on the 2 px grid, 20 px at the bottom, 24 px at the
+ * sides) and the space between controls toward the panes. */
+#define ST_TOP_BAR_HEIGHT (METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12)
+#define ST_BOTTOM_BAR_HEIGHT (METRICS_SPACE_12 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN)
+/* Buttons that act on different things stand apart as groups, by space
+ * rather than by a line. */
+#define ST_BUTTON_GROUP_GAP (METRICS_SPACE_24)
 
 /* Treemap tiles smaller than this many square points are not divided. */
 #define ST_TREEMAP_MIN_AREA (METRICS_SPACE_8 * METRICS_SPACE_8)
