@@ -94,6 +94,16 @@ NSPopUpButton *SLMakePopUp(NSArray *titles, CGFloat width, id target, SEL action
     return popUp;
 }
 
+void SLFitPopUpToTitles(NSPopUpButton *popUp)
+{
+    // The cell's size holds the longest title, the arrows and the bezel;
+    // an even width keeps the spacing in multiples of 2
+    CGFloat needed = 2 * ceil(ceil([[popUp cell] cellSize].width) / 2);
+    if (needed > NSWidth([popUp frame])) {
+        [popUp setFrameSize:NSMakeSize(needed, METRICS_BUTTON_HEIGHT)];
+    }
+}
+
 NSTabView *SLMakeTabView(NSArray *titles, NSArray *panes)
 {
     NSSize largest = NSZeroSize;
