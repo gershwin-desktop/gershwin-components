@@ -27,6 +27,9 @@ Bottler_OBJC_FILES = \
 	BTInstalledPrograms.m \
 	BTInstallerRun.m \
 	BTManifest.m \
+	BTPartInstaller.m \
+	BTPartMatcher.m \
+	BTPartScript.m \
 	BTPrefix.m \
 	BTProcessList.m \
 	BTProgramFile.m \
@@ -46,6 +49,7 @@ ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
 Bottler_RESOURCE_FILES = \
+	Resources/Dependencies.plist \
 	Resources/PartRules.plist \
 	Resources/Wine.plist \
 	Launcher/obj/BottlerLauncher

@@ -153,7 +153,8 @@ AppGarden shows the programs, Bottler installs them, exactly as with Build.
 - Many installers are 32-bit even for 64-bit programs, so the FreeBSD version needs that patch from the start. It matches the exact bytes of this Wine version and fails otherwise.
 - The Linux root on NextBSD comes from the existing `nextbsd-linux-bootstrap` / InstallDevuanRuntime. It needs root once; Wine itself does not.
 - Only when needed: Wine Mono 10.4.1, Gecko 2.47.4, DXVK 2.7.1 (only with a real Vulkan driver).
-- `winetricks` (LGPL-2.1) is run as a separate program, pinned by checksum. It needs `cabextract`, declared in a `Dependencies.plist` so the desktop offers the package.
+- `winetricks` (LGPL-2.1) is run as a separate program, pinned by checksum. It needs `cabextract` and `unzip`, declared in a `Dependencies.plist` so the desktop can offer the packages.
+- Measured with small programs that lack one library each: six parts installed, 17 to 23 s for a whole program. From winget: Visual C++ 2005 and 2015+ (32-bit) and 2010 (64-bit). From `winetricks`: Visual Basic 4, Visual C++ 6 and 2003 (32-bit). That the files are there was checked, not that real programs run with them. Visual Basic 5 is refused by the pinned `winetricks` as broken with Wine 11.0. Visual Basic 6 comes from `web.archive.org`, which reset every connection from the test computer, so it is untested.
 - Wine is not a sandbox. The first-open warning says that the program can read and change the person's files.
 
 ## 9. Spikes, before feature code

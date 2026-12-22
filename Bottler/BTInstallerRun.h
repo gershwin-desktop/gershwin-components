@@ -35,10 +35,15 @@
  */
 @property (nonatomic, readonly) int exitStatus;
 
+/** Whether that is a success; codes are those besides 0 (NSNumber). */
+- (BOOL)succeededWithCodes:(NSArray *)codes;
 /** YES when finish ended it; the exit status then tells nothing. */
 - (BOOL)isEndRequested;
 /** From any thread: the person says that it is finished. */
 - (void)finish;
+
+/** What Wine is started with for an .exe or .msi file; options is one text or nil. */
++ (NSArray *)argumentsForInstaller:(NSString *)path options:(NSString *)options prefix:(BTPrefix *)prefix;
 
 /** YES when a process with this command line belongs to an installation. */
 + (BOOL)isInstallerCommandLine:(NSString *)commandLine;

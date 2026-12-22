@@ -40,6 +40,7 @@ static BOOL isCancellation(NSError *error)
 @synthesize program = _program;
 @synthesize isSilent = _isSilent;
 @synthesize startsProgram = _startsProgram;
+@synthesize installsMissing = _installsMissing;
 @synthesize keepsUnfinished = _keepsUnfinished;
 @synthesize wantsHelp = _wantsHelp;
 
@@ -56,6 +57,7 @@ static BOOL isCancellation(NSError *error)
            @"  -program <name>           Which program to use when there are several, such as psftp.exe\n"
            @"  -noGui                    Install without the installer's windows where it can do that\n"
            @"  -autoInstallLaunch        Start the application when it is ready\n"
+           @"  -installMissing           Install required parts of Windows without asking\n"
            @"  -keepBottleDir            Keep the unfinished application when something fails\n"
            @"  -h                        Show this help\n"
            @"\n"
@@ -82,6 +84,8 @@ static BOOL isCancellation(NSError *error)
             _isSilent = YES;
         } else if ([argument isEqual:@"-autoInstallLaunch"]) {
             _startsProgram = YES;
+        } else if ([argument isEqual:@"-installMissing"]) {
+            _installsMissing = YES;
         } else if ([argument isEqual:@"-keepBottleDir"]) {
             _keepsUnfinished = YES;
         } else if ([argument isEqual:@"-h"] || [argument isEqual:@"-help"] || [argument isEqual:@"--help"]) {
@@ -177,6 +181,39 @@ static BOOL isCancellation(NSError *error)
     return nil;
 }
 
+- (BTPartsAnswer)askForParts:(NSArray *)parts
+{
+    say(NSLocalizedString(@"The program needs parts of Windows that are missing:", @"Question, a list follows"));
+    for (BTPartMatch *part in parts) {
+        say([NSString stringWithFormat:@"  %@", [part title]]);
+    }
+    char line[32];
+    while (![self isCanceled]) {
+        printf("%s ", [NSLocalizedString(@"Install them? (y)es, (s)kip, (c)ancel:", @"Question") UTF8String]);
+        fflush(stdout);
+        if (fgets(line, sizeof(line), stdin) == NULL) {
+            say(NSLocalizedString(@"\nNobody answers, so they are left out. Use -installMissing to install them.",
+                                  @"Message"));
+            return BTPartsSkip;
+        }
+        switch (line[0]) {
+            case 'y':
+            case 'Y':
+            case '\n':
+                return BTPartsInstall;
+            case 's':
+            case 'S':
+                return BTPartsSkip;
+            case 'c':
+            case 'C':
+                return BTPartsCancel;
+            default:
+                break;
+        }
+    }
+    return BTPartsCancel;
+}
+
 #pragma mark - Steps
 
 - (BTWineStore *)storeWithError:(NSError **)error
@@ -259,6 +296,7 @@ static BOOL isCancellation(NSError *error)
     [installation setName:[manifest name]];
     [installation setVersion:[manifest version]];
     [installation setCatalogIdentifier:[manifest identifier]];
+    [installation setPackageDependencies:[installer packageDependencies]];
     [installation setSuccessCodes:[installer successCodes]];
     NSString *silent = _isSilent ? [installer silentArguments] : nil;
     [installation setInstallerArguments:silent ?: [installer customArguments]];
@@ -289,6 +327,20 @@ static BOOL isCancellation(NSError *error)
         }
     } else {
         installation = [self installationFromCatalogWithStore:store launcher:launcher folder:folder error:error];
+    }
+    BTPartInstaller *parts = [[[BTPartInstaller alloc]
+        initWithScriptPath:[[store wineDirectory] stringByAppendingPathComponent:@"share/bottler/winetricks"]
+                 rulesPath:[[NSBundle mainBundle] pathForResource:@"PartRules" ofType:@"plist"]
+            cacheDirectory:[[BTCatalogStore defaultDirectory] stringByAppendingPathComponent:@"Parts"]
+                     error:error] autorelease];
+    if (installation == nil || parts == nil) {
+        return nil;
+    }
+    [installation setPartInstaller:parts];
+    if (!_installsMissing) {
+        [installation setPartsQuestion:^BTPartsAnswer (NSArray *missing) {
+            return [self askForParts:missing];
+        }];
     }
     [installation setWantedProgram:_program];
     [installation setKeepsUnfinished:_keepsUnfinished];

@@ -18,10 +18,10 @@ int main(void)
 {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
     BTCommandLine *line = commandLine(@[@"-openPath", @"/a b/setup.exe", @"-noGui", @"-program", @"-odd.exe",
-                                        @"-autoInstallLaunch", @"-keepBottleDir"]);
+                                        @"-autoInstallLaunch", @"-installMissing", @"-keepBottleDir"]);
     PASS_EQUAL([line openPath], @"/a b/setup.exe", "a file to open");
     PASS_EQUAL([line program], @"-odd.exe", "a value may begin with a hyphen");
-    PASS([line isSilent] && [line startsProgram] && [line keepsUnfinished] && ![line wantsHelp], "all switches");
+    PASS([line isSilent] && [line startsProgram] && [line keepsUnfinished] && [line installsMissing] && ![line wantsHelp], "all switches");
     line = commandLine(@[@"-catalogBottleName", @"Some.Program"]);
     PASS([[line catalogName] isEqual:@"Some.Program"] && ![line isSilent] && ![line startsProgram]
          && [line program] == nil, "a program from the list, nothing else set");

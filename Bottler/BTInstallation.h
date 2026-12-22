@@ -6,6 +6,7 @@
 
 #import <Foundation/Foundation.h>
 #import "BTInstalledPrograms.h"
+#import "BTPartInstaller.h"
 #import "BTWineStore.h"
 
 extern NSString * const BTInstallationErrorDomain;
@@ -24,6 +25,13 @@ typedef NS_ENUM(NSInteger, BTInstallationError) {
 
 /** Picks one of several BTProgramChoice objects; nil cancels. */
 typedef BTProgramChoice *(^BTProgramChooser)(NSArray *choices);
+typedef NS_ENUM(NSInteger, BTPartsAnswer) {
+    BTPartsInstall,
+    BTPartsSkip,
+    BTPartsCancel
+};
+/** Asks whether these BTPartMatch objects are to be installed. */
+typedef BTPartsAnswer (^BTPartsQuestion)(NSArray *parts);
 /** Tells what is being done now, for the person. */
 typedef void (^BTInstallationStatus)(NSString *text);
 
@@ -42,6 +50,9 @@ typedef void (^BTInstallationStatus)(NSString *text);
     NSString *_catalogIdentifier;
     NSString *_installerArguments;
     NSArray *_successCodes;
+    BTPartInstaller *_partInstaller;
+    BTPartsQuestion _partsQuestion;
+    NSArray *_packageDependencies;
     BTProgramChooser _chooser;
     BTInstallationStatus _status;
     BOOL _isInstaller;
@@ -90,6 +101,12 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, copy) NSString *wantedProgram;
 /** Asked only when several programs could be meant; without it, the first is taken. */
 @property (nonatomic, copy) BTProgramChooser chooser;
+/** Installs what the program lacks; without it that is only reported. */
+@property (nonatomic, retain) BTPartInstaller *partInstaller;
+/** Asked before; without it parts are installed. */
+@property (nonatomic, copy) BTPartsQuestion partsQuestion;
+/** Packages the list says have to be there before. */
+@property (nonatomic, copy) NSArray *packageDependencies;
 @property (nonatomic, copy) BTInstallationStatus status;
 /** Leaves the hidden folder there when it fails, for a look inside. */
 @property (nonatomic, assign) BOOL keepsUnfinished;

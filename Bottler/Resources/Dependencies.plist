@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>packages</key>
+	<array>
+		<string>cabextract</string>
+		<string>unzip</string>
+	</array>
+	<key>os_overrides</key>
+	<dict>
+		<key>debian</key>
+		<dict>
+			<key>description</key>
+			<string>Unpacks parts of Windows that some programs need</string>
+			<key>packages</key>
+			<array>
+				<string>cabextract</string>
+				<string>unzip</string>
+			</array>
+		</dict>
+		<key>arch</key>
+		<dict>
+			<key>description</key>
+			<string>Unpacks parts of Windows that some programs need</string>
+			<key>packages</key>
+			<array>
+				<string>cabextract</string>
+				<string>unzip</string>
+			</array>
+		</dict>
+		<key>freebsd</key>
+		<dict>
+			<key>description</key>
+			<string>Unpacks parts of Windows that some programs need</string>
+			<key>packages</key>
+			<array>
+				<string>cabextract</string>
+				<string>unzip</string>
+			</array>
+		</dict>
+		<key>nextbsd</key>
+		<dict>
+			<key>description</key>
+			<string>Unpacks parts of Windows that some programs need</string>
+			<key>packages</key>
+			<array>
+				<string>cabextract</string>
+				<string>unzip</string>
+			</array>
+		</dict>
+		<key>linux</key>
+		<dict>
+			<key>description</key>
+			<string>Distribution not listed here, so no package names are known</string>
+			<key>packages</key>
+			<array/>
+		</dict>
+	</dict>
+</dict>
+</plist>

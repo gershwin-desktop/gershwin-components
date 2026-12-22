@@ -1,0 +1,186 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "BTPartInstaller.h"
+#import "BTCatalogStore.h"
+#import "BTInstallerRun.h"
+#import "BTProgramFolder.h"
+#import "BWToolPath.h"
+
+NSString * const BTPartInstallerErrorDomain = @"io.github.gershwin-desktop.Bottler.PartInstaller";
+
+static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
+{
+    if (error != NULL) {
+        *error = [NSError errorWithDomain:BTPartInstallerErrorDomain
+                                     code:code
+                                 userInfo:@{NSLocalizedDescriptionKey: text}];
+    }
+    return NO;
+}
+
+@implementation BTPartInstaller
+
+- (id)initWithScriptPath:(NSString *)scriptPath
+               rulesPath:(NSString *)rulesPath
+          cacheDirectory:(NSString *)cacheDirectory
+                   error:(NSError **)error
+{
+    self = [super init];
+    if (self != nil) {
+        _matcher = [[BTPartMatcher matcherWithScriptPath:scriptPath rulesPath:rulesPath error:error] retain];
+        _scriptPath = [scriptPath copy];
+        _cacheDirectory = [cacheDirectory copy];
+        if (_matcher == nil) {
+            [self release];
+            return nil;
+        }
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_matcher release];
+    [_scriptPath release];
+    [_cacheDirectory release];
+    [_run release];
+    [super dealloc];
+}
+
+- (void)cancel
+{
+    @synchronized (self) {
+        _isCanceled = YES;
+        [_run finish];
+    }
+}
+
+- (BOOL)goesOnWithError:(NSError **)error
+{
+    @synchronized (self) {
+        return !_isCanceled || fail(error, BTPartInstallerErrorCanceled, NSLocalizedString(@"Canceled.", @"Error"));
+    }
+}
+
+- (NSArray *)partsForMissingFiles:(NSArray *)files
+{
+    NSMutableArray *parts = [NSMutableArray array];
+    NSMutableSet *known = [NSMutableSet set];
+    for (BTMissingFile *file in files) {
+        BTPartMatch *match = [_matcher matchForFile:[file fileName] architecture:[file architecture]];
+        NSString *part = [match partIdentifier];
+        if (part != nil && ![known containsObject:part]) {
+            [known addObject:part];
+            [parts addObject:match];
+        }
+    }
+    return parts;
+}
+
+- (BOOL)runArguments:(NSArray *)arguments
+              folder:(NSString *)folder
+            inPrefix:(BTPrefix *)prefix
+               title:(NSString *)title
+        successCodes:(NSArray *)codes
+               error:(NSError **)error
+{
+    BTInstallerRun *run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
+    @synchronized (self) {
+        [_run release];
+        _run = [run retain];
+        if (_isCanceled) {
+            [_run finish];
+        }
+    }
+    return [run runWithArguments:arguments folder:folder error:error]
+        && [self goesOnWithError:error]
+        && ([run succeededWithCodes:codes] || fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
+            NSLocalizedString(@"The %@ could not be installed (%d).", @"Error with a part and a number"), title, [run exitStatus]]));
+}
+
+- (BOOL)installPackage:(NSString *)identifier inPrefix:(BTPrefix *)prefix error:(NSError **)error
+{
+    BTCatalogStore *list = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
+    BTCatalog *catalog = [list refreshWithError:error] ? [list catalogWithError:error] : nil;
+    if (catalog == nil) {
+        return NO;
+    }
+    BTCatalogEntry *entry = [catalog entryWithIdentifier:identifier];
+    if (entry == nil) {
+        return fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
+            NSLocalizedString(@"The required part \"%@\" is not in the list.", @"Error with an identifier"), identifier]);
+    }
+    BTManifest *manifest = [list manifestForEntry:entry error:error];
+    if (manifest == nil) {
+        return NO;
+    }
+    BTInstaller *installer = [manifest bestInstallerForLanguage:@"en-US"];
+    NSString *silent = [installer silentArguments];
+    if (silent == nil || [[installer type] isEqual:@"zip"] || [[installer type] isEqual:@"portable"]) {
+        return fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
+            NSLocalizedString(@"The required part \"%@\" cannot be installed here.", @"Error with a name"),
+            [manifest name]]);
+    }
+    NSString *folder = [_cacheDirectory stringByAppendingPathComponent:[installer sha256]];
+    if (![[NSFileManager defaultManager] createDirectoryAtPath:folder withIntermediateDirectories:YES
+                                                    attributes:nil error:error]) {
+        return NO;
+    }
+    NSString *path = [list downloadInstaller:installer intoFolder:folder progress:^BOOL (long long done, long long total) {
+        (void)done;
+        (void)total;
+        return [self goesOnWithError:NULL];
+    } error:error];
+    return path != nil
+        && [self runArguments:[BTInstallerRun argumentsForInstaller:path options:silent prefix:prefix]
+                       folder:folder inPrefix:prefix title:[manifest name]
+                 successCodes:[installer successCodes] error:error];
+}
+
+- (BOOL)runScriptEntry:(NSString *)entry title:(NSString *)title inPrefix:(BTPrefix *)prefix error:(NSError **)error
+{
+    for (NSString *tool in @[@"cabextract", @"unzip"]) {
+        if (BWToolPath(tool) == nil) {
+            return fail(error, BTPartInstallerErrorTool, [NSString stringWithFormat:
+                NSLocalizedString(@"The program \"%@\" is needed for a required part and is not installed.",
+                                  @"Error with the name of a command line tool"), tool]);
+        }
+    }
+    NSMutableDictionary *environment = [NSMutableDictionary dictionaryWithDictionary:
+        [prefix environmentWithBase:[[NSProcessInfo processInfo] environment]]];
+    [environment setObject:[prefix winePath] forKey:@"WINE"];
+    [environment setObject:[_cacheDirectory stringByAppendingPathComponent:@"winetricks"] forKey:@"W_CACHE"];
+    /* It would ask the web for a newer one and speak of it. */
+    [environment setObject:@"disabled" forKey:@"WINETRICKS_LATEST_VERSION_CHECK"];
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    [task setLaunchPath:@"/bin/sh"];
+    [task setArguments:@[_scriptPath, @"-q", entry]];
+    [task setEnvironment:environment];
+    [task setCurrentDirectoryPath:[prefix directory]];
+    [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
+    [task launch];
+    while ([task isRunning]) {
+        if (![self goesOnWithError:NULL]) {
+            [task terminate];
+            [prefix stop];
+        }
+        [NSThread sleepForTimeInterval:0.2];
+    }
+    [prefix stop];
+    return [self goesOnWithError:error]
+        && ([task terminationStatus] == 0 || fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
+            NSLocalizedString(@"The %@ could not be installed (%d).", @"Error with a part and a number"),
+            title, [task terminationStatus]]));
+}
+
+- (BOOL)installPart:(BTPartMatch *)part inPrefix:(BTPrefix *)prefix error:(NSError **)error
+{
+    return [part wingetIdentifier] != nil ? [self installPackage:[part wingetIdentifier] inPrefix:prefix error:error]
+        : [self runScriptEntry:[part verb] title:[part title] inPrefix:prefix error:error];
+}
+
+@end

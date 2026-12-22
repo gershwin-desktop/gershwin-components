@@ -22,6 +22,7 @@ typedef NS_ENUM(int, BTExitStatus) {
     NSString *_program;
     BOOL _isSilent;
     BOOL _startsProgram;
+    BOOL _installsMissing;
     BOOL _keepsUnfinished;
     BOOL _wantsHelp;
     BTInstallation *_installation;
@@ -37,6 +38,7 @@ typedef NS_ENUM(int, BTExitStatus) {
 @property (nonatomic, readonly) NSString *program;
 @property (nonatomic, readonly) BOOL isSilent;
 @property (nonatomic, readonly) BOOL startsProgram;
+@property (nonatomic, readonly) BOOL installsMissing;
 @property (nonatomic, readonly) BOOL keepsUnfinished;
 @property (nonatomic, readonly) BOOL wantsHelp;
 

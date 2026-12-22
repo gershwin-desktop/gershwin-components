@@ -65,6 +65,9 @@ static void tellDesktop(void)
 @synthesize wantedProgram = _wantedProgram;
 @synthesize personalFolders = _personalFolders;
 @synthesize pathInside = _pathInside;
+@synthesize partInstaller = _partInstaller;
+@synthesize partsQuestion = _partsQuestion;
+@synthesize packageDependencies = _packageDependencies;
 @synthesize chooser = _chooser;
 @synthesize status = _status;
 @synthesize isInstaller = _isInstaller;
@@ -99,6 +102,9 @@ static void tellDesktop(void)
     [_wantedProgram release];
     [_personalFolders release];
     [_pathInside release];
+    [_partInstaller release];
+    [_partsQuestion release];
+    [_packageDependencies release];
     [_chooser release];
     [_status release];
     [_missingFiles release];
@@ -125,6 +131,7 @@ static void tellDesktop(void)
     @synchronized (self) {
         _isCanceled = YES;
         [_run finish];
+        [_partInstaller cancel];
     }
 }
 
@@ -307,28 +314,9 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
 
 #pragma mark - Steps
 
-- (BOOL)isSuccess:(int)status
-{
-    /* Success with a restart of Windows pending: 3010 and 1641. */
-    if (status == 0 || status == (3010 & 0xff) || status == (1641 & 0xff)) {
-        return YES;
-    }
-    for (NSNumber *code in _successCodes) {
-        if (([code intValue] & 0xff) == status) {
-            return YES;
-        }
-    }
-    return NO;
-}
-
 - (BOOL)runInstaller:(NSString *)path inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
-    NSMutableArray *arguments = [NSMutableArray array];
-    if (isPackage(path)) {
-        [arguments addObjectsFromArray:@[@"msiexec", @"/i"]];
-    }
-    [arguments addObject:[prefix windowsPathForPath:path]];
-    [arguments addObjectsFromArray:[BTShortcut argumentsInText:_installerArguments]];
+    NSArray *arguments = [BTInstallerRun argumentsForInstaller:path options:_installerArguments prefix:prefix];
     BTInstallerRun *run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
     @synchronized (self) {
         _run = [run retain];
@@ -341,7 +329,7 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
         [_run release];
         _run = nil;
     }
-    if (ok && ![run isEndRequested] && ![self isSuccess:[run exitStatus]]) {
+    if (ok && ![run isEndRequested] && ![run succeededWithCodes:_successCodes]) {
         return fail(error, BTInstallationErrorInstaller, [NSString stringWithFormat:
             NSLocalizedString(@"The installer was canceled or did not succeed (%d).", @"Error with a number"),
             [run exitStatus]]);
@@ -529,6 +517,48 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     return missing != nil;
 }
 
+/* A part can need another one, which shows only when it is there. */
+- (BOOL)installPartsFor:(BTProgramChoice *)choice prefix:(BTPrefix *)prefix error:(NSError **)error
+{
+    NSMutableSet *tried = [NSMutableSet set];
+    while (_partInstaller != nil) {
+        NSMutableArray *needed = [NSMutableArray array];
+        for (BTMissingFile *file in _missingFiles) {
+            if ([file isNeededByProgram]) {
+                [needed addObject:file];
+            }
+        }
+        NSMutableArray *parts = [NSMutableArray array];
+        for (BTPartMatch *part in [_partInstaller partsForMissingFiles:needed]) {
+            if (![tried containsObject:[part partIdentifier]]) {
+                [parts addObject:part];
+                [tried addObject:[part partIdentifier]];
+            }
+        }
+        if ([parts count] == 0) {
+            return YES;
+        }
+        BTPartsAnswer answer = _partsQuestion == nil ? BTPartsInstall : _partsQuestion(parts);
+        if (answer == BTPartsCancel) {
+            return fail(error, BTInstallationErrorCanceled, NSLocalizedString(@"Canceled.", @"Error"));
+        }
+        if (answer == BTPartsSkip) {
+            return YES;
+        }
+        for (BTPartMatch *part in parts) {
+            [self tell:[NSString stringWithFormat:
+                NSLocalizedString(@"Installing the %@...", @"Installation status with a part"), [part title]]];
+            if (![_partInstaller installPart:part inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
+                return NO;
+            }
+        }
+        if (![self findMissingFilesFor:choice prefix:prefix error:error]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
 - (NSDictionary *)infoForChoice:(BTProgramChoice *)choice
                         version:(NSString *)version
                          prefix:(BTPrefix *)prefix
@@ -568,6 +598,13 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     [self tell:NSLocalizedString(@"Preparing Windows...", @"Installation status")];
     if (![prefix createWithError:error] || ![self goesOnWithError:error]) {
         return NO;
+    }
+    for (NSString *package in _partInstaller == nil ? nil : _packageDependencies) {
+        [self tell:[NSString stringWithFormat:
+            NSLocalizedString(@"Installing the %@...", @"Installation status with a part"), package]];
+        if (![_partInstaller installPackage:package inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
+            return NO;
+        }
     }
     NSString *unpacked = [[[writer windowsDirectory] stringByDeletingLastPathComponent]
         stringByAppendingPathComponent:@"Unpacked"];
@@ -617,7 +654,8 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         }
     }
     [[NSFileManager defaultManager] removeItemAtPath:unpacked error:NULL];
-    if (![self findMissingFilesFor:choice prefix:prefix error:error]) {
+    if (![self findMissingFilesFor:choice prefix:prefix error:error]
+        || ![self installPartsFor:choice prefix:prefix error:error]) {
         return NO;
     }
 

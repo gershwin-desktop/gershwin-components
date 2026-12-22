@@ -6,6 +6,7 @@
 
 #import "BTInstallerRun.h"
 #import "BTProcessList.h"
+#import "BTShortcut.h"
 
 /* An installer that starts the next one needs a moment to do so. */
 static const NSTimeInterval quietTime = 2.0;
@@ -89,6 +90,31 @@ static NSString *programPath(NSString *commandLine)
         return NO;
     }
     return YES;
+}
+
++ (NSArray *)argumentsForInstaller:(NSString *)path options:(NSString *)options prefix:(BTPrefix *)prefix
+{
+    NSMutableArray *arguments = [NSMutableArray array];
+    if ([[[path pathExtension] lowercaseString] isEqual:@"msi"]) {
+        [arguments addObjectsFromArray:@[@"msiexec", @"/i"]];
+    }
+    [arguments addObject:[prefix windowsPathForPath:path]];
+    [arguments addObjectsFromArray:[BTShortcut argumentsInText:options]];
+    return arguments;
+}
+
+- (BOOL)succeededWithCodes:(NSArray *)codes
+{
+    /* Success with a restart of Windows pending: 3010 and 1641. */
+    if (_exitStatus == 0 || _exitStatus == (3010 & 0xff) || _exitStatus == (1641 & 0xff)) {
+        return YES;
+    }
+    for (NSNumber *code in codes) {
+        if (([code intValue] & 0xff) == _exitStatus) {
+            return YES;
+        }
+    }
+    return NO;
 }
 
 - (BOOL)isInstalling
