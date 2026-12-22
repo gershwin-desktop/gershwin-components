@@ -19,4 +19,8 @@
  * heading. */
 + (NSString *)linesForTXTDictionary:(NSDictionary *)dict;
 
+/* The computer model a host publishes in its device information record
+ * ("model" key, such as "Macmini9,1"); nil when absent or empty. */
++ (NSString *)modelForTXTDictionary:(NSDictionary *)dict;
+
 @end

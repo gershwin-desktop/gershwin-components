@@ -10,6 +10,7 @@
 #import <AppKit/NSTableView.h>
 #import <AppKit/NSScrollView.h>
 #import <AppKit/NSTextView.h>
+#import <AppKit/NSSearchField.h>
 #import <Foundation/NSNetServices.h>
 
 @interface NetworkBrowser : NSResponder
@@ -27,11 +28,22 @@
   NSNetServiceBrowser *serviceBrowser;
   NSMutableArray *types;
   NSMutableArray *services;
+  NSSearchField *filterField;
+  NSString *filterText;
+  NSMutableSet *failedResolves;
+  BOOL applyingFilter;
+  NSMutableSet *askedModels;
+  NSMutableDictionary *hostModels;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification;
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)theApp;
 - (void)openSelectedServiceInBrowser:(id)sender;
 - (NSURL *)selectedServiceURL;
+- (void)filterChanged:(id)sender;
+- (void)resolveAgain:(id)sender;
+- (void)copyHostAndPort:(id)sender;
+- (void)copyAddress:(id)sender;
+- (void)copyConnection:(id)sender;
 
 @end

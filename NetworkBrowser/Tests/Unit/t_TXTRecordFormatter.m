@@ -39,6 +39,17 @@ int main(void)
     "nil dictionary yields nil");
   PASS([TXTRecordFormatter stringForValue: [NSNull null]] == nil,
     "NSNull value yields nil");
+  PASS_EQUAL([TXTRecordFormatter modelForTXTDictionary:
+    [NSDictionary dictionaryWithObject:
+      [@"Macmini9,1" dataUsingEncoding: NSUTF8StringEncoding] forKey: @"model"]],
+    @"Macmini9,1", "model of a device information record");
+  PASS([TXTRecordFormatter modelForTXTDictionary:
+    [NSDictionary dictionaryWithObject: v forKey: @"foo"]] == nil,
+    "no model key");
+  PASS([TXTRecordFormatter modelForTXTDictionary:
+    [NSDictionary dictionaryWithObject:
+      [NSData data] forKey: @"model"]] == nil, "empty model");
+
   [pool release];
   return 0;
 }

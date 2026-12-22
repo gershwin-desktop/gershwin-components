@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_ServiceTypeName t_TXTRecordFormatter
+TEST_TOOL_NAME =  t_ServiceTypeName t_TXTRecordFormatter t_ServiceConnection t_ServiceAddresses
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -23,6 +23,8 @@ ADDITIONAL_OBJCCFLAGS += -Wno-deprecated
 
 t_ServiceTypeName_OBJC_FILES=t_ServiceTypeName.m
 t_TXTRecordFormatter_OBJC_FILES=t_TXTRecordFormatter.m
+t_ServiceConnection_OBJC_FILES=t_ServiceConnection.m
+t_ServiceAddresses_OBJC_FILES=t_ServiceAddresses.m
 
 -include GNUmakefile.preamble
 -include make-check.mak
