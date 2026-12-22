@@ -165,10 +165,11 @@ withLazySubmenusFilledFromService:(NSString *)serviceName
     return ![visible respondsToSelector:@selector(boolValue)] || [visible boolValue];
 }
 
-+ (NSNumber *)currentIdForTitlePath:(NSArray *)titles
-                        fromService:(NSString *)serviceName
-                         objectPath:(NSString *)objectPath
-                         connection:(id<DBusMenuLayoutSource>)connection
++ (NSArray *)currentItemForTitlePath:(NSArray *)titles
+                         occurrences:(NSArray *)occurrences
+                         fromService:(NSString *)serviceName
+                          objectPath:(NSString *)objectPath
+                          connection:(id<DBusMenuLayoutSource>)connection
 {
     if ([titles count] == 0) {
         return nil;
@@ -200,6 +201,7 @@ withLazySubmenusFilledFromService:(NSString *)serviceName
             current = fetched;
         }
         NSString *wanted = [titles objectAtIndex:level];
+        NSUInteger toSkip = [[occurrences objectAtIndex:level] unsignedIntegerValue];
         NSArray *match = nil;
         id children = [current objectAtIndex:2];
         if (![children isKindOfClass:[NSArray class]]) {
@@ -212,6 +214,10 @@ withLazySubmenusFilledFromService:(NSString *)serviceName
             }
             NSString *label = [[self propertiesOfLayoutItem:child] objectForKey:@"label"];
             if ([[self displayLabel:label] isEqualToString:wanted]) {
+                if (toSkip > 0) {
+                    toSkip--;
+                    continue;
+                }
                 match = child;
                 break;
             }
@@ -221,8 +227,7 @@ withLazySubmenusFilledFromService:(NSString *)serviceName
         }
         current = match;
     }
-    id itemId = [current objectAtIndex:0];
-    return [itemId isKindOfClass:[NSNumber class]] ? itemId : nil;
+    return [[current objectAtIndex:0] isKindOfClass:[NSNumber class]] ? current : nil;
 }
 
 @end

@@ -606,28 +606,20 @@ static void cacheShortcut(NSString *service, NSNumber *itemId,
     // This ensures we control the exact values without GNUstep auto-setting anything
     if ([keyEquivalent length] > 0) {
         [menuItem setKeyEquivalent:keyEquivalent];
-        if (modifierMask > 0) {
-            // WORKAROUND: GNUstep doesn't display Control shortcuts properly in menus
-            // For display: Convert NSControlKeyMask to NSCommandKeyMask 
-            // For X11 registration: Keep original NSControlKeyMask (X11ShortcutManager will convert to Alt)
-            NSUInteger displayModifierMask = modifierMask;
-            BOOL hasControlKey = (modifierMask & NSControlKeyMask) != 0;
-            
-            if (hasControlKey) {
-                // Display as Command in menu
-                displayModifierMask = (modifierMask & ~NSControlKeyMask) | NSCommandKeyMask;
-                NSDebugLog(@"DBusMenuParser: Control shortcut will display as Command but register as Alt for X11");
-                
-                // Store ORIGINAL modifier (Control) in a way X11ShortcutManager can retrieve it
-                // We'll use the menu item's tag to encode the original modifier
-                // Tag format: upper 16 bits = original modifier flags, lower 16 bits = item ID
-                NSUInteger originalModBits = (modifierMask >> 8) & 0xFFFF; // Extract relevant modifier bits
-                NSUInteger itemIdBits = [[menuItem representedObject] intValue] & 0xFFFF;
-                [menuItem setTag:(originalModBits << 16) | itemIdBits];
-            }
-            
-            [menuItem setKeyEquivalentModifierMask:displayModifierMask];
+        // Always set: a new item has the Command modifier, and a bare Delete is none
+        // WORKAROUND: GNUstep doesn't display Control shortcuts properly in menus
+        // For display: Convert NSControlKeyMask to NSCommandKeyMask 
+        // For X11 registration: Keep original NSControlKeyMask (X11ShortcutManager will convert to Alt)
+        NSUInteger displayModifierMask = modifierMask;
+        BOOL hasControlKey = (modifierMask & NSControlKeyMask) != 0;
+        
+        if (hasControlKey) {
+            // Display as Command in menu
+            displayModifierMask = (modifierMask & ~NSControlKeyMask) | NSCommandKeyMask;
+            NSDebugLog(@"DBusMenuParser: Control shortcut will display as Command but register as Alt for X11");
         }
+        
+        [menuItem setKeyEquivalentModifierMask:displayModifierMask];
         NSDebugLog(@"DBusMenuParser: Set shortcut: key='%@', modifiers=%lu (display=%lu)", 
               keyEquivalent, (unsigned long)modifierMask, (unsigned long)[menuItem keyEquivalentModifierMask]);
         
@@ -689,32 +681,12 @@ static void cacheShortcut(NSString *service, NSNumber *itemId,
         [submenu setAutoenablesItems:NO];
         NSDebugLog(@"DBusMenuParser: Created NSMenu object for submenu: %@", submenu);
         
-        // Create submenu items - but mark that we may need to refresh them via AboutToShow
-        NSDebugLog(@"DBusMenuParser: Adding %lu initial child items to submenu...", (unsigned long)[children count]);
-        NSUInteger addedItems = 0;
-        for (NSUInteger childIndex = 0; childIndex < [children count]; childIndex++) {
-            id childItem = [children objectAtIndex:childIndex];
-            NSDebugLog(@"DBusMenuParser: Processing child item %lu: %@ (%@)", 
-                  childIndex, childItem, [childItem class]);
-            
-            NSMenuItem *childMenuItem = [self createMenuItemFromLayoutItem:childItem 
-                                                               serviceName:serviceName 
-                                                                objectPath:objectPath 
-                                                            dbusConnection:dbusConnection];
-            if (childMenuItem) {
-                [submenu addItem:childMenuItem];
-                addedItems++;
-                NSDebugLog(@"DBusMenuParser: Added child menu item '%@' to submenu '%@' (total now: %lu)", 
-                      [childMenuItem title], label, addedItems);
-            } else {
-                NSDebugLog(@"DBusMenuParser: ERROR: Failed to create child menu item %lu for submenu '%@'", 
-                      childIndex, label);
-            }
-        }
-        
-        NSDebugLog(@"DBusMenuParser: Finished adding items to submenu - %lu added out of %lu attempted", 
-              addedItems, (unsigned long)[children count]);
-        
+        [self addItemsFromLayoutChildren:children
+                                  toMenu:submenu
+                             serviceName:serviceName
+                              objectPath:objectPath
+                          dbusConnection:dbusConnection];
+
         // Set up submenu with delegate and attach it to the menu item
         [DBusSubmenuManager setupSubmenu:submenu
                              forMenuItem:menuItem
@@ -773,6 +745,30 @@ static void cacheShortcut(NSString *service, NSNumber *itemId,
     return menuItem;
 }
 
++ (void)addItemsFromLayoutChildren:(NSArray *)children
+                            toMenu:(NSMenu *)menu
+                       serviceName:(NSString *)serviceName
+                        objectPath:(NSString *)objectPath
+                    dbusConnection:(GNUDBusConnection *)dbusConnection
+{
+    NSMenuItem *separator = nil;
+    for (id child in children) {
+        NSMenuItem *item = [self createMenuItemFromLayoutItem:child
+                                                  serviceName:serviceName
+                                                   objectPath:objectPath
+                                               dbusConnection:dbusConnection];
+        if ([item isSeparatorItem]) {
+            separator = item;
+        } else if (item != nil) {
+            if (separator != nil && [menu numberOfItems] > 0) {
+                [menu addItem:separator];
+            }
+            separator = nil;
+            [menu addItem:item];
+        }
+    }
+}
+
 + (NSDictionary *)convertPropertiesToDictionary:(id)propertiesObj
 {
     return [DBusMenuLayout dictionaryFromProperties:propertiesObj];
@@ -784,7 +780,6 @@ static void cacheShortcut(NSString *service, NSNumber *itemId,
     
     @try {
         [DBusMenuActionHandler cleanup];
-        [DBusSubmenuManager cleanup];
         NSDebugLog(@"DBusMenuParser: Cleanup completed successfully");
     } @catch (NSException *exception) {
         NSDebugLog(@"DBusMenuParser: Exception during cleanup: %@", exception);

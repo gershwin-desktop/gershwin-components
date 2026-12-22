@@ -4,108 +4,27 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* Each program numbers its D-Bus menu items on its own, so two programs
-   can have a submenu with the same id.  Opening one program's submenu must
-   not keep the other's from being asked with AboutToShow.  Headless: the
-   connection, the parser and the Quit controller are stand-ins. */
+/* A program's D-Bus submenus are filled when they open: the menu shows
+   what the program exports after AboutToShow and the "opened" event, on the
+   first opening and on every later one, and the program hears when it
+   closes.  Real menus are opened and closed the way the menu bar's tracking
+   does it, so DISPLAY has to name a private X server; the connection with
+   the program behind it, the shortcuts and the Quit controller are
+   stand-ins. */
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
+#import "GSTestPlainTheme.h"
+#import "DBusMenuParser.h"
 #import "DBusSubmenuManager.h"
 
-/* Records which programs were asked with AboutToShow and answers that the
-   submenu changed, so the delegate refreshes it. */
-@interface GNUDBusConnection : NSObject
-{
-@public
-  NSMutableArray *asked;
-}
-- (id) callMethod: (NSString *)method
-        onService: (NSString *)service
-       objectPath: (NSString *)path
-        interface: (NSString *)interface
-        arguments: (NSArray *)arguments;
+@interface X11ShortcutManager : NSObject
 @end
-
-@implementation GNUDBusConnection
-- (id) init
+@implementation X11ShortcutManager
++ (id) sharedManager
 {
-  if ((self = [super init]) != nil)
-    {
-      asked = [NSMutableArray new];
-    }
-  return self;
+  return nil;
 }
-- (void) dealloc
-{
-  [asked release];
-  [super dealloc];
-}
-- (id) callMethod: (NSString *)method
-        onService: (NSString *)service
-       objectPath: (NSString *)path
-        interface: (NSString *)interface
-        arguments: (NSArray *)arguments
-{
-  if ([method isEqualToString: @"AboutToShow"])
-    {
-      [asked addObject: service];
-      return [NSNumber numberWithBool: YES];
-    }
-  /* GetLayout: an empty submenu. */
-  NSArray *layout = [NSArray arrayWithObjects: [arguments objectAtIndex: 0],
-                              [NSDictionary dictionary], [NSArray array], nil];
-  return [NSArray arrayWithObjects: [NSNumber numberWithInt: 1], layout, nil];
-}
-@end
-
-/* What the delegate asks of the submenu; a real NSMenu would need an
-   application and a display for its window. */
-@interface FakeSubmenu : NSObject
-{
-  NSMutableArray *items;
-}
-- (NSArray *) itemArray;
-- (NSString *) title;
-- (void) removeAllItems;
-- (void) addItem: (id)item;
-@end
-
-@implementation FakeSubmenu
-- (id) init
-{
-  if ((self = [super init]) != nil)
-    {
-      items = [NSMutableArray new];
-    }
-  return self;
-}
-- (void) dealloc
-{
-  [items release];
-  [super dealloc];
-}
-- (NSArray *) itemArray
-{
-  return items;
-}
-- (NSString *) title
-{
-  return @"Edit";
-}
-- (void) removeAllItems
-{
-  [items removeAllObjects];
-}
-- (void) addItem: (id)item
-{
-  [items addObject: item];
-}
-@end
-
-@interface DBusMenuParser : NSObject
-@end
-@implementation DBusMenuParser
 @end
 
 @interface MenuQuitController : NSObject
@@ -117,34 +36,185 @@
 }
 @end
 
+static NSArray *Item(int itemId, NSString *label, NSArray *children)
+{
+  NSMutableDictionary *properties = [NSMutableDictionary dictionary];
+  [properties setObject: label forKey: @"label"];
+  if (children != nil)
+    {
+      [properties setObject: @"submenu" forKey: @"children-display"];
+    }
+  return [NSArray arrayWithObjects: [NSNumber numberWithInt: itemId], properties,
+                    children != nil ? children : [NSArray array], nil];
+}
+
+static NSArray *Separator(int itemId)
+{
+  return [NSArray arrayWithObjects: [NSNumber numberWithInt: itemId],
+                    [NSDictionary dictionaryWithObject: @"separator" forKey: @"type"],
+                    [NSArray array], nil];
+}
+
+/* A program that numbers its whole menu anew and adds a page to its History
+   whenever that is opened, as Firefox does. */
+@interface GNUDBusConnection : NSObject
+{
+@public
+  NSMutableArray *calls;
+  int base;
+  int pages;
+  BOOL hangs;
+}
+@property (nonatomic, assign) int replyTimeout;
+@end
+
+@implementation GNUDBusConnection
+- (id) init
+{
+  if ((self = [super init]) != nil)
+    {
+      calls = [NSMutableArray new];
+      base = 100;
+      _replyTimeout = 5000;
+    }
+  return self;
+}
+- (void) dealloc
+{
+  [calls release];
+  [super dealloc];
+}
+- (NSArray *) layout
+{
+  NSMutableArray *history = [NSMutableArray array];
+  int i;
+  [history addObject: Separator(base + 10)];
+  [history addObject: Item(base + 11, @"Show All History", nil)];
+  [history addObject: Separator(base + 12)];
+  [history addObject: Separator(base + 13)];
+  for (i = 0; i < pages; i++)
+    {
+      [history addObject: Item(base + 20 + i, @"Same Title", nil)];
+    }
+  [history addObject: Item(base + 14, @"Recently Closed",
+                           [NSArray arrayWithObject: Item(base + 15, @"A Page", nil)])];
+  [history addObject: Separator(base + 16)];
+  return Item(0, @"Root", [NSArray arrayWithObjects:
+    Item(base + 1, @"History", history), nil]);
+}
+- (id) callMethod: (NSString *)method
+        onService: (NSString *)service
+       objectPath: (NSString *)path
+        interface: (NSString *)interface
+        arguments: (NSArray *)arguments
+{
+  int itemId = [[arguments objectAtIndex: 0] intValue];
+  if ([method isEqualToString: @"GetLayout"])
+    {
+      return hangs ? nil : [NSArray arrayWithObjects: [NSNumber numberWithInt: 1],
+                                      [self layout], nil];
+    }
+  NSString *what = [method isEqualToString: @"Event"] ? [arguments objectAtIndex: 1] : method;
+  [calls addObject: [NSString stringWithFormat: @"%@ %d", what, itemId - base]];
+  if ([what isEqualToString: @"opened"] && itemId == base + 1)
+    {
+      base += 100;
+      pages++;
+    }
+  return [NSNumber numberWithBool: NO];
+}
+- (BOOL) awaitSignalOfInterface: (NSString *)interfaceName
+                     objectPath: (NSString *)objectPath
+                        timeout: (int)timeout
+                     afterCalls: (void (^)(void))body
+{
+  body();
+  return YES;
+}
+@end
+
+static NSString *TitlesOf(NSMenu *menu)
+{
+  NSMutableArray *titles = [NSMutableArray array];
+  NSEnumerator *e = [[menu itemArray] objectEnumerator];
+  NSMenuItem *item;
+  while ((item = [e nextObject]) != nil)
+    {
+      [titles addObject: [item isSeparatorItem] ? @"-" : [item title]];
+    }
+  return [titles componentsJoinedByString: @"|"];
+}
+
+static void Open(NSMenu *menu, NSInteger index)
+{
+  [[menu menuRepresentation] attachSubmenuForItemAtIndex: index];
+}
+
 int main(void)
 {
+  GSTestUsePlainTheme();
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
-  GNUDBusConnection *connection = [[GNUDBusConnection new] autorelease];
-  NSNumber *itemId = [NSNumber numberWithInt: 5];
-  DBusSubmenuDelegate *first = [[[DBusSubmenuDelegate alloc]
-    initWithServiceName: @":1.10" objectPath: @"/MenuBar/1"
-         dbusConnection: connection itemId: itemId] autorelease];
-  DBusSubmenuDelegate *second = [[[DBusSubmenuDelegate alloc]
-    initWithServiceName: @":1.20" objectPath: @"/MenuBar/1"
-         dbusConnection: connection itemId: itemId] autorelease];
-  NSMenu *firstMenu = (NSMenu *)[[FakeSubmenu new] autorelease];
-  NSMenu *secondMenu = (NSMenu *)[[FakeSubmenu new] autorelease];
+  [NSApplication sharedApplication];
 
-  /* Menu always sets submenus up through the manager first, which makes
-     its table of refreshed submenus. */
-  [DBusSubmenuManager cleanup];
+  GNUDBusConnection *program = [[GNUDBusConnection new] autorelease];
+  NSMenu *bar = [DBusMenuParser parseMenuFromDBusResult:
+                   [NSArray arrayWithObjects: [NSNumber numberWithInt: 1], [program layout], nil]
+                                            serviceName: @":1.10"
+                                             objectPath: @"/com/canonical/menu/0"
+                                         dbusConnection: program];
+  [bar retain];
+  [bar display];
+  NSMenu *history = [[bar itemAtIndex: 0] submenu];
 
-  START_SET("AboutToShow per program")
-  [first menuWillOpen: firstMenu];
-  [second menuWillOpen: secondMenu];
-  PASS([connection->asked containsObject: @":1.10"],
-       "the first program's submenu is asked with AboutToShow");
-  PASS([connection->asked containsObject: @":1.20"],
-       "a second program's submenu with the same id is asked too");
-  END_SET("AboutToShow per program")
+  START_SET("a submenu filled when it opens");
+  PASS_EQUAL(TitlesOf(history), @"Show All History|-|Recently Closed",
+             "no separator stands first, last or next to another one");
+  Open(bar, 0);
+  PASS_EQUAL([program->calls componentsJoinedByString: @", "], @"AboutToShow 1, opened 1",
+             "the program is told that the submenu opens");
+  PASS_EQUAL(TitlesOf(history), @"Show All History|-|Same Title|Recently Closed",
+             "the first opening shows what the program filled in");
 
-  [DBusSubmenuManager cleanup];
+  [program->calls removeAllObjects];
+  Open(history, 3);
+  PASS_EQUAL([program->calls componentsJoinedByString: @", "], @"AboutToShow 14, opened 14",
+             "a nested submenu is asked for by the id it has now");
+  [program->calls removeAllObjects];
+  /* Menu ends the tracking by closing the menu itself, which then still
+     names the submenu that was open in it. */
+  [history close];
+  PASS_EQUAL([program->calls componentsJoinedByString: @", "], @"closed 14, closed 1",
+             "the program is told once of each submenu that closes");
+
+  Open(bar, 0);
+  PASS_EQUAL(TitlesOf(history), @"Show All History|-|Same Title|Same Title|Recently Closed",
+             "the next opening asks the program again");
+  PASS([history attachedMenu] == nil,
+       "a submenu open at the last closing is forgotten with its item");
+  END_SET("a submenu filled when it opens");
+
+  START_SET("items of the same title");
+  [program->calls removeAllObjects];
+  NSMenuItem *second = [history itemAtIndex: 3];
+  [[second target] performSelector: [second action] withObject: second];
+  PASS_EQUAL([program->calls componentsJoinedByString: @", "], @"clicked 21",
+             "the second of two equal titles is the one chosen");
+  [[bar menuRepresentation] detachSubmenu];
+  END_SET("items of the same title");
+
+  START_SET("a program that does not answer");
+  program->hangs = YES;
+  [program->calls removeAllObjects];
+  NSString *before = TitlesOf(history);
+  Open(bar, 0);
+  PASS_EQUAL(TitlesOf(history), before, "the submenu shows what it had");
+  PASS([program->calls count] == 0, "it is not asked anything more");
+  PASS(program.replyTimeout == 5000, "other calls wait as long as ever");
+  [[bar menuRepresentation] detachSubmenu];
+  END_SET("a program that does not answer");
+
+  [bar close];
+  [bar release];
   [pool release];
   return 0;
 }

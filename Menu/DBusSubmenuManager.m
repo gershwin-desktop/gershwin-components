@@ -9,6 +9,7 @@
 #import "MenuQuitController.h"
 #import "DBusConnection.h"
 #import "DBusMenuParser.h"
+#import "DBusMenuActionHandler.h"
 #import <objc/runtime.h>
 
 /* A submenu holds its delegate weakly; the delegate is attached to the
@@ -17,16 +18,17 @@
    quit, and freed it under a submenu still in use when it did. */
 static char kSubmenuDelegateKey;
 
-static NSMutableSet *refreshedByAboutToShow = nil;
+static NSString * const DBusMenuInterface = @"com.canonical.dbusmenu";
+
+/* While a menu opens the pointer is held: a program that hangs must not
+   hold it for long. */
+static const int OpeningReplyTimeout = 500;
+
+/* How long an opening menu waits for the program to change it.  Firefox
+   answers at once and fills the menu when it draws its next frame. */
+static const int OpeningChangeTimeout = 100;
 
 @implementation DBusSubmenuManager
-
-+ (void)initialize
-{
-    if (self == [DBusSubmenuManager class]) {
-        refreshedByAboutToShow = [[NSMutableSet alloc] init];
-    }
-}
 
 + (void)setupSubmenu:(NSMenu *)submenu
          forMenuItem:(NSMenuItem *)menuItem
@@ -75,12 +77,6 @@ static NSMutableSet *refreshedByAboutToShow = nil;
     NSDebugLog(@"DBusSubmenuManager: ===== SUBMENU DELEGATE SETUP COMPLETE =====");
 }
 
-+ (void)cleanup
-{
-    NSDebugLog(@"DBusSubmenuManager: Performing cleanup...");
-    [refreshedByAboutToShow removeAllObjects];
-}
-
 @end
 
 // MARK: - DBusSubmenuDelegate Implementation
@@ -111,103 +107,80 @@ static NSMutableSet *refreshedByAboutToShow = nil;
     return self;
 }
 
-- (void)menuWillOpen:(NSMenu *)menu
+/* The program's layout item for menu now: programs renumber their items, so
+   the id the menu was made with may be gone. */
+- (NSArray *)currentLayoutItemOfMenu:(NSMenu *)menu
 {
-    NSDebugLog(@"DBusSubmenuDelegate: ===== MENU WILL OPEN =====");
-    NSDebugLog(@"DBusSubmenuDelegate: menuWillOpen called for menu: '%@'", [menu title] ?: @"(no title)");
-    NSDebugLog(@"DBusSubmenuDelegate: Menu object: %@", menu);
-    NSDebugLog(@"DBusSubmenuDelegate: Menu has %lu items currently", (unsigned long)[[menu itemArray] count]);
-    NSDebugLog(@"DBusSubmenuDelegate: Delegate item ID: %@", self.itemId);
-    NSDebugLog(@"DBusSubmenuDelegate: Delegate service: %@", self.serviceName);
-    NSDebugLog(@"DBusSubmenuDelegate: Delegate path: %@", self.objectPath);
-    NSDebugLog(@"DBusSubmenuDelegate: Delegate connection: %@", self.dbusConnection ? @"available" : @"nil");
-    
-    if (!self.serviceName || !self.objectPath || !self.dbusConnection || !self.itemId) {
-        NSDebugLog(@"DBusSubmenuDelegate: ERROR: Missing DBus info, cannot call AboutToShow");
-        NSDebugLog(@"DBusSubmenuDelegate:   serviceName: %@", self.serviceName ?: @"MISSING");
-        NSDebugLog(@"DBusSubmenuDelegate:   objectPath: %@", self.objectPath ?: @"MISSING");
-        NSDebugLog(@"DBusSubmenuDelegate:   dbusConnection: %@", self.dbusConnection ? @"available" : @"MISSING");
-        NSDebugLog(@"DBusSubmenuDelegate:   itemId: %@", self.itemId ?: @"MISSING");
-        return;
+    NSMenu *parent = [menu supermenu];
+    NSInteger index = [parent indexOfItemWithSubmenu:menu];
+    if (parent == nil || index < 0) {
+        return nil;
     }
-    
-    // Check if this menu was already refreshed by AboutToShow to avoid duplicate calls.
-    // Every program numbers its items on its own, so two programs share ids:
-    // keyed by id alone, one program's refresh skipped another's AboutToShow.
-    NSString *itemIdKey = [NSString stringWithFormat:@"refreshed_%@_%@_%@",
-                           self.serviceName, self.objectPath, self.itemId];
-    if ([refreshedByAboutToShow containsObject:itemIdKey]) {
-        NSDebugLog(@"DBusSubmenuDelegate: Menu already refreshed by AboutToShow, skipping duplicate refresh");
-        [refreshedByAboutToShow removeObject:itemIdKey];
-        return;
-    }
-    
-    NSDebugLog(@"DBusSubmenuDelegate: ===== CALLING ABOUTTOSHOW =====");
-    NSDebugLog(@"DBusSubmenuDelegate: Calling AboutToShow for menu item ID %@ (service=%@, path=%@)", 
-          self.itemId, self.serviceName, self.objectPath);
-    
-    // Call AboutToShow method to notify the application that this submenu is about to be displayed
-    NSArray *arguments = [NSArray arrayWithObjects:self.itemId, nil];
-    NSDebugLog(@"DBusSubmenuDelegate: AboutToShow arguments: %@", arguments);
-    
-    NSDebugLog(@"DBusSubmenuDelegate: Making DBus call...");
-    id result = [self.dbusConnection callMethod:@"AboutToShow"
-                                  onService:self.serviceName
-                                 objectPath:self.objectPath
-                                  interface:@"com.canonical.dbusmenu"
-                                  arguments:arguments];
-    
-    NSDebugLog(@"DBusSubmenuDelegate: AboutToShow call completed");
-    
-    if (result) {
-        NSDebugLog(@"DBusSubmenuDelegate: AboutToShow call succeeded, result: %@ (%@)", result, [result class]);
-        
-        // The result should be a boolean indicating whether the menu structure has changed
-        BOOL needsRefresh = NO;
-        if ([result isKindOfClass:[NSNumber class]]) {
-            needsRefresh = [result boolValue];
-            NSDebugLog(@"DBusSubmenuDelegate: Result is NSNumber, needsRefresh: %@", needsRefresh ? @"YES" : @"NO");
-        } else if ([result isKindOfClass:[NSArray class]] && [result count] > 0) {
-            // Some implementations might return an array with the boolean as first element
-            id firstElement = [result objectAtIndex:0];
-            NSDebugLog(@"DBusSubmenuDelegate: Result is array, first element: %@ (%@)", firstElement, [firstElement class]);
-            if ([firstElement isKindOfClass:[NSNumber class]]) {
-                needsRefresh = [firstElement boolValue];
-                NSDebugLog(@"DBusSubmenuDelegate: First element is NSNumber, needsRefresh: %@", needsRefresh ? @"YES" : @"NO");
-            }
-        } else {
-            NSDebugLog(@"DBusSubmenuDelegate: Unexpected result type: %@", [result class]);
-        }
-        
-        NSDebugLog(@"DBusSubmenuDelegate: Final needsRefresh decision: %@", needsRefresh ? @"YES" : @"NO");
-        NSDebugLog(@"DBusSubmenuDelegate: Current menu item count: %lu", (unsigned long)[[menu itemArray] count]);
-        
-        if (needsRefresh || [[menu itemArray] count] == 0) {
-            NSDebugLog(@"DBusSubmenuDelegate: ===== MENU UPDATE NEEDED, REFRESHING SUBMENU =====");
-            [refreshedByAboutToShow addObject:itemIdKey];
-            [self refreshSubmenu:menu];
-        } else {
-            NSDebugLog(@"DBusSubmenuDelegate: No menu update needed, using existing content");
-        }
-    } else {
-        NSDebugLog(@"DBusSubmenuDelegate: ERROR: AboutToShow call failed or returned nil");
-        // If AboutToShow fails, still try to refresh if the menu is empty
-        if ([[menu itemArray] count] == 0) {
-            NSDebugLog(@"DBusSubmenuDelegate: Menu is empty, attempting refresh anyway");
-            [self refreshSubmenu:menu];
-        } else {
-            NSDebugLog(@"DBusSubmenuDelegate: Menu has content (%lu items), not refreshing after failed AboutToShow", 
-                  (unsigned long)[[menu itemArray] count]);
-        }
-    }
-    
-    NSDebugLog(@"DBusSubmenuDelegate: ===== MENU WILL OPEN COMPLETE =====");
+    return [DBusMenuActionHandler currentLayoutItemForMenuItem:(NSMenuItem *)[parent itemAtIndex:index]
+                                                   serviceName:self.serviceName
+                                                    objectPath:self.objectPath
+                                                dbusConnection:self.dbusConnection];
 }
 
+- (void)sendEvent:(NSString *)event
+{
+    [self.dbusConnection callMethod:@"Event"
+                          onService:self.serviceName
+                         objectPath:self.objectPath
+                          interface:DBusMenuInterface
+                          arguments:[NSArray arrayWithObjects:self.itemId, event, @"",
+                                     [NSNumber numberWithUnsignedInt:0], nil]];
+}
+
+- (BOOL)takeCurrentItemIdOfMenu:(NSMenu *)menu
+{
+    NSArray *item = [self currentLayoutItemOfMenu:menu];
+    if (item == nil) {
+        return NO;
+    }
+    self.itemId = [item objectAtIndex:0];
+    return YES;
+}
+
+/* Programs fill or correct a menu when it opens, some on AboutToShow
+   (Electron, Qt), some on the "opened" event (Firefox).  Both are sent, and
+   what the program exports then is what the menu shows: AboutToShow's answer
+   is no help, Electron says NO after filling the menu. */
+- (void)menuWillOpen:(NSMenu *)menu
+{
+    int usualTimeout = self.dbusConnection.replyTimeout;
+    self.dbusConnection.replyTimeout = OpeningReplyTimeout;
+    if ([self takeCurrentItemIdOfMenu:menu]) {
+        [self.dbusConnection awaitSignalOfInterface:DBusMenuInterface
+                                         objectPath:self.objectPath
+                                            timeout:OpeningChangeTimeout
+                                         afterCalls:^{
+            [self.dbusConnection callMethod:@"AboutToShow"
+                                  onService:self.serviceName
+                                 objectPath:self.objectPath
+                                  interface:DBusMenuInterface
+                                  arguments:[NSArray arrayWithObject:self.itemId]];
+            [self sendEvent:@"opened"];
+        }];
+        NSArray *item = [self currentLayoutItemOfMenu:menu];
+        if (item != nil) {
+            self.itemId = [item objectAtIndex:0];
+            [self fillSubmenu:menu withChildren:[item objectAtIndex:2]];
+        }
+    }
+    self.dbusConnection.replyTimeout = usualTimeout;
+}
+
+/* Firefox keeps rebuilding an opened menu on every change until it is told
+   that the menu was closed. */
 - (void)menuDidClose:(NSMenu *)menu
 {
-    NSDebugLog(@"DBusSubmenuDelegate: menuDidClose called for menu: %@", [menu title]);
-    // Nothing special needed on close for now
+    int usualTimeout = self.dbusConnection.replyTimeout;
+    self.dbusConnection.replyTimeout = OpeningReplyTimeout;
+    if ([self takeCurrentItemIdOfMenu:menu]) {
+        [self sendEvent:@"closed"];
+    }
+    self.dbusConnection.replyTimeout = usualTimeout;
 }
 
 - (void)menu:(NSMenu *)menu willHighlightItem:(NSMenuItem *)item
@@ -222,144 +195,21 @@ static NSMutableSet *refreshedByAboutToShow = nil;
     return [screen frame];
 }
 
-- (void)refreshSubmenu:(NSMenu *)submenu
+- (void)fillSubmenu:(NSMenu *)submenu withChildren:(id)children
 {
-    NSDebugLog(@"DBusSubmenuDelegate: ===== REFRESHING SUBMENU CONTENT =====");
-    NSDebugLog(@"DBusSubmenuDelegate: Refreshing submenu content for item ID %@", self.itemId);
-    NSDebugLog(@"DBusSubmenuDelegate: Submenu object: %@", submenu);
-    NSDebugLog(@"DBusSubmenuDelegate: Submenu title: '%@'", [submenu title] ?: @"(no title)");
-    NSDebugLog(@"DBusSubmenuDelegate: Submenu current item count: %lu", (unsigned long)[[submenu itemArray] count]);
-    NSDebugLog(@"DBusSubmenuDelegate: Service: %@", self.serviceName);
-    NSDebugLog(@"DBusSubmenuDelegate: Object path: %@", self.objectPath);
-    NSDebugLog(@"DBusSubmenuDelegate: DBus connection: %@", self.dbusConnection);
-    
-    // Call GetLayout specifically for this submenu item with optimized property filtering
-    // Include shortcut-related properties so keyboard shortcuts are displayed in menus
-    NSArray *essentialProperties = [NSArray arrayWithObjects:
-                                    @"label", @"enabled", @"visible", @"type",
-                                    @"shortcut", @"accel", @"accelerator", @"key-binding",
-                                    @"children-display", nil];
-    NSArray *arguments = [NSArray arrayWithObjects:
-                         self.itemId,                   // parentId (this submenu's ID)
-                         [NSNumber numberWithInt:2], // recursionDepth (2 levels for lazy loading)
-                         essentialProperties,       // propertyNames (including shortcuts for display)
-                         nil];
-    
-    NSDebugLog(@"DBusSubmenuDelegate: Calling GetLayout with optimized arguments: %@", arguments);
-    NSDebugLog(@"DBusSubmenuDelegate: GetLayout call details:");
-    NSDebugLog(@"DBusSubmenuDelegate:   method: GetLayout");
-    NSDebugLog(@"DBusSubmenuDelegate:   service: %@", self.serviceName);
-    NSDebugLog(@"DBusSubmenuDelegate:   path: %@", self.objectPath);
-    NSDebugLog(@"DBusSubmenuDelegate:   interface: com.canonical.dbusmenu");
-    NSDebugLog(@"DBusSubmenuDelegate:   using filtered properties (including shortcuts) for performance");
-    
-    id result = [self.dbusConnection callMethod:@"GetLayout"
-                                  onService:self.serviceName
-                                 objectPath:self.objectPath
-                                  interface:@"com.canonical.dbusmenu"
-                                  arguments:arguments];
-    
-    NSDebugLog(@"DBusSubmenuDelegate: GetLayout call completed");
-    
-    if (!result) {
-        NSDebugLog(@"DBusSubmenuDelegate: ERROR: Failed to refresh submenu layout from %@%@ - result is nil", self.serviceName, self.objectPath);
+    if (![children isKindOfClass:[NSArray class]]) {
         return;
     }
-    
-    NSDebugLog(@"DBusSubmenuDelegate: Received updated submenu layout: %@ (%@)", result, [result class]);
-    
-    // Parse the result and update the submenu
-    if ([result isKindOfClass:[NSArray class]] && [result count] >= 2) {
-        NSArray *resultArray = (NSArray *)result;
-        NSDebugLog(@"DBusSubmenuDelegate: Result is array with %lu elements", (unsigned long)[resultArray count]);
-        
-        // Extract the layout item from the result (skip revision number)
-        NSNumber *revision = [resultArray objectAtIndex:0];
-        id layoutItem = [resultArray objectAtIndex:1];
-        
-        NSDebugLog(@"DBusSubmenuDelegate: GetLayout revision: %@", revision);
-        NSDebugLog(@"DBusSubmenuDelegate: GetLayout layout item: %@ (%@)", layoutItem, [layoutItem class]);
-        
-        // Parse the layout item to get the children
-        if ([layoutItem isKindOfClass:[NSArray class]] && [layoutItem count] >= 3) {
-            NSArray *layoutArray = (NSArray *)layoutItem;
-            NSDebugLog(@"DBusSubmenuDelegate: Layout item is array with %lu elements", (unsigned long)[layoutArray count]);
-            
-            NSNumber *layoutItemId = [layoutArray objectAtIndex:0];
-            id layoutProperties = [layoutArray objectAtIndex:1];
-            id childrenObj = [layoutArray objectAtIndex:2];
-            
-            NSDebugLog(@"DBusSubmenuDelegate: Layout item ID: %@", layoutItemId);
-            NSDebugLog(@"DBusSubmenuDelegate: Layout properties: %@ (%@)", layoutProperties, [layoutProperties class]);
-            NSDebugLog(@"DBusSubmenuDelegate: Children object: %@ (%@)", childrenObj, [childrenObj class]);
-            
-            NSArray *children = nil;
-            if ([childrenObj isKindOfClass:[NSArray class]]) {
-                children = (NSArray *)childrenObj;
-            } else {
-                NSDebugLog(@"DBusSubmenuDelegate: ERROR: Children object is not an array: %@ (%@)", 
-                      childrenObj, [childrenObj class]);
-                children = [NSArray array];
-            }
-            
-            NSDebugLog(@"DBusSubmenuDelegate: ===== UPDATING SUBMENU WITH %lu CHILDREN =====", (unsigned long)[children count]);
-            
-            // Store current items count for comparison
-            NSUInteger oldItemCount = [[submenu itemArray] count];
-            NSDebugLog(@"DBusSubmenuDelegate: Clearing %lu existing submenu items", oldItemCount);
-            
-            // Clear existing submenu items
-            [submenu removeAllItems];
-            NSDebugLog(@"DBusSubmenuDelegate: Submenu cleared, now has %lu items", (unsigned long)[[submenu itemArray] count]);
-            
-            // Create menu items from the updated children
-            NSUInteger newItemCount = 0;
-            NSUInteger failedItems = 0;
-            for (NSUInteger childIndex = 0; childIndex < [children count]; childIndex++) {
-                id childItem = [children objectAtIndex:childIndex];
-                NSDebugLog(@"DBusSubmenuDelegate: Processing refreshed child %lu: %@ (%@)", 
-                      childIndex, childItem, [childItem class]);
-                
-                NSMenuItem *childMenuItem = [DBusMenuParser createMenuItemFromLayoutItem:childItem 
-                                                                             serviceName:self.serviceName 
-                                                                              objectPath:self.objectPath 
-                                                                          dbusConnection:self.dbusConnection];
-                if (childMenuItem) {
-                    [submenu addItem:childMenuItem];
-                    newItemCount++;
-                    NSDebugLog(@"DBusSubmenuDelegate: Successfully added refreshed child menu item '%@' (total: %lu)", 
-                          [childMenuItem title], newItemCount);
-                } else {
-                    failedItems++;
-                    NSDebugLog(@"DBusSubmenuDelegate: ERROR: Failed to create child menu item %lu from layout", childIndex);
-                }
-            }
-            
-            NSDebugLog(@"DBusSubmenuDelegate: ===== SUBMENU REFRESH SUMMARY =====");
-            NSDebugLog(@"DBusSubmenuDelegate: %lu old items -> %lu new items", oldItemCount, newItemCount);
-            NSDebugLog(@"DBusSubmenuDelegate: %lu items created successfully, %lu failed", newItemCount, failedItems);
-            NSDebugLog(@"DBusSubmenuDelegate: Final submenu item count: %lu", (unsigned long)[[submenu itemArray] count]);
-            
-            // Log the final menu items
-            if (newItemCount > 0) {
-                NSDebugLog(@"DBusSubmenuDelegate: Final submenu items:");
-                NSArray *finalItems = [submenu itemArray];
-                for (NSUInteger i = 0; i < [finalItems count]; i++) {
-                    NSMenuItem *item = [finalItems objectAtIndex:i];
-                    NSDebugLog(@"DBusSubmenuDelegate:   [%lu] '%@' (submenu: %@)", 
-                          i, [item title], [item submenu] ? @"YES" : @"NO");
-                }
-            }
-        } else {
-            NSDebugLog(@"DBusSubmenuDelegate: ERROR: Invalid layout item structure: %@ (count: %lu)", 
-                  layoutItem, [layoutItem isKindOfClass:[NSArray class]] ? (unsigned long)[layoutItem count] : 0UL);
-        }
-    } else {
-        NSDebugLog(@"DBusSubmenuDelegate: ERROR: Invalid layout result for submenu refresh: %@ (count: %lu)", 
-              result, [result isKindOfClass:[NSArray class]] ? (unsigned long)[result count] : 0UL);
-    }
-    
-    NSDebugLog(@"DBusSubmenuDelegate: ===== SUBMENU REFRESH COMPLETE =====");
+    /* A closed menu still knows the submenu that was open in it, to show it
+       again; that one goes away with the items, and following the pointer
+       would then reach a freed menu. */
+    [[submenu attachedMenu] close];
+    [submenu removeAllItems];
+    [DBusMenuParser addItemsFromLayoutChildren:children
+                                        toMenu:submenu
+                                   serviceName:self.serviceName
+                                    objectPath:self.objectPath
+                                dbusConnection:self.dbusConnection];
     /* A Quit moved to the application menu stays there. */
     [[MenuQuitController sharedController] menuWasRefilled:submenu];
 }

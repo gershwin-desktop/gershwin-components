@@ -23,8 +23,6 @@
                objectPath:(NSString *)objectPath 
            dbusConnection:(GNUDBusConnection *)dbusConnection 
                    itemId:(NSNumber *)itemId;
-- (void)refreshSubmenu:(NSMenu *)submenu;
-
 @end
 
 // MARK: - DBusSubmenuManager Interface
@@ -38,8 +36,5 @@
           objectPath:(NSString *)objectPath
       dbusConnection:(GNUDBusConnection *)dbusConnection
               itemId:(NSNumber *)itemId;
-
-// Full cleanup method
-+ (void)cleanup;
 
 @end

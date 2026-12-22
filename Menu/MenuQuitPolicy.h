@@ -99,6 +99,10 @@ NSMenuItem *MenuQuitItemWithProgramTitle(NSMenu *menu, NSString *title, NSArray 
    was taken. */
 NSString *MenuQuitProgramTitleOfItem(NSMenuItem *item, NSArray *taken);
 
+/* The menu the program has item in: the one it stands in, or the one it was
+   taken from. */
+NSMenu *MenuQuitProgramMenuOfItem(NSMenuItem *item, NSArray *taken);
+
 /* A window class or bundle name without case, spaces, hyphens and
    underscores, as Workspace's Dock compares them: "brave-origin" and
    "Brave Origin" fold alike. */
