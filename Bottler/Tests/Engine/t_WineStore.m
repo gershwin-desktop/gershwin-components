@@ -1,0 +1,110 @@
+/* t_WineStore.m - downloading, checking and unpacking the shared Wine from a
+   web server on the loopback address, and noticing files that changed.
+
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+#import "BTTestFolder.h"
+#import "Testing.h"
+#import "BTWineStore.h"
+#import "TestHTTPServer.h"
+
+static void run(NSString *folder, NSArray *arguments)
+{
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    [task setLaunchPath:@"/usr/bin/env"];
+    [task setCurrentDirectoryPath:folder];
+    [task setArguments:arguments];
+    [task launch];
+    [task waitUntilExit];
+}
+
+static NSDictionary *partFor(NSString *archive, NSString *address, NSString *folder)
+{
+    return @{ @"URL": address, @"SHA256": [BTWineStore sha256OfFile:archive], @"Folder": folder,
+              @"Size": @([[NSData dataWithContentsOfFile:archive] length]) };
+}
+
+int main(void)
+{
+    NSAutoreleasePool *pool = [NSAutoreleasePool new];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *root = newTestFolder();
+    NSString *directory = [root stringByAppendingPathComponent:@"Bottler"];
+    NSError *error = nil;
+
+    PASS_EQUAL([BTWineStore sha256OfFile:putFile(root, @"abc", @"abc")],
+               @"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "the checksum of a file");
+    PASS([BTWineStore sha256OfFile:@"/nonexistent"] == nil, "no checksum without a file");
+
+    putWine([root stringByAppendingPathComponent:@"wine-1.0-amd64"]);
+    putFile(root, @"extra/part.txt", @"extra");
+    run(root, @[@"tar", @"-cJf", @"wine.tar.xz", @"wine-1.0-amd64"]);
+    run([root stringByAppendingPathComponent:@"extra"], @[@"tar", @"-cJf", @"../extra.tar.xz", @"."]);
+    TestHTTPServer *server = [[TestHTTPServer alloc] initWithHandler:
+        ^NSData *(NSString *path, NSDictionary *headers) {
+            (void)headers;
+            NSData *body = [NSData dataWithContentsOfFile:[root stringByAppendingString:path]];
+            NSString *head = [NSString stringWithFormat:@"HTTP/1.1 %@\r\nContent-Length: %lu\r\nConnection: close\r\n\r\n",
+                              body == nil ? @"404 Not Found" : @"200 OK", (unsigned long)[body length]];
+            NSMutableData *answer = [[[head dataUsingEncoding:NSUTF8StringEncoding] mutableCopy] autorelease];
+            [answer appendData:body ?: [NSData data]];
+            return answer;
+        }];
+    NSString *base = [server base];
+    NSString *wineArchive = [root stringByAppendingPathComponent:@"wine.tar.xz"];
+    NSArray *parts = @[partFor(wineArchive, [base stringByAppendingString:@"/wine.tar.xz"], @""),
+                       partFor([root stringByAppendingPathComponent:@"extra.tar.xz"],
+                               [base stringByAppendingString:@"/extra.tar.xz"], @"share/wine/extra"),
+                       partFor([root stringByAppendingPathComponent:@"abc"],
+                               [base stringByAppendingString:@"/abc"], @"share/bottler/tool")];
+
+    BTWineStore *store = [[[BTWineStore alloc] initWithDirectory:directory version:@"1.0"] autorelease];
+    PASS(![store isInstalled] && [store changedFiles] == nil, "nothing is installed at first");
+
+    NSMutableDictionary *wrong = [NSMutableDictionary dictionaryWithDictionary:[parts objectAtIndex:1]];
+    [wrong setObject:[[parts objectAtIndex:0] objectForKey:@"SHA256"] forKey:@"SHA256"];
+    PASS(![store installParts:(@[[parts objectAtIndex:0], wrong]) progress:nil error:&error]
+         && [error code] == BTWineStoreErrorChecksum, "a file with the wrong checksum is refused");
+    PASS(![store isInstalled] && [[fm contentsOfDirectoryAtPath:directory error:NULL] isEqual:@[@"Wine"]]
+         && [[fm contentsOfDirectoryAtPath:[directory stringByAppendingPathComponent:@"Wine"] error:NULL] count] == 0,
+         "and leaves nothing behind");
+
+    NSMutableDictionary *missing = [NSMutableDictionary dictionaryWithDictionary:[parts objectAtIndex:0]];
+    [missing setObject:[base stringByAppendingString:@"/none"] forKey:@"URL"];
+    PASS(![store installParts:@[missing] progress:nil error:&error]
+         && [error code] == BTWineStoreErrorDownload, "a file the server does not have is an error");
+    [missing setObject:[@"file://" stringByAppendingString:wineArchive] forKey:@"URL"];
+    PASS(![store installParts:@[missing] progress:nil error:&error]
+         && [error code] == BTWineStoreErrorDownload, "a file of this computer is no download");
+    PASS(![store installParts:parts progress:^BOOL(long long done, long long total) {
+            (void)done;
+            (void)total;
+            return NO;
+        } error:&error] && [error code] == BTWineStoreErrorCanceled, "a download can be stopped");
+
+    PASS([store installParts:parts progress:nil error:&error], "Wine is installed");
+    PASS([store isInstalled] && [[store changedFiles] count] == 0, "and unchanged");
+    PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"bin/wine"]), @"program",
+               "the folder of the archive is left out");
+    PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/wine/extra/part.txt"]),
+               @"extra", "a further part goes to its place");
+    PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/bottler/tool"]),
+               @"abc", "a part that is no archive is stored as it is");
+    PASS([[fm contentsOfDirectoryAtPath:directory error:NULL] isEqual:@[@"Wine"]],
+         "the downloads are deleted");
+
+    putFile([store wineDirectory], @"lib/wine/x86_64-windows/ntdll.dll", @"changed for 64 b");
+    [fm removeItemAtPath:[[store wineDirectory] stringByAppendingPathComponent:@"bin/wine"] error:NULL];
+    NSArray *changed = [[store changedFiles] sortedArrayUsingSelector:@selector(compare:)];
+    PASS_EQUAL(changed, (@[@"bin/wine", @"lib/wine/x86_64-windows/ntdll.dll"]),
+               "changed and missing files are noticed");
+    PASS([store installParts:parts progress:nil error:&error] && [[store changedFiles] count] == 0,
+         "installing again repairs them");
+
+    [server release];
+    [fm removeItemAtPath:root error:NULL];
+    [pool release];
+    return 0;
+}

@@ -1,0 +1,32 @@
+#
+# Headless unit tests for the part of Bottler that makes and keeps an
+# application's Windows folder, without the Internet and without Wine.
+# Build with "gmake", then run each ./obj/t_* tool here.
+#
+include $(GNUSTEP_MAKEFILES)/common.make
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+TEST_TOOL_NAME = t_WineLinks t_WineStore t_RegistryText t_Prefix t_BundleWriter
+
+# As a system folder, because its header compares signed with unsigned numbers.
+ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra
+
+# Sources are named without their directory and found through vpath: with a
+# "../../" path each object would be written outside obj/, where "make clean"
+# never removes it.
+vpath %.m ../.. ../../Launcher ../../../Libraries/CatalogTaskUI ../../../SoundLibrary/Tests/Support
+ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../Launcher -I../../../Libraries/CatalogTaskUI -I../../../SoundLibrary/Tests/Support
+
+t_WineLinks_OBJC_FILES = t_WineLinks.m BTWineLinks.m
+
+t_WineStore_OBJC_FILES = t_WineStore.m BTWineStore.m BWToolPath.m TestHTTPServer.m
+t_WineStore_TOOL_LIBS += -lcrypto
+
+t_RegistryText_OBJC_FILES = t_RegistryText.m BTRegistryText.m
+
+t_Prefix_OBJC_FILES = t_Prefix.m BTPrefix.m BTRegistryText.m BTLaunchArguments.m
+
+t_BundleWriter_OBJC_FILES = t_BundleWriter.m BTBundleWriter.m
+
+include $(GNUSTEP_MAKEFILES)/test-tool.make

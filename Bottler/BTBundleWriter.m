@@ -1,0 +1,151 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "BTBundleWriter.h"
+#import "BTBundleKeys.h"
+
+#include <errno.h>
+#include <stdio.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <unistd.h>
+
+NSString * const BTBundleWriterErrorDomain = @"io.github.gershwin-desktop.Bottler.BundleWriter";
+
+static BOOL fail(NSError **error, NSString *text)
+{
+    if (error != NULL) {
+        *error = [NSError errorWithDomain:BTBundleWriterErrorDomain
+                                     code:1
+                                 userInfo:@{NSLocalizedDescriptionKey: text}];
+    }
+    return NO;
+}
+
+@implementation BTBundleWriter
+
+@synthesize name = _name;
+@synthesize destination = _destination;
+
++ (NSString *)fileNameForName:(NSString *)name
+{
+    NSMutableCharacterSet *unwanted = [[[NSCharacterSet controlCharacterSet] mutableCopy] autorelease];
+    [unwanted addCharactersInString:@"/:\\"];
+    NSString *text = [[name componentsSeparatedByCharactersInSet:unwanted] componentsJoinedByString:@" "];
+    text = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    while ([text hasPrefix:@"."]) {
+        text = [text substringFromIndex:1];
+    }
+    return text;
+}
+
+- (id)initWithName:(NSString *)name folder:(NSString *)folder
+{
+    self = [super init];
+    if (self != nil) {
+        _name = [[BTBundleWriter fileNameForName:name] copy];
+        _destination = [[folder stringByAppendingPathComponent:
+                         [NSString stringWithFormat:@"%@.app", _name]] copy];
+        _work = [[folder stringByAppendingPathComponent:
+                  [NSString stringWithFormat:@".%@.installing-%d", _name, getpid()]] copy];
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_name release];
+    [_destination release];
+    [_work release];
+    [super dealloc];
+}
+
+- (NSString *)resources
+{
+    return [_work stringByAppendingPathComponent:@"Resources"];
+}
+
+- (NSString *)windowsDirectory
+{
+    return [[self resources] stringByAppendingPathComponent:BTWindowsFolderName];
+}
+
+- (BOOL)checkDestinationWithError:(NSError **)error
+{
+    if ([[NSFileManager defaultManager] fileExistsAtPath:_destination]) {
+        return fail(error, [NSString stringWithFormat:
+            NSLocalizedString(@"\"%@\" already exists.", @"Error with a path"), _destination]);
+    }
+    return YES;
+}
+
+- (BOOL)beginWithError:(NSError **)error
+{
+    if ([_name length] == 0) {
+        return fail(error, NSLocalizedString(@"The program has no usable name.", @"Error"));
+    }
+    return [self checkDestinationWithError:error]
+        && [[NSFileManager defaultManager] createDirectoryAtPath:[self windowsDirectory]
+                                     withIntermediateDirectories:YES
+                                                      attributes:nil
+                                                           error:error];
+}
+
+- (BOOL)writeInfo:(NSDictionary *)info
+          iconPNG:(NSData *)icon
+         launcher:(NSString *)launcherPath
+            error:(NSError **)error
+{
+    NSMutableDictionary *all = [NSMutableDictionary dictionaryWithDictionary:info];
+    NSString *program = [[[info objectForKey:BTProgramKey] componentsSeparatedByString:@"\\"] lastObject];
+    [all setObject:_name forKey:@"NSExecutable"];
+    [all setObject:_name forKey:@"ApplicationName"];
+    [all setObject:_name forKey:@"CFBundleName"];
+    [all setObject:@"8.0" forKey:@"NSAppVersion"];
+    /* Wine names the class of every window after the program's file. */
+    [all setObject:[program lowercaseString] forKey:@"GSX11WindowClass"];
+    if (icon != nil) {
+        NSString *iconName = [_name stringByAppendingPathExtension:@"png"];
+        if (![icon writeToFile:[[self resources] stringByAppendingPathComponent:iconName]
+                       options:NSDataWritingAtomic
+                         error:error]) {
+            return NO;
+        }
+        [all setObject:iconName forKey:@"NSIcon"];
+    }
+    NSData *data = [NSPropertyListSerialization dataWithPropertyList:all
+                                                              format:NSPropertyListXMLFormat_v1_0
+                                                             options:0
+                                                               error:error];
+    if (data == nil
+        || ![data writeToFile:[[self resources] stringByAppendingPathComponent:@"Info.plist"]
+                      options:NSDataWritingAtomic
+                        error:error]) {
+        return NO;
+    }
+    NSString *launcher = [_work stringByAppendingPathComponent:_name];
+    if (![[NSFileManager defaultManager] copyItemAtPath:launcherPath toPath:launcher error:error]) {
+        return NO;
+    }
+    if (chmod([launcher fileSystemRepresentation], 0755) != 0) {
+        return fail(error, [NSString stringWithUTF8String:strerror(errno)]);
+    }
+    return YES;
+}
+
+- (BOOL)finishWithError:(NSError **)error
+{
+    /* Checked again: the installation may have taken minutes. */
+    return [self checkDestinationWithError:error]
+        && [[NSFileManager defaultManager] moveItemAtPath:_work toPath:_destination error:error];
+}
+
+- (void)discard
+{
+    [[NSFileManager defaultManager] removeItemAtPath:_work error:NULL];
+}
+
+@end
