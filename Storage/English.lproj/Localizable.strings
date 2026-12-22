@@ -1,0 +1,86 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+"%@ (could not be read)" = "%@ (could not be read)";
+"%@ found so far. Reading %@..." = "%@ found so far. Reading %@...";
+"%@ in %@ items" = "%@ in %@ items";
+"%@ of %@ used, %@ available" = "%@ of %@ used, %@ available";
+"," = ",";
+"." = ".";
+"About Storage" = "About Storage";
+"All Disks" = "All Disks";
+"Applications" = "Applications";
+"Archives and disk images" = "Archives and disk images";
+"Bring All to Front" = "Bring All to Front";
+"Cancel" = "Cancel";
+"Choose Folder..." = "Choose Folder...";
+"Choose a Folder" = "Choose a Folder";
+"Close Window" = "Close Window";
+"Copy" = "Copy";
+"Cut" = "Cut";
+"Date Modified" = "Date Modified";
+"Documents" = "Documents";
+"Edit" = "Edit";
+"Enclosing Folder" = "Enclosing Folder";
+"File" = "File";
+"Help" = "Help";
+"HelpText" = "Storage shows what takes up the space on your disks, so you can decide what you no longer need.\n\nChoose what to look at\nClick Scan next to a disk, or next to your home folder. To look at any other folder, click Choose Folder.\n\nWhile Storage reads\nThe bottom of the window shows how much has been found so far. The list and the picture fill in as Storage reads. Click Stop to end early.\n\nFinding what is large\nThe list shows the items of the folder you are in, largest first. Double-click a folder to go into it. Click a name in the bar at the top to go back out.\n\nThe picture below the list shows every file as a tile, as big as the space it takes. Its colour says what kind of file it is; the colours are explained at the bottom left. Point at a tile to see its name and size, click to select it, and double-click to go into a folder.\n\nLargest files, at the left, lists the biggest files of everything Storage read. Click one to see it in its folder.\n\nMaking room\nSelect an item and click Move to Trash. Storage asks first, then moves it to the Trash and updates the sizes. The space becomes free when you empty the Trash. Show in Workspace opens the folder that holds the item.";
+
+"Hide Others" = "Hide Others";
+"Hide Storage" = "Hide Storage";
+"Home Disk" = "Home Disk";
+"Home folder" = "Home folder";
+"It and everything in it use %@. You can take it out of the Trash later." = "It and everything in it use %@. You can take it out of the Trash later.";
+"It is no longer there." = "It is no longer there.";
+"It is on another disk and could not be copied to the Trash." = "It is on another disk and could not be copied to the Trash.";
+"It may have been moved, or the disk may no longer be connected." = "It may have been moved, or the disk may no longer be connected.";
+"It uses %@. You can take it out of the Trash later." = "It uses %@. You can take it out of the Trash later.";
+"Its name cannot be handed to the file manager." = "Its name cannot be handed to the file manager.";
+"Largest files" = "Largest files";
+"Minimize" = "Minimize";
+"Move \"%@\" to the Trash?" = "Move \"%@\" to the Trash?";
+"Move to Trash" = "Move to Trash";
+"Movies" = "Movies";
+"Music" = "Music";
+"Name" = "Name";
+"OK" = "OK";
+"Open Folder" = "Open Folder";
+"Other" = "Other";
+"Paste" = "Paste";
+"Pictures" = "Pictures";
+"Quit Storage" = "Quit Storage";
+"Rescan" = "Rescan";
+"Scan Home Folder" = "Scan Home Folder";
+"Scan" = "Scan";
+"Select All" = "Select All";
+"Show All" = "Show All";
+"Show in Workspace" = "Show in Workspace";
+"Size" = "Size";
+"Some items could not be read." = "Some items could not be read.";
+"Space by kind" = "Space by kind";
+"Stop Scan" = "Stop Scan";
+"Stop" = "Stop";
+"Storage Help" = "Storage Help";
+"Storage shows what takes up space, largest first, so you can decide what to move to the Trash." = "Storage shows what takes up space, largest first, so you can decide what to move to the Trash.";
+"Storage" = "Storage";
+"System Disk" = "System Disk";
+"The Trash folder could not be made." = "The Trash folder could not be made.";
+"The file manager is not running, or it could not show the item." = "The file manager is not running, or it could not show the item.";
+"The scan was stopped; sizes may be incomplete." = "The scan was stopped; sizes may be incomplete.";
+"Undo" = "Undo";
+"View" = "View";
+"What would you like to look at?" = "What would you like to look at?";
+"Window" = "Window";
+"You do not have permission to look inside it." = "You do not have permission to look inside it.";
+"You do not have permission to move it." = "You do not have permission to move it.";
+"Your documents, pictures, music and downloads" = "Your documents, pictures, music and downloads";
+"Zoom" = "Zoom";
+"\"%@\" could not be moved to the Trash." = "\"%@\" could not be moved to the Trash.";
+"\"%@\" could not be read." = "\"%@\" could not be read.";
+"\"%@\" could not be shown." = "\"%@\" could not be shown.";
+"\"%@\" is in the Trash. Empty the Trash to free its %@." = "\"%@\" is in the Trash. Empty the Trash to free its %@.";
+"byte" = "byte";
+"bytes" = "bytes";

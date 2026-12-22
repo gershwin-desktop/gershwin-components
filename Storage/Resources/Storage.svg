@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- Storage: a disk whose face is a treemap of soft tiles -->
+  <defs>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="case" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f4f6f8"/>
+      <stop offset="0.5" stop-color="#cfd5dc"/>
+      <stop offset="1" stop-color="#9aa3ad"/>
+    </linearGradient>
+    <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="tile" cx="0.35" cy="0.3" r="0.9">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0.18"/>
+    </radialGradient>
+  </defs>
+  <ellipse cx="64" cy="118" rx="50" ry="7" fill="url(#shadow)"/>
+  <rect x="10" y="14" width="108" height="100" rx="14" fill="url(#case)" stroke="#6f7883" stroke-width="2"/>
+  <rect x="20" y="22" width="88" height="70" rx="5" fill="#59626c"/>
+  <g stroke="#59626c" stroke-width="2">
+    <rect x="21" y="23" width="48" height="68" fill="#73a1e0"/>
+    <rect x="69" y="23" width="38" height="36" fill="#87c47f"/>
+    <rect x="69" y="59" width="21" height="32" fill="#f2a366"/>
+    <rect x="90" y="59" width="17" height="18" fill="#b391db"/>
+    <rect x="90" y="77" width="17" height="14" fill="#e8cc6b"/>
+  </g>
+  <g fill="url(#tile)">
+    <rect x="22" y="24" width="46" height="66"/>
+    <rect x="70" y="24" width="36" height="34"/>
+    <rect x="70" y="60" width="19" height="30"/>
+    <rect x="91" y="60" width="15" height="16"/>
+    <rect x="91" y="78" width="15" height="12"/>
+  </g>
+  <circle cx="98" cy="103" r="3.5" fill="#7cd36f" stroke="#3f7a38" stroke-width="1"/>
+  <rect x="22" y="100" width="40" height="5" rx="2.5" fill="#8a939d"/>
+  <rect x="12" y="16" width="104" height="40" rx="12" fill="url(#gloss)"/>
+</svg>
