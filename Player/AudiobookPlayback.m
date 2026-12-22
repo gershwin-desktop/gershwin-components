@@ -136,11 +136,13 @@
     [_session stop];
 }
 
+// Gone before the session stops, so what is told of the stop, an error
+// of the book's included, is not told of a book that is no more
 - (void)forgetBook
 {
-    [_session stop];
     [_book release];
     _book = nil;
+    [_session stop];
 }
 
 - (void)sessionDidChangeState

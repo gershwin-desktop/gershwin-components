@@ -694,6 +694,10 @@ static const float kSpeedStep = 0.25f;
     }
     [[self library] removeBook:book];
     [bookCovers removeObjectForKey:[book identifier]];
+    // Whatever was said of it, an error included, is said no more
+    [self setRadioStatus:[[[self library] books] count] > 0
+        ? [NSString stringWithFormat:NSLocalizedString(@"Removed \"%@\"", @""), [book title]]
+        : NSLocalizedString(@"Add audiobooks with File > Add Audiobook..., or drop them here.", @"")];
     [self showBook:nil];
     [bookTableView reloadData];
     [self rebuildAudiobookMenu];

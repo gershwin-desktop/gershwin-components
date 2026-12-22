@@ -22,11 +22,16 @@
 {
 @public
   AudiobookPlayback *playback;
+  NSString *bookAtLastChange;   /* the title, or "none" */
 }
 @end
 
 @implementation Forwarder
-- (void)playerSessionDidChangeState:(PlayerSession *)s { [playback sessionDidChangeState]; }
+- (void)playerSessionDidChangeState:(PlayerSession *)s
+{
+  bookAtLastChange = [[playback book] title] ?: @"none";
+  [playback sessionDidChangeState];
+}
 - (void)playerSessionDidChangeTrack:(PlayerSession *)s { [playback sessionDidChangeTrack]; }
 @end
 
@@ -168,8 +173,11 @@ int main(void)
     [p seekToTime: 30];
     PASS(near([library positionOfBook: twelve], 30) && near([p currentTime], 30),
          "seeking a stopped book moves where it goes on");
+    [p playBook: twelve atTime: 30];
     [p forgetBook];
     PASS([p book] == nil && near([p currentTime], 0), "a removed book is forgotten");
+    PASS([s state] == PlayerPlaybackStopped && [f->bookAtLastChange isEqual: @"none"],
+         "already when its playing stops, so nothing is said about it any more");
   END_SET("a book that plays to its end is finished")
 
   [arp release];

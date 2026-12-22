@@ -196,6 +196,7 @@
 "Adding audiobook..." = "Adding audiobook...";
 "\"%@\" has no audio to play." = "\"%@\" has no audio to play.";
 "Added \"%@\"" = "Added \"%@\"";
+"Removed \"%@\"" = "Removed \"%@\"";
 "Unknown Author" = "Unknown Author";
 "Bookmark at %@, with a note (optional):" = "Bookmark at %@, with a note (optional):";
 "Add" = "Add";
