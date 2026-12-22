@@ -35,6 +35,7 @@
 #import "MenuPowerKey.h"
 #import "MenuInspector.h"
 #import "MBStatusItemsHost.h"
+#import "MBBarMenuView.h"
 #import "MenuStatusItemsBar.h"
 #import "StatusBarHost.h"
 
@@ -67,14 +68,11 @@
 
 @implementation TimeMenuView
 
+/* Only the items: the bar's background view paints the one background
+ * under them (see AppMenuWidget's menu view). */
 - (void)drawRect:(NSRect)dirtyRect
 {
-    // Clear with transparent background to let the MenuBarView background show through
-    [[NSColor clearColor] set];
-    NSRectFill(dirtyRect);
-    
-    // Draw menu items with transparent background
-    [super drawRect:dirtyRect];
+    MBBarDrawMenuItems(self, dirtyRect);
 }
 
 - (BOOL)isOpaque

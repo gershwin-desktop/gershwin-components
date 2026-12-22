@@ -8,6 +8,7 @@
  */
 
 #import "AppMenuWidget.h"
+#import "MBBarMenuView.h"
 #import "MenuInspector.h"
 #import "MenuQuitController.h"
 #import "MenuApplicationActivation.h"
@@ -138,11 +139,14 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
     return [super hitTest:MenuBarPointOffTopEdge(point, NSMaxY([self frame]))];
 }
 
+/* Only the titles: NSMenuView would have the theme paint a menu background
+ * of its own over this view's frame, a second pass on the bar's that shows
+ * as a strip of another shade wherever the two differ.  The bar's
+ * background view paints the one background for the whole bar first
+ * (MenuGradientView). */
 - (void)drawRect:(NSRect)dirtyRect
 {
-    [[NSColor clearColor] set];
-    NSRectFill(dirtyRect);
-    [super drawRect:dirtyRect];
+    MBBarDrawMenuItems(self, dirtyRect);
 }
 
 - (BOOL)isOpaque
