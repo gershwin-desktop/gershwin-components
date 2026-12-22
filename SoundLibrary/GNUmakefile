@@ -45,7 +45,8 @@ SL_MODEL = \
 	Sources/Model/SLPlaylistFiles.m \
 	Sources/Model/SLPodcastDownloads.m \
 	Sources/Model/SLPrintout.m \
-	Sources/Model/SLCovers.m
+	Sources/Model/SLCovers.m \
+	Sources/Model/SLEpisodeList.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \

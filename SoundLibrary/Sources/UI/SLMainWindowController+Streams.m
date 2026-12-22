@@ -22,6 +22,7 @@
 #import "PodcastListening.h"
 #import "PodcastChapter.h"
 #import "PlayerResumeStore.h"
+#import "SLEpisodeList.h"
 
 /// How often, in seconds of listening, the place in an episode is noted
 static const NSTimeInterval kNotePositionEvery = 10;
@@ -1000,9 +1001,13 @@ static const NSInteger kShowUpNext = 3;
     if (table == self.showTable) {
         NSInteger row = [table selectedRow];
         if (row >= 0 && (NSUInteger)row < [self.podcastShows count]) {
-            self.podcastEpisodes = @[];
+            // What is known of the show shows at once; its feed may take long
+            Podcast *show = self.podcastShows[row];
+            NSArray *known = [self.podcastCenter episodesOfShow:show];
+            self.podcastEpisodes = SLEpisodesShown(known, nil);
+            [self.episodeTable setEmptyMessage:SLEpisodesEmptyMessage(known, YES, nil, [self episodeFilter])];
             [self reloadEpisodeRows];
-            [[PodcastManager sharedManager] selectShow:self.podcastShows[row]];
+            [[PodcastManager sharedManager] selectShow:show];
             [self showCoverOfObject:self.podcastShows[row]];
         }
     }
@@ -1246,15 +1251,9 @@ static const NSInteger kShowUpNext = 3;
     if (episodes) {
         [self.podcastCenter noteEpisodes:episodes ofShow:show];
     }
-    self.podcastEpisodes = [self.podcastCenter episodesOfShow:show] ?: episodes ?: @[];
-    NSString *empty = NSLocalizedString(@"This podcast has no episodes.", nil);
-    if ([self episodeFilter] == PodcastEpisodesUnplayed) {
-        empty = NSLocalizedString(@"Every episode of this podcast was played.", nil);
-    } else if ([self episodeFilter] == PodcastEpisodesDownloaded) {
-        empty = NSLocalizedString(@"No episode of this podcast is downloaded.", nil);
-    }
-    [self.episodeTable setEmptyMessage:error ? [NSString stringWithFormat:NSLocalizedString(@"The episodes could not be loaded: %@", nil), error]
-                                             : empty];
+    NSArray *known = [self.podcastCenter episodesOfShow:show];
+    self.podcastEpisodes = SLEpisodesShown(known, episodes);
+    [self.episodeTable setEmptyMessage:SLEpisodesEmptyMessage(known ?: episodes, NO, error, [self episodeFilter])];
     [self reloadEpisodeRows];
 }
 

@@ -32,7 +32,8 @@ SL_MODEL = \
 	../Sources/Model/SLPlaylistFiles.m \
 	../Sources/Model/SLPodcastDownloads.m \
 	../Sources/Model/SLPrintout.m \
-	../Sources/Model/SLCovers.m
+	../Sources/Model/SLCovers.m \
+	../Sources/Model/SLEpisodeList.m
 
 $(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(SL_MODEL)))
 $(foreach f,$(SL_MODEL),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
@@ -82,3 +83,4 @@ t_PodcastListening_OBJC_FILES += $(PODCAST_MODEL)
 # Feeds asked for from a web server of the test's own on the loopback address
 t_PodcastHTTP_OBJC_FILES += $(PODCAST_MODEL) Support/TestHTTPServer.m
 ADDITIONAL_INCLUDE_DIRS += -ISupport
+t_SLEpisodeList_OBJC_FILES += $(PODCAST_MODEL)
