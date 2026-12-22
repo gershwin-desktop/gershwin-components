@@ -64,6 +64,14 @@ to the SYSTEM domain unless noted.
   and a simulation backend. `defaults write
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
+- `Menu/ToolkitModules/` hands the menus of GTK, Qt and some egui programs to
+  Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
+  serves released storytold programs through their own control server: keep
+  `egui/preload.c` free of exported symbols and dependencies, since every
+  program of the session loads it, and never print or export the token. The
+  session environment is in gershwin-system
+  (`Library/Preferences/ToolkitIntegration.plist`). `make check` there runs the
+  unit tests and the end to end runs on private Xvfb displays.
 - `MIDI/` is the MIDI pane (Network category), built in code; everything it
   shows comes from `MIDIPaneViewState` (Foundation only) and one `-render`.
 - `PackageManager/` builds the `PackageManager.framework` (cross-distro package

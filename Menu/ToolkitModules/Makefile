@@ -4,6 +4,8 @@
 #   GTK 2 and 3:  GTK_PATH=$(PREFIX) GTK_MODULES=gtk-appmenu-do
 #   GTK 4:        GIO_EXTRA_MODULES=$(PREFIX)/gio/modules
 #   Qt 5 and 6:   QT_PLUGIN_PATH=$(PREFIX) QT_QPA_PLATFORMTHEME=gad
+#   egui:         LD_PRELOAD=$(PREFIX)/lib/libgad-egui.so
+# The egui core also needs libxcb.
 
 PREFIX ?= /System/Library/Libraries/appmenu-do
 CC = clang
@@ -20,13 +22,17 @@ QT_CORE := $(OBJDIR)/lib/libgad-qt-core.so
 QT6_MINORS := $(shell i=2; while [ $$i -le 40 ]; do echo $$i; i=$$((i+1)); done)
 QT_STUBS := $(OBJDIR)/platformthemes/libgad-qt5.so \
 	$(foreach m,$(QT6_MINORS),$(OBJDIR)/platformthemes/libgad-qt6-$(m).so)
+EGUI_CORE := $(OBJDIR)/lib/libgad-egui-core.so
+EGUI_PRELOAD := $(OBJDIR)/lib/libgad-egui.so
+XCB_CFLAGS := $(shell pkg-config --cflags xcb)
+XCB_LIBS := $(shell pkg-config --libs xcb)
 CORE_OBJS := $(OBJDIR)/core/node.o $(OBJDIR)/core/mainsync.o $(OBJDIR)/core/bridge.o
 POLLER_OBJS := $(OBJDIR)/core/poller.o
 
 # dlopen lives in libdl on Linux and in the C library on the BSDs
 DL_LIBS := $(if $(filter Linux,$(shell uname -s)),-ldl,)
 
-all: $(GTK_MODULE) $(GTK4_CORE) $(GTK4_STUB) $(QT_CORE) $(QT_STUBS)
+all: $(GTK_MODULE) $(GTK4_CORE) $(GTK4_STUB) $(QT_CORE) $(QT_STUBS) $(EGUI_CORE) $(EGUI_PRELOAD)
 
 $(OBJDIR)/%.o: %.c core/gad.h
 	mkdir -p $(dir $@)
@@ -57,6 +63,20 @@ $(QT_CORE): $(OBJDIR)/qt/qt.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
+$(OBJDIR)/egui/%.o: egui/%.m egui/menu.h core/gad.h
+	mkdir -p $(dir $@)
+	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra $(XCB_CFLAGS) -Icore -c $< -o $@
+
+$(EGUI_CORE): $(OBJDIR)/egui/egui.o $(OBJDIR)/egui/menu.o $(POLLER_OBJS) $(CORE_OBJS)
+	mkdir -p $(dir $@)
+	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread
+
+# Every program loads this one, so it exports no symbol that could take the
+# place of one of the program's own.
+$(EGUI_PRELOAD): egui/preload.c
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIC -fvisibility=hidden -shared -o $@ $< $(DL_LIBS) -lpthread
+
 # Qt finds the metadata of a plugin in an ELF note that has to come first, so
 # the linker must not put a build id note before it.
 $(OBJDIR)/platformthemes/libgad-qt6-%.so: qt/qtplugin.c qt/qt-metadata.h
@@ -76,15 +96,19 @@ $(OBJDIR)/mock-menu-server: tests/mock-menu-server.m
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -o $@ $< $(GS_LIBS)
 
-install: $(GTK_MODULE) $(GTK4_CORE) $(GTK4_STUB) $(QT_CORE) $(QT_STUBS)
+$(OBJDIR)/egui-app: tests/egui-app.m
+	mkdir -p $(dir $@)
+	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc $(XCB_CFLAGS) -o $@ $< $(GS_LIBS) $(XCB_LIBS)
+
+install: all
 	mkdir -p $(DESTDIR)$(PREFIX)/modules $(DESTDIR)$(PREFIX)/gio/modules \
 		$(DESTDIR)$(PREFIX)/platformthemes $(DESTDIR)$(PREFIX)/lib
 	install -m 755 $(GTK_MODULE) $(DESTDIR)$(PREFIX)/modules/
 	install -m 755 $(GTK4_STUB) $(DESTDIR)$(PREFIX)/gio/modules/
-	install -m 755 $(GTK4_CORE) $(QT_CORE) $(DESTDIR)$(PREFIX)/lib/
+	install -m 755 $(GTK4_CORE) $(QT_CORE) $(EGUI_CORE) $(EGUI_PRELOAD) $(DESTDIR)$(PREFIX)/lib/
 	install -m 755 $(QT_STUBS) $(DESTDIR)$(PREFIX)/platformthemes/
 
-test: all $(OBJDIR)/mock-menu-server
+test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/egui-app
 	$(MAKE) -C tests/Unit
 	cd tests/Unit && for t in obj/t_*; do [ -x $$t ] && [ -f $$t ] && ./$$t 2>&1; done | tee obj/unit.log | grep -E "Failed|Uncaught" ; \
 	  ! grep -qE "Failed|Uncaught" obj/unit.log
