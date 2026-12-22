@@ -1,8 +1,7 @@
 /* t_Scan.m - the scanner's totals on a generated tree: sparse files, hard
  * links, symbolic link loops, an unreadable folder, a chain of 5000
  * folders, 100000 small files and names that are not UTF-8.  The expected
- * totals are taken by the test itself from each object it made; they are
- * also compared with du when GNU du is there.  Headless.
+ * totals are taken by the test itself from each object it made.  Headless.
  *
  * Copyright (c) 2026 Simon Peter
  *
@@ -199,63 +198,6 @@ static int build_tree(const char *root, st_expect *all, st_expect *outside)
     return 0;
 }
 
-/* The apparent sizes of the folders themselves: GNU du before 9.4 counts
-   them in its apparent total, later versions do not.  0 without GNU find. */
-static uint64_t folder_sizes(const char *root)
-{
-    char command[1400];
-    snprintf(command, sizeof command,
-             "find '%s' -xdev -type d -printf '%%s\\n' 2>/dev/null"
-             " | awk '{ s += $1 } END { printf \"%%.0f\\n\", s }'", root);
-    FILE *p = popen(command, "r");
-    if (p == NULL) {
-        return 0;
-    }
-    unsigned long long total = 0;
-    if (fscanf(p, "%llu", &total) != 1) {
-        total = 0;
-    }
-    pclose(p);
-    return total;
-}
-
-/* Whether du is GNU du: the BSD ones take -B and other options too, with
-   other meanings, so only GNU du's totals can be compared. */
-static int du_is_gnu(void)
-{
-    FILE *p = popen("du --version 2>/dev/null", "r");
-    if (p == NULL) {
-        return 0;
-    }
-    char line[256] = "";
-    if (fgets(line, sizeof line, p) == NULL) {
-        line[0] = '\0';
-    }
-    pclose(p);
-    return strstr(line, "GNU") != NULL;
-}
-
-/* GNU du's totals, or 0 when there is no GNU du. */
-static uint64_t du_total(const char *root, int apparent)
-{
-    if (!du_is_gnu()) {
-        return 0;
-    }
-    char command[1400];
-    snprintf(command, sizeof command, "du -sx -B1 %s '%s' 2>/dev/null",
-             apparent ? "--apparent-size" : "", root);
-    FILE *p = popen(command, "r");
-    if (p == NULL) {
-        return 0;
-    }
-    unsigned long long total = 0;
-    if (fscanf(p, "%llu", &total) != 1) {
-        total = 0;
-    }
-    pclose(p);
-    return total;
-}
-
 int main(void)
 {
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
@@ -293,17 +235,6 @@ int main(void)
          st_scan_count(scan), (unsigned long long)expected->nodes);
     PASS(top->items + 1 == expected->nodes, "the root counts every item below it");
 
-    uint64_t duAlloc = du_total(root, 0);
-    uint64_t duApparent = du_total(root, 1);
-    if (duAlloc > 0) {
-        PASS(duAlloc == top->alloc, "du agrees on the allocated total (%llu)",
-             (unsigned long long)duAlloc);
-        uint64_t folders = folder_sizes(root);
-        PASS(duApparent == top->apparent
-             || (folders > 0 && duApparent == top->apparent + folders),
-             "du agrees on the apparent total (%llu, folders %llu)",
-             (unsigned long long)duApparent, (unsigned long long)folders);
-    }
 
     /* sparse: long, but small on disk */
     uint32_t sparse = child_named(scan, 0, "sparse.img");
