@@ -8,11 +8,13 @@
 #import "SLFormat.h"
 #import "PodcastEpisode.h"
 #import "PodcastNotesText.h"
+#import "AppearanceMetrics.h"
 
 static const CGFloat kWidth = 440;
 static const CGFloat kHeight = 420;
-static const CGFloat kMargin = 14;
-static const CGFloat kLineHeight = 18;
+// Small enough for a corner of the screen, with room for a few lines
+static const CGFloat kMinWidth = 300;
+static const CGFloat kMinHeight = 220;
 
 @implementation SLEpisodeNotesPanel
 {
@@ -46,24 +48,30 @@ static const CGFloat kLineHeight = 18;
         [_panel setTitle:NSLocalizedString(@"Episode Info", nil)];
         [_panel setReleasedWhenClosed:NO];
         [_panel setHidesOnDeactivate:YES];
-        [_panel setMinSize:NSMakeSize(300, 220)];
+        [_panel setMinSize:NSMakeSize(kMinWidth, kMinHeight)];
         [_panel setFrameAutosaveName:@"SoundLibraryEpisodeInfo"];
         NSView *content = [_panel contentView];
-        CGFloat width = kWidth - 2 * kMargin;
-        CGFloat y = kHeight - kMargin - kLineHeight;
-        _title = [self labelWithFont:[NSFont boldSystemFontOfSize:13] frame:NSMakeRect(kMargin, y, width, kLineHeight)];
-        y -= kLineHeight;
-        _show = [self labelWithFont:[NSFont systemFontOfSize:12] frame:NSMakeRect(kMargin, y, width, kLineHeight)];
+        // The title in the emphasized system font; the show and the facts
+        // under it in the small one, as informative text
+        CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
+        CGFloat width = kWidth - 2 * left;
+        CGFloat y = kHeight - METRICS_CONTENT_TOP_MARGIN - METRICS_ROW_HEIGHT;
+        _title = [self labelWithFont:METRICS_FONT_SYSTEM_BOLD_13 frame:NSMakeRect(left, y, width, METRICS_ROW_HEIGHT)];
+        y -= METRICS_SMALL_ROW_HEIGHT;
+        _show = [self labelWithFont:METRICS_FONT_SYSTEM_REGULAR_11
+                              frame:NSMakeRect(left, y, width, METRICS_SMALL_ROW_HEIGHT)];
         [_show setTextColor:[NSColor darkGrayColor]];
-        y -= kLineHeight;
-        _info = [self labelWithFont:[NSFont systemFontOfSize:11] frame:NSMakeRect(kMargin, y, width, kLineHeight)];
+        y -= METRICS_SMALL_ROW_HEIGHT;
+        _info = [self labelWithFont:METRICS_FONT_SYSTEM_REGULAR_11
+                              frame:NSMakeRect(left, y, width, METRICS_SMALL_ROW_HEIGHT)];
         [_info setTextColor:[NSColor darkGrayColor]];
-        y -= 8;
+        y -= METRICS_SPACE_8;
         [content addSubview:_title];
         [content addSubview:_show];
         [content addSubview:_info];
 
-        NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(kMargin, kMargin, width, y - kMargin)];
+        CGFloat bottom = METRICS_CONTENT_BOTTOM_MARGIN;
+        NSScrollView *scroll = [[NSScrollView alloc] initWithFrame:NSMakeRect(left, bottom, width, y - bottom)];
         [scroll setHasVerticalScroller:YES];
         [scroll setBorderType:NSBezelBorder];
         [scroll setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
@@ -117,7 +125,8 @@ static const CGFloat kLineHeight = 18;
     [_info setStringValue:[facts componentsJoinedByString:@"  \u00b7  "]];
 
     NSString *html = [episode.notesHTML length] > 0 ? episode.notesHTML : episode.summary;
-    NSDictionary *plain = @{NSFontAttributeName: [NSFont systemFontOfSize:12],
+    // In the small system font, as Player shows an episode's notes
+    NSDictionary *plain = @{NSFontAttributeName: METRICS_FONT_SYSTEM_REGULAR_11,
                             NSForegroundColorAttributeName: [NSColor blackColor]};
     NSAttributedString *shown = PodcastNotesAttributedString(html, plain);
     if ([shown length] == 0 && episode) {
