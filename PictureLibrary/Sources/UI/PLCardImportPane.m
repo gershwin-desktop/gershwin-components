@@ -62,6 +62,8 @@ static const NSUInteger kCachedPictures = 400;
     /// Counts the cards shown, so a slow read of an earlier one is dropped.
     NSUInteger _generation;
     BOOL _reading;
+    /// Run when the card being read is shown.
+    NSMutableArray *_whenRead;
 }
 
 - (instancetype)initWithThumbnails:(PLThumbnailCache *)thumbnails
@@ -74,6 +76,7 @@ static const NSUInteger kCachedPictures = 400;
         _pictures = [[NSCache alloc] init];
         [_pictures setCountLimit:kCachedPictures];
         _requested = [NSMutableSet set];
+        _whenRead = [NSMutableArray array];
         _unmadePictures = [NSMutableSet set];
         [self buildViews];
     }
@@ -199,6 +202,23 @@ static const NSUInteger kCachedPictures = 400;
 
 - (void)showCard:(PLCameraCard *)card known:(NSSet *)known
 {
+    [self showCard:card known:known then:nil];
+}
+
+- (void)runWhenRead
+{
+    NSArray *blocks = [_whenRead copy];
+    [_whenRead removeAllObjects];
+    for (void (^done)(void) in blocks) {
+        done();
+    }
+}
+
+- (void)showCard:(PLCameraCard *)card known:(NSSet *)known then:(void (^)(void))done
+{
+    if (done) {
+        [_whenRead addObject:[done copy]];
+    }
     BOOL same = [card isEqual:_card];
     _card = card;
     _generation++;
@@ -213,6 +233,7 @@ static const NSUInteger kCachedPictures = 400;
         [_grid reloadData];
     }
     if (card == nil) {
+        [self runWhenRead];
         return;
     }
     _reading = YES;
@@ -251,6 +272,7 @@ static const NSUInteger kCachedPictures = 400;
     [_grid selectIndexes:[PLCardContents newIndexesOfItems:items]];
     [self updateControls];
     [_delegate cardPaneDidChange:self];
+    [self runWhenRead];
 }
 
 - (NSUInteger)itemCount

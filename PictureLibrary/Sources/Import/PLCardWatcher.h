@@ -26,6 +26,12 @@ extern NSString *const PLCardsDidChangeNotification;
 - (void)stop;
 /// Looks at once, as after an eject.
 - (void)lookNow;
+/// Looks at once and runs DONE on the main thread when the cards are
+/// known, after any change was announced: what is said next (the notice
+/// after an import) is said about the cards as they are.
+- (void)lookNowThen:(void (^)(void))done;
+/// Finds the cards; PLCardDetector's by default.
+@property (nonatomic, copy) NSArray *(^finder)(void);
 
 @end
 

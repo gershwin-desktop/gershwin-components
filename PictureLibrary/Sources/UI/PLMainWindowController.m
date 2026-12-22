@@ -1047,15 +1047,36 @@ static BOOL textHas(NSString *text, NSString *word)
     result.failed = unread;
     result.unverified = unverified;
     result.videos = _cardVideos;
-    // The marks follow what is in the library now
+    // The notice waits until the marks and the count follow what is in
+    // the library now and the cards are looked at again: while it is
+    // open nothing else is shown
     PLCameraCard *card = _cardPane.card;
+    __block NSUInteger waiting = 2;
+    __weak PLMainWindowController *weakSelf = self;
+    void (^ready)(void) = ^{
+        if (--waiting == 0) {
+            [weakSelf showCardImportNotice:result card:card];
+        }
+    };
     if (card) {
-        [_cardPane showCard:card known:[self knownPhotoKeys]];
+        [_cardPane showCard:card known:[self knownPhotoKeys] then:ready];
+    } else {
+        ready();
     }
+    [_cardWatcher lookNowThen:ready];
     [self updateView];
-    BOOL eject = card != nil && [self canEjectCard:card];
+}
+
+- (void)showCardImportNotice:(PLCardImportResult *)result card:(PLCameraCard *)card
+{
+    [self updateView];
+    // A card taken out meanwhile cannot be ejected
+    BOOL eject = card != nil && [[_cardWatcher cards] containsObject:card] && [self canEjectCard:card];
     NSInteger answer = NSRunAlertPanel([result title], @"%@", NSLocalizedString(@"OK", nil),
                                        eject ? NSLocalizedString(@"Eject", nil) : nil, nil, [result message]);
+    // The window takes the keys again, so the first click on it after the
+    // notice is a click, not only a return to the window
+    [_window makeKeyAndOrderFront:nil];
     if (eject && answer == NSAlertAlternateReturn) {
         [self ejectCard:card];
     }

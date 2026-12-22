@@ -49,6 +49,8 @@
 /// Shows CARD, read again; KNOWN holds the duplicate keys of the
 /// library's photos.  The same card read again keeps its pictures.
 - (void)showCard:(PLCameraCard *)card known:(NSSet *)known;
+/// The same, running DONE once the card is read and shown.
+- (void)showCard:(PLCameraCard *)card known:(NSSet *)known then:(void (^)(void))done;
 - (NSUInteger)itemCount;
 - (NSUInteger)selectionCount;
 - (NSString *)statusLine;
