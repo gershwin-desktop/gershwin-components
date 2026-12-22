@@ -715,14 +715,22 @@ int mb_main(int argc, char **argv)
         int dn = open("/dev/null", O_RDWR);
         if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); }
     } else {
+        /* The reader (dbus-run-session) waits for the end of the stream, as it
+         * gets from dbus-daemon, which closes these descriptors after writing. */
         if (print_address_fd >= 0 && actual) {
             write_fd_line(print_address_fd, actual);
             write_fd_line(print_address_fd, "\n");
+            if (print_address_fd > 2) {
+                close(print_address_fd);
+            }
         }
         if (print_pid_fd >= 0) {
             char l[32];
             snprintf(l, sizeof l, "%ld\n", (long)getpid());
             write_fd_line(print_pid_fd, l);
+            if (print_pid_fd > 2 && print_pid_fd != print_address_fd) {
+                close(print_pid_fd);
+            }
         }
     }
     free(actual);

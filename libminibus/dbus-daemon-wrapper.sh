@@ -64,8 +64,12 @@ system=""
 nofork=""
 fork=""
 nopid=""
+session=""
+addressed=""
 for a in "$@"; do
   case $a in
+    --session) session=1 ;;
+    --address=*|--config-file=*) addressed=1 ;;
     --nopidfile) nopid=1 ;;
     --system) system=1 ;;
     --nofork) nofork=1 ;;
@@ -132,6 +136,13 @@ if [ -n "$system" ]; then
     original "$@"
   fi
   exit 0
+fi
+
+# The session.conf of dbus-daemon listens on a fresh socket in /tmp, so every
+# dbus-daemon --session (dbus-run-session) gets a bus of its own; minibus alone
+# would take the user's bus at $XDG_RUNTIME_DIR/bus and fail while that runs.
+if [ -n "$session" ] && [ -z "$addressed" ]; then
+  set -- "$@" --address=unix:tmpdir=/tmp
 fi
 
 if [ -n "$fork" ]; then
