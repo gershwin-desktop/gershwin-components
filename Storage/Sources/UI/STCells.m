@@ -100,3 +100,20 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
 }
 
 @end
+
+@implementation STListView
+
+- (void)keyDown:(NSEvent *)event
+{
+    NSString *chars = [event charactersIgnoringModifiers];
+    unichar c = [chars length] > 0 ? [chars characterAtIndex:0] : 0;
+    BOOL plain = ([event modifierFlags] & (NSCommandKeyMask | NSAlternateKeyMask | NSControlKeyMask)) == 0;
+    if (plain && _returnAction != NULL && [self selectedRow] >= 0
+        && (c == NSCarriageReturnCharacter || c == NSEnterCharacter || c == NSNewlineCharacter)) {
+        [NSApp sendAction:_returnAction to:[self target] from:self];
+        return;
+    }
+    [super keyDown:event];
+}
+
+@end

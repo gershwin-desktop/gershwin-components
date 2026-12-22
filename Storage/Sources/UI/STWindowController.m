@@ -50,9 +50,9 @@ static const int kRefreshTicks = 4;
     NSButton *_disksButton;
     STPathBar *_pathBar;
 
-    NSTableView *_list;
+    STListView *_list;
     STTreemapView *_treemap;
-    NSTableView *_largest;
+    STListView *_largest;
     STKindsView *_kinds;
 
     NSProgressIndicator *_spinner;
@@ -214,7 +214,7 @@ static const int kRefreshTicks = 4;
     [stack setVertical:NO];
     [stack setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
 
-    _list = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) / 2)];
+    _list = [[STListView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) / 2)];
     NSTableColumn *name = [self columnNamed:@"name" title:NSLocalizedString(@"Name", @"column")
                                       width:NSWidth(mainRect) - ST_SIZE_COLUMN_WIDTH - ST_SHARE_COLUMN_WIDTH
                                             - ST_DATE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH - METRICS_SPACE_8];
@@ -242,6 +242,7 @@ static const int kRefreshTicks = 4;
     [_list setDelegate:self];
     [_list setTarget:self];
     [_list setDoubleAction:@selector(listDoubleClicked:)];
+    [_list setReturnAction:@selector(openSelection:)];
     NSScrollView *listScroll = [self scrollViewFor:_list
                                              frame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) * 0.42)];
     [stack addSubview:listScroll];
@@ -290,7 +291,7 @@ static const int kRefreshTicks = 4;
 
     CGFloat listBottom = NSMaxY([kindsTitle frame]) + METRICS_SPACE_20;
     CGFloat listTop = ty - METRICS_SPACE_8;
-    _largest = [[NSTableView alloc] initWithFrame:NSMakeRect(0, 0, w, listTop - listBottom)];
+    _largest = [[STListView alloc] initWithFrame:NSMakeRect(0, 0, w, listTop - listBottom)];
     NSTableColumn *name = [self columnNamed:@"name" title:@"" width:w - ST_SIZE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH];
     [name setDataCell:[[STNameCell alloc] init]];
     NSTableColumn *size = [self columnNamed:@"size" title:@"" width:ST_SIZE_COLUMN_WIDTH * 0.8];

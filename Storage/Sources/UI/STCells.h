@@ -24,6 +24,12 @@
 void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color);
 
 /// A view showing one capacity bar.
+/// A list whose Return sends "returnAction" to its target, as a double
+/// click does, for the selected row.
+@interface STListView : NSTableView
+@property (nonatomic) SEL returnAction;
+@end
+
 @interface STCapacityView : NSView
 @property (nonatomic) double fraction;
 @end

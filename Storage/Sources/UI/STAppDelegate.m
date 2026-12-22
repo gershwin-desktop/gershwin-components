@@ -48,8 +48,10 @@ static NSMenu *addSubmenu(NSMenu *bar, NSString *title)
     addItem(file, NSLocalizedString(@"Choose Folder...", @"menu"), @selector(chooseFolder:), @"o", c);
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, NSLocalizedString(@"Show in Workspace", @"menu"), @selector(showInWorkspace:), @"R", c);
+    /* Command-Delete, spelled as Workspace spells it: the Delete key
+     * arrives as the DEL character. */
     item = addItem(file, NSLocalizedString(@"Move to Trash", @"menu"), @selector(moveToTrash:),
-                   [NSString stringWithFormat:@"%C", (unichar)NSBackspaceCharacter], c);
+                   [NSString stringWithFormat:@"%C", (unichar)NSDeleteCharacter], c);
     [item setKeyEquivalentModifierMask:NSCommandKeyMask];
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, NSLocalizedString(@"Close Window", @"menu"), @selector(performClose:), @"w", nil);
