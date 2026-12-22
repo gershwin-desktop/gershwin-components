@@ -7,6 +7,7 @@
 #import "CrashHandler.h"
 
 #import <execinfo.h>
+#import <objc/runtime.h>
 #import <fcntl.h>
 #import <pthread.h>
 #import <signal.h>
@@ -26,7 +27,10 @@
 
 static int gCrashLogFD = -1;
 static volatile sig_atomic_t gHandlingFatalSignal = 0;
-static stack_t gSignalAltStack;
+/* Each thread has a signal stack of its own (S38); one a thread set up is
+   freed when it ends, after it is switched off. */
+static pthread_key_t gSignalStackKey;
+static pthread_once_t gSignalStackOnce = PTHREAD_ONCE_INIT;
 
 static void menuSafeWriteString(const char *s)
 {
@@ -194,6 +198,66 @@ static void menuEnableCoreDumps(void)
 #endif
 }
 
+static void menuFreeSignalStack(void *memory)
+{
+    stack_t off;
+    memset(&off, 0, sizeof(off));
+    off.ss_flags = SS_DISABLE;
+    sigaltstack(&off, NULL);
+    free(memory);
+}
+
+static void menuMakeSignalStackKey(void)
+{
+    pthread_key_create(&gSignalStackKey, menuFreeSignalStack);
+}
+
+void MenuCrashPrepareThread(void)
+{
+    pthread_once(&gSignalStackOnce, menuMakeSignalStackKey);
+    if (pthread_getspecific(gSignalStackKey) != NULL) {
+        return;
+    }
+    stack_t stack;
+    memset(&stack, 0, sizeof(stack));
+    stack.ss_size = (size_t)SIGSTKSZ * 2U;
+    stack.ss_sp = malloc(stack.ss_size);
+    if (stack.ss_sp == NULL) {
+        menuLogLine("Warning: failed to allocate alternate signal stack");
+        return;
+    }
+    if (sigaltstack(&stack, NULL) != 0) {
+        menuLogLine("Warning: sigaltstack installation failed");
+        free(stack.ss_sp);
+        return;
+    }
+    pthread_setspecific(gSignalStackKey, stack.ss_sp);
+}
+
+/* Menu starts its threads in many places; every NSThread runs -main, so
+   that is where each one gets its signal stack, before its own work. */
+typedef void (*MenuThreadMain)(id, SEL);
+static MenuThreadMain gThreadMain;
+
+static void menuPreparedThreadMain(id thread, SEL selector)
+{
+    MenuCrashPrepareThread();
+    gThreadMain(thread, selector);
+}
+
+static void menuPrepareEveryNSThread(void)
+{
+    if (gThreadMain != NULL) {
+        return;
+    }
+    Method main = class_getInstanceMethod([NSThread class], @selector(main));
+    if (main == NULL) {
+        return;
+    }
+    gThreadMain = (MenuThreadMain)(void *)method_getImplementation(main);
+    method_setImplementation(main, (IMP)(void *)menuPreparedThreadMain);
+}
+
 static void menuInstallFatalSignalHandlers(void)
 {
     static const int fatalSignals[] = {SIGSEGV, SIGABRT, SIGBUS, SIGILL, SIGFPE, SIGTRAP};
@@ -206,17 +270,8 @@ static void menuInstallFatalSignalHandlers(void)
     action.sa_flags = SA_SIGINFO | SA_RESETHAND | SA_ONSTACK;
 
     // Use an alternate stack so stack-overflow crashes can still be logged.
-    memset(&gSignalAltStack, 0, sizeof(gSignalAltStack));
-    gSignalAltStack.ss_sp = malloc(SIGSTKSZ * 2U);
-    gSignalAltStack.ss_size = (size_t)SIGSTKSZ * 2U;
-    gSignalAltStack.ss_flags = 0;
-    if (gSignalAltStack.ss_sp != NULL) {
-        if (sigaltstack(&gSignalAltStack, NULL) != 0) {
-            menuLogLine("Warning: sigaltstack installation failed");
-        }
-    } else {
-        menuLogLine("Warning: failed to allocate alternate signal stack");
-    }
+    MenuCrashPrepareThread();
+    menuPrepareEveryNSThread();
 
     for (i = 0; i < sizeof(fatalSignals) / sizeof(fatalSignals[0]); i++) {
         if (sigaction(fatalSignals[i], &action, NULL) != 0) {

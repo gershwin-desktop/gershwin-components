@@ -76,6 +76,11 @@ static int Child(const char *mode)
         gSink = *nowhere;
     } else if (strcmp(mode, "overflow") == 0) {
         gSink = Recurse(0);
+    } else if (strcmp(mode, "thread-overflow") == 0) {
+        /* Any NSThread, started as Menu starts its threads. */
+        [NSThread detachNewThreadWithBlock:^{
+            gSink = Recurse(0);
+        }];
     } else if (strcmp(mode, "abort") == 0) {
         abort();
     } else if (strcmp(mode, "exception") == 0) {
@@ -162,6 +167,11 @@ int main(int argc, char **argv)
     status = Run(self, "overflow", log);
     PASS(EndedBy(status, SIGSEGV) && Has(Read(log), @"=== End fatal signal report ==="),
          "a stack overflow is reported, on the alternate stack, and ends by SEGV");
+
+    log = [dir stringByAppendingPathComponent:@"thread-overflow.log"];
+    status = Run(self, "thread-overflow", log);
+    PASS(EndedBy(status, SIGSEGV) && Has(Read(log), @"=== End fatal signal report ==="),
+         "a stack overflow on another thread is reported too (S38)");
 
     log = [dir stringByAppendingPathComponent:@"abort.log"];
     status = Run(self, "abort", log);
