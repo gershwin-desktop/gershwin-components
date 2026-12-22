@@ -14,13 +14,15 @@
     NSArray *_mimeTypes;
     NSString *_iconPath;
     int _iconIndex;
+    NSArray *_openArguments;
 }
 
 - (id)initWithName:(NSString *)name
         extensions:(NSArray *)extensions
          mimeTypes:(NSArray *)mimeTypes
           iconPath:(NSString *)iconPath
-         iconIndex:(int)iconIndex;
+         iconIndex:(int)iconIndex
+     openArguments:(NSArray *)openArguments;
 
 /** As the program calls it, such as "EPUB File". */
 @property (nonatomic, readonly) NSString *name;
@@ -36,6 +38,12 @@
 @property (nonatomic, readonly) NSString *iconPath;
 /** Its place in that file; below zero it is a resource number. */
 @property (nonatomic, readonly) int iconIndex;
+
+/**
+ * What the program is given for a document when that is more than the
+ * document, with "%1" in its place; otherwise nil.
+ */
+@property (nonatomic, readonly) NSArray *openArguments;
 
 /** The entry for NSTypes in the Info.plist; iconName may be nil. */
 - (NSDictionary *)infoWithIconName:(NSString *)iconName;
@@ -53,6 +61,8 @@
 + (NSArray *)typesForProgram:(NSString *)program
               registryTexts:(NSArray *)texts;
 
+/** What follows the program in a registered command, as openArguments. */
++ (NSArray *)openArgumentsOfCommandLine:(NSString *)commandLine;
 /** The program a Windows command line starts. */
 + (NSString *)programOfCommandLine:(NSString *)commandLine;
 /** Takes "C:\Folder\file.exe",2 apart, the way the registry names icons. */

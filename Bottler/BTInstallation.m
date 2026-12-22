@@ -573,6 +573,18 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     NSMutableDictionary *info = [NSMutableDictionary dictionary];
     [info setObject:[choice program] forKey:BTProgramKey];
     [info setObject:[_store version] forKey:BTWineVersionKey];
+    if (![choice isWindowProgram]) {
+        [info setObject:@YES forKey:BTConsoleKey];
+    }
+    NSMutableDictionary *openArguments = [NSMutableDictionary dictionary];
+    for (BTDocumentType *type in types) {
+        for (NSString *extension in [type openArguments] != nil ? [type extensions] : nil) {
+            [openArguments setObject:[type openArguments] forKey:extension];
+        }
+    }
+    if ([openArguments count] > 0) {
+        [info setObject:openArguments forKey:BTOpenArgumentsKey];
+    }
     if ([[choice arguments] count] > 0) {
         [info setObject:[choice arguments] forKey:BTArgumentsKey];
     }

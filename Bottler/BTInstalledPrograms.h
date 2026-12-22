@@ -35,6 +35,9 @@
 
 - (id)initWithName:(NSString *)name program:(NSString *)program isWindowProgram:(BOOL)isWindowProgram;
 
+/** NO for one that writes into a terminal. */
+@property (nonatomic, readonly) BOOL isWindowProgram;
+
 @end
 
 /**

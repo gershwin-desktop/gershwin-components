@@ -10,6 +10,7 @@
 /**
  * What the desktop starts an application with, turned into what a Windows
  * program understands: files become Windows paths, and what is meant for
- * the desktop's own applications is left out.
+ * the desktop's own applications is left out.  openArguments is what the
+ * application says under BTOpenArgumentsKey, or nil.
  */
-NSArray *BTLaunchArguments(NSArray *arguments, BTPrefix *prefix);
+NSArray *BTLaunchArguments(NSArray *arguments, NSDictionary *openArguments, BTPrefix *prefix);

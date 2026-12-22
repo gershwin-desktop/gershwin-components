@@ -33,9 +33,13 @@ int main(void)
     NSArray *given = @[@"-GSFilePath", document, @"-autolaunch", @"YES", @"-NSHost", @"x", document,
                        @"/nonexistent", @"-GSOpenURL", @"https://example.org/", @"/S", @"-GSFilePath"];
     NSString *windowsDocument = [prefix windowsPathForPath:document];
-    PASS_EQUAL(BTLaunchArguments(given, prefix),
+    PASS_EQUAL(BTLaunchArguments(given, nil, prefix),
                (@[windowsDocument, windowsDocument, @"/nonexistent", @"https://example.org/", @"/S"]),
                "documents become Windows paths, the desktop's own options go");
+    PASS_EQUAL(BTLaunchArguments(@[@"-GSFilePath", document, @"-GSFilePath", @"/a.pdf"],
+                                 @{ @"txt": @[@"--read", @"file=%1"] }, prefix),
+               (@[@"--read", [@"file=" stringByAppendingString:windowsDocument], @"Z:\\a.pdf"]),
+               "a document is opened the way the program asked for");
 
     NSDictionary *environment = [prefix environmentWithBase:@{ @"LANG": @"de_DE.UTF-8", @"WINEARCH": @"win32",
                                                                @"WINEPREFIX": @"/other" }];

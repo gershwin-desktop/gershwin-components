@@ -6,7 +6,17 @@
 
 #import "BTLaunchArguments.h"
 
-NSArray *BTLaunchArguments(NSArray *arguments, BTPrefix *prefix)
+static NSArray *argumentsForDocument(NSString *path, NSDictionary *openArguments, BTPrefix *prefix)
+{
+    NSString *document = [prefix windowsPathForPath:path];
+    NSMutableArray *result = [NSMutableArray array];
+    for (NSString *argument in [openArguments objectForKey:[[path pathExtension] lowercaseString]] ?: @[@"%1"]) {
+        [result addObject:[argument stringByReplacingOccurrencesOfString:@"%1" withString:document]];
+    }
+    return result;
+}
+
+NSArray *BTLaunchArguments(NSArray *arguments, NSDictionary *openArguments, BTPrefix *prefix)
 {
     NSMutableArray *result = [NSMutableArray array];
     NSUInteger count = [arguments count];
@@ -14,7 +24,7 @@ NSArray *BTLaunchArguments(NSArray *arguments, BTPrefix *prefix)
         NSString *argument = [arguments objectAtIndex:i];
         if ([argument isEqual:@"-GSFilePath"] || [argument isEqual:@"-GSTempPath"]) {
             if (i + 1 < count) {
-                [result addObject:[prefix windowsPathForPath:[arguments objectAtIndex:++i]]];
+                [result addObjectsFromArray:argumentsForDocument([arguments objectAtIndex:++i], openArguments, prefix)];
             }
         } else if ([argument isEqual:@"-GSOpenURL"]) {
             if (i + 1 < count) {
@@ -25,7 +35,7 @@ NSArray *BTLaunchArguments(NSArray *arguments, BTPrefix *prefix)
             i++;
         } else if ([argument isAbsolutePath]
                    && [[NSFileManager defaultManager] fileExistsAtPath:argument]) {
-            [result addObject:[prefix windowsPathForPath:argument]];
+            [result addObjectsFromArray:argumentsForDocument(argument, openArguments, prefix)];
         } else {
             [result addObject:argument];
         }

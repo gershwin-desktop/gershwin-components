@@ -6,6 +6,7 @@
 
 #import "BTDocumentTypes.h"
 #import "BTRegistryText.h"
+#import "BTShortcut.h"
 
 /* Files that are programs or parts of the system.  A program that claims
    them must not get them from the desktop. */
@@ -34,12 +35,14 @@ static NSString *extensionOfKey(NSString *key)
 @synthesize mimeTypes = _mimeTypes;
 @synthesize iconPath = _iconPath;
 @synthesize iconIndex = _iconIndex;
+@synthesize openArguments = _openArguments;
 
 - (id)initWithName:(NSString *)name
         extensions:(NSArray *)extensions
          mimeTypes:(NSArray *)mimeTypes
           iconPath:(NSString *)iconPath
          iconIndex:(int)iconIndex
+     openArguments:(NSArray *)openArguments
 {
     self = [super init];
     if (self != nil) {
@@ -48,6 +51,7 @@ static NSString *extensionOfKey(NSString *key)
         _mimeTypes = [[mimeTypes sortedArrayUsingSelector:@selector(compare:)] copy];
         _iconPath = [iconPath copy];
         _iconIndex = iconIndex;
+        _openArguments = [openArguments copy];
     }
     return self;
 }
@@ -58,6 +62,7 @@ static NSString *extensionOfKey(NSString *key)
     [_extensions release];
     [_mimeTypes release];
     [_iconPath release];
+    [_openArguments release];
     [super dealloc];
 }
 
@@ -108,6 +113,32 @@ static NSArray *mimeTypesOf(NSArray *extensions, NSDictionary *keys)
         return [line substringToIndex:NSMaxRange(end)];
     }
     return line;
+}
+
++ (NSArray *)openArgumentsOfCommandLine:(NSString *)commandLine
+{
+    NSRange program = [commandLine rangeOfString:[self programOfCommandLine:commandLine] ?: @""];
+    if (program.length == 0) {
+        return nil;
+    }
+    NSString *rest = [commandLine substringFromIndex:NSMaxRange(program)];
+    if ([rest hasPrefix:@"\""]) {
+        rest = [rest substringFromIndex:1];
+    }
+    NSMutableArray *arguments = [NSMutableArray array];
+    BOOL hasDocument = NO;
+    for (NSString *argument in [BTShortcut argumentsInText:rest]) {
+        NSString *own = [argument stringByReplacingOccurrencesOfString:@"%L" withString:@"%1"
+                                                               options:NSCaseInsensitiveSearch
+                                                                 range:NSMakeRange(0, [argument length])];
+        /* Windows fills these with further words, which a document has not. */
+        if ([own length] == 2 && [own hasPrefix:@"%"] && ![own isEqual:@"%1"]) {
+            continue;
+        }
+        hasDocument = hasDocument || [own rangeOfString:@"%1"].length > 0;
+        [arguments addObject:own];
+    }
+    return hasDocument && ![arguments isEqual:@[@"%1"]] ? arguments : nil;
 }
 
 + (void)addExtension:(NSString *)extension ofClass:(NSString *)name to:(NSMutableDictionary *)classes
@@ -197,6 +228,7 @@ static NSArray *mimeTypesOf(NSArray *extensions, NSDictionary *keys)
         if (![title isKindOfClass:[NSString class]] || [title length] == 0) {
             title = [[[extensions allObjects] sortedArrayUsingSelector:@selector(compare:)] objectAtIndex:0];
         }
+        NSString *command = [[keys objectForKey:[name stringByAppendingString:suffix]] objectForKey:@""];
         id icon = [[keys objectForKey:[name stringByAppendingString:@"\\defaulticon"]] objectForKey:@""];
         NSString *iconPath = nil;
         int iconIndex = 0;
@@ -210,15 +242,21 @@ static NSArray *mimeTypesOf(NSArray *extensions, NSDictionary *keys)
                                                     extensions:[extensions allObjects]
                                                      mimeTypes:mimeTypesOf([extensions allObjects], keys)
                                                       iconPath:iconPath
-                                                     iconIndex:iconIndex] autorelease]];
+                                                     iconIndex:iconIndex
+                                                 openArguments:[self openArgumentsOfCommandLine:command]] autorelease]];
     }
     [unnamed minusSet:done];
+    id ownCommand = [[keys objectForKey:[own stringByAppendingString:suffix]] objectForKey:@""];
+    if (![ownCommand isKindOfClass:[NSString class]]) {
+        ownCommand = nil;
+    }
     for (NSString *extension in [[unnamed allObjects] sortedArrayUsingSelector:@selector(compare:)]) {
         [types addObject:[[[BTDocumentType alloc] initWithName:extension
                                                     extensions:@[extension]
                                                      mimeTypes:mimeTypesOf(@[extension], keys)
                                                       iconPath:nil
-                                                     iconIndex:0] autorelease]];
+                                                     iconIndex:0
+                                                 openArguments:[self openArgumentsOfCommandLine:ownCommand]] autorelease]];
     }
     return types;
 }

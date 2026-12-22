@@ -29,13 +29,13 @@ t_RegistryText_OBJC_FILES = t_RegistryText.m BTRegistryText.m
 
 t_Prefix_OBJC_FILES = t_Prefix.m BTPrefix.m BTRegistryText.m BTLaunchArguments.m
 
-t_DocumentTypes_OBJC_FILES = t_DocumentTypes.m BTDocumentTypes.m BTRegistryText.m
+t_DocumentTypes_OBJC_FILES = t_DocumentTypes.m BTDocumentTypes.m BTRegistryText.m BTShortcut.m
 
 t_IconFile_OBJC_FILES = t_IconFile.m BTIconFile.m BTProgramFile.m
 t_IconFile_TOOL_LIBS += -lz
 
 t_DocumentIcons_OBJC_FILES = t_DocumentIcons.m BTDocumentIcons.m BTDocumentTypes.m BTIconFile.m \
-	BTPrefix.m BTProgramFile.m BTRegistryText.m
+	BTPrefix.m BTProgramFile.m BTRegistryText.m BTShortcut.m
 t_DocumentIcons_TOOL_LIBS += -lz
 
 t_DesktopRequests_OBJC_FILES = t_DesktopRequests.m BTDesktopRequests.m

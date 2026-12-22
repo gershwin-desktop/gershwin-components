@@ -15,7 +15,7 @@
 static BTDocumentType *type(NSString *extension, NSString *path, int number)
 {
     return [[[BTDocumentType alloc] initWithName:[extension uppercaseString] extensions:@[extension]
-                                       mimeTypes:@[] iconPath:path iconIndex:number] autorelease];
+                                       mimeTypes:@[] iconPath:path iconIndex:number openArguments:nil] autorelease];
 }
 
 int main(void)
