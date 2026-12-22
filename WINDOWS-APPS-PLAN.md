@@ -179,7 +179,7 @@ S5 decides whether the approach is good enough as it is. Report its numbers befo
 | 4 | Compatibility window, part offered after a failed launch |
 | 5 | FreeBSD and NextBSD x86_64 (S6) |
 | 6 | aarch64; export of an application that needs nothing installed |
-| Later | Menus of Windows programs in the global menu bar (section 13); nice to have |
+| 1 | Menus of Windows programs with classic menus in the global menu bar (section 13); a switch per program |
 | Later | Tray icons of Windows programs go into MenuNext.app, on the `rewrite` branch of `gershwin-developer` |
 
 **Done for phase 2:** on a clean Linux system, without knowing Wine, somebody turns these into applications: Notepad++, 7-Zip, IrfanView, SumatraPDF (portable), KeePass (.NET), and a VB6 program that lacks its runtime. Each opens a document by double-click, has its own Dock icon, quits from the menu, survives a move, and leaves nothing behind.
