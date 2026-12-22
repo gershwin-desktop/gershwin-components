@@ -12,6 +12,15 @@ A GUI application for discovering and browsing network services advertised via m
   - IP addresses (IPv4 and IPv6)
   - Host name
   - TXT record properties
+  - Computer model, for hosts that publish `_device-info._tcp`. That record
+    is neither enumerated nor browsable, so it is asked for by the name of
+    each service and host found (`HostModelQuery`, a TXT query on libdns_sd)
+- **Filter field** under the panes narrows both lists
+- **Open** uses the scheme of the type (`ssh`, `sftp`, `smb`, `afp`, `vnc`,
+  `https`, otherwise `http`); **Copy Host and Port**, **Copy Address** and
+  **Copy Connection** (an `ssh` command or a URL) are in the Edit menu;
+  **Resolve Again** is in the File menu
+- The window, and the type that was selected, are remembered
 
 ## Platform Support
 
@@ -44,6 +53,14 @@ sudo pkg install mDNSResponder
 - libdns_sd development headers and libraries
 - Objective-C compiler (clang or gcc)
 
+### Build, then install
+
+Build as your own user first (`gmake`), then run `sudo gmake install`. The
+install finds everything up to date and only copies it, so no root-owned
+files end up in `obj/` or `NetworkBrowser.app` in the source tree. If an
+earlier `sudo gmake` left some, hand them back with
+`sudo chown -R "$USER" .` instead of deleting them.
+
 ## Running
 
 ```bash
@@ -62,16 +79,17 @@ openapp ./NetworkBrowser.app
    - Implements NSNetServiceBrowserDelegate to discover services
    - Handles application lifecycle
 
-2. **ServiceListView** (`ServiceListView.h/m`)
-   - NSView subclass with embedded NSTableView
-   - Displays discovered services in a table
-   - Notifies details pane when user selects a service
-   - Automatically updates when services appear/disappear
+2. **ServiceTypeName**, **ServiceConnection**, **ServiceAddresses**,
+   **TXTRecordFormatter** (Foundation only, unit tested in `Tests/Unit`) and
+   **HostModelQuery** (libdns_sd, asks for a host's model)
+   - Type names and plain names of types, the filter, the identity of a service
+   - The URL, the `ssh`/`sftp` command and the host and port that Open and
+     Copy hand out
+   - The IPv4 and IPv6 address block, link-local addresses marked
+   - TXT record lines and the computer model of `_device-info._tcp`
 
-3. **ServiceDetailsView** (`ServiceDetailsView.h/m`)
-   - NSView subclass with NSTextView
-   - Shows formatted details of selected service
-   - Displays addresses, port, hostname, and properties
+3. **PaneHeaderView** (`PaneHeaderView.h/m`)
+   - The header strip of the details pane
 
 4. **Main** (`Main.m`)
    - Application entry point

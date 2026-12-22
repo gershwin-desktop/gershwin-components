@@ -23,24 +23,26 @@ NetworkBrowser_APPLICATION_ICON = NetworkBrowser.png
 
 NetworkBrowser_HEADER_FILES = \
 	NetworkBrowser.h \
+	HostModelQuery.h \
 	PaneHeaderView.h \
-	ServiceListView.h \
-	ServiceDetailsView.h \
+	ServiceAddresses.h \
+	ServiceConnection.h \
 	ServiceTypeName.h \
 	TXTRecordFormatter.h
 
 NetworkBrowser_OBJC_FILES = \
 	Main.m \
 	NetworkBrowser.m \
+	HostModelQuery.m \
 	PaneHeaderView.m \
-	ServiceListView.m \
-	ServiceDetailsView.m \
+	ServiceAddresses.m \
+	ServiceConnection.m \
 	ServiceTypeName.m \
 	TXTRecordFormatter.m
 
 NetworkBrowser_RESOURCE_FILES = NetworkBrowser.png
 
-NetworkBrowser_LANGUAGES = English Japanese
+NetworkBrowser_LANGUAGES = English German Japanese
 NetworkBrowser_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Command-line test tools

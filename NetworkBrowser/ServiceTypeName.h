@@ -28,4 +28,30 @@
  * action makes no sense there. YES for every TCP type. */
 + (BOOL)typeCanOpenInBrowser:(NSString *)fullType;
 
+/* YES for "_device-info._tcp", the record a host publishes its model in.
+ * Hosts publish it under the name of the computer, and it is not listed by
+ * type enumeration or browsing: it has to be asked for by name. */
++ (BOOL)isDeviceInfoType:(NSString *)fullType;
+
+/* "Users Mac mini._device-info._tcp.local." for the instance "Users Mac mini":
+ * the name of a host's model record, with dots and backslashes of the instance
+ * escaped as DNS names need. nil for an empty name. */
++ (NSString *)deviceInfoRecordNameForInstance:(NSString *)instance;
+
+/* "Remote Login" for "_ssh._tcp"; nil for a type without a plain name. */
++ (NSString *)friendlyNameForFullType:(NSString *)fullType;
+
+/* What the type list shows: "Remote Login (_ssh, TCP)", or "_x (TCP)" when
+ * the type has no plain name. nil like titleForName:protocolLabel:. */
++ (NSString *)displayTitleForName:(NSString *)name protocolLabel:(NSString *)label;
+
+/* One identity for a service: name, type and domain, ignoring case and
+ * trailing dots, so one service is never listed twice and two services of
+ * one name in different types or domains are never taken for one. */
++ (NSString *)keyForName:(NSString *)name type:(NSString *)type domain:(NSString *)domain;
+
+/* The filter field: YES for an empty filter, otherwise when every word of
+ * the filter occurs in the text, ignoring case. */
++ (BOOL)text:(NSString *)text matchesFilter:(NSString *)filter;
+
 @end

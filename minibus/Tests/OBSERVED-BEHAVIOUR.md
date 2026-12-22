@@ -133,10 +133,15 @@ A valid message followed by garbage is answered and then the connection is close
 - `GetAdtAuditSessionData`: `AdtAuditDataUnknown`;
   `GetConnectionSELinuxSecurityContext`: `SELinuxSecurityContextUnknown`; both
   `NameHasNoOwner` for missing names.
-- `ListActivatableNames` returns `["org.freedesktop.DBus"]` (minibus: empty array).
-- `StartServiceByName` always `ServiceUnknown` ("The name X was not provided by
-  any .service files"), also for names that are currently owned and for the bus
-  name itself.
+- `ListActivatableNames` returns `["org.freedesktop.DBus"]` plus the names of the
+  service files.
+- `StartServiceByName` of a name without service file: `ServiceUnknown` ("The name X
+  was not provided by any .service files"), also for names that are currently owned
+  and for the bus name itself, and for a syntactically invalid name. With a service
+  file: `1` when the name appeared, `2` when it is owned. Failures:
+  `Spawn.ChildExited`, `Spawn.ExecFailed`, `TimedOut` after 25 s. A call with
+  NO_AUTO_START to an unowned name with a service file: `NameHasNoOwner`. Exec
+  lines are read with desktop file escapes first (a backslash is one).
 - `UpdateActivationEnvironment` and `ReloadConfig` are accepted (empty reply).
 - Properties: `Features` = `["ActivatableServicesChanged","HeaderFiltering"]`,
   `Interfaces` = `["org.freedesktop.DBus.Monitoring","org.freedesktop.DBus.Debug.Stats"]`;

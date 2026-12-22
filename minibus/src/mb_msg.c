@@ -713,12 +713,24 @@ static size_t written_at(const mb_w *w, const char *str)
     return w->b.len - strlen(str) - 1;
 }
 
+/* The daemon is single threaded and keeps one header buffer for the life of the
+ * process. libminibus builds messages on any thread, so it defines MB_REENTRANT
+ * and every call uses its own. */
+#ifdef MB_REENTRANT
+#define W_DECL mb_w w = { { NULL, 0, 0 }, false, false }
+#define W_DONE() mb_w_free(&w)
+#else
+#define W_DECL static mb_w w
+/* an unusually long header does not keep its buffer */
+#define W_DONE() do { if (w.b.cap > 65536) mb_w_free(&w); } while (0)
+#endif
+
 mb_msg *mb_msg_build(const mb_msg_spec *s)
 {
     /* The header is written into a buffer that lives as long as the process and
      * the message is assembled from it and the body in one allocation. Nothing is
      * parsed again: every part was valid before. */
-    static mb_w w;
+    W_DECL;
     w.b.len = 0;
     w.big = s->big;
     w.failed = false;
@@ -753,10 +765,10 @@ mb_msg *mb_msg_build(const mb_msg_spec *s)
     }
     mb_w_align(&w, 8);
     size_t hlen = w.b.len, n = hlen + s->body_len;
-    if (w.failed || n > MB_MAX_MESSAGE) return NULL;
+    if (w.failed || n > MB_MAX_MESSAGE) { W_DONE(); return NULL; }
 
     mb_msg *m = malloc(sizeof *m + n);
-    if (!m) return NULL;
+    if (!m) { W_DONE(); return NULL; }
     memset(m, 0, sizeof *m);
     m->refs = 1;
     m->nargs = -1;
@@ -781,8 +793,7 @@ mb_msg *mb_msg_build(const mb_msg_spec *s)
     if (s->destination) m->destination = d + off_dest;
     if (s->sender) m->sender = d + off_sender;
     if (off_sig) m->signature = d + off_sig;
-    /* an unusually long header does not keep its buffer */
-    if (w.b.cap > 65536) mb_w_free(&w);
+    W_DONE();
     return m;
 }
 

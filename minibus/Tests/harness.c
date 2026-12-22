@@ -66,7 +66,12 @@ const char *th_tests_dir (void) { return tests_dir; }
 const char *th_daemon_path (void)
 {
   static char p[600];
-  if (th_is_real ()) return "/usr/bin/dbus-daemon";
+  /* a machine that replaced dbus-daemon by minibus must point this at the original */
+  if (th_is_real ())
+    {
+      return getenv ("MINIBUS_REAL_DAEMON") && *getenv ("MINIBUS_REAL_DAEMON")
+             ? getenv ("MINIBUS_REAL_DAEMON") : "/usr/bin/dbus-daemon";
+    }
   if (getenv ("MINIBUS_BIN") && *getenv ("MINIBUS_BIN"))
     snprintf (p, sizeof p, "%s", getenv ("MINIBUS_BIN"));
   else
@@ -224,15 +229,61 @@ static int read_line_fd (int fd, char *out, size_t cap, int ms)
   return (int) n;
 }
 
-tdaemon *th_start (const char *const *extra)
+/* Config for the reference daemon that adds service directories to the permissive one. */
+static int write_service_conf (const char *path, const char *const *dirs)
+{
+  FILE *f = fopen (path, "w");
+  if (!f)
+    {
+      return -1;
+    }
+  fprintf (f, "<!DOCTYPE busconfig PUBLIC \"-//freedesktop//DTD D-Bus Bus Configuration 1.0//EN\"\n"
+           " \"http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd\">\n<busconfig>\n"
+           "<include>%s/test-bus.conf</include>\n", tests_dir);
+  for (int i = 0; dirs[i]; i++)
+    {
+      fprintf (f, "<servicedir>%s</servicedir>\n", dirs[i]);
+    }
+  fprintf (f, "</busconfig>\n");
+  return fclose (f);
+}
+
+static tdaemon *start_impl (const char *const *dirs, const char *const *extra)
 {
   tdaemon *d = calloc (1, sizeof *d);
   const char *argv[40]; int n; char *dir = th_mkdtemp ();
+  char svcarg[4][600], conf[700];
   if (!dir) { free (d); return NULL; }
   snprintf (d->dir, sizeof d->dir, "%s", dir); free (dir);
   snprintf (d->sock, sizeof d->sock, "%s/s", d->dir);
   snprintf (d->log, sizeof d->log, "%s/daemon.log", d->dir);
   n = th_base_args (argv, 30, d->sock);
+  for (int i = 0; dirs && dirs[i]; i++)
+    {
+      if (i >= 4)
+        {
+          th_rmtree (d->dir);
+          free (d);
+          return NULL;
+        }
+      if (!th_is_real ())
+        {
+          snprintf (svcarg[i], sizeof svcarg[i], "--servicedir=%s", dirs[i]);
+          argv[n++] = svcarg[i];
+        }
+    }
+  if (dirs && th_is_real ())
+    {
+      snprintf (conf, sizeof conf, "%s/svc.conf", d->dir);
+      if (write_service_conf (conf, dirs) != 0)
+        {
+          th_rmtree (d->dir);
+          free (d);
+          return NULL;
+        }
+      snprintf (svcarg[0], sizeof svcarg[0], "--config-file=%s", conf);
+      argv[1] = svcarg[0];
+    }
   for (int i = 0; extra && extra[i] && n < 38; i++) argv[n++] = extra[i];
   argv[n] = NULL;
   d->pid = th_spawn (argv, &d->outfd, d->log);
@@ -259,6 +310,16 @@ tdaemon *th_start (const char *const *extra)
   fprintf (stderr, "daemon socket never accepted\n");
   th_stop (d);
   return NULL;
+}
+
+tdaemon *th_start (const char *const *extra)
+{
+  return start_impl (NULL, extra);
+}
+
+tdaemon *th_start_svc (const char *const *dirs, const char *const *extra)
+{
+  return start_impl (dirs, extra);
 }
 
 int th_alive (tdaemon *d)

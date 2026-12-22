@@ -116,7 +116,7 @@ static bool need_sig(mb_bus *b, mb_msg *m, const char *want)
     return false;
 }
 
-static void reply_u32(mb_bus *b, mb_msg *m, uint32_t v)
+void mb_driver_reply_u32(mb_bus *b, mb_msg *m, uint32_t v)
 {
     mb_w w;
     mb_w_init(&w, m->big);
@@ -236,7 +236,7 @@ static void m_request_name(mb_bus *b, mb_conn *c, mb_msg *m)
     }
     unsigned rc = mb_bus_request_name(b, c, name, flags);
     if (!rc) { mb_bus_send_error(b, m, E_FAILED, "Out of memory"); return; }
-    reply_u32(b, m, rc);
+    mb_driver_reply_u32(b, m, rc);
 }
 
 static void m_release_name(mb_bus *b, mb_conn *c, mb_msg *m)
@@ -256,7 +256,7 @@ static void m_release_name(mb_bus *b, mb_conn *c, mb_msg *m)
         mb_bus_send_error(b, m, E_INVALID_ARGS, "Given bus name \"%s\" is not valid", name);
         return;
     }
-    reply_u32(b, m, mb_bus_release_name(b, c, name));
+    mb_driver_reply_u32(b, m, mb_bus_release_name(b, c, name));
 }
 
 static void m_list_queued_owners(mb_bus *b, mb_msg *m)
@@ -312,6 +312,9 @@ static void m_list_activatable(mb_bus *b, mb_msg *m)
     mb_w_init(&w, m->big);
     size_t t = mb_w_array_begin(&w, 4);
     mb_w_str(&w, DBUS_NAME);
+    for (int i = 0; i < b->nservices; i++) {
+        mb_w_str(&w, b->services[i].name);
+    }
     mb_w_array_end(&w, t, 4);
     reply(b, m, "as", &w);
     mb_w_free(&w);
@@ -330,7 +333,7 @@ static void m_name_has_owner(mb_bus *b, mb_msg *m)
     mb_w_free(&w);
 }
 
-static void m_start_service(mb_bus *b, mb_msg *m)
+static void m_start_service(mb_bus *b, mb_conn *c, mb_msg *m)
 {
     if (!need_sig(b, m, "su")) return;
     mb_r r;
@@ -340,10 +343,20 @@ static void m_start_service(mb_bus *b, mb_msg *m)
         mb_bus_send_error(b, m, E_INVALID_ARGS, "Requested bus name \"%s\" is not valid", name);
         return;
     }
-    /* without activation nothing is startable, owned or not (as the reference daemon
-     * answers for names that have no service file) */
-    mb_bus_send_error(b, m, "org.freedesktop.DBus.Error.ServiceUnknown",
-                      "The name %s was not provided by any .service files", name);
+    /* only service files make a name startable, as in the reference daemon: a name that
+     * is owned but has no service file is still unknown here */
+    const mb_service *svc = mb_act_find(b, name);
+    if (!svc) {
+        mb_bus_send_error(b, m, "org.freedesktop.DBus.Error.ServiceUnknown",
+                          "The name %s was not provided by any .service files", name);
+        return;
+    }
+    bool is_bus;
+    if (resolve(b, name, &is_bus)) {
+        mb_driver_reply_u32(b, m, 2);
+        return;
+    }
+    mb_act_start_call(b, svc, m, c);
 }
 
 static void m_get_name_owner(mb_bus *b, mb_msg *m)
@@ -376,7 +389,10 @@ static void m_unix_id(mb_bus *b, mb_msg *m, int which)
     }
     bool is_bus;
     mb_conn *c = resolve(b, name, &is_bus);
-    if (is_bus) { reply_u32(b, m, which == Q_UID ? b->my_uid : b->my_pid); return; }
+    if (is_bus) {
+        mb_driver_reply_u32(b, m, which == Q_UID ? b->my_uid : b->my_pid);
+        return;
+    }
     if (!c) {
         mb_bus_send_error(b, m, E_NO_OWNER, "Could not get %s of name '%s': no such name",
                           which == Q_UID ? "UID" : "PID", name);
@@ -387,7 +403,7 @@ static void m_unix_id(mb_bus *b, mb_msg *m, int which)
                                                          : "UNIX process ID is not available");
         return;
     }
-    reply_u32(b, m, which == Q_UID ? c->uid : c->pid);
+    mb_driver_reply_u32(b, m, which == Q_UID ? c->uid : c->pid);
 }
 
 static void m_credentials(mb_bus *b, mb_msg *m)
@@ -676,7 +692,9 @@ void mb_driver_handle(mb_bus *b, mb_conn *c, mb_msg *m)
     else if (!strcmp(mem, "ListNames")) { if (need_sig(b, m, "")) m_list_names(b, m); }
     else if (!strcmp(mem, "ListActivatableNames")) { if (need_sig(b, m, "")) m_list_activatable(b, m); }
     else if (!strcmp(mem, "NameHasOwner")) m_name_has_owner(b, m);
-    else if (!strcmp(mem, "StartServiceByName")) m_start_service(b, m);
+    else if (!strcmp(mem, "StartServiceByName")) {
+        m_start_service(b, c, m);
+    }
     else if (!strcmp(mem, "UpdateActivationEnvironment")) m_update_env(b, m);
     else if (!strcmp(mem, "GetNameOwner")) m_get_name_owner(b, m);
     else if (!strcmp(mem, "GetConnectionUnixUser")) m_unix_id(b, m, Q_UID);

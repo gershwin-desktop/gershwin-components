@@ -7,7 +7,7 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 
 TEST_TOOL_NAME = t_Sasl t_Hello t_Validation t_Names t_BusMethods t_Match \
-                 t_Monitor t_Routing t_Fds t_Scale t_Cli t_System
+                 t_Monitor t_Routing t_Fds t_Scale t_Cli t_System t_Activation
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_CFLAGS += -std=gnu11 -Wall

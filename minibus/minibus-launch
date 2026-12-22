@@ -1,0 +1,74 @@
+#!/bin/sh
+# Starts a session bus and prints how to reach it, like dbus-launch. The bus
+# is minibus, so a system without the D-Bus package has no dbus-launch to do
+# this, and the real dbus-launch cannot run on libminibus (it calls private
+# functions of the real libdbus).
+#
+#   minibus-launch [--sh-syntax|--csh-syntax] [PROGRAM [ARGS...]]
+#
+# Without a syntax option the variables are printed as NAME=value lines, which
+# is what `export $(dbus-launch)` needs. With a PROGRAM the bus ends when the
+# program does.
+
+DIR=$(dirname "$0")
+MINIBUS="${MINIBUS:-$DIR/minibus}"
+syntax=plain
+
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --sh-syntax) syntax=sh ;;
+        --csh-syntax) syntax=csh ;;
+        # A session bus here never follows the X session; the callers that
+        # pass these only want a bus that is there.
+        --exit-with-session|--exit-with-x11|--close-stderr|--autolaunch=*|--config-file=*) ;;
+        --version) echo "minibus-launch"; exit 0 ;;
+        --binary-syntax|--help|--*)
+            echo "minibus-launch: option $1 is not supported" >&2
+            exit 1
+            ;;
+        *) break ;;
+    esac
+    shift
+done
+
+tmp=$(mktemp -d) || exit 1
+trap 'rm -rf "$tmp"' EXIT
+
+# Every launch is a bus of its own, as with dbus-launch: the default address
+# of a session bus is taken when the user's session already has one.
+sockdir=$(mktemp -d "${XDG_RUNTIME_DIR:-/tmp}/dbus-XXXXXXXXXX") || exit 1
+
+# Files instead of a pipe: the daemon keeps its inherited descriptors, so a
+# pipe read would wait for it to exit.
+"$MINIBUS" --session --fork --address="unix:path=$sockdir/bus" --print-address=3 --print-pid=4 3>"$tmp/address" 4>"$tmp/pid" >/dev/null 2>&1 </dev/null || exit 1
+address=$(cat "$tmp/address")
+pid=$(cat "$tmp/pid")
+if [ -z "$address" ] || [ -z "$pid" ]; then
+    echo "minibus-launch: the session bus did not report an address" >&2
+    exit 1
+fi
+
+if [ $# -gt 0 ]; then
+    DBUS_SESSION_BUS_ADDRESS=$address
+    DBUS_SESSION_BUS_PID=$pid
+    export DBUS_SESSION_BUS_ADDRESS DBUS_SESSION_BUS_PID
+    "$@"
+    status=$?
+    kill "$pid" 2>/dev/null
+    exit $status
+fi
+
+case "$syntax" in
+    csh)
+        echo "setenv DBUS_SESSION_BUS_ADDRESS '$address';"
+        echo "setenv DBUS_SESSION_BUS_PID $pid;"
+        ;;
+    sh)
+        echo "DBUS_SESSION_BUS_ADDRESS='$address'; export DBUS_SESSION_BUS_ADDRESS;"
+        echo "DBUS_SESSION_BUS_PID=$pid; export DBUS_SESSION_BUS_PID;"
+        ;;
+    *)
+        echo "DBUS_SESSION_BUS_ADDRESS=$address"
+        echo "DBUS_SESSION_BUS_PID=$pid"
+        ;;
+esac
