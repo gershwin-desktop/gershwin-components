@@ -9,6 +9,8 @@
 
 #import <Foundation/Foundation.h>
 
+@class PodcastSharedFile;
+
 /// The speeds an item can be played at.
 extern const float PlayerResumeMinimumSpeed;   // 0.5
 extern const float PlayerResumeMaximumSpeed;   // 3.0
@@ -45,11 +47,16 @@ NSTimeInterval PlayerResumeTimeAfterPause(NSTimeInterval position, NSTimeInterva
  * An item is any media with a stable key - a file path, a book's folder,
  * an episode's guid - so audiobooks, podcasts and anything else share
  * one store.  Foundation only; kept as a property list file, by default
- * in Player's Application Support folder (+defaultPath).  Main thread only.
+ * in Player's Application Support folder (+defaultPath), which Player and
+ * SoundLibrary use at once: what the other program writes is read again
+ * (at most every second when asked, or at -reloadIfChanged), and a save
+ * keeps what the other wrote meanwhile.  Main thread only.
  */
 @interface PlayerResumeStore : NSObject
 {
     NSString *_path;
+    PodcastSharedFile *_file;
+    NSDate *_lastLook;
     NSMutableDictionary *_items;   // key -> NSMutableDictionary
     BOOL _dirty;
     NSTimeInterval _rewindSeconds;
@@ -71,6 +78,10 @@ NSTimeInterval PlayerResumeTimeAfterPause(NSTimeInterval position, NSTimeInterva
 /// Default PlayerResumeDefaultRewind and PlayerResumeDefaultRewindAfterPause.
 @property (nonatomic, assign) NSTimeInterval rewindSeconds;
 @property (nonatomic, assign) NSTimeInterval rewindAfterPause;
+
+/// Reads the file again if another program wrote it since and nothing
+/// is waiting to be saved here; YES if it was read again.
+- (BOOL)reloadIfChanged;
 
 /// Every item something is remembered of.
 - (NSArray *)keys;

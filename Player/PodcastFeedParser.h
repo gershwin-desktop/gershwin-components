@@ -82,6 +82,9 @@ typedef enum {
 
 /// The feed in DATA, nil if it is not a podcast feed (an RSS document).
 + (PodcastFeed *)feedWithData:(NSData *)data;
+/// The same, with the addresses in it that are relative to where it was
+/// found (BASE, after redirects) made whole.
++ (PodcastFeed *)feedWithData:(NSData *)data baseURL:(NSURL *)base;
 
 /// The request for a feed, conditional when the last reading left
 /// validators (If-None-Match, If-Modified-Since).

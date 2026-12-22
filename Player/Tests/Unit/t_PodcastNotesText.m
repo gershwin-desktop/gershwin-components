@@ -6,7 +6,8 @@
 
 /* t_PodcastNotesText.m - the show notes text Player and SoundLibrary
  * both show: the notes read by PodcastShowNotes, the given look, and a
- * link on every web or mail address; no scripts. */
+ * link on every web or mail address, emphasis in bold and slanted
+ * faces; no scripts. Needs DISPLAY (fonts). */
 
 #import <AppKit/AppKit.h>
 #import "Testing.h"
@@ -15,6 +16,8 @@
 int main()
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
+  // Fonts come from the backend, which the application starts
+  [NSApplication sharedApplication];
 
   START_SET("notes text")
     NSDictionary *look = [NSDictionary dictionaryWithObject: [NSColor blackColor]
@@ -31,6 +34,14 @@ int main()
     PASS([[s attribute: NSForegroundColorAttributeName atIndex: 0 effectiveRange: NULL]
             isEqual: [NSColor blackColor]], "the look given");
     PASS([PodcastNotesAttributedString(nil, look) length] == 0, "no notes");
+    NSFont *plain = [NSFont systemFontOfSize: 12];
+    look = [NSDictionary dictionaryWithObject: plain forKey: NSFontAttributeName];
+    s = PodcastNotesAttributedString(@"Some <b>bold</b> words", look);
+    NSFont *f = [s attribute: NSFontAttributeName atIndex: 6 effectiveRange: NULL];
+    PASS(([[NSFontManager sharedFontManager] traitsOfFont: f] & NSBoldFontMask) != 0, "bold notes are bold");
+    PASS([f pointSize] == 12, "in the size given");
+    f = [s attribute: NSFontAttributeName atIndex: 0 effectiveRange: NULL];
+    PASS(([[NSFontManager sharedFontManager] traitsOfFont: f] & NSBoldFontMask) == 0, "the rest is not");
   END_SET("notes text")
 
   [arp release];

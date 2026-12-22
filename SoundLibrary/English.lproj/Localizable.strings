@@ -1465,3 +1465,33 @@
 "%@ podcasts" = "%@ podcasts";
 
 "%@, %@ downloaded" = "%@, %@ downloaded";
+
+"The server did not answer." = "The server did not answer.";
+
+"The server could not be found." = "The server could not be found.";
+
+"The server could not be reached." = "The server could not be reached.";
+
+"This computer is not connected to the Internet." = "This computer is not connected to the Internet.";
+
+"A secure connection to the server could not be made." = "A secure connection to the server could not be made.";
+
+"The server sent the request on to an address that does not work." = "The server sent the request on to an address that does not work.";
+
+"The file does not exist." = "The file does not exist.";
+
+"The file could not be read." = "The file could not be read.";
+
+"The connection to the server failed." = "The connection to the server failed.";
+
+"The feed is damaged and cannot be read." = "The feed is damaged and cannot be read.";
+
+"Loading Episodes..." = "Loading Episodes...";
+
+"Next Episode" = "Next Episode";
+
+"Play from Start" = "Play from Start";
+
+"No subscriptions. Search above, or choose Podcasts > Subscribe to Podcast." = "No subscriptions. Search above, or choose Podcasts > Subscribe to Podcast.";
+
+"No podcasts found." = "No podcasts found.";

@@ -16,6 +16,7 @@
 #import "ItemFlowView.h"
 #import "SLLayout.h"
 
+@class PodcastPlaybackMemory;
 @class SLLibrary;
 @class SLAlbumRowLayout;
 @class SLCoverItem;
@@ -66,6 +67,8 @@
 
 /// The pasteboard type of songs dragged within the program: track IDs.
 extern NSString *const SLTrackIDsPboardType;
+/// Rows of Up Next dragged within it
+extern NSString *const SLUpNextRowsPboardType;
 /// Playlists dragged in the source list: their persistent IDs.
 extern NSString *const SLPlaylistsPboardType;
 
@@ -208,6 +211,8 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, copy) NSString *importStatus;
 @property (nonatomic, assign) BOOL refilteringBrowser;
 @property (nonatomic, strong) NSIndexSet *draggedRows;
+/// The Podcast column, shown in the episode list in Up Next only
+@property (nonatomic, strong) NSTableColumn *upNextShowColumn;
 @property (nonatomic, strong) NSArray *podcastShows;     // what the show list lists
 @property (nonatomic, strong) NSArray *podcastEpisodes;  // of the show chosen
 /// The episode list's rows: the episodes of the show chosen, or in the
@@ -220,9 +225,8 @@ extern NSString *const SLPlaylistsPboardType;
 /// The episode that plays (or played last) and its show
 @property (nonatomic, strong) PodcastEpisode *playingEpisode;
 @property (nonatomic, strong) Podcast *playingShow;
-/// The place in the episode last noted, and when the places were written
-@property (nonatomic, assign) NSTimeInterval podcastNotedPosition;
-@property (nonatomic, strong) NSDate *podcastPositionsSaved;
+/// What is kept of the episode that plays (shared with Player)
+@property (nonatomic, strong) PodcastPlaybackMemory *podcastMemory;
 /// Episode Info, made when first asked for
 @property (nonatomic, strong) SLEpisodeNotesPanel *episodeNotesPanel;
 @property (nonatomic, assign) BOOL stationsRequested;
@@ -233,6 +237,8 @@ extern NSString *const SLPlaylistsPboardType;
 
 // Shared, in SLMainWindowController.m
 - (void)updateView;
+/// The picture beside the sources, for what is chosen or plays
+- (void)updateArtwork;
 - (void)layoutContent;
 - (NSButton *)barButtonWithGlyph:(NSString *)glyph action:(SEL)action toolTip:(NSString *)tip;
 - (NSButton *)transportButton:(NSString *)glyph diameter:(CGFloat)d action:(SEL)action
@@ -315,6 +321,14 @@ extern NSString *const SLPlaylistsPboardType;
 - (id)streamTable:(NSTableView *)table valueForColumn:(NSTableColumn *)column row:(NSInteger)row;
 - (void)streamTableSelectionDidChange:(NSTableView *)table;
 - (void)streamTableDoubleClicked:(NSTableView *)table;
+/// The Controls menu's Next and Previous: songs as the buttons, while an
+/// episode plays the next of Up Next and the episode's start
+- (IBAction)nextFromMenu:(id)sender;
+- (IBAction)previousFromMenu:(id)sender;
+/// Dragging rows of Up Next to put it in order
+- (BOOL)tableView:(NSTableView *)table writeUpNextRows:(NSIndexSet *)rows toPasteboard:(NSPasteboard *)pboard;
+- (NSDragOperation)tableView:(NSTableView *)table validateUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row;
+- (BOOL)tableView:(NSTableView *)table acceptUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row;
 - (IBAction)subscribeToPodcast:(id)sender;
 /// Asks for the address of a feed and subscribes to it once it reads as one.
 - (IBAction)subscribeToPodcastFeed:(id)sender;

@@ -24,8 +24,14 @@ extern const NSTimeInterval PodcastSkipBackSeconds;     // 15
 extern const NSTimeInterval PodcastSkipForwardSeconds;  // 30
 
 /// The key the playback memory knows an episode by: "podcast:" and its
-/// guid, else its enclosure address; nil without either.
+/// identifier (its show's feed and its guid), else, for an episode whose
+/// show is not known, "podcast:" and its guid or its enclosure address;
+/// nil without either.
 NSString *PodcastResumeKey(PodcastEpisode *episode);
+/// Moves what the playback memory kept under the episode's key of before
+/// episodes were known within their show (place, speed, bookmarks) to its
+/// key now, unless something is kept there already.
+void PodcastMigrateResumeMemory(PlayerResumeStore *store, PodcastEpisode *episode);
 /// The key a show's speed is kept under.
 NSString *PodcastShowSpeedKey(NSString *feedURL);
 

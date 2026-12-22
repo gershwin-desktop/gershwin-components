@@ -1047,6 +1047,9 @@ static NSArray *defaultColumns(void)
 - (BOOL)tableView:(NSTableView *)table writeRowsWithIndexes:(NSIndexSet *)rows
      toPasteboard:(NSPasteboard *)pboard
 {
+    if (table == self.episodeTable) {
+        return [self tableView:table writeUpNextRows:rows toPasteboard:pboard];
+    }
     if (table != self.songTable || [rows count] == 0) {
         return NO;
     }
@@ -1066,6 +1069,9 @@ static NSArray *defaultColumns(void)
 - (NSDragOperation)tableView:(NSTableView *)table validateDrop:(id<NSDraggingInfo>)info
                  proposedRow:(NSInteger)row proposedDropOperation:(NSTableViewDropOperation)op
 {
+    if (table == self.episodeTable) {
+        return [self tableView:table validateUpNextDrop:info row:row];
+    }
     if (table != self.songTable) {
         return NSDragOperationNone;
     }
@@ -1097,6 +1103,9 @@ static NSArray *defaultColumns(void)
 - (BOOL)tableView:(NSTableView *)table acceptDrop:(id<NSDraggingInfo>)info
               row:(NSInteger)row dropOperation:(NSTableViewDropOperation)op
 {
+    if (table == self.episodeTable) {
+        return [self tableView:table acceptUpNextDrop:info row:row];
+    }
     NSPasteboard *pboard = [info draggingPasteboard];
     SLPlaylist *playlist = self.selectedSource.kind == SLSourcePlaylist ? self.selectedSource.playlist : nil;
     if ([info draggingSource] == self.songTable && playlist && self.draggedRows) {

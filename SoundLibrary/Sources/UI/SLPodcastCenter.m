@@ -13,6 +13,7 @@
 #import "PodcastEpisode.h"
 #import "PodcastLibrary.h"
 #import "PlayerAsync.h"
+#import "PodcastHTTP.h"
 
 /// Shows that follow the preference get no more than this many new
 /// episodes downloaded at a time
@@ -91,7 +92,19 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
 
 - (NSString *)fileOfEpisode:(PodcastEpisode *)episode
 {
-    return [_downloads fileOfEpisode:[SLPodcastCenter identifierOfEpisode:episode]];
+    NSString *identifier = [SLPodcastCenter identifierOfEpisode:episode];
+    NSString *file = [_downloads fileOfEpisode:identifier];
+    NSString *legacy = [episode legacyIdentifier];
+    if (file == nil && legacy && identifier && ![legacy isEqualToString:identifier]) {
+        // Downloaded before episodes were known within their show
+        file = [_downloads fileOfEpisode:legacy];
+        if (file) {
+            [_downloads forgetEpisode:legacy];
+            [_downloads setFile:file ofEpisode:identifier];
+            [_downloads save];
+        }
+    }
+    return file;
 }
 
 - (double)progressOfEpisode:(PodcastEpisode *)episode
@@ -212,6 +225,13 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
     return total;
 }
 
+- (NSURLRequest *)connection:(NSURLConnection *)connection willSendRequest:(NSURLRequest *)request
+            redirectResponse:(NSURLResponse *)redirectResponse
+{
+    // Hosts of episodes move them on to other addresses, relative ones too
+    return PodcastRedirectRequest(request, redirectResponse);
+}
+
 - (void)connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)response
 {
     SLEpisodeDownload *d = [self downloadOfConnection:connection];
@@ -243,7 +263,7 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
 {
     SLEpisodeDownload *d = [self downloadOfConnection:connection];
     if (d) {
-        NSLog(@"SoundLibrary: the episode could not be downloaded: %@", [error localizedDescription]);
+        NSLog(@"SoundLibrary: the episode could not be downloaded: %@", PodcastNetworkErrorText(error));
         [self endDownload:d succeeded:NO];
     }
 }
@@ -280,6 +300,10 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
         if (![[PodcastManager sharedManager] isSubscribed:show]) {
             [self changed];
             return;
+        }
+        if ([result feed]) {
+            // Imported subscriptions are named by the file, until read
+            [[PodcastManager sharedManager] takeDetailsOfFeed:[result feed] forShow:show];
         }
         NSArray *fresh = [self->_library noteFetch:result ofFeed:feed atDate:[NSDate date]];
         [self downloadNewEpisodes:fresh ofShow:show];
@@ -384,6 +408,11 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
     NSString *feed = [show feedURL];
     if (feed == nil) {
         return;
+    }
+    for (PodcastEpisode *e in episodes) {
+        if ([e feedURL] == nil) {
+            [e setFeedURL:feed];
+        }
     }
     if (![[PodcastManager sharedManager] isSubscribed:show]) {
         // Merged with what was read before, so an older copy of the feed
@@ -517,7 +546,7 @@ static NSData *fetchData(NSString *address)
     NSURLRequest *request = [NSURLRequest requestWithURL:url
                                              cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                          timeoutInterval:20.0];
-    return [NSURLConnection sendSynchronousRequest:request returningResponse:NULL error:NULL];
+    return PodcastHTTPGet(request, NULL, NULL);
 }
 
 - (void)fetchArtworkOfShow:(Podcast *)show
@@ -532,7 +561,7 @@ static NSData *fetchData(NSString *address)
     NSString *named = [show artworkURL];
     NSString *folder = _artworkFolder;
     PlayerRunInBackground(^{
-        NSString *address = [named length] > 0 ? named : [[PodcastFeedParser feedWithData:fetchData(feed)] imageURL];
+        NSString *address = [named length] > 0 ? named : [[PodcastFeedParser feedWithData:fetchData(feed) baseURL:[NSURL URLWithString:feed]] imageURL];
         NSData *data = [address length] > 0 ? fetchData(address) : nil;
         // Decoded on the main thread, as AppKit wants images made
         PlayerRunOnMainThread(^{

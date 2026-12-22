@@ -15,8 +15,43 @@ const NSTimeInterval PodcastSkipForwardSeconds = 30;
 /// A chapter that began this recently counts as just started
 static const NSTimeInterval kChapterRestartGrace = 3;
 
+static NSString *legacyResumeKey(PodcastEpisode *episode)
+{
+    if ([[episode guid] length] > 0) {
+        return [@"podcast:" stringByAppendingString:[episode guid]];
+    }
+    return [[episode streamURL] length] > 0 ? [episode streamURL] : nil;
+}
+
+void PodcastMigrateResumeMemory(PlayerResumeStore *store, PodcastEpisode *episode)
+{
+    NSString *key = PodcastResumeKey(episode);
+    NSString *old = legacyResumeKey(episode);
+    if (key == nil || old == nil || [key isEqualToString:old] || [store hasPositionForKey:key]) {
+        return;
+    }
+    // Asked of every row a list shows: only what is cheap to ask first
+    if (![store hasPositionForKey:old] && [store speedForKey:old] == 1.0f && [[store bookmarksForKey:old] count] == 0) {
+        return;
+    }
+    if ([store hasPositionForKey:old]) {
+        [store setPosition:[store positionForKey:old] forKey:key
+                    atDate:[store dateOfPositionForKey:old] ?: [NSDate date]];
+    }
+    if ([store speedForKey:old] != 1.0f) {
+        [store setSpeed:[store speedForKey:old] forKey:key];
+    }
+    for (PlayerBookmark *b in [store bookmarksForKey:old]) {
+        [store addBookmarkAtTime:[b time] note:[b note] forKey:key];
+    }
+    [store forgetKey:old];
+}
+
 NSString *PodcastResumeKey(PodcastEpisode *episode)
 {
+    if ([[episode feedURL] length] > 0 && [episode identifier]) {
+        return [@"podcast:" stringByAppendingString:[episode identifier]];
+    }
     if ([[episode guid] length] > 0) {
         return [@"podcast:" stringByAppendingString:[episode guid]];
     }

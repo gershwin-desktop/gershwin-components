@@ -12,6 +12,7 @@
 #import "Testing.h"
 #import "PodcastOPML.h"
 #import "Podcast.h"
+#import "PodcastFeedParser.h"
 
 static NSData *utf8(NSString *s)
 {
@@ -45,6 +46,36 @@ int main()
     PASS([PodcastOPML podcastsInData: utf8(@"no xml at all")] == nil, "not XML");
     PASS([[PodcastOPML podcastsInData: utf8(@"<opml><body/></opml>")] count] == 0, "OPML without shows");
   END_SET("import")
+
+  START_SET("broken files")
+    PASS([PodcastOPML podcastsInData: utf8(@"<opml version=\"2.0\"><body><outline text=\"x\" "
+                                          @"xmlUrl=\"http://127.0.0.1/feeds/main.xml\">")] == nil,
+         "an OPML file cut off is refused, not read up to where it breaks");
+    PASS([PodcastOPML podcastsInData: utf8(@"<opml><body><outline text=\"a\" xmlUrl=\"https://e.com/a\"/></bod></opml>")] == nil,
+         "nor one whose tags do not match");
+  END_SET("broken files")
+
+  START_SET("names from the feed")
+    Podcast *imported = [[[Podcast alloc] init] autorelease];
+    [imported setName: @"x"];
+    [imported setFeedURL: @"https://example.com/water.xml"];
+    PodcastFeed *feed = [[[PodcastFeed alloc] init] autorelease];
+    [feed setTitle: @"Water Talk"];
+    [feed setAuthor: @"River People"];
+    [feed setImageURL: @"https://example.com/water.png"];
+    PASS([imported takeDetailsOfFeed: feed], "a show read for the first time changes");
+    PASS_EQUAL([imported name], @"Water Talk", "it is named as the feed names itself");
+    PASS_EQUAL([imported artistName], @"River People", "with the feed's author");
+    PASS_EQUAL([imported artworkURL], @"https://example.com/water.png", "and picture");
+    PASS(![imported takeDetailsOfFeed: feed], "read again, nothing changes");
+    [imported setArtworkURL: @"https://directory.example.com/large.jpg"];
+    PASS(![imported takeDetailsOfFeed: feed]
+         && [[imported artworkURL] isEqual: @"https://directory.example.com/large.jpg"],
+         "a picture it has is kept");
+    PodcastFeed *nameless = [[[PodcastFeed alloc] init] autorelease];
+    PASS(![imported takeDetailsOfFeed: nameless] && [[imported name] isEqual: @"Water Talk"],
+         "a feed without a title leaves the name");
+  END_SET("names from the feed")
 
   START_SET("export")
     Podcast *a = [[[Podcast alloc] init] autorelease];

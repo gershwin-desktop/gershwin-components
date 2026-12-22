@@ -18,6 +18,8 @@
 #import "PodcastShowSettings.h"
 #import "PodcastFeedParser.h"
 #import "PodcastEpisode.h"
+#import "PodcastListening.h"
+#import "PlayerResumeStore.h"
 
 static PodcastEpisode *episode(NSString *guid, NSTimeInterval date)
 {
@@ -125,6 +127,7 @@ int main()
     PASS([[lib episodesOfFeed: feed] count] == 8, "nor are episodes lost");
 
     PodcastEpisode *e5 = episode(@"e5", 0);
+    [e5 setFeedURL: feed];
     [lib setPlayedDate: tuesday ofEpisode: e5];
     PASS_EQUAL([lib playedDateOfEpisode: e5], tuesday, "when an episode was played");
     [lib save];
@@ -229,6 +232,94 @@ int main()
                list(@"f1", nil), "downloaded");
     PASS(PodcastUnplayedCount(all, played) == 2, "the unplayed are counted");
   END_SET("filters")
+
+  START_SET("episodes are known within their show")
+    NSString *feedA = @"https://a.example.com/feed.xml";
+    NSString *feedB = @"https://b.example.com/feed.xml";
+    PodcastLibrary *shows = [[[PodcastLibrary alloc] initWithFile: nil] autorelease];
+    PodcastEpisode *a1 = episode(@"1", 1800000000);
+    PodcastEpisode *b1 = episode(@"1", 1800000000);
+    [b1 setStreamURL: @"https://b.example.com/1.mp3"];
+    [shows noteEpisodes: [NSArray arrayWithObject: a1] ofFeed: feedA atDate: monday];
+    [shows noteEpisodes: [NSArray arrayWithObject: b1] ofFeed: feedB atDate: monday];
+    PodcastEpisode *keptA = [[shows episodesOfFeed: feedA] firstObject];
+    PodcastEpisode *keptB = [[shows episodesOfFeed: feedB] firstObject];
+    PASS(![[keptA identifier] isEqual: [keptB identifier]],
+         "two shows' episodes with the same guid are two episodes (%s, %s)",
+         [[keptA identifier] UTF8String], [[keptB identifier] UTF8String]);
+    PASS_EQUAL([keptA feedURL], feedA, "an episode knows its show");
+    [shows setPlayedDate: monday ofEpisode: keptA];
+    PASS([shows playedDateOfEpisode: keptB] == nil, "playing one does not mark the other");
+    PASS(![PodcastResumeKey(keptA) isEqual: PodcastResumeKey(keptB)], "nor share its place");
+
+    PodcastEpisode *again = episode(@"1", 1800000000);
+    [again setTitle: @"A new title"];
+    [shows noteEpisodes: [NSArray arrayWithObject: again] ofFeed: feedA atDate: nextWeek];
+    PASS([[shows episodesOfFeed: feedA] count] == 1
+         && [[[[shows episodesOfFeed: feedA] firstObject] title] isEqual: @"A new title"],
+         "a title edited in the feed is the same episode");
+    PASS(![shows isEpisodeNew: [[shows episodesOfFeed: feedA] firstObject] ofFeed: feedA atDate: nextWeek],
+         "and is not New again");
+  END_SET("episodes are known within their show")
+
+  START_SET("the same guid twice in one feed")
+    NSString *dupFeed = @"<rss><channel><title>Dups</title>"
+      @"<item><title>A</title><guid>same</guid><enclosure url=\"https://e.com/a.mp3\"/></item>"
+      @"<item><title>B</title><guid>same</guid><enclosure url=\"https://e.com/b.mp3\"/></item>"
+      @"<item><title>C</title><enclosure url=\"https://e.com/c.mp3\"/></item>"
+      @"<item><title>D</title><enclosure url=\"https://e.com/c.mp3\"/></item>"
+      @"</channel></rss>";
+    NSArray *read = [[PodcastFeedParser feedWithData: [dupFeed dataUsingEncoding: NSUTF8StringEncoding]] episodes];
+    PASS([read count] == 4, "every item is read");
+    PASS([[NSSet setWithArray: [read valueForKey: @"identifier"]] count] == 4, "each known apart");
+    PodcastLibrary *dups = [[[PodcastLibrary alloc] initWithFile: nil] autorelease];
+    [dups noteEpisodes: read ofFeed: @"https://e.com/dups.xml" atDate: monday];
+    PASS([[dups episodesOfFeed: @"https://e.com/dups.xml"] count] == 4, "and all are kept");
+    NSArray *reread = [[PodcastFeedParser feedWithData: [dupFeed dataUsingEncoding: NSUTF8StringEncoding]] episodes];
+    [dups noteEpisodes: reread ofFeed: @"https://e.com/dups.xml" atDate: tuesday];
+    PASS([[dups episodesOfFeed: @"https://e.com/dups.xml"] count] == 4, "read again, the same four");
+  END_SET("the same guid twice in one feed")
+
+  START_SET("what was kept before episodes were known within their show")
+    NSString *oldFile = [dir stringByAppendingPathComponent: @"Old Library.plist"];
+    NSDictionary *oldShow = [NSDictionary dictionaryWithObjectsAndKeys:
+      [NSArray arrayWithObject: [episode(@"old-1", 1800000000) propertyList]], @"Episodes",
+      [NSDictionary dictionaryWithObject: monday forKey: @"old-1"], @"FirstSeen", nil];
+    NSDictionary *oldPlist = [NSDictionary dictionaryWithObjectsAndKeys:
+      [NSDictionary dictionaryWithObject: oldShow forKey: feed], @"Shows",
+      [NSDictionary dictionaryWithObject: tuesday forKey: @"old-1"], @"Played", nil];
+    [[NSFileManager defaultManager] createDirectoryAtPath: dir withIntermediateDirectories: YES attributes: nil error: NULL];
+    [oldPlist writeToFile: oldFile atomically: YES];
+    PodcastLibrary *old = [[[PodcastLibrary alloc] initWithFile: oldFile] autorelease];
+    PodcastEpisode *kept = [[old episodesOfFeed: feed] firstObject];
+    PASS_EQUAL([old firstSeenDateOfEpisode: kept ofFeed: feed], monday, "when it was first seen is still known");
+    PASS_EQUAL([old playedDateOfEpisode: kept], tuesday, "and when it was played");
+
+    PlayerResumeStore *store = [[[PlayerResumeStore alloc] initWithPath:
+      [dir stringByAppendingPathComponent: @"Playback Memory.plist"]] autorelease];
+    [store setPosition: 125 forKey: @"podcast:old-1"];
+    PodcastMigrateResumeMemory(store, kept);
+    PASS([store hasPositionForKey: PodcastResumeKey(kept)] && [store positionForKey: PodcastResumeKey(kept)] == 125,
+         "the place it was left at moves to its new key");
+    PASS(![store hasPositionForKey: @"podcast:old-1"], "and is not kept twice");
+  END_SET("what was kept before episodes were known within their show")
+
+  START_SET("Player and SoundLibrary at once")
+    NSString *both = [dir stringByAppendingPathComponent: @"Both.plist"];
+    NSString *feed = @"https://example.com/both.xml";
+    PodcastLibrary *player = [[[PodcastLibrary alloc] initWithFile: both] autorelease];
+    PodcastLibrary *library = [[[PodcastLibrary alloc] initWithFile: both] autorelease];
+    PodcastEpisode *e = episode(@"b1", 1000);
+    [e setFeedURL: feed];
+    [player noteEpisodes: [NSArray arrayWithObject: e] ofFeed: feed atDate: [NSDate date]];
+    PASS([player save], "one program keeps a show's episodes");
+    [library setPlayedDate: [NSDate date] ofEpisode: e];
+    PASS([library save], "the other, not having read them, a played date");
+    PodcastLibrary *fresh = [[[PodcastLibrary alloc] initWithFile: both] autorelease];
+    PASS([[fresh episodesOfFeed: feed] count] == 1 && [fresh playedDateOfEpisode: e] != nil, "the file keeps both");
+    PASS([[library episodesOfFeed: feed] count] == 1, "the saving program has the episodes too");
+    PASS([player reloadIfChanged] && [player playedDateOfEpisode: e] != nil, "the first reads the date");
+  END_SET("Player and SoundLibrary at once")
 
   [[NSFileManager defaultManager] removeItemAtPath: dir error: NULL];
   [arp release];

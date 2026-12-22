@@ -24,6 +24,13 @@ static PodcastEpisode *episode(NSString *guid)
   return e;
 }
 
+/// An episode of the show at FEED, as the programs have them
+static PodcastEpisode *of(PodcastEpisode *e, NSString *feed)
+{
+  [e setFeedURL: feed];
+  return e;
+}
+
 static NSArray *queued(PodcastQueue *q)
 {
   NSMutableArray *ids = [NSMutableArray array];
@@ -51,11 +58,29 @@ int main()
     [q addEpisode: episode(@"b") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: YES];
     PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"b", @"c", @"a", nil]),
                "an episode queued again moves, it is not there twice");
-    PASS([q containsEpisode: episode(@"a")] && ![q containsEpisode: episode(@"z")], "what is queued");
+    PASS([q containsEpisode: of(episode(@"a"), @"https://example.com/feed")]
+         && ![q containsEpisode: of(episode(@"z"), @"https://example.com/feed")], "what is queued");
+    PASS(![q containsEpisode: of(episode(@"a"), @"https://example.com/other")],
+         "another show's episode of the same guid is not");
     [q moveItemAtIndex: 2 toIndex: 0];
     PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"a", @"b", @"c", nil]), "moved to the front");
     [q moveItemAtIndex: 0 toIndex: 9];
     PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"b", @"c", @"a", nil]), "moved past the end: last");
+    PodcastQueue *drag = [[[PodcastQueue alloc] initWithFile: nil] autorelease];
+    for (NSString *g in [NSArray arrayWithObjects: @"1", @"2", @"3", @"4", @"5", nil]) {
+      [drag addEpisode: episode(g) feedURL: @"https://example.com/feed" showName: @"Water Talk" next: NO];
+    }
+    NSMutableIndexSet *rows = [NSMutableIndexSet indexSetWithIndex: 0];
+    [rows addIndex: 2];
+    [drag moveItemsAtIndexes: rows toRow: 4];
+    PASS_EQUAL(queued(drag), ([NSArray arrayWithObjects: @"2", @"4", @"1", @"3", @"5", nil]),
+               "rows dragged down land above the row dropped on, in their order");
+    [drag moveItemsAtIndexes: [NSIndexSet indexSetWithIndex: 4] toRow: 0];
+    PASS_EQUAL(queued(drag), ([NSArray arrayWithObjects: @"5", @"2", @"4", @"1", @"3", nil]),
+               "a row dragged to the top");
+    [drag moveItemsAtIndexes: [NSIndexSet indexSetWithIndex: 0] toRow: 5];
+    PASS_EQUAL(queued(drag), ([NSArray arrayWithObjects: @"2", @"4", @"1", @"3", @"5", nil]),
+               "and below the last");
     PASS([q save], "saved");
 
     PodcastQueue *again = [[[PodcastQueue alloc] initWithFile: file] autorelease];
@@ -65,11 +90,35 @@ int main()
     PASS_EQUAL([next showName], @"Water Talk", "with its show");
     PASS_EQUAL([next feedURL], @"https://example.com/feed", "and its feed");
     PASS([again count] == 2, "and is no longer queued");
-    [again removeEpisode: episode(@"a")];
+    [again removeEpisode: of(episode(@"a"), @"https://example.com/feed")];
     PASS_EQUAL(queued(again), ([NSArray arrayWithObject: @"c"]), "removed");
     [again clear];
     PASS([again count] == 0, "cleared");
   END_SET("up next")
+
+  START_SET("one Up Next for Player and SoundLibrary")
+    NSString *both = [dir stringByAppendingPathComponent: @"Both Up Next.plist"];
+    PodcastQueue *player = [[[PodcastQueue alloc] initWithFile: both] autorelease];
+    PodcastQueue *library = [[[PodcastQueue alloc] initWithFile: both] autorelease];
+    [player addEpisode: episode(@"p1") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: NO];
+    [player save];
+    PASS([library reloadIfChanged], "the other program notices an episode queued");
+    PASS_EQUAL(queued(library), [NSArray arrayWithObject: @"p1"], "and has it");
+    PASS(![library reloadIfChanged], "once");
+    [library addEpisode: episode(@"p2") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: NO];
+    [library save];
+    [player popNext];
+    [player save];
+    PodcastQueue *fresh = [[[PodcastQueue alloc] initWithFile: both] autorelease];
+    PASS_EQUAL(queued(fresh), [NSArray arrayWithObject: @"p2"],
+               "an episode queued in one and one taken in the other: both count");
+    PASS_EQUAL(queued(player), [NSArray arrayWithObject: @"p2"], "the saving program has it too");
+    NSArray *old = [NSArray arrayWithObject: [NSDictionary dictionaryWithObjectsAndKeys:
+      [episode(@"o1") propertyList], @"Episode", @"https://example.com/feed", @"Feed", nil]];
+    [old writeToFile: both atomically: YES];
+    fresh = [[[PodcastQueue alloc] initWithFile: both] autorelease];
+    PASS_EQUAL(queued(fresh), [NSArray arrayWithObject: @"o1"], "Up Next as kept before is read");
+  END_SET("one Up Next for Player and SoundLibrary")
 
   [[NSFileManager defaultManager] removeItemAtPath: dir error: NULL];
   [arp release];

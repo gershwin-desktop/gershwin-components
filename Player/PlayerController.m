@@ -993,12 +993,20 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 - (NSString *)runURLDialog
 {
+    return [self runTextDialogTitled:NSLocalizedString(@"Open URL", @"")
+                              prompt:NSLocalizedString(@"Address of a media file, radio stream, or video page:", @"")
+                         placeholder:@"https://" okTitle:NSLocalizedString(@"Open", @"")];
+}
+
+- (NSString *)runTextDialogTitled:(NSString *)title prompt:(NSString *)prompt
+                      placeholder:(NSString *)placeholder okTitle:(NSString *)okTitle
+{
     NSRect frame = NSMakeRect(0, 0, 460, 132);
     NSPanel *panel = [[[NSPanel alloc] initWithContentRect:frame
                                                  styleMask:NSTitledWindowMask
                                                    backing:NSBackingStoreBuffered
                                                      defer:NO] autorelease];
-    [panel setTitle:NSLocalizedString(@"Open URL", @"")];
+    [panel setTitle:title];
     NSView *cv = [panel contentView];
     CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
     CGFloat width = NSWidth(frame) - 2 * left;
@@ -1006,7 +1014,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
     NSTextField *message = [[[NSTextField alloc] initWithFrame:
         NSMakeRect(left, y, width, 17)] autorelease];
-    [message setStringValue:NSLocalizedString(@"Address of a media file, radio stream, or video page:", @"")];
+    [message setStringValue:prompt];
     [message setEditable:NO];
     [message setSelectable:NO];
     [message setBezeled:NO];
@@ -1021,13 +1029,13 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [input setSelectable:YES];
     [input setBezeled:YES];
     [input setDrawsBackground:YES];
-    [[input cell] setPlaceholderString:@"https://"];
+    [[input cell] setPlaceholderString:placeholder];
     [cv addSubview:input];
 
     CGFloat buttonX = NSWidth(frame) - left - METRICS_BUTTON_MIN_WIDTH;
     NSButton *ok = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
         METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [ok setTitle:NSLocalizedString(@"Open", @"")];
+    [ok setTitle:okTitle];
     [ok setBezelStyle:NSRoundedBezelStyle];
     [ok setKeyEquivalent:@"\r"];
     [ok setTarget:NSApp];
@@ -1392,6 +1400,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 - (void)positionTimerFired:(NSTimer *)timer
 {
+    if (playerMode == PlayerModePodcast) {
+        [self notePodcastProgress];
+    }
     [self renderPosition];
 }
 
@@ -1514,7 +1525,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     } else {
         PodcastManager *podcasts = [PodcastManager sharedManager];
         NSUInteger episodes = [[podcasts episodes] count];
-        inputs.browsingShows = [podcasts currentShow] == nil;
+        inputs.browsingShows = ![self podcastShowsEpisodeList];
         inputs.itemName = [currentPlayingEpisode title];
         inputs.hasItems = inputs.browsingShows ? [[self podcastShowsList] count] > 0 : episodes > 0;
         inputs.hasNext = !inputs.browsingShows && episodes > 1;
@@ -1899,7 +1910,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     if ([self isAudiobookMenuItem:item]) {
         return [self validateAudiobookMenuItem:item];
     }
-    if (action == @selector(toggleBrowsePodcasts:) || [[item representedObject] isKindOfClass:[Podcast class]]) {
+    if (action == @selector(toggleBrowsePodcasts:) || [[item representedObject] isKindOfClass:[Podcast class]]
+        || [self isPodcastMenuItem:item]) {
         return [self validatePodcastMenuItem:item];
     }
     return [self validateRadioMenuItem:item];

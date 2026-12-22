@@ -45,7 +45,8 @@ SL_MODEL = \
 	Sources/Model/SLPlaylistFiles.m \
 	Sources/Model/SLPodcastDownloads.m \
 	Sources/Model/SLPrintout.m \
-	Sources/Model/SLCovers.m
+	Sources/Model/SLCovers.m \
+	Sources/Model/SLEpisodeList.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \
@@ -111,6 +112,9 @@ PLAYER_ENGINE = \
 	../Player/PodcastOPML.m \
 	../Player/PodcastListening.m \
 	../Player/PodcastNotesText.m \
+	../Player/PodcastHTTP.m \
+	../Player/PodcastSharedFile.m \
+	../Player/PodcastPlaybackMemory.m \
 	../Player/PlayerResumeStore.m
 
 SoundLibrary_OBJC_FILES = $(SL_MODEL) $(SL_UI) $(PLAYER_ENGINE)

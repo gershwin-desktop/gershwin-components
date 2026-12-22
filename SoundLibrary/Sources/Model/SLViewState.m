@@ -80,6 +80,11 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
     _playEnabled = active || state == PlayerPlaybackStopped || in.rowCount > 0;
     _nextEnabled = active && in.hasNext;
     _previousEnabled = active || (state == PlayerPlaybackStopped && in.hasPrevious);
+    BOOL episode = active && in.episode;
+    _nextMenuTitle = episode ? NSLocalizedString(@"Next Episode", nil) : NSLocalizedString(@"Next Song", nil);
+    _previousMenuTitle = episode ? NSLocalizedString(@"Play from Start", nil) : NSLocalizedString(@"Previous Song", nil);
+    _nextMenuEnabled = episode ? in.hasNextEpisode : _nextEnabled;
+    _previousMenuEnabled = _previousEnabled;
 
     if (active || (state == PlayerPlaybackStopped && [in.nowPlayingTitle length] > 0
                    && in.errorText)) {

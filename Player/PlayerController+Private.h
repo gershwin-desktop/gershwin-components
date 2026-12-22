@@ -23,6 +23,9 @@ extern NSString *const PlayerDefaultsAudiobookPlaying;
 
 /// Shared between PlayerController.m and its Radio/Podcast categories
 @interface PlayerController (Private)
+/// A small window asking for one line of text; nil when cancelled.
+- (NSString *)runTextDialogTitled:(NSString *)title prompt:(NSString *)prompt
+                      placeholder:(NSString *)placeholder okTitle:(NSString *)okTitle;
 - (void)rememberRadioPlaying:(BOOL)playing;
 - (void)setRadioStatus:(NSString *)status;
 - (void)placeRadioSpinner;

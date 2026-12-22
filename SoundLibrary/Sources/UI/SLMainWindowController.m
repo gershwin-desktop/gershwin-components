@@ -5,6 +5,9 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "PodcastQueue.h"
+#import "SLEpisodeList.h"
+#import "Podcast.h"
 #import "PlayerAsync.h"
 #import "SLUndo.h"
 #import "SLLibraryStore.h"
@@ -28,6 +31,7 @@
 #import "SLCovers.h"
 
 NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary.TrackIDs";
+NSString *const SLUpNextRowsPboardType = @"io.github.gershwin-desktop.SoundLibrary.UpNextRows";
 NSString *const SLPlaylistsPboardType = @"io.github.gershwin-desktop.SoundLibrary.Playlists";
 
 // The bar's buttons with METRICS_SPACE_8 / 2 above and below
@@ -692,6 +696,8 @@ static NSString *SLSafeExportName(NSString *name)
     in.buffering = [p buffering];
     in.hasNext = [p hasNext];
     in.hasPrevious = [p hasPrevious];
+    in.episode = [p playingEpisode];
+    in.hasNextEpisode = [[self.podcastQueue items] count] > 0;
     in.errorText = [p errorText];
     SLTrack *current = [p currentTrack];
     if ([p streaming]) {
@@ -819,8 +825,18 @@ static NSString *SLSafeExportName(NSString *name)
         return;
     }
     NSArray *selected = [self selectedTracks];
-    SLTrack *track = [selected count] > 0 ? selected[0] : [_playback currentTrack];
-    NSImage *image = track ? [_store artworkForTrack:track] : nil;
+    BOOL podcasts = _selectedSource.kind == SLSourcePodcasts;
+    NSInteger row = [self.showTable selectedRow];
+    Podcast *chosen = podcasts && ![self searchingPodcasts] && row >= 0 && (NSUInteger)row < [self.podcastShows count]
+        ? self.podcastShows[row] : nil;
+    id subject = SLArtworkSubject(podcasts, chosen, [selected count] > 0 ? selected[0] : nil,
+                                  [_playback currentTrack], self.playingEpisode ? self.playingShow : nil);
+    NSImage *image = nil;
+    if ([subject isKindOfClass:[Podcast class]]) {
+        image = [self imageOfPodcast:subject];
+    } else if (subject) {
+        image = [_store artworkForTrack:subject];
+    }
     image = image ?: [_store placeholderArtwork];
     if ([_artworkView image] != image) {
         [_artworkView setImage:image];
@@ -1614,6 +1630,14 @@ static NSString *SLSafeExportName(NSString *name)
     if (action == @selector(playPause:)) {
         [item setTitle:[_viewState playShowsPause] ? NSLocalizedString(@"Pause", nil) : NSLocalizedString(@"Play", nil)];
         return [_viewState playEnabled];
+    }
+    if (action == @selector(nextFromMenu:)) {
+        [item setTitle:[_viewState nextMenuTitle]];
+        return [_viewState nextMenuEnabled];
+    }
+    if (action == @selector(previousFromMenu:)) {
+        [item setTitle:[_viewState previousMenuTitle]];
+        return [_viewState previousMenuEnabled];
     }
     if (action == @selector(nextTrack:)) {
         return [_viewState nextEnabled];

@@ -10,6 +10,8 @@
 @implementation PodcastEpisode
 
 @synthesize title = _title;
+@synthesize feedURL = _feedURL;
+@synthesize localID = _localID;
 @synthesize pubDateString = _pubDateString;
 @synthesize pubDate = _pubDate;
 @synthesize durationString = _durationString;
@@ -37,6 +39,8 @@
     [_chaptersURL release];
     [_link release];
     [_notesHTML release];
+    [_feedURL release];
+    [_localID release];
     [super dealloc];
 }
 
@@ -66,9 +70,19 @@
     return [NSString stringWithFormat:@"%lld:%02lld", minutes, seconds];
 }
 
-- (NSString *)identifier
+- (NSString *)legacyIdentifier
 {
     return [_guid length] > 0 ? _guid : _streamURL;
+}
+
+- (NSString *)identifier
+{
+    NSString *local = [_localID length] > 0 ? _localID : [self legacyIdentifier];
+    if ([local length] == 0) {
+        return nil;
+    }
+    // A space cannot be part of a feed's address
+    return [_feedURL length] > 0 ? [NSString stringWithFormat:@"%@ %@", _feedURL, local] : local;
 }
 
 - (NSTimeInterval)durationSeconds
@@ -97,6 +111,8 @@
     [plist setValue:_guid forKey:@"guid"];
     [plist setValue:_chaptersURL forKey:@"chaptersURL"];
     [plist setValue:_link forKey:@"link"];
+    [plist setValue:_feedURL forKey:@"feed"];
+    [plist setValue:_localID forKey:@"localID"];
     // The summary often says the same; kept once
     if (_notesHTML && ![_notesHTML isEqualToString:_summary]) {
         [plist setObject:_notesHTML forKey:@"notes"];
@@ -138,6 +154,8 @@ static id episodePlistString(NSDictionary *plist, NSString *key)
     [e setGuid:episodePlistString(plist, @"guid")];
     [e setChaptersURL:episodePlistString(plist, @"chaptersURL")];
     [e setLink:episodePlistString(plist, @"link")];
+    [e setFeedURL:episodePlistString(plist, @"feed")];
+    [e setLocalID:episodePlistString(plist, @"localID")];
     [e setNotesHTML:episodePlistString(plist, @"notes") ?: [e summary]];
     id length = [plist objectForKey:@"length"];
     [e setEnclosureLength:[length respondsToSelector:@selector(longLongValue)] ? [length longLongValue] : 0];

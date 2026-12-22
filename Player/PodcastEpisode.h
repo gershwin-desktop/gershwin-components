@@ -32,6 +32,8 @@
     long long _enclosureLength;
     NSString *_link;
     NSString *_notesHTML;
+    NSString *_feedURL;
+    NSString *_localID;
 }
 
 @property (nonatomic, retain) NSString *title;
@@ -65,9 +67,22 @@
 /// <description>, else <itunes:summary>; HTML as the feed wrote it.
 @property (nonatomic, retain) NSString *notesHTML;
 
-/// What the episode is known by across readings of its feed and in the
-/// played marks: its guid, else its address.
+/// The feed of the show the episode belongs to, set by whoever read or
+/// kept it; nil when not known.
+@property (nonatomic, retain) NSString *feedURL;
+/// What the episode is known by within its feed, when the guid (else
+/// the address) is not enough: the feed lists another item under it
+/// too. Set by the feed reader; nil otherwise.
+@property (nonatomic, retain) NSString *localID;
+
+/// What the episode is known by across readings of its feed, in the
+/// played marks, downloads and playback memory: its feed's address and
+/// its guid (else its address), so that two shows that both number their
+/// episodes "1" are not taken for one. Never its title, which feeds edit.
 - (NSString *)identifier;
+/// What it was known by before episodes were known within their show:
+/// the guid, else the address. For moving what was kept under it.
+- (NSString *)legacyIdentifier;
 /// The duration in seconds, 0 if the feed gave none or it cannot be read.
 - (NSTimeInterval)durationSeconds;
 

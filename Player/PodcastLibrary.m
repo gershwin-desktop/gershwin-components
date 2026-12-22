@@ -5,6 +5,7 @@
  */
 
 #import "PodcastLibrary.h"
+#import "PodcastSharedFile.h"
 #import "PodcastEpisode.h"
 #import "PodcastFeedParser.h"
 #import "PodcastShowSettings.h"
@@ -24,9 +25,21 @@ static const NSUInteger kEpisodeLimit = 1000;
         _shows = [[NSMutableDictionary alloc] init];
         _episodeCache = [[NSMutableDictionary alloc] init];
         _playedDates = [[NSMutableDictionary alloc] init];
-        NSData *data = path ? [NSData dataWithContentsOfFile:path] : nil;
-        id plist = data ? [NSPropertyListSerialization propertyListWithData:data
-            options:NSPropertyListMutableContainersAndLeaves format:NULL error:NULL] : nil;
+        if (path) {
+            _file = [[PodcastSharedFile alloc] initWithPath:path];
+            [_file setFormat:NSPropertyListBinaryFormat_v1_0];
+            [self takePropertyList:[_file read]];
+        }
+    }
+    return self;
+}
+
+- (void)takePropertyList:(id)plist
+{
+    [_shows removeAllObjects];
+    [_playedDates removeAllObjects];
+    [_episodeCache removeAllObjects];
+    {
         if ([plist isKindOfClass:[NSDictionary class]]) {
             NSDictionary *shows = [plist objectForKey:@"Shows"];
             if ([shows isKindOfClass:[NSDictionary class]]) {
@@ -41,22 +54,100 @@ static const NSUInteger kEpisodeLimit = 1000;
             if ([played isKindOfClass:[NSDictionary class]]) {
                 [_playedDates addEntriesFromDictionary:played];
             }
+            [self moveLegacyKeys];
         }
     }
-    return self;
+}
+
+- (BOOL)reloadIfChanged
+{
+    [_lastLook release];
+    _lastLook = [[NSDate alloc] init];
+    if (_file == nil || _dirty || ![_file changedOnDisk]) {
+        return NO;
+    }
+    [self takePropertyList:[_file read]];
+    return YES;
+}
+
+/// What the other program wrote shows here within a second
+- (void)lookAtFile
+{
+    if (_lastLook == nil || -[_lastLook timeIntervalSinceNow] >= 1.0) {
+        [self reloadIfChanged];
+    }
 }
 
 - (void)dealloc
 {
     [_path release];
+    [_file release];
+    [_lastLook release];
     [_shows release];
     [_episodeCache release];
     [_playedDates release];
     [super dealloc];
 }
 
+/// Episodes were once known by their guid alone, so that two shows'
+/// episodes "1" were one: what was kept under such keys moves to the
+/// keys of each show's episode. A played mark two shows shared stays
+/// with both, since which it was cannot be known.
+- (void)moveLegacyKeys
+{
+    NSMutableDictionary *byLegacy = [NSMutableDictionary dictionary];
+    for (NSString *feed in [_shows allKeys]) {
+        NSMutableDictionary *show = [_shows objectForKey:feed];
+        NSString *prefix = [feed stringByAppendingString:@" "];
+        NSDictionary *firstSeen = [show objectForKey:@"FirstSeen"];
+        if ([firstSeen isKindOfClass:[NSDictionary class]]) {
+            NSMutableDictionary *moved = [NSMutableDictionary dictionary];
+            for (NSString *key in firstSeen) {
+                NSString *newKey = [key hasPrefix:prefix] ? key : [prefix stringByAppendingString:key];
+                [moved setObject:[firstSeen objectForKey:key] forKey:newKey];
+            }
+            [show setObject:moved forKey:@"FirstSeen"];
+        }
+        for (PodcastEpisode *e in [self episodesOfFeed:feed]) {
+            NSString *legacy = [e legacyIdentifier];
+            if (legacy && [e identifier]) {
+                NSMutableArray *ids = [byLegacy objectForKey:legacy];
+                if (ids == nil) {
+                    ids = [NSMutableArray array];
+                    [byLegacy setObject:ids forKey:legacy];
+                }
+                [ids addObject:[e identifier]];
+            }
+        }
+    }
+    for (NSString *legacy in byLegacy) {
+        id date = [_playedDates objectForKey:legacy];
+        if (date == nil) {
+            continue;
+        }
+        for (NSString *identifier in [byLegacy objectForKey:legacy]) {
+            if ([_playedDates objectForKey:identifier] == nil) {
+                [_playedDates setObject:date forKey:identifier];
+            }
+        }
+        [_playedDates removeObjectForKey:legacy];
+        _dirty = YES;
+    }
+}
+
+/// Episodes read or kept learn which show they belong to
+static void setFeedOfEpisodes(NSArray *episodes, NSString *feedURL)
+{
+    for (PodcastEpisode *e in episodes) {
+        if (![[e feedURL] isEqualToString:feedURL]) {
+            [e setFeedURL:feedURL];
+        }
+    }
+}
+
 - (NSMutableDictionary *)showOfFeed:(NSString *)feedURL create:(BOOL)create
 {
+    [self lookAtFile];
     if (feedURL == nil) {
         return nil;
     }
@@ -72,6 +163,7 @@ static const NSUInteger kEpisodeLimit = 1000;
 
 - (NSArray *)episodesOfFeed:(NSString *)feedURL
 {
+    [self lookAtFile];
     if (feedURL == nil) {
         return nil;
     }
@@ -90,6 +182,7 @@ static const NSUInteger kEpisodeLimit = 1000;
             [episodes addObject:e];
         }
     }
+    setFeedOfEpisodes(episodes, feedURL);
     [_episodeCache setObject:episodes forKey:feedURL];
     return episodes;
 }
@@ -100,6 +193,7 @@ static const NSUInteger kEpisodeLimit = 1000;
         return [NSArray array];
     }
     NSMutableDictionary *show = [self showOfFeed:feedURL create:YES];
+    setFeedOfEpisodes(episodes, feedURL);
     NSArray *before = [self episodesOfFeed:feedURL] ?: [NSArray array];
     NSMutableArray *merged = [NSMutableArray array];
     NSMutableSet *ids = [NSMutableSet set];
@@ -181,6 +275,9 @@ static const NSUInteger kEpisodeLimit = 1000;
 
 - (NSDate *)firstSeenDateOfEpisode:(PodcastEpisode *)episode ofFeed:(NSString *)feedURL
 {
+    if (feedURL && ![[episode feedURL] isEqualToString:feedURL]) {
+        [episode setFeedURL:feedURL];
+    }
     NSDictionary *firstSeen = [[self showOfFeed:feedURL create:NO] objectForKey:@"FirstSeen"];
     NSString *identifier = [episode identifier];
     id date = identifier && [firstSeen isKindOfClass:[NSDictionary class]] ? [firstSeen objectForKey:identifier] : nil;
@@ -223,7 +320,11 @@ static const NSUInteger kEpisodeLimit = 1000;
     if (![error isKindOfClass:[NSString class]]) {
         return nil;
     }
-    return [error length] > 0 ? error : NSLocalizedString(@"The feed could not be read.", @"");
+    // Kept by an earlier version as the connection wrote it
+    if ([error length] == 0 || [error rangeOfString:@"Error Domain="].location != NSNotFound) {
+        return NSLocalizedString(@"The feed could not be read.", @"");
+    }
+    return error;
 }
 
 #pragma mark - Settings
@@ -248,6 +349,7 @@ static const NSUInteger kEpisodeLimit = 1000;
 
 - (NSDate *)playedDateOfEpisode:(PodcastEpisode *)episode
 {
+    [self lookAtFile];
     NSString *identifier = [episode identifier];
     id date = identifier ? [_playedDates objectForKey:identifier] : nil;
     return [date isKindOfClass:[NSDate class]] ? date : nil;
@@ -286,6 +388,7 @@ static const NSUInteger kEpisodeLimit = 1000;
 
 - (NSArray *)feeds
 {
+    [self lookAtFile];
     return [_shows allKeys];
 }
 
@@ -301,14 +404,12 @@ static const NSUInteger kEpisodeLimit = 1000;
     }
     NSDictionary *plist = [NSDictionary dictionaryWithObjectsAndKeys:
         _shows, @"Shows", _playedDates, @"Played", nil];
-    NSData *data = [NSPropertyListSerialization dataWithPropertyList:plist
-                                                              format:NSPropertyListBinaryFormat_v1_0
-                                                             options:0 error:NULL];
-    [[NSFileManager defaultManager] createDirectoryAtPath:[_path stringByDeletingLastPathComponent]
-                              withIntermediateDirectories:YES attributes:nil error:NULL];
-    if (data == nil || ![data writeToFile:_path atomically:YES]) {
+    // With what the other program wrote since, taken in here too
+    id written = [_file save:plist];
+    if (written == nil) {
         return NO;
     }
+    [self takePropertyList:written];
     _dirty = NO;
     return YES;
 }

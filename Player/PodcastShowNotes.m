@@ -259,11 +259,15 @@ static NSString *attributeValue(NSString *tag, NSString *attribute)
 
 @synthesize text = _text;
 @synthesize links = _links;
+@synthesize boldRanges = _boldRanges;
+@synthesize italicRanges = _italicRanges;
 
 - (void)dealloc
 {
     [_text release];
     [_links release];
+    [_boldRanges release];
+    [_italicRanges release];
     [super dealloc];
 }
 
@@ -280,6 +284,10 @@ static NSString *attributeValue(NSString *tag, NSString *attribute)
 
     NSString *openHref = nil;
     NSUInteger linkStart = 0;
+    // Emphasis nests (<b><strong>..</strong></b>): one place per outermost
+    NSMutableArray *emphasis[2] = { [NSMutableArray array], [NSMutableArray array] };
+    NSUInteger depth[2] = { 0, 0 };
+    NSUInteger emphasisStart[2] = { 0, 0 };
     NSUInteger i = 0;
     while (i < length) {
         NSRange lt = [source rangeOfString:@"<" options:0 range:NSMakeRange(i, length - i)];
@@ -344,6 +352,18 @@ static NSString *attributeValue(NSString *tag, NSString *attribute)
             [w breakLines:1];
         } else if (isBlockTag(name)) {
             [w breakLines:2];
+        } else if ([name isEqualToString:@"b"] || [name isEqualToString:@"strong"]
+                   || [name isEqualToString:@"i"] || [name isEqualToString:@"em"]) {
+            int kind = [name isEqualToString:@"b"] || [name isEqualToString:@"strong"] ? 0 : 1;
+            if (!closing) {
+                if (depth[kind]++ == 0) {
+                    [w writeBreaks];
+                    emphasisStart[kind] = [w->out length];
+                }
+            } else if (depth[kind] > 0 && --depth[kind] == 0) {
+                NSRange r = NSMakeRange(emphasisStart[kind], [w->out length] - emphasisStart[kind]);
+                [emphasis[kind] addObject:[NSValue valueWithRange:r]];
+            }
         } else if ([name isEqualToString:@"a"]) {
             if (!closing) {
                 NSString *href = attributeValue(body, @"href");
@@ -368,6 +388,12 @@ static NSString *attributeValue(NSString *tag, NSString *attribute)
         }
     }
     [openHref release];
+    for (int kind = 0; kind < 2; kind++) {
+        if (depth[kind] > 0) {
+            NSRange r = NSMakeRange(emphasisStart[kind], [w->out length] - emphasisStart[kind]);
+            [emphasis[kind] addObject:[NSValue valueWithRange:r]];
+        }
+    }
 
     NSMutableString *text = w->out;
     while ([text hasSuffix:@" "] || [text hasSuffix:@"\n"]) {
@@ -389,6 +415,28 @@ static NSString *attributeValue(NSString *tag, NSString *attribute)
             [links removeObjectAtIndex:k - 1];
         }
     }
+
+    // Emphasis, like links, ends where its words do
+    for (int kind = 0; kind < 2; kind++) {
+        NSMutableArray *kept = [NSMutableArray array];
+        for (NSValue *v in emphasis[kind]) {
+            NSRange r = [v rangeValue];
+            if (r.location >= [text length]) {
+                continue;
+            }
+            r.length = MIN(r.length, [text length] - r.location);
+            while (r.length > 0 && [[NSCharacterSet whitespaceAndNewlineCharacterSet]
+                                       characterIsMember:[text characterAtIndex:NSMaxRange(r) - 1]]) {
+                r.length--;
+            }
+            if (r.length > 0) {
+                [kept addObject:[NSValue valueWithRange:r]];
+            }
+        }
+        emphasis[kind] = kept;
+    }
+    notes->_boldRanges = [emphasis[0] copy];
+    notes->_italicRanges = [emphasis[1] copy];
 
     [self addBareLinksIn:text to:links];
     [links sortUsingComparator:^NSComparisonResult(PodcastNoteLink *a, PodcastNoteLink *b) {
