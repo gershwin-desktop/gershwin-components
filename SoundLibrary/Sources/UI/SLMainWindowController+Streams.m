@@ -15,6 +15,7 @@
 #import "PodcastEpisode.h"
 #import "PodcastFeedParser.h"
 #import "PodcastLibrary.h"
+#import "SLPodcastSettingsPanel.h"
 #import "SLPodcastCenter.h"
 #import "SLLibraryStore.h"
 #import "SLPodcastDownloads.h"
@@ -81,6 +82,7 @@
     NSMenu *showMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Podcast", nil)];
     [showMenu addItemWithTitle:NSLocalizedString(@"Refresh Podcast", nil) action:@selector(refreshPodcast:) keyEquivalent:@""];
     [showMenu addItemWithTitle:NSLocalizedString(@"Refresh All Podcasts", nil) action:@selector(refreshAllPodcasts:) keyEquivalent:@""];
+    [showMenu addItemWithTitle:NSLocalizedString(@"Podcast Settings...", nil) action:@selector(podcastSettings:) keyEquivalent:@""];
     [showMenu addItem:[NSMenuItem separatorItem]];
     [showMenu addItemWithTitle:NSLocalizedString(@"Mark All as Played", nil) action:@selector(markAllEpisodesPlayed:) keyEquivalent:@""];
     [showMenu addItem:[NSMenuItem separatorItem]];
@@ -151,6 +153,18 @@
     Podcast *show = [self showForCommand];
     if (show && [[PodcastManager sharedManager] isSubscribed:show]) {
         [self.podcastCenter refreshShow:show];
+    }
+}
+
+- (IBAction)podcastSettings:(id)sender
+{
+    Podcast *show = [self showForCommand];
+    if (show == nil || ![[PodcastManager sharedManager] isSubscribed:show]) {
+        return;
+    }
+    PodcastShowSettings *settings = [[self.podcastCenter settingsOfShow:show] copy];
+    if (SLEditPodcastSettings(self.window, [show name] ?: [show feedURL], settings)) {
+        [self.podcastCenter setSettings:settings ofShow:show];
     }
 }
 

@@ -310,6 +310,7 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)refreshPodcast:(id)sender;
 - (IBAction)refreshAllPodcasts:(id)sender;
 - (IBAction)unsubscribeFromPodcast:(id)sender;
+- (IBAction)podcastSettings:(id)sender;
 - (BOOL)validatePodcastItem:(NSMenuItem *)item;
 - (void)streamTable:(NSTableView *)table willDisplayCell:(id)cell column:(NSTableColumn *)column row:(NSInteger)row;
 - (IBAction)downloadEpisode:(id)sender;

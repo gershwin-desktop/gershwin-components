@@ -1342,3 +1342,29 @@
 "Every episode of this podcast was played." = "Every episode of this podcast was played.";
 
 "No episode of this podcast is downloaded." = "No episode of this podcast is downloaded.";
+
+"Podcast Settings..." = "Podcast Settings...";
+
+"As in Preferences" = "As in Preferences";
+
+"Most Recent" = "Most Recent";
+
+"All New Episodes" = "All New Episodes";
+
+"Download:" = "Download:";
+
+"Unplayed Episodes" = "Unplayed Episodes";
+
+"Keep:" = "Keep:";
+
+"Most Recent keeps the downloads of that many of the newest episodes." = "Most Recent keeps the downloads of that many of the newest episodes.";
+
+"After a Day" = "After a Day";
+
+"After a Week" = "After a Week";
+
+"After a Month" = "After a Month";
+
+"Delete played episodes:" = "Delete played episodes:";
+
+"Settings for %@" = "Settings for %@";

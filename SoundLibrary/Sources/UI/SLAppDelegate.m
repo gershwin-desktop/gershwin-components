@@ -194,6 +194,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     [advanced addItem:[NSMenuItem separatorItem]];
     addItem(advanced, NSLocalizedString(@"Refresh Podcast", nil), @selector(refreshPodcast:), nil);
     addItem(advanced, NSLocalizedString(@"Refresh All Podcasts", nil), @selector(refreshAllPodcasts:), nil);
+    addItem(advanced, NSLocalizedString(@"Podcast Settings...", nil), @selector(podcastSettings:), nil);
 
     NSMenu *window = addSubmenu(main, NSLocalizedString(@"Window", nil));
     addItem(window, NSLocalizedString(@"Minimize", nil), @selector(performMiniaturize:), @"m");

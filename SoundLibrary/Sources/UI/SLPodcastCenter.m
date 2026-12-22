@@ -313,6 +313,12 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
             [_library setPlayedDate:played ? now : nil ofEpisode:e];
         }
     }
+    if (played) {
+        // A show that keeps only unplayed episodes lets these go now
+        for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
+            [self applySettingsOfShow:show];
+        }
+    }
     [_library save];
     [self changed];
 }

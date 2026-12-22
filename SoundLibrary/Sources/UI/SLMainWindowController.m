@@ -1592,6 +1592,7 @@ static NSString *SLSafeExportName(NSString *name)
     }
     if (action == @selector(updatePodcasts:) || action == @selector(refreshAllPodcasts:)
         || action == @selector(refreshPodcast:) || action == @selector(unsubscribeFromPodcast:)
+        || action == @selector(podcastSettings:)
         || action == @selector(markAllEpisodesPlayed:) || action == @selector(setEpisodeFilterFromMenu:)) {
         return [self validatePodcastItem:item];
     }

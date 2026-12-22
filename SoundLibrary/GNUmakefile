@@ -71,6 +71,7 @@ SL_UI = \
 	Sources/UI/SLMainWindowController+NowPlaying.m \
 	Sources/UI/SLPlaybackController.m \
 	Sources/UI/SLPodcastCenter.m \
+	Sources/UI/SLPodcastSettingsPanel.m \
 	Sources/UI/SLPreferencesWindow.m \
 	Sources/UI/SLPrompt.m \
 	Sources/UI/SLSmartPlaylistEditor.m \
