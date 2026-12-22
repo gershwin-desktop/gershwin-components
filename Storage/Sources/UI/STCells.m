@@ -8,12 +8,13 @@
 #import "STAppearance.h"
 #import "STScanModel.h"
 #import "STFormat.h"
+#include "STBar.h"
 
 void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
 {
     CGFloat radius = NSHeight(frame) / 2;
     NSBezierPath *track = [NSBezierPath bezierPathWithRoundedRect:frame xRadius:radius yRadius:radius];
-    [[NSColor colorWithCalibratedWhite:0.88 alpha:1.0] set];
+    [STBarTrackColor() set];
     [track fill];
     if (fraction > 0) {
         NSRect used = frame;
@@ -28,7 +29,47 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
         [[NSColor colorWithCalibratedWhite:1.0 alpha:0.25] set];
         [[NSBezierPath bezierPathWithRoundedRect:shine xRadius:radius / 2 yRadius:radius / 2] fill];
     }
-    [[NSColor colorWithCalibratedWhite:0.0 alpha:0.15] set];
+    [STBarEdgeColor() set];
+    [track setLineWidth:1];
+    [track stroke];
+}
+
+void STDrawSegmentBar(NSRect frame, const uint64_t *segments, NSArray *colors, size_t count)
+{
+    CGFloat radius = NSHeight(frame) / 2;
+    NSBezierPath *track = [NSBezierPath bezierPathWithRoundedRect:frame xRadius:radius yRadius:radius];
+    [STFreeColor() set];
+    [track fill];
+    int width = (int)lround(NSWidth(frame));
+    int *pixels = count > 0 ? calloc(count, sizeof *pixels) : NULL;
+    if (pixels != NULL && width > 0) {
+        /* whole pixels that add up to the bar, so no seam shows */
+        st_bar_pixels(segments, count, width, pixels);
+        [NSGraphicsContext saveGraphicsState];
+        [track addClip];
+        CGFloat x = NSMinX(frame);
+        size_t i;
+        for (i = 0; i < count; i++) {
+            if (pixels[i] > 0 && i < [colors count]) {
+                [(NSColor *)colors[i] set];
+                NSRectFill(NSMakeRect(x, NSMinY(frame), pixels[i], NSHeight(frame)));
+            }
+            x += pixels[i];
+        }
+        /* a soft light along the top of the used part, as on the classic
+         * progress bars; free space stays flat */
+        CGFloat usedWidth = x - NSMinX(frame) - (count > 0 ? pixels[count - 1] : 0);
+        if (usedWidth > 0) {
+            BOOL flipped = [[NSView focusView] isFlipped];
+            NSRect shine = NSMakeRect(NSMinX(frame), flipped ? NSMinY(frame) : NSMidY(frame), usedWidth,
+                                      NSHeight(frame) / 2);
+            [[NSColor colorWithCalibratedWhite:1.0 alpha:0.25] set];
+            NSRectFillUsingOperation(shine, NSCompositeSourceOver);
+        }
+        [NSGraphicsContext restoreGraphicsState];
+    }
+    free(pixels);
+    [STBarEdgeColor() set];
     [track setLineWidth:1];
     [track stroke];
 }
@@ -118,17 +159,21 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
 
 @end
 
-@implementation STCapacityView
+@implementation STCapacityView {
+    uint64_t _segments[2]; /* used, free */
+}
 
-- (void)setFraction:(double)fraction
+- (void)setTotal:(uint64_t)total available:(uint64_t)available
 {
-    _fraction = fraction;
+    st_bar_segments(NULL, 0, total, available, _segments);
+    [self setToolTip:[NSString stringWithFormat:NSLocalizedString(@"Used: %@\nFree: %@", @"capacity bar tooltip"),
+                                                STFormatSize(_segments[0]), STFormatSize(_segments[1])]];
     [self setNeedsDisplay:YES];
 }
 
 - (void)drawRect:(NSRect)dirtyRect
 {
-    STDrawCapacityBar(NSInsetRect([self bounds], 0.5, 0.5), _fraction, STFolderColor());
+    STDrawSegmentBar(NSInsetRect([self bounds], 0.5, 0.5), _segments, @[ STFolderColor(), STFreeColor() ], 2);
 }
 
 @end

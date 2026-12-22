@@ -20,10 +20,14 @@
 @interface STShareCell : NSCell
 @end
 
-/// A capacity bar: used part in blue over a light track.
+/// A share bar: the share in "color" over a light track.
 void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color);
 
-/// A view showing one capacity bar.
+/// A bar the segments fill side by side in proportion to their sizes,
+/// each in the color at its index; the last segment is free space, so it
+/// gets no shine.
+void STDrawSegmentBar(NSRect frame, const uint64_t *segments, NSArray *colors, size_t count);
+
 /// A list whose Return sends "returnAction" to its target, as a double
 /// click does, for the selected row.
 @interface STListView : NSTableView
@@ -34,6 +38,8 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color);
 @interface STSplitView : NSSplitView
 @end
 
+/// A disk's capacity bar: the whole bar is the disk, used and free.
 @interface STCapacityView : NSView
-@property (nonatomic) double fraction;
+/// Bytes, from statvfs: the disk's size and what a user may still write.
+- (void)setTotal:(uint64_t)total available:(uint64_t)available;
 @end

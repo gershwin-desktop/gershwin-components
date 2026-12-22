@@ -108,6 +108,14 @@ int main(void)
     PASS(kept <= real, "and filtered (%zu kept)", kept);
     free(mounts);
 
+    /* the disk a scanned folder is on, for the bar of kinds */
+    uint64_t total = 0, available = 0;
+    PASS(st_volume_space("/", &total, &available) == 0 && total > 0 && available <= total,
+         "the space of the disk holding a folder is read");
+    total = available = 7;
+    PASS(st_volume_space("/no/such/folder/here", &total, &available) != 0 && total == 0 && available == 0,
+         "a missing folder has no space");
+
     [arp release];
     return 0;
 }

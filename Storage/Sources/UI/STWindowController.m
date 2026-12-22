@@ -15,6 +15,7 @@
 #import "STTrash.h"
 #import "STTreemapView.h"
 #import "STWorkspace.h"
+#include "STVolumes.h"
 
 #include <errno.h>
 #include <string.h>
@@ -552,7 +553,11 @@ static const int kRefreshTicks = 4;
     [_largest reloadData];
     uint64_t totals[ST_KIND_COUNT];
     [_model kindTotalsBelow:0 into:totals];
-    [_kinds setTotals:totals];
+    /* Asked again on each change: the free space moves when the Trash
+     * is emptied and as other programs write. */
+    uint64_t capacity = 0, available = 0;
+    st_volume_space([_model.path fileSystemRepresentation], &capacity, &available);
+    [_kinds setTotals:totals capacity:capacity available:available];
     [self updatePathBar];
 }
 

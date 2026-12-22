@@ -8,7 +8,7 @@
 "%@ found so far. Reading %@..." = "Bisher %@ gefunden. Lese %@ ...";
 "%@ in %@ items." = "%@ in %@ Objekten.";
 "%@ in 1 item." = "%@ in 1 Objekt.";
-"%@ of %@ used, %@ available" = "%@ von %@ belegt, %@ verfügbar";
+"%@ of %@ used, %@ free" = "%@ von %@ belegt, %@ frei";
 "%@ small items in %@" = "%@ kleine Objekte in %@";
 "%@, empty." = "%@, leer.";
 "," = ".";
@@ -30,6 +30,7 @@
 "Empty the Trash in Workspace to free this space." = "Entleeren Sie den Papierkorb in Workspace, um diesen Platz freizugeben.";
 "Enclosing Folder" = "Übergeordneter Ordner";
 "File" = "Ablage";
+"Free" = "Frei";
 "Help" = "Hilfe";
 "HelpText" = "Storage zeigt, was auf Ihren Festplatten Platz belegt, damit Sie entscheiden können, was Sie nicht mehr brauchen.\n\nAuswählen, was angezeigt wird\nKlicken Sie neben einer Festplatte oder Ihrem Benutzerordner auf Prüfen. Um einen anderen Ordner anzusehen, klicken Sie auf Ordner auswählen.\n\nWährend Storage liest\nUnten im Fenster steht, wie viel bisher gefunden wurde. Liste und Bild füllen sich, während Storage liest. Klicken Sie auf Stopp, um vorher aufzuhören.\n\nGroße Objekte finden\nDie Liste zeigt die Objekte des aktuellen Ordners, die größten zuerst. Doppelklicken Sie auf einen Ordner, um ihn zu öffnen. Klicken Sie oben auf einen Namen, um wieder zurückzugehen.\n\nDas Bild unter der Liste zeigt jede Datei als Kachel, so groß wie der Platz, den sie belegt. Die Farbe sagt, welche Art von Datei es ist; die Farben sind unten links erklärt. Zeigen Sie auf eine Kachel, um Name und Größe zu sehen, klicken Sie, um sie auszuwählen, und doppelklicken Sie, um einen Ordner zu öffnen.\n\nGrößte Dateien links listet die größten Dateien von allem, was Storage gelesen hat. Klicken Sie auf eine, um sie in ihrem Ordner zu sehen.\n\nPlatz schaffen\nWählen Sie ein Objekt aus und klicken Sie auf In den Papierkorb. Storage fragt zuerst, legt es dann in den Papierkorb und passt die Größen an. Der Platz wird frei, wenn Sie den Papierkorb entleeren. In Workspace zeigen öffnet den Ordner, in dem das Objekt liegt.";
 "Hide Others" = "Andere ausblenden";
@@ -56,6 +57,7 @@
 "Open Folder" = "Ordner öffnen";
 "Other" = "Andere";
 "Other places still use this file, so this frees no space. You can take it out of the Trash later." = "Diese Datei wird noch an anderen Orten verwendet, daher wird kein Platz frei. Sie können sie später wieder aus dem Papierkorb holen.";
+"Other used space" = "Sonstiger belegter Platz";
 "Paste" = "Einsetzen";
 "Pictures" = "Bilder";
 "Quit Storage" = "Storage beenden";
@@ -81,6 +83,7 @@
 "This folder is empty." = "Dieser Ordner ist leer.";
 "Trash" = "Papierkorb";
 "Undo" = "Widerrufen";
+"Used: %@\nFree: %@" = "Belegt: %@\nFrei: %@";
 "View" = "Darstellung";
 "What would you like to look at?" = "Was möchten Sie ansehen?";
 "Window" = "Fenster";

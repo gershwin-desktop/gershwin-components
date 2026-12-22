@@ -8,7 +8,7 @@
 "%@ found so far. Reading %@..." = "%@ found so far. Reading %@...";
 "%@ in %@ items." = "%@ in %@ items.";
 "%@ in 1 item." = "%@ in 1 item.";
-"%@ of %@ used, %@ available" = "%@ of %@ used, %@ available";
+"%@ of %@ used, %@ free" = "%@ of %@ used, %@ free";
 "%@ small items in %@" = "%@ small items in %@";
 "%@, empty." = "%@, empty.";
 "," = ",";
@@ -30,6 +30,7 @@
 "Empty the Trash in Workspace to free this space." = "Empty the Trash in Workspace to free this space.";
 "Enclosing Folder" = "Enclosing Folder";
 "File" = "File";
+"Free" = "Free";
 "Help" = "Help";
 "HelpText" = "Storage shows what takes up the space on your disks, so you can decide what you no longer need.\n\nChoose what to look at\nClick Scan next to a disk, or next to your home folder. To look at any other folder, click Choose Folder.\n\nWhile Storage reads\nThe bottom of the window shows how much has been found so far. The list and the picture fill in as Storage reads. Click Stop to end early.\n\nFinding what is large\nThe list shows the items of the folder you are in, largest first. Double-click a folder to go into it. Click a name in the bar at the top to go back out.\n\nThe picture below the list shows every file as a tile, as big as the space it takes. Its color says what kind of file it is; the colors are explained at the bottom left. Point at a tile to see its name and size, click to select it, and double-click to go into a folder.\n\nLargest files, at the left, lists the biggest files of everything Storage read. Click one to see it in its folder.\n\nMaking room\nSelect an item and click Move to Trash. Storage asks first, then moves it to the Trash and updates the sizes. The space becomes free when you empty the Trash. Show in Workspace opens the folder that holds the item.";
 "Hide Others" = "Hide Others";
@@ -56,6 +57,7 @@
 "Open Folder" = "Open Folder";
 "Other" = "Other";
 "Other places still use this file, so this frees no space. You can take it out of the Trash later." = "Other places still use this file, so this frees no space. You can take it out of the Trash later.";
+"Other used space" = "Other used space";
 "Paste" = "Paste";
 "Pictures" = "Pictures";
 "Quit Storage" = "Quit Storage";
@@ -81,6 +83,7 @@
 "This folder is empty." = "This folder is empty.";
 "Trash" = "Trash";
 "Undo" = "Undo";
+"Used: %@\nFree: %@" = "Used: %@\nFree: %@";
 "View" = "View";
 "What would you like to look at?" = "What would you like to look at?";
 "Window" = "Window";

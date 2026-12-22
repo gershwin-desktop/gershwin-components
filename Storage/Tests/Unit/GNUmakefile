@@ -2,12 +2,12 @@
 #
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# Headless unit tests for Storage's scanner, treemap, disks and model.
+# Headless unit tests for Storage's scanner, treemap, disks, bars and model.
 # Build with "gmake", then run each ./obj/t_* tool.
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_Scan t_ScanCancel t_TreeRemove t_Treemap t_TreemapHit t_Volumes t_Format
+TEST_TOOL_NAME = t_Scan t_ScanCancel t_TreeRemove t_Treemap t_TreemapHit t_Volumes t_Format t_Bar
 
 CORE = ../../Sources/Core
 MODEL = ../../Sources/Model
@@ -46,5 +46,8 @@ t_Volumes_C_FILES = $(CORE)/STVolumes.c
 
 t_Format_OBJC_FILES = t_Format.m $(MODEL)/STFormat.m
 t_Format_C_FILES = $(CORE)/STKind.c
+
+t_Bar_OBJC_FILES = t_Bar.m
+t_Bar_C_FILES = $(CORE)/STBar.c
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

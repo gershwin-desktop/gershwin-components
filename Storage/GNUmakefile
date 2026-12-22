@@ -36,7 +36,8 @@ ST_CORE = \
 	Sources/Core/STScan.c \
 	Sources/Core/STTreemap.c \
 	Sources/Core/STKind.c \
-	Sources/Core/STVolumes.c
+	Sources/Core/STVolumes.c \
+	Sources/Core/STBar.c
 
 ST_OBJC = \
 	Sources/Model/STFormat.m \

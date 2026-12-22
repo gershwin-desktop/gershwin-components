@@ -39,6 +39,10 @@ typedef struct st_mount {
  * neither, so used plus available can be less than the total. */
 void st_mount_set_sizes(st_mount *mount, uint64_t blocks, uint64_t bfree, uint64_t bavail, uint64_t unit);
 
+/* The size of the disk holding "path" and what a user may still write
+ * on it, in bytes.  Returns 0, or -1 with both 0 when it cannot be read. */
+int st_volume_space(const char *path, uint64_t *total, uint64_t *available);
+
 /* Whether a mount, by itself, is a disk to offer. */
 int st_volume_is_offered(const st_mount *mount);
 
