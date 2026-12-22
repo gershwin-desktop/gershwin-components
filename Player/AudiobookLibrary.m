@@ -76,10 +76,12 @@
     Audiobook *existing = [self bookWithIdentifier:[book identifier]];
     if (existing) {
         [_books replaceObjectAtIndex:[_books indexOfObject:existing] withObject:book];
+        _listUnsaved = YES;
         [self writeList];
         return NO;
     }
     [_books insertObject:book atIndex:0];
+    _listUnsaved = YES;
     [self writeList];
     return YES;
 }
@@ -92,6 +94,7 @@
     }
     [_store forgetKey:[book identifier]];
     [_books removeObject:existing];
+    _listUnsaved = YES;
     [self writeList];
     [_store save];
 }
@@ -99,6 +102,7 @@
 - (BOOL)writeList
 {
     if (!_path) {
+        _listUnsaved = NO;
         return YES;
     }
     NSMutableArray *plists = [NSMutableArray arrayWithCapacity:[_books count]];
@@ -111,6 +115,7 @@
         NSLog(@"Player: cannot keep the audiobooks in %@", _path);
         return NO;
     }
+    _listUnsaved = NO;
     return YES;
 }
 
@@ -165,7 +170,9 @@
 
 - (BOOL)save
 {
-    BOOL list = [self writeList];
+    // Saved every little while as a book plays: the list, which changes
+    // only when books come and go, is written again only if that failed
+    BOOL list = _listUnsaved ? [self writeList] : YES;
     return [_store save] && list;
 }
 

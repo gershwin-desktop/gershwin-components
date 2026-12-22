@@ -24,6 +24,7 @@
 @class Podcast;
 @class PodcastEpisode;
 @class Audiobook;
+@class AudiobookPlayback;
 
 /**
  * The player window: shows what the PlayerSession (local files and stream
@@ -133,14 +134,14 @@
     // as it is; the list of books, and once one is opened its chapters
     // and bookmarks in its place
     PlayerSession *bookSession;
-    Audiobook *currentBook;        // the book in bookSession
+    AudiobookPlayback *bookPlayback; // the book in bookSession
     Audiobook *shownBook;          // the book whose chapters are shown; nil: the list
     NSScrollView *bookScrollView;
-    NSTableView *bookTableView;
+    PlayerContextTableView *bookTableView;
     NSScrollView *chapterScrollView;
-    NSTableView *chapterTableView;
+    PlayerContextTableView *chapterTableView;
     NSScrollView *bookmarkScrollView;
-    NSTableView *bookmarkTableView;
+    PlayerContextTableView *bookmarkTableView;
     NSButton *booksBackButton;
     NSButton *addBookmarkButton;
     NSPopUpButton *speedPopUp;

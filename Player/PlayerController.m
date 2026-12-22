@@ -12,6 +12,8 @@
 #import "PlayerAsync.h"
 #import "GSMediaControl.h"
 #import "Podcast.h"
+#import "AudiobookLibrary.h"
+#import "AudiobookPlayback.h"
 
 NSString *const PlayerDefaultsVolume = @"PlayerVolume";
 NSString *const PlayerDefaultsMuted = @"PlayerMuted";
@@ -89,6 +91,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [bookSession setCrossfadeDuration:0];
         [bookSession setVolume:[session volume]];
         [bookSession setMuted:[session muted]];
+        bookPlayback = [[AudiobookPlayback alloc] initWithSession:bookSession
+                                                          library:[AudiobookLibrary sharedLibrary]];
 
         [self applyFadePreference];
         /* Preferences stays open while playing, so a fade setting takes
@@ -121,7 +125,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [bookSaveTimer invalidate];
     [bookSession setDelegate:nil];
     [bookSession release];
-    [currentBook release];
+    [bookPlayback release];
     [shownBook release];
     [bookCovers release];
     [coverImages release];
@@ -691,11 +695,11 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 // The carousel draws in an X subwindow of its own (OpenGL) that stays on
 // screen when the view is hidden; while video plays it is parked outside
-// the window instead, or it would cover the picture.
+// the window instead, or it would cover the picture, and so it is when it
+// has no room (audiobooks, podcast episodes): X refuses a window of no size.
 - (void)setPictureFrame:(NSRect)frame
 {
-    BOOL showsVideo = ![videoView isHidden];
-    [flowView setFrame:showsVideo ? NSMakeRect(-2, -2, 1, 1) : frame];
+    [flowView setFrame:PlayerSubwindowFrame(frame, ![videoView isHidden])];
     // NSOpenGLView does not always follow its frame: not before it has
     // drawn, and not when only the window around it changed size.  Until
     // the context is attached (it never is at a scale factor other than

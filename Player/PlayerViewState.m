@@ -210,27 +210,35 @@ PlayerViewState PlayerViewStateMake(PlayerPlaybackState state, PlayerViewInputs 
     view.nextEnabled = choosable && in.hasNext;
     view.previousEnabled = choosable && in.hasPrevious;
 
-    // Only something open has a position; a live stream has no end
-    NSTimeInterval position = open ? in.position : 0;
-    view.sliderEnabled = open && in.duration > 0;
-    view.sliderMax = MAX(open ? in.duration : 0, 1.0);
+    // Only something open has a position; a live stream has no end.  A
+    // book has both whatever its files do: its place and its length are
+    // kept, and a stopped book can be moved on its timeline.
+    BOOL book = in.mode == PlayerModeAudiobook && in.duration > 0;
+    BOOL placed = open || book;
+    NSTimeInterval position = placed ? in.position : 0;
+    view.sliderEnabled = placed && in.duration > 0;
+    view.sliderMax = MAX(placed ? in.duration : 0, 1.0);
     view.sliderValue = MIN(position, view.sliderMax);
     view.currentTime = PlayerFormatTime(position);
-    switch (state) {
-    case PlayerPlaybackEmpty:
-        view.totalTime = PlayerFormatTime(0);
-        break;
-    case PlayerPlaybackStopped:
-        view.totalTime = @"--";
-        break;
-    case PlayerPlaybackOpening:
-        // A file or a live stream: not known until it is open
-        view.totalTime = @"--:--";
-        break;
-    case PlayerPlaybackPlaying:
-    case PlayerPlaybackPaused:
-        view.totalTime = in.duration > 0 ? PlayerFormatTime(in.duration) : NSLocalizedString(@"Live", @"");
-        break;
+    if (book) {
+        view.totalTime = PlayerFormatTime(in.duration);
+    } else {
+        switch (state) {
+        case PlayerPlaybackEmpty:
+            view.totalTime = PlayerFormatTime(0);
+            break;
+        case PlayerPlaybackStopped:
+            view.totalTime = @"--";
+            break;
+        case PlayerPlaybackOpening:
+            // A file or a live stream: not known until it is open
+            view.totalTime = @"--:--";
+            break;
+        case PlayerPlaybackPlaying:
+        case PlayerPlaybackPaused:
+            view.totalTime = in.duration > 0 ? PlayerFormatTime(in.duration) : NSLocalizedString(@"Live", @"");
+            break;
+        }
     }
 
     view.screen = screenOf(in);

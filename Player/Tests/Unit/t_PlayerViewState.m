@@ -279,6 +279,15 @@ int main(void)
     PASS(v.playShowsPause && !v.playShowsStop, "a book pauses, it is no live stream");
     PASS([v.currentTime isEqual: @"10:00"] && [v.totalTime isEqual: @"1:00:00"],
          "the times are those of the whole book");
+    in.position = 3600;
+    v = PlayerViewStateMake(PlayerPlaybackStopped, in);
+    PASS([v.currentTime isEqual: @"1:00:00"] && [v.totalTime isEqual: @"1:00:00"]
+         && v.sliderEnabled && v.sliderValue == 3600,
+         "a book heard to its end shows its end, not an empty timeline");
+    in.position = 1200;
+    v = PlayerViewStateMake(PlayerPlaybackOpening, in);
+    PASS([v.currentTime isEqual: @"20:00"] && [v.totalTime isEqual: @"1:00:00"],
+         "and one whose file opens where it will start");
     in.dragHover = YES;
     v = PlayerViewStateMake(PlayerPlaybackPlaying, in);
     PASS([v.windowTitle isEqual: @"Player - Add Audiobook"], "a drop adds a book");

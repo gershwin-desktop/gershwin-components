@@ -196,6 +196,10 @@
 "Adding audiobook..." = "Hörbuch wird hinzugefügt...";
 "\"%@\" has no audio to play." = "\"%@\" enthält nichts zum Abspielen.";
 "Added \"%@\"" = "\"%@\" hinzugefügt";
+"Removed \"%@\"" = "\"%@\" entfernt";
+"Remove" = "Entfernen";
+"Its place and bookmarks are forgotten. The files stay where they are." = "Die Stelle und die Lesezeichen werden vergessen. Die Dateien bleiben, wo sie sind.";
+"Remove \"%@\" from Audiobooks?" = "\"%@\" aus den Hörbüchern entfernen?";
 "Unknown Author" = "Unbekannter Autor";
 "Bookmark at %@, with a note (optional):" = "Lesezeichen bei %@, mit Notiz (optional):";
 "Add" = "Hinzufügen";

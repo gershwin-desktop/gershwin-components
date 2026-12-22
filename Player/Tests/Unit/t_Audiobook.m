@@ -167,6 +167,37 @@ int main(void)
     PASS_EQUAL([book author], @"Bea Author", "the artist tag its author");
   END_SET("Tags of a folder")
 
+  START_SET("Files that cannot be played")
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *folder = [scratch stringByAppendingPathComponent: @"Damaged Book"];
+    [fm createDirectoryAtPath: folder withIntermediateDirectories: YES attributes: nil error: NULL];
+    moveInto(folder, TestMediaWriteSilentWAV(@"dm1", 1.0), @"01.wav");
+    moveInto(folder, TestMediaWriteSilentWAV(@"dm3", 2.0), @"03.wav");
+    /* Noise, which FFmpeg's MP3 reader opens but finds no sound in */
+    NSMutableData *junk = [NSMutableData dataWithLength: 200000];
+    unsigned char *bytes = [junk mutableBytes];
+    NSUInteger i;
+    srandom(20261222);
+    for (i = 0; i < [junk length]; i++)
+      {
+        bytes[i] = (unsigned char)(random() & 0xff);
+      }
+    NSString *broken = [folder stringByAppendingPathComponent: @"02.mp3"];
+    [junk writeToFile: broken atomically: YES];
+    Audiobook *book = [Audiobook audiobookWithContentsOfPath: folder];
+    PASS(book != nil && [[book chapters] count] == 2, "a damaged file of a folder is no chapter");
+    PASS(![[book files] containsObject: broken], "and is not played");
+    NSString *single = [scratch stringByAppendingPathComponent: @"Damaged.mp3"];
+    [junk writeToFile: single atomically: YES];
+    PASS([Audiobook audiobookWithContentsOfPath: single] == nil, "a damaged file alone is no book");
+    NSString *empty = [scratch stringByAppendingPathComponent: @"Only Damage"];
+    [fm createDirectoryAtPath: empty withIntermediateDirectories: YES attributes: nil error: NULL];
+    [junk writeToFile: [empty stringByAppendingPathComponent: @"a.mp3"] atomically: YES];
+    [junk writeToFile: [empty stringByAppendingPathComponent: @"b.ogg"] atomically: YES];
+    PASS([Audiobook audiobookWithContentsOfPath: empty] == nil,
+         "nor is a folder of nothing but damaged files");
+  END_SET("Files that cannot be played")
+
   START_SET("One file with chapters")
     if (!haveFFmpeg())
       {
@@ -204,6 +235,26 @@ int main(void)
     [fm copyItemAtPath: m4b toPath: [single stringByAppendingPathComponent: @"book.m4b"] error: NULL];
     Audiobook *inFolder = [Audiobook audiobookWithContentsOfPath: single];
     PASS([[inFolder chapters] count] == 3, "a folder with one chaptered file has its chapters");
+
+    /* Books side by side in one folder, with a cover.png there too */
+    NSString *shelf = [scratch stringByAppendingPathComponent: @"Shelf"];
+    [fm createDirectoryAtPath: shelf withIntermediateDirectories: YES attributes: nil error: NULL];
+    NSString *art = [scratch stringByAppendingPathComponent: @"art.png"];
+    NSString *withArt = [shelf stringByAppendingPathComponent: @"With Art.m4b"];
+    NSString *command = [NSString stringWithFormat:
+      @"ffmpeg -nostdin -loglevel error -y -f lavfi -i color=c=red:s=32x32 -frames:v 1 '%@' && "
+      @"ffmpeg -nostdin -loglevel error -y -i '%@' -i '%@' -map 0:a -map 1 -c:a copy -c:v png "
+      @"-disposition:v attached_pic -f ipod '%@'", art, m4b, art, withArt];
+    PASS(system([command UTF8String]) == 0, "ffmpeg made an M4B with a picture");
+    [fm copyItemAtPath: m4b toPath: [shelf stringByAppendingPathComponent: @"Plain.m4b"] error: NULL];
+    [fm copyItemAtPath: art toPath: [shelf stringByAppendingPathComponent: @"cover.png"] error: NULL];
+    Audiobook *pictured = [Audiobook audiobookWithContentsOfPath: withArt];
+    PASS([pictured coverPath] == nil && [[pictured coverMediaPath] isEqual: withArt],
+         "a file's own picture is its cover, not the cover.png beside it");
+    Audiobook *plain = [Audiobook audiobookWithContentsOfPath:
+      [shelf stringByAppendingPathComponent: @"Plain.m4b"]];
+    PASS([[[plain coverPath] lastPathComponent] isEqual: @"cover.png"],
+         "a file without one has the cover.png beside it");
   END_SET("One file with chapters")
 
   START_SET("Library")
@@ -222,6 +273,14 @@ int main(void)
     PASS(near([library remainingTimeOfBook: book], 1.5), "the time left counts the speed");
     PASS(near([library resumePositionOfBook: book], 3.0), "resuming at once goes on there");
     PASS([library save], "the library is written");
+    [fm removeItemAtPath: libraryPath error: NULL];
+    [library setPosition: 4.0 ofBook: book];
+    PASS([library save] && ![fm fileExistsAtPath: libraryPath],
+         "the list is not written again when only a place changed");
+    [library addBook: [Audiobook audiobookWithContentsOfPath: plainFolder]];
+    PASS([library save] && [fm fileExistsAtPath: libraryPath], "but when a book was added");
+    [library setPosition: 3.0 ofBook: book];
+    PASS([library save], "the place is written");
 
     PlayerResumeStore *store2 = [[[PlayerResumeStore alloc] initWithPath: storePath] autorelease];
     AudiobookLibrary *again = [[[AudiobookLibrary alloc] initWithPath: libraryPath store: store2] autorelease];

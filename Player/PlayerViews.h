@@ -79,6 +79,40 @@ NSTextField *PlayerMakeLabel(NSFont *font);
 - (void)setChapterTimes:(NSArray *)times titles:(NSArray *)titles;
 @end
 
+/// A table whose context menu acts on the row right-clicked: that row is
+/// chosen and kept in -menuRow; no menu shows below the rows.
+@interface PlayerContextTableView : NSTableView
+{
+    NSInteger _menuRow;
+    NSInteger _pendingRow;     // to show once the list has a size
+}
+/// The row of the last context menu, -1 if none.
+@property (nonatomic, readonly) NSInteger menuRow;
+/// Scrolls so that the whole row is in view, none of it under the header
+/// or past the edge; asked before the list is laid out, once it is.
+- (void)showRowFully:(NSInteger)row;
+@end
+
+/// Text with a thin bar below it of how much of something is done, such as
+/// the time left of an audiobook and how much of it is heard.
+@interface PlayerProgressCell : NSTextFieldCell
+{
+    double _progress;
+    BOOL _onSelection;
+}
+/// 0 to 1.
+@property (nonatomic, assign) double progress;
+/// Drawn on a selected row: the bar is drawn light, as the text is.
+@property (nonatomic, assign) BOOL onSelection;
+/// Where the bar goes in a cell of this frame.
+- (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped;
+@end
+
+/// The frame for a view drawn in an X subwindow of its own, such as the
+/// carousel's: X refuses a window of no size, so one hidden or of no size
+/// is parked as a single pixel outside the window instead.
+NSRect PlayerSubwindowFrame(NSRect frame, BOOL hidden);
+
 /// Asks the window manager to show the window full screen (above the menu
 /// bar and the Dock, without titlebar) or to bring it back; the window
 /// manager restores the previous frame itself.

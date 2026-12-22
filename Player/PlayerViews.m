@@ -522,3 +522,130 @@ NSTextField *PlayerMakeLabel(NSFont *font)
 
 @end
 
+@implementation PlayerContextTableView
+
+@synthesize menuRow = _menuRow;
+
+- (instancetype)initWithFrame:(NSRect)frame
+{
+    self = [super initWithFrame:frame];
+    if (self) {
+        _menuRow = -1;
+        _pendingRow = -1;
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [super dealloc];
+}
+
+// Scrolled while the list has no height, a row ends up below the top by
+// that much once it gets one: asked then, it is shown when laid out
+- (BOOL)hasRoomForRows
+{
+    return NSHeight([[self superview] bounds]) >= [self rowHeight];
+}
+
+- (void)showRowFully:(NSInteger)row
+{
+    if (row < 0 || row >= [self numberOfRows]) {
+        _pendingRow = -1;
+        return;
+    }
+    if (![self hasRoomForRows]) {
+        _pendingRow = row;
+        return;
+    }
+    _pendingRow = -1;
+    [self scrollRectToVisible:[self rectOfRow:row]];
+}
+
+- (void)viewDidMoveToSuperview
+{
+    [super viewDidMoveToSuperview];
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center removeObserver:self name:NSViewFrameDidChangeNotification object:nil];
+    NSView *clip = [self superview];
+    if (clip) {
+        [clip setPostsFrameChangedNotifications:YES];
+        [center addObserver:self selector:@selector(clipFrameDidChange:)
+                       name:NSViewFrameDidChangeNotification object:clip];
+    }
+}
+
+- (void)clipFrameDidChange:(NSNotification *)note
+{
+    if (_pendingRow >= 0 && [self hasRoomForRows]) {
+        [self showRowFully:_pendingRow];
+    }
+}
+
+// NSTableView leaves -clickedRow alone on a right-click, so the menu
+// would act on whatever was clicked or chosen before
+- (NSMenu *)menuForEvent:(NSEvent *)event
+{
+    NSPoint point = [self convertPoint:[event locationInWindow] fromView:nil];
+    NSInteger row = [self rowAtPoint:point];
+    _menuRow = row >= 0 && row < [self numberOfRows] ? row : -1;
+    if (_menuRow < 0 || [self menu] == nil) {
+        return nil;
+    }
+    [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)_menuRow] byExtendingSelection:NO];
+    return [super menuForEvent:event];
+}
+
+@end
+
+@implementation PlayerProgressCell
+
+@synthesize progress = _progress;
+@synthesize onSelection = _onSelection;
+
+- (NSRect)textRectForFrame:(NSRect)frame flipped:(BOOL)flipped
+{
+    NSRect text = frame;
+    text.size.height = MIN(NSHeight(frame), 17.0);
+    text.origin.y = flipped ? NSMinY(frame) + floor((NSHeight(frame) - 24.0) / 2.0)
+                            : NSMaxY(frame) - floor((NSHeight(frame) - 24.0) / 2.0) - 17.0;
+    return text;
+}
+
+- (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped
+{
+    NSRect text = [self textRectForFrame:frame flipped:flipped];
+    NSRect bar = NSInsetRect(frame, 3.0, 0);
+    bar.size.height = 3.0;
+    bar.origin.y = flipped ? NSMinY(text) + 19.0 : NSMinY(text) - 5.0;
+    return bar;
+}
+
+- (void)drawInteriorWithFrame:(NSRect)frame inView:(NSView *)view
+{
+    BOOL flipped = [view isFlipped];
+    [super drawInteriorWithFrame:[self textRectForFrame:frame flipped:flipped] inView:view];
+
+    // The bar's usual color is the selection's, so on a selected row it
+    // takes the color the theme gives the text there while it draws
+    NSColor *fill = _onSelection ? [self textColor] : [NSColor selectedControlColor];
+    NSColor *track = _onSelection ? [fill colorWithAlphaComponent:0.35]
+                                  : [NSColor colorWithCalibratedWhite:0.0 alpha:0.15];
+    NSRect bar = [self barRectForFrame:frame flipped:flipped];
+    [track set];
+    NSRectFillUsingOperation(bar, NSCompositeSourceOver);
+    bar.size.width = floor(NSWidth(bar) * MAX(0.0, MIN(1.0, _progress)));
+    [fill set];
+    NSRectFill(bar);
+}
+
+@end
+
+NSRect PlayerSubwindowFrame(NSRect frame, BOOL hidden)
+{
+    if (hidden || NSWidth(frame) < 1 || NSHeight(frame) < 1) {
+        return NSMakeRect(-2, -2, 1, 1);
+    }
+    return frame;
+}

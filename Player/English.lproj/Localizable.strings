@@ -196,6 +196,10 @@
 "Adding audiobook..." = "Adding audiobook...";
 "\"%@\" has no audio to play." = "\"%@\" has no audio to play.";
 "Added \"%@\"" = "Added \"%@\"";
+"Removed \"%@\"" = "Removed \"%@\"";
+"Remove" = "Remove";
+"Its place and bookmarks are forgotten. The files stay where they are." = "Its place and bookmarks are forgotten. The files stay where they are.";
+"Remove \"%@\" from Audiobooks?" = "Remove \"%@\" from Audiobooks?";
 "Unknown Author" = "Unknown Author";
 "Bookmark at %@, with a note (optional):" = "Bookmark at %@, with a note (optional):";
 "Add" = "Add";
