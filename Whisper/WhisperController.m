@@ -7,7 +7,7 @@
 #import "WhisperController.h"
 #import "GSMediaPlayer2.h"
 #import "WApplication.h"
-#import "AppearanceMetrics.h"
+#import "WAppearance.h"
 #import "WAudioLoader.h"
 #import "WCapture.h"
 #import "ALSABackend.h"

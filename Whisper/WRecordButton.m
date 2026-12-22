@@ -5,7 +5,7 @@
  */
 
 #import "WRecordButton.h"
-#import "AppearanceMetrics.h"
+#import "WAppearance.h"
 
 /* The stop square: how much of the button's picture it fills, and how much of
    its own side the corner rounding takes. */
