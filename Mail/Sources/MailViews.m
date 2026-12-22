@@ -5,7 +5,7 @@
 #import "MailUtil.h"
 #import "MailDisplayText.h"
 #import "MailOAuth.h"
-#import "AppearanceMetrics.h"
+#import "MailAppearance.h"
 #include <math.h>
 
 NSImage *

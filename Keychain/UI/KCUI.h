@@ -7,6 +7,12 @@
 #import <AppKit/AppKit.h>
 #import "AppearanceMetrics.h"
 
+/* Width of the forms of the item editor, the inspector and the password
+ * panel: as wide as an alert, the width the theme builds every alert
+ * from.  METRICS_WIN_MIN_WIDTH is no such width: it is only a few points,
+ * so that a user can shrink any window. */
+#define KC_FORM_WIDTH METRICS_ALERT_MIN_WIDTH
+
 /* Label column width of the forms in the panels. */
 extern const CGFloat KCFormLabelWidth;
 

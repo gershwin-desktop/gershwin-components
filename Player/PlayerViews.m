@@ -5,7 +5,7 @@
  */
 
 #import "PlayerViews.h"
-#import "AppearanceMetrics.h"
+#import "PlayerAppearance.h"
 #import <GNUstepGUI/GSDisplayServer.h>
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>

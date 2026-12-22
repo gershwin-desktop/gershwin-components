@@ -11,7 +11,6 @@
 #import "STFormat.h"
 #import "STKindsView.h"
 #import "STMainWindow.h"
-#import "STPathBar.h"
 #import "STScanModel.h"
 #import "STTrash.h"
 #import "STTreemapView.h"
@@ -36,6 +35,22 @@
 
 @end
 
+/* Where you are: the folders from the scanned one down to the shown one,
+ * each a click away. */
+@interface STPathControl : NSPathControl
+@end
+
+@implementation STPathControl
+
+/* A click selects at once, also while the window is not yet the key
+ * window, as list rows do. */
+- (BOOL)acceptsFirstMouse:(NSEvent *)event
+{
+    return YES;
+}
+
+@end
+
 /* The window refreshes its list and picture every this many progress
  * ticks while a scan runs: often enough to watch, seldom enough to stay
  * light. */
@@ -51,7 +66,7 @@ static const int kRefreshTicks = 4;
     NSView *_results;
 
     NSButton *_disksButton;
-    STPathBar *_pathBar;
+    NSPathControl *_pathBar;
 
     STListView *_list;
     STTreemapView *_treemap;
@@ -167,11 +182,13 @@ static const int kRefreshTicks = 4;
     /* the path reads as a label beside the button, a control's spacing
      * away */
     CGFloat px = NSMaxX([_disksButton frame]) + METRICS_SPACE_12;
-    _pathBar = [[STPathBar alloc] initWithFrame:NSMakeRect(px, METRICS_SPACE_12, W - px - METRICS_CONTENT_SIDE_MARGIN,
-                                                           METRICS_BUTTON_HEIGHT)];
+    _pathBar = [[STPathControl alloc]
+        initWithFrame:NSMakeRect(px, METRICS_SPACE_12, W - px - METRICS_CONTENT_SIDE_MARGIN, METRICS_BUTTON_HEIGHT)];
     [_pathBar setAutoresizingMask:NSViewWidthSizable];
-    _pathBar.target = self;
-    _pathBar.action = @selector(pathClicked:);
+    [_pathBar setTarget:self];
+    [_pathBar setAction:@selector(pathClicked:)];
+    /* the arrow keys stay with the list */
+    [_pathBar setRefusesFirstResponder:YES];
     [top addSubview:_pathBar];
     [_results addSubview:top];
 
@@ -586,11 +603,22 @@ static const int kRefreshTicks = 4;
 - (void)updatePathBar
 {
     NSArray *chain = [_model ancestorsOfNode:_folder];
-    NSMutableArray *names = [NSMutableArray arrayWithObject:_title ?: @""];
-    for (NSUInteger i = 1; i < [chain count]; i++) {
-        [names addObject:[_model itemForNode:[chain[i] unsignedIntValue]].name];
+    NSMutableArray *cells = [NSMutableArray array];
+    for (NSUInteger i = 0; i < [chain count]; i++) {
+        uint32_t node = [chain[i] unsignedIntValue];
+        NSString *path = [_model displayPathOfNode:node];
+        NSString *name = i == 0 ? _title : [_model itemForNode:node].name;
+        NSPathComponentCell *cell = [[NSPathComponentCell alloc] init];
+        [cell setURL:[NSURL fileURLWithPath:path]];
+        [cell setImage:[[NSWorkspace sharedWorkspace] iconForFile:path]];
+        /* The control shows the file name by itself; themes that do not
+         * draw path controls put a title on top of it. */
+        if (![name isEqual:[path lastPathComponent]]) {
+            [cell setStringValue:name ?: @""];
+        }
+        [cells addObject:cell];
     }
-    _pathBar.names = names;
+    [_pathBar setPathComponentCells:cells];
 }
 
 - (void)goToFolder:(uint32_t)folder select:(uint32_t)node
@@ -658,12 +686,11 @@ static const int kRefreshTicks = 4;
 - (void)pathClicked:(id)sender
 {
     NSArray *chain = [_model ancestorsOfNode:_folder];
-    NSInteger index = _pathBar.clickedIndex;
-    if (index >= 0 && (NSUInteger)index < [chain count]) {
-        uint32_t target = [chain[(NSUInteger)index] unsignedIntValue];
+    NSUInteger index = [[_pathBar pathComponentCells] indexOfObjectIdenticalTo:[_pathBar clickedPathComponentCell]];
+    if (index < [chain count]) { /* NSNotFound beside the path */
+        uint32_t target = [chain[index] unsignedIntValue];
         /* coming back up, the folder you were in stays selected */
-        uint32_t select = (NSUInteger)index + 1 < [chain count] ? [chain[(NSUInteger)index + 1] unsignedIntValue]
-                                                                : ST_NONE;
+        uint32_t select = index + 1 < [chain count] ? [chain[index + 1] unsignedIntValue] : ST_NONE;
         [self goToFolder:target select:select];
     }
 }

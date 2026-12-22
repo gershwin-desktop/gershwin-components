@@ -52,7 +52,8 @@ DisplayPanelButton(NSString *title, id target, SEL action, NSInteger tag)
         keepAction:(SEL)keepAction
                tag:(NSInteger)tag
 {
-    CGFloat width = METRICS_WIN_MIN_WIDTH;
+    // As wide as an alert: the panel is laid out as the theme lays out one
+    CGFloat width = METRICS_ALERT_MIN_WIDTH;
     CGFloat textWidth = width - METRICS_TEXT_LEFT - METRICS_CONTENT_SIDE_MARGIN;
 
     NSTextField *title = DisplayPanelText(

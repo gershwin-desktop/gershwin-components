@@ -6,7 +6,7 @@
 
 #import "PLPhotoGridView.h"
 #import "PLGlyphs.h"
-#import "AppearanceMetrics.h"
+#import "PLLayout.h"
 #include <math.h>
 
 NSString *const PLPhotoIDsPboardType = @"io.github.gershwin-desktop.PictureLibrary.PhotoIDs";

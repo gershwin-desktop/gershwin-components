@@ -69,7 +69,8 @@ static const CGFloat kButtonTitlePadding = 24.0;
         buttonWidth = MAX(buttonWidth, ceil([buttonFont widthOfString:title] + kButtonTitlePadding));
     NSUInteger count = [titles count];
     CGFloat buttonsWidth = count * buttonWidth + (count - 1) * METRICS_BUTTON_HORIZ_INTERSPACE;
-    CGFloat width = MAX(METRICS_WIN_MIN_WIDTH, buttonsWidth + 2 * METRICS_CONTENT_SIDE_MARGIN);
+    // At least as wide as an alert, which the panel is laid out like
+    CGFloat width = MAX(METRICS_ALERT_MIN_WIDTH, buttonsWidth + 2 * METRICS_CONTENT_SIDE_MARGIN);
     CGFloat buttonArea = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
     CGFloat textHeight = METRICS_CONTENT_TOP_MARGIN + kLabelHeight + METRICS_TITLE_MESSAGE_GAP + kLabelHeight;
     CGFloat iconHeight = METRICS_ICON_TOP + METRICS_ICON_SIDE;

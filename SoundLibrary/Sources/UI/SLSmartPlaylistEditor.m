@@ -9,6 +9,9 @@
 #import "SLLayout.h"
 
 static const CGFloat kWidth = 640;
+// The height the panel is made with; -layoutPanel gives it the height its
+// rules need before it is shown
+static const CGFloat kStartHeight = 100;
 // Every line of the editor is as tall as its text fields; the pop-up
 // buttons and checkboxes are centered on it
 static const CGFloat kLineHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
@@ -177,7 +180,7 @@ static CGFloat after(NSView *view, CGFloat space)
 
 - (void)buildPanel
 {
-    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kWidth, METRICS_WIN_MIN_HEIGHT)
+    _panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, kWidth, kStartHeight)
                                         styleMask:NSTitledWindowMask
                                           backing:NSBackingStoreBuffered
                                             defer:NO];

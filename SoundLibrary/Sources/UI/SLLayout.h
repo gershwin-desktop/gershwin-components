@@ -10,6 +10,31 @@
 #import <AppKit/AppKit.h>
 #import "AppearanceMetrics.h"
 
+// SoundLibrary's own metrics: values the rules of AppearanceMetrics.h imply
+// but do not name.  They are kept here, so that the copy of that file
+// stays the theme's unchanged.
+//
+// Where a checkbox's or radio button's title starts, from the left of
+// the control: the box and the gap the cell leaves after it.  Notes under
+// a checkbox line up with its title.
+static const float METRICS_CHECKBOX_TITLE_INDENT = 20.0;
+// Between a control and the informative text under it, set in the small
+// system font, which belongs to the control rather than to the next group
+static const float METRICS_NOTE_GAP = 2.0;
+// Sliders and the pop-up buttons beside push buttons share their height
+static const float METRICS_SLIDER_HEIGHT = 20.0;
+// Bevel buttons showing an icon, as in a window's bottom bar: as high as
+// a text field, a little wider than high, and the icon they show
+static const float METRICS_BEVEL_BUTTON_HEIGHT = 22.0;
+static const float METRICS_BEVEL_BUTTON_WIDTH = 28.0;
+static const float METRICS_BEVEL_ICON_SIDE = 14.0;
+// Rows of lists and tables: in the small system font, and in the system font
+static const float METRICS_SMALL_ROW_HEIGHT = 17.0;
+static const float METRICS_ROW_HEIGHT = 20.0;
+// The label font, emphasized: headings of groups in a source list, and
+// names under pictures where little room is left
+#define METRICS_FONT_LABEL_BOLD_10 ([NSFont boldSystemFontOfSize: 10])
+
 /**
  * Controls made and placed by the appearance metrics, shared by the
  * application's windows and dialogs.

@@ -8,6 +8,10 @@
 #import "XLXephyr.h"
 #import "AppearanceMetrics.h"
 
+/* The window is as wide as a small document window, room for the labels
+ * and the command line.  METRICS_WIN_MIN_WIDTH is no such width: it is
+ * only a few points, so that a user can shrink any window. */
+static const CGFloat kWindowWidth = 500.0;
 static const CGFloat kLabelHeight = 17.0;
 static const CGFloat kLabelColumnWidth = 120.0;
 static const CGFloat kDimensionFieldWidth = 60.0;
@@ -146,7 +150,7 @@ static NSString *const kCustomSize = @"Custom";
 
 - (void)createMainWindow
 {
-    CGFloat width = METRICS_WIN_MIN_WIDTH;
+    CGFloat width = kWindowWidth;
     CGFloat rowHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
     CGFloat height = METRICS_CONTENT_TOP_MARGIN
                    + rowHeight + METRICS_SPACE_12      // size

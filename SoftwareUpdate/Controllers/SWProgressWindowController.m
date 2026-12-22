@@ -7,7 +7,8 @@
 #import "SWProgressWindowController.h"
 #import "AppearanceMetrics.h"
 
-static const float kWinWidth = METRICS_WIN_MIN_WIDTH;
+// As wide as an alert: the text starts right of the icon, as in one
+static const float kWinWidth = METRICS_ALERT_MIN_WIDTH;
 // Built up the same way the layout itself is: header text block, then the
 // details disclosure row, then (when expanded) the phases box, then the
 // footer button row - so kCollapsedHeight/kExpandedHeight always match what

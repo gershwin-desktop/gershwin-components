@@ -65,9 +65,6 @@
 #define ST_DIVIDER_THICKNESS 1.0f
 /* Bars and swatches are outlined with the same hairline. */
 #define ST_OUTLINE_WIDTH (ST_DIVIDER_THICKNESS)
-/* The arrows between the folders of the path are drawn with the stroke
- * of the window's own small glyphs. */
-#define ST_PATH_ARROW_STROKE (METRICS_TITLEBAR_ICON_STROKE)
 
 /* A button's title keeps this much room on each side inside the pill:
  * the theme's METRICS_BUTTON_TITLE_MIN_MARGIN, which the copy of the

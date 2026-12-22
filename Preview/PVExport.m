@@ -197,7 +197,7 @@
                                          font: font];
   CGFloat qualityWidth = [PVStyle widthOfWidest: PVQualityWords font: font];
   /* As wide as an alert; the controls fill what the labels leave. */
-  CGFloat width = METRICS_WIN_MIN_WIDTH;
+  CGFloat width = METRICS_ALERT_MIN_WIDTH;
   CGFloat x = METRICS_CONTENT_SIDE_MARGIN + labelWidth + METRICS_SPACE_8;
   CGFloat w = width - x - METRICS_CONTENT_SIDE_MARGIN, y;
   NSButton *exportButton = [PVStyle pushButton: @"Export" target: self

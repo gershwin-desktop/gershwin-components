@@ -14,6 +14,11 @@
 #import "RemoteDesktop.h"
 #import "AppearanceMetrics.h"
 
+/* The window opens wide enough for the nearby computers and what sits
+ * beside them.  METRICS_WIN_MIN_WIDTH is no starting width: it is only a
+ * few points, so that a user can shrink any window. */
+static const CGFloat kWindowWidth = 800.0;
+
 #pragma mark - RemoteService Implementation
 
 @implementation RemoteService
@@ -155,7 +160,7 @@
 
 - (void)createMainWindow
 {
-    NSRect windowFrame = NSMakeRect(0, 0, METRICS_WIN_MIN_WIDTH * 1.6, 400);
+    NSRect windowFrame = NSMakeRect(0, 0, kWindowWidth, 400);
     window = [[NSWindow alloc]
         initWithContentRect:windowFrame
         styleMask:(NSTitledWindowMask | NSClosableWindowMask |
