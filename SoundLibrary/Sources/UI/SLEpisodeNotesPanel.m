@@ -7,7 +7,7 @@
 #import "SLEpisodeNotesPanel.h"
 #import "SLFormat.h"
 #import "PodcastEpisode.h"
-#import "PodcastShowNotes.h"
+#import "PodcastNotesText.h"
 
 static const CGFloat kWidth = 440;
 static const CGFloat kHeight = 420;
@@ -117,21 +117,12 @@ static const CGFloat kLineHeight = 18;
     [_info setStringValue:[facts componentsJoinedByString:@"  \u00b7  "]];
 
     NSString *html = [episode.notesHTML length] > 0 ? episode.notesHTML : episode.summary;
-    PodcastShowNotes *notes = [PodcastShowNotes notesWithHTML:html];
-    NSString *text = [[notes text] length] > 0 ? [notes text]
-        : (episode ? NSLocalizedString(@"This episode has no notes.", nil) : @"");
     NSDictionary *plain = @{NSFontAttributeName: [NSFont systemFontOfSize:12],
                             NSForegroundColorAttributeName: [NSColor blackColor]};
-    NSMutableAttributedString *shown = [[NSMutableAttributedString alloc] initWithString:text attributes:plain];
-    for (PodcastNoteLink *link in [notes links]) {
-        NSURL *url = [NSURL URLWithString:[link URL]];
-        if (url == nil || NSMaxRange([link range]) > [shown length]) {
-            continue;
-        }
-        [shown addAttributes:@{NSLinkAttributeName: url,
-                               NSForegroundColorAttributeName: [NSColor blueColor],
-                               NSUnderlineStyleAttributeName: @(NSUnderlineStyleSingle)}
-                       range:[link range]];
+    NSAttributedString *shown = PodcastNotesAttributedString(html, plain);
+    if ([shown length] == 0 && episode) {
+        shown = [[NSAttributedString alloc] initWithString:NSLocalizedString(@"This episode has no notes.", nil)
+                                                attributes:plain];
     }
     [[_notes textStorage] setAttributedString:shown];
     [_notes scrollRangeToVisible:NSMakeRange(0, 0)];

@@ -49,3 +49,7 @@ ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
 t_Audiobook_OBJC_FILES += Support/TestMedia.m ../../Audiobook.m ../../AudiobookLibrary.m \
 	../../PlayerMediaInfo.m ../../PlayerResumeStore.m
 t_Audiobook_TOOL_LIBS += $(FFMPEG_LIBS)
+
+# The show notes text both programs show
+t_PodcastNotesText_OBJC_FILES += ../../PodcastNotesText.m ../../PodcastShowNotes.m
+t_PodcastNotesText_TOOL_LIBS += -lgnustep-gui
