@@ -347,7 +347,7 @@ static NSData *fetchData(NSString *address)
     NSString *named = [show artworkURL];
     NSString *folder = _artworkFolder;
     PlayerRunInBackground(^{
-        NSString *address = [named length] > 0 ? named : SLFeedImageURL(fetchData(feed));
+        NSString *address = [named length] > 0 ? named : [[PodcastFeedParser feedWithData:fetchData(feed)] imageURL];
         NSData *data = [address length] > 0 ? fetchData(address) : nil;
         // Decoded on the main thread, as AppKit wants images made
         PlayerRunOnMainThread(^{

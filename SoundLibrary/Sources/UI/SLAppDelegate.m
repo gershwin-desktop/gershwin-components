@@ -106,7 +106,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(file, NSLocalizedString(@"Organize Library...", nil), @selector(organizeLibrary:), nil);
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, NSLocalizedString(@"Get Info", nil), @selector(getInfo:), @"i");
-    addItem(file, NSLocalizedString(@"Subscribe to Podcast...", nil), @selector(subscribeToPodcast:), nil);
+    addItem(file, NSLocalizedString(@"Subscribe to Podcast...", nil), @selector(subscribeToPodcastFeed:), nil);
     [file addItem:[NSMenuItem separatorItem]];
     addItem(file, NSLocalizedString(@"Print...", nil), @selector(printSongList:), @"p");
     [file addItem:[NSMenuItem separatorItem]];

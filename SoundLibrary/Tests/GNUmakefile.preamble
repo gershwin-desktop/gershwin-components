@@ -66,3 +66,9 @@ t_SLStatusDisplay_OBJC_FILES += ../Sources/UI/SLStatusDisplay.m ../Sources/UI/SL
 ../Sources/UI/SLGlyphs.m_FILE_FLAGS += -fobjc-arc
 ADDITIONAL_INCLUDE_DIRS += -I../Sources/UI
 t_SLStatusDisplay_TOOL_LIBS += -lgnustep-gui
+
+# Podcasts: Player's shared podcast model, which Player and SoundLibrary
+# both build, tested here with what SoundLibrary adds to it
+PODCAST_MODEL = ../../Player/PodcastFeedParser.m ../../Player/PodcastEpisode.m \
+	../../Player/PodcastChapter.m ../../Player/PlayerAsync.m
+t_PodcastFeed_OBJC_FILES += $(PODCAST_MODEL)

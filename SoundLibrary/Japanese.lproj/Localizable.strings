@@ -1099,9 +1099,6 @@
 /* ./Sources/UI/SLMainWindowController+Streams.m:478 */
 "Address of the podcast's feed:" = "Podcast\U306E\U30D5\U30A3\U30FC\U30C9\U306E\U30A2\U30C9\U30EC\U30B9:";
 
-/* ./Sources/UI/SLMainWindowController+Streams.m:489 */
-"Subscribing..." = "\U767B\U9332\U4E2D\U2026";
-
 /* ./Sources/UI/SLMainWindowController+Streams.m:577 */
 "The episodes could not be loaded: %@" = "\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %@";
 
@@ -1297,3 +1294,17 @@
 /* ./Sources/Import/SLTagWriter.m:287 */
 "The file could not be replaced." = "\U30D5\U30A1\U30A4\U30EB\U3092\U7F6E\U304D\U63DB\U3048\U3089\U308C\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
 
+
+"This is not the address of a podcast feed" = "Podcast\U306E\U30D5\U30A3\U30FC\U30C9\U306E\U30A2\U30C9\U30EC\U30B9\U3067\U306F\U3042\U308A\U307E\U305B\U3093";
+
+"Type the address of the feed, as in https://example.com/feed.xml." = "https://example.com/feed.xml \U306E\U3088\U3046\U306B\U3001\U30D5\U30A3\U30FC\U30C9\U306E\U30A2\U30C9\U30EC\U30B9\U3092\U5165\U529B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+
+"Checking the feed..." = "\U30D5\U30A3\U30FC\U30C9\U3092\U78BA\U8A8D\U4E2D\U2026";
+
+"The podcast could not be subscribed to" = "Podcast\U3092\U767B\U9332\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F";
+
+"The feed could not be read." = "\U30D5\U30A3\U30FC\U30C9\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+"The server answered with error %ld." = "\U30B5\U30FC\U30D0\U304C\U30A8\U30E9\U30FC %ld \U3092\U8FD4\U3057\U307E\U3057\U305F\U3002";
+
+"This is not a podcast feed." = "\U3053\U308C\U306FPodcast\U306E\U30D5\U30A3\U30FC\U30C9\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";

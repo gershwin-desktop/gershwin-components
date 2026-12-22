@@ -46,14 +46,6 @@
 
 @end
 
-/// The title of a podcast feed (its channel's, not an episode's), nil
-/// if the data holds none.
-NSString *SLFeedTitle(NSData *feed);
-
-/// The address of a podcast feed's own picture (the channel's
-/// itunes:image, else its image url), nil if the data holds none.
-NSString *SLFeedImageURL(NSData *feed);
-
 /// The name the picture of the podcast with the feed at FEEDURL is
 /// cached under: the same for the same feed, plain ASCII.
 NSString *SLPodcastArtworkFileName(NSString *feedURL);

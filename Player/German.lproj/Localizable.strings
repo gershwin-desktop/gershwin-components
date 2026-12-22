@@ -200,3 +200,9 @@
 "Bookmark at %@, with a note (optional):" = "Lesezeichen bei %@, mit Notiz (optional):";
 "Add" = "Hinzufügen";
 "Bookmark added at %@" = "Lesezeichen bei %@ hinzugefügt";
+
+"The feed could not be read." = "Der Feed konnte nicht gelesen werden.";
+
+"The server answered with error %ld." = "Der Server antwortete mit Fehler %ld.";
+
+"This is not a podcast feed." = "Dies ist kein Podcast-Feed.";

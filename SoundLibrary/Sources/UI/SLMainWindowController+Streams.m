@@ -13,6 +13,7 @@
 #import "PodcastManager.h"
 #import "Podcast.h"
 #import "PodcastEpisode.h"
+#import "PodcastFeedParser.h"
 #import "SLPodcastCenter.h"
 #import "SLLibraryStore.h"
 #import "SLPodcastDownloads.h"
@@ -474,34 +475,66 @@
         [self reloadStreams];
         return;
     }
-    // Nothing chosen: by the address of its feed
-    NSString *url = SLAskForText(self.window, NSLocalizedString(@"Subscribe to Podcast", nil), NSLocalizedString(@"Address of the podcast's feed:", nil),
-                                 @"https://example.com/feed.xml", nil, NSLocalizedString(@"Subscribe", nil));
-    if ([url length] == 0) {
+    [self subscribeToPodcastFeed:sender];
+}
+
+- (IBAction)subscribeToPodcastFeed:(id)sender
+{
+    NSString *typed = SLAskForText(self.window, NSLocalizedString(@"Subscribe to Podcast", nil),
+                                   NSLocalizedString(@"Address of the podcast's feed:", nil),
+                                   @"https://example.com/feed.xml", nil, NSLocalizedString(@"Subscribe", nil));
+    if (typed == nil) {
         return;
     }
-    NSURL *address = [NSURL URLWithString:url];
+    NSString *address = PodcastFeedAddress(typed);
     if (address == nil) {
-        NSBeep();
+        NSRunAlertPanel(NSLocalizedString(@"This is not the address of a podcast feed", nil),
+                        @"%@", NSLocalizedString(@"OK", nil), nil, nil,
+                        NSLocalizedString(@"Type the address of the feed, as in https://example.com/feed.xml.", nil));
         return;
     }
-    // The feed is read first, for the podcast's name
-    [self showActivity:NSLocalizedString(@"Subscribing...", nil)];
-    PlayerRunInBackground(^{
-        NSURLRequest *request = [NSURLRequest requestWithURL:address
-                                                 cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
-                                             timeoutInterval:20.0];
-        NSData *feed = [NSURLConnection sendSynchronousRequest:request returningResponse:NULL error:NULL];
-        NSString *title = SLFeedTitle(feed);
-        PlayerRunOnMainThread(^{
-            [self showActivity:nil];
-            Podcast *p = [Podcast podcastWithPropertyList:@{@"feedURL": url, @"name": title ?: url}];
-            if (p) {
-                [podcasts subscribeToPodcast:p];
-                [self reloadStreams];
-            }
-        });
-    });
+    PodcastManager *podcasts = [PodcastManager sharedManager];
+    Podcast *wanted = [Podcast podcastWithPropertyList:@{@"feedURL": address}];
+    if ([podcasts isSubscribed:wanted]) {
+        [self showSubscribedPodcast:wanted];
+        return;
+    }
+    // Read before it is added: a mistyped address or a web page is no podcast
+    [self showActivity:NSLocalizedString(@"Checking the feed...", nil)];
+    [PodcastFeedParser fetchFeedURL:address etag:nil lastModified:nil completion:^(PodcastFeedFetch *result) {
+        [self showActivity:nil];
+        if ([result outcome] != PodcastFetchRead) {
+            NSRunAlertPanel(NSLocalizedString(@"The podcast could not be subscribed to", nil),
+                            @"%@", NSLocalizedString(@"OK", nil), nil, nil,
+                            [result errorText] ?: NSLocalizedString(@"The feed could not be read.", nil));
+            return;
+        }
+        PodcastFeed *feed = [result feed];
+        NSMutableDictionary *plist = [NSMutableDictionary dictionaryWithObject:address forKey:@"feedURL"];
+        [plist setValue:[feed title] ?: address forKey:@"name"];
+        [plist setValue:[feed author] forKey:@"artistName"];
+        [plist setValue:[feed imageURL] forKey:@"artworkURL"];
+        Podcast *p = [Podcast podcastWithPropertyList:plist];
+        [podcasts subscribeToPodcast:p];
+        [self.podcastCenter noteEpisodes:[feed episodes] ofShow:p];
+        [self showSubscribedPodcast:p];
+    }];
+}
+
+/// The podcast subscribed to, chosen in the list of subscriptions
+- (void)showSubscribedPodcast:(Podcast *)show
+{
+    if ([self searchingPodcasts]) {
+        [self.searchField setStringValue:@""];
+    }
+    [self reloadStreams];
+    NSUInteger i = [self.podcastShows indexOfObjectPassingTest:^BOOL(Podcast *p, NSUInteger n, BOOL *stop) {
+        return [p isSamePodcastAs:show];
+    }];
+    if (i != NSNotFound && self.selectedSource.kind == SLSourcePodcasts) {
+        [self.showTable selectRowIndexes:[NSIndexSet indexSetWithIndex:i] byExtendingSelection:NO];
+        [self.showTable scrollRowToVisible:(NSInteger)i];
+    }
 }
 
 @end
