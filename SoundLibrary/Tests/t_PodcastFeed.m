@@ -89,6 +89,40 @@ int main()
          "and that is what the person is told (%s)", [[damaged errorText] UTF8String]);
   END_SET("what is not a feed")
 
+  START_SET("Atom feeds")
+    NSString *atom = @"<?xml version=\"1.0\" encoding=\"utf-8\"?>"
+      @"<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Atom Show</title><id>urn:show</id>"
+      @"<author><name>Atom People</name></author><logo>https://example.com/logo.png</logo>"
+      @"<link rel=\"alternate\" href=\"https://example.com/show\"/><subtitle>About atoms</subtitle>"
+      @"<updated>2026-12-21T10:00:00Z</updated>"
+      @"<entry><title>Atom Episode One</title><id>urn:show:1</id><published>2026-12-21T10:00:00Z</published>"
+      @"<updated>2026-12-22T10:00:00Z</updated>"
+      @"<link rel=\"alternate\" href=\"https://example.com/show/1\"/>"
+      @"<link rel=\"enclosure\" type=\"audio/mpeg\" href=\"https://example.com/1.mp3\" length=\"240344\"/>"
+      @"<summary>Atom notes</summary><content type=\"html\">&lt;p&gt;Rich atom notes&lt;/p&gt;</content></entry>"
+      @"<entry><title>Only a page</title><id>urn:show:2</id><link href=\"https://example.com/show/2\"/></entry>"
+      @"</feed>";
+    PodcastFeed *af = [PodcastFeedParser feedWithData: dataOf(atom)];
+    PASS(af != nil, "an Atom feed is a feed");
+    PASS_EQUAL([af title], @"Atom Show", "its title, not an entry's");
+    PASS_EQUAL([af author], @"Atom People", "its author");
+    PASS_EQUAL([af imageURL], @"https://example.com/logo.png", "its picture");
+    PASS_EQUAL([af link], @"https://example.com/show", "its page");
+    PASS_EQUAL([af summary], @"About atoms", "what it is about");
+    PASS([[af episodes] count] == 1, "entries with an enclosure link are episodes, others are not");
+    PodcastEpisode *ae = [[af episodes] firstObject];
+    PASS_EQUAL([ae title], @"Atom Episode One", "the entry's title");
+    PASS_EQUAL([ae streamURL], @"https://example.com/1.mp3", "the enclosure to play");
+    PASS_EQUAL([ae mimeType], @"audio/mpeg", "its type");
+    PASS([ae enclosureLength] == 240344, "its size");
+    PASS_EQUAL([ae guid], @"urn:show:1", "the entry's id identifies it");
+    PASS([[ae pubDate] timeIntervalSince1970] == 1797847200.0, "published, as the date (%f)",
+         [[ae pubDate] timeIntervalSince1970]);
+    PASS_EQUAL([ae link], @"https://example.com/show/1", "its page");
+    PASS_EQUAL([ae notesHTML], @"<p>Rich atom notes</p>", "the content as notes");
+    PASS_EQUAL([ae summary], @"Atom notes", "the summary");
+  END_SET("Atom feeds")
+
   START_SET("episodes")
     NSArray *episodes = [[PodcastFeedParser feedWithData: dataOf(rss)] episodes];
     PodcastEpisode *one = [episodes objectAtIndex: 0];

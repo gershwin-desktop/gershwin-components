@@ -9,6 +9,7 @@
 #import "PodcastEpisode.h"
 #import "PodcastChapter.h"
 #import "PodcastHTTP.h"
+#include <ctype.h>
 
 @interface PodcastFeedParser ()
 {
@@ -25,6 +26,8 @@
     PodcastFeed *_feed;                 // the channel's own details
     NSString *_imageElementURL;         // <image><url>, if no itunes:image
     BOOL _wellFormed;                   // the XML parsed to its end
+    BOOL _inChannelAuthor;              // Atom: <author> of the feed itself
+    BOOL _logoSeen;                     // Atom: <logo> wins over <icon>
 }
 @end
 
@@ -194,7 +197,7 @@ static NSString *wholeAddress(NSString *address, NSURL *base)
     NSArray *episodes = [parser parseFeedData:data];
     PodcastFeed *feed = nil;
     NSString *root = parser->_rootElement;
-    BOOL feedLike = [root isEqualToString:@"rss"] || [root hasSuffix:@"RDF"];
+    BOOL feedLike = [root isEqualToString:@"rss"] || [root hasSuffix:@"RDF"] || [root isEqualToString:@"feed"];
     // A feed cut off or written wrong would be taken in with what it had
     // up to there, as a show of no or of too few episodes
     if (feedLike && !parser->_wellFormed) {
@@ -357,7 +360,8 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
     if (_rootElement == nil) {
         _rootElement = [elementName copy];
     }
-    if ([elementName isEqualToString:@"item"]) {
+    // An Atom feed's entries are its items
+    if ([elementName isEqualToString:@"item"] || [elementName isEqualToString:@"entry"]) {
         _inItem = YES;
         _notesRank = 0;
         [_currentText release];
@@ -380,10 +384,38 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
         if ([elementName isEqualToString:@"image"]) {
             _inChannelImage = YES;
         }
+        if ([elementName isEqualToString:@"author"]) {
+            _inChannelAuthor = YES;
+        }
+        // Atom: <link rel="alternate" href="..."/>, the show's page
+        if ([elementName isEqualToString:@"link"] && [attributeDict objectForKey:@"href"] != nil) {
+            NSString *rel = [attributeDict objectForKey:@"rel"];
+            if ([_feed link] == nil && (rel == nil || [rel isEqualToString:@"alternate"])) {
+                [_feed setLink:[attributeDict objectForKey:@"href"]];
+            }
+            return;
+        }
         [_currentElement release];
         _currentElement = [elementName copy];
         [_currentText release];
         _currentText = [[NSMutableString alloc] init];
+        return;
+    }
+    // Atom: <link rel="enclosure" href type length/>, else the entry's page
+    if ([elementName isEqualToString:@"link"] && [attributeDict objectForKey:@"href"] != nil) {
+        NSString *rel = [attributeDict objectForKey:@"rel"];
+        NSString *href = [attributeDict objectForKey:@"href"];
+        if ([rel isEqualToString:@"enclosure"]) {
+            if ([_currentEpisode streamURL] == nil) {
+                [_currentEpisode setStreamURL:href];
+                [_currentEpisode setMimeType:[attributeDict objectForKey:@"type"]];
+                [_currentEpisode setEnclosureLength:[[attributeDict objectForKey:@"length"] longLongValue]];
+            }
+        } else if ((rel == nil || [rel isEqualToString:@"alternate"]) && [_currentEpisode link] == nil) {
+            [_currentEpisode setLink:href];
+        }
+        [_currentText release];
+        _currentText = nil;
         return;
     }
     if ([elementName isEqualToString:@"enclosure"]) {
@@ -440,7 +472,7 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
 - (void)parser:(NSXMLParser *)parser didEndElement:(NSString *)elementName
   namespaceURI:(NSString *)namespaceURI qualifiedName:(NSString *)qualifiedName
 {
-    if ([elementName isEqualToString:@"item"]) {
+    if ([elementName isEqualToString:@"item"] || [elementName isEqualToString:@"entry"]) {
         if ([_currentChapters count] > 0) {
             // Chapters must stay in time order regardless of how the feed
             // wrote them
@@ -496,6 +528,21 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
         [self noteNotes:text rank:3];
     } else if ([elementName isEqualToString:@"link"] && [text length] > 0) {
         [_currentEpisode setLink:text];
+    } else if ([elementName isEqualToString:@"id"] && [[_currentEpisode guid] length] == 0) {
+        // Atom: the entry's id is what its guid is to RSS
+        [_currentEpisode setGuid:text];
+    } else if ([elementName isEqualToString:@"published"]
+               || ([elementName isEqualToString:@"updated"] && [_currentEpisode pubDate] == nil)) {
+        NSDate *date = [self dateFromISO8601String:text];
+        if (date) {
+            [_currentEpisode setPubDateString:text];
+            [_currentEpisode setPubDate:date];
+        }
+    } else if ([elementName isEqualToString:@"summary"]) {
+        [_currentEpisode setSummary:text];
+        [self noteNotes:text rank:2];
+    } else if ([elementName isEqualToString:@"content"]) {
+        [self noteNotes:text rank:3];
     }
 
     [_currentElement release];
@@ -519,6 +566,9 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
     if ([elementName isEqualToString:@"image"]) {
         _inChannelImage = NO;
     }
+    if ([elementName isEqualToString:@"author"]) {
+        _inChannelAuthor = NO;
+    }
     if (_currentText == nil) {
         return;
     }
@@ -530,6 +580,19 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
             if ([elementName isEqualToString:@"url"] && _imageElementURL == nil) {
                 _imageElementURL = [text copy];
             }
+        } else if (_inChannelAuthor && [elementName isEqualToString:@"name"]) {
+            // Atom: <author><name>
+            if ([_feed author] == nil) {
+                [_feed setAuthor:text];
+            }
+        } else if (([elementName isEqualToString:@"logo"] && !_logoSeen)
+                   || ([elementName isEqualToString:@"icon"] && [_feed imageURL] == nil)) {
+            if ([_feed imageURL] == nil || [elementName isEqualToString:@"logo"]) {
+                [_feed setImageURL:text];
+            }
+            _logoSeen = _logoSeen || [elementName isEqualToString:@"logo"];
+        } else if ([elementName isEqualToString:@"subtitle"] && [_feed summary] == nil) {
+            [_feed setSummary:text];
         } else if ([elementName isEqualToString:@"title"] && [_feed title] == nil) {
             [_feed setTitle:text];
         } else if (([elementName isEqualToString:@"itunes:author"]
@@ -546,6 +609,48 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
     _currentElement = nil;
     [_currentText release];
     _currentText = nil;
+}
+
+// Atom writes dates as RFC 3339: "2026-12-21T10:00:00Z", with or without
+// fractions of seconds, with Z or an offset
+- (NSDate *)dateFromISO8601String:(NSString *)string
+{
+    if ([string length] < 19) {
+        return nil;
+    }
+    static NSDateFormatter *formatter = nil;
+    NSDate *date = nil;
+    @synchronized([PodcastFeedParser class]) {
+        if (!formatter) {
+            formatter = [[NSDateFormatter alloc] init];
+            [formatter setLocale:[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease]];
+            [formatter setTimeZone:[NSTimeZone timeZoneForSecondsFromGMT:0]];
+            [formatter setDateFormat:@"yyyy-MM-dd'T'HH:mm:ss"];
+        }
+        // The seconds and the zone are read apart: formatters do not
+        // agree on Z and on fractions
+        date = [formatter dateFromString:[string substringToIndex:19]];
+        [[date retain] autorelease];
+    }
+    if (date == nil) {
+        return nil;
+    }
+    NSString *rest = [string substringFromIndex:19];
+    NSUInteger i = 0;
+    if ([rest hasPrefix:@"."]) {
+        i = 1;
+        while (i < [rest length] && isdigit([rest characterAtIndex:i])) {
+            i++;
+        }
+    }
+    NSString *zone = [rest substringFromIndex:i];
+    if ([zone length] >= 6 && ([zone hasPrefix:@"+"] || [zone hasPrefix:@"-"])) {
+        NSInteger hours = [[zone substringWithRange:NSMakeRange(1, 2)] integerValue];
+        NSInteger minutes = [[zone substringWithRange:NSMakeRange(4, 2)] integerValue];
+        NSInteger offset = (hours * 3600 + minutes * 60) * ([zone hasPrefix:@"-"] ? -1 : 1);
+        date = [date dateByAddingTimeInterval:-offset];
+    }
+    return date;
 }
 
 // Feeds write pubDate as RFC 2822 ("Tue, 01 Oct 2024 12:00:00 +0000" or
