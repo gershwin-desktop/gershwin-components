@@ -81,6 +81,15 @@ int main(void)
     found = look(@{}, @{ @"C:\\ProgramData\\Package Cache\\{1}\\setup.exe": @YES },
                  @[@{ @"displayname": @"Py", @"displayicon": @"C:\\ProgramData\\Package Cache\\{1}\\setup.exe,0" }]);
     PASS([[found choices] count] == 0 && ![found needsAnswer], "never the installer that keeps itself");
+    NSArray *names = @[@[@"Player 3.0.24", @"Player 3.0.24", @"Player"], @[@"7-Pack 26.06 (x64)", @"7-Pack File Manager", @"7-Pack"],
+        @[@"Note++ (64-bit x64)", @"Note++", @"Note++"], @[@"Python 3.13.17 (64-bit)", @"IDLE (Python 3.13 64-bit)", @"IDLE"],
+        @[@"View 4.76 (64-bit)", @"View 64 4.76", @"View"], @[@"Sync version 1.1.29.0", @"Sync", @"Sync"],
+        @[@"Area 51", @"Area 51", @"Area 51"], @[@"Term release 0.85 (64-bit)", @"Term", @"Term"]];
+    for (NSArray *name in names) {
+        found = look(@{ inMenu([[name objectAtIndex:1] stringByAppendingString:@".lnk"]): shortcut(@"C:\\a.exe", nil) },
+                     @{ @"C:\\a.exe": @YES }, @[@{ @"displayname": [name objectAtIndex:0] }]);
+        PASS_EQUAL([found nameForChoice:[[found choices] lastObject]], [name objectAtIndex:2], "a name without version");
+    }
     found = look(@{}, @{}, @[]);
     PASS([[found choices] count] == 0 && [found displayName] == nil, "nothing installed");
     [pool release];

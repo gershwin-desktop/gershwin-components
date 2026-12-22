@@ -276,6 +276,9 @@ static int run(BTDesktopRequests *requests)
     if (![BTWineLinks pointPrefix:[prefix directory] atWine:[store wineDirectory] error:&error]) {
         return fail([error localizedDescription]);
     }
+    if (![prefix prepareDrivesWithError:&error]) {
+        return fail([error localizedDescription]);
+    }
     if (![prefix isRunning]) {
         CGFloat scale = [[NSUserDefaults standardUserDefaults] floatForKey:@"GSScaleFactor"];
         if (![prefix setDotsPerInch:(unsigned int)lround(96 * (scale > 0 ? scale : 1)) error:&error]) {

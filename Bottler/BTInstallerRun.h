@@ -35,6 +35,8 @@
  */
 @property (nonatomic, readonly) int exitStatus;
 
+/** YES when finish ended it; the exit status then tells nothing. */
+- (BOOL)isEndRequested;
 /** From any thread: the person says that it is finished. */
 - (void)finish;
 

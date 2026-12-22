@@ -46,6 +46,31 @@ int main(void)
     PASS_EQUAL([[prefix environmentWithBase:@{}] objectForKey:@"LC_ALL"], @"C.UTF-8", "as is a missing one");
     PASS(![prefix isRunning], "nothing is running");
 
+    /* As Wine makes it. */
+    NSString *devices = [folder stringByAppendingPathComponent:@"dosdevices"];
+    [fm createDirectoryAtPath:devices withIntermediateDirectories:YES attributes:nil error:NULL];
+    symlink("../drive_c", [[devices stringByAppendingString:@"/c:"] fileSystemRepresentation]);
+    PASS([prefix prepareDrivesWithError:&error], "the drives can be made");
+    NSString *drives = linkAt(devices);
+    PASS([drives hasPrefix:@"/tmp/"], "outside of the application");
+    PASS_EQUAL(linkAt([drives stringByAppendingString:@"/c:"]), [folder stringByAppendingPathComponent:@"drive_c"],
+               "drive C is the application's own");
+    PASS_EQUAL(linkAt([drives stringByAppendingString:@"/z:"]), @"/", "drive Z is everything");
+    NSString *moved = [root stringByAppendingPathComponent:@"Moved"];
+    [fm moveItemAtPath:folder toPath:moved error:NULL];
+    BTPrefix *other = [[[BTPrefix alloc] initWithDirectory:moved wineDirectory:@"/opt/wine"] autorelease];
+    PASS([other prepareDrivesWithError:&error]
+         && [linkAt([drives stringByAppendingString:@"/c:"]) isEqual:[moved stringByAppendingPathComponent:@"drive_c"]],
+         "a moved application is followed");
+    NSString *copy = [root stringByAppendingPathComponent:@"Copy"];
+    [fm copyItemAtPath:moved toPath:copy error:NULL];
+    BTPrefix *second = [[[BTPrefix alloc] initWithDirectory:copy wineDirectory:@"/opt/wine"] autorelease];
+    PASS([second prepareDrivesWithError:&error]
+         && ![linkAt([copy stringByAppendingPathComponent:@"dosdevices"]) isEqual:drives]
+         && [linkAt([drives stringByAppendingString:@"/c:"]) hasPrefix:moved], "a copy has its own drives");
+    PASS([fm removeItemAtPath:copy error:NULL] && ![fm fileExistsAtPath:copy], "and can be removed");
+    [fm moveItemAtPath:moved toPath:folder error:NULL];
+
     putFile(folder, @"user.reg", @"WINE REGISTRY Version 2\n\n[Control Panel\\\\Desktop] 1\n#time=1\n");
     PASS([prefix setDotsPerInch:192 error:&error]
          && [readFile([folder stringByAppendingPathComponent:@"user.reg"]) rangeOfString:@"\"LogPixels\"=dword:000000c0"].length > 0,
@@ -54,6 +79,11 @@ int main(void)
     putFile(folder, [home stringByAppendingPathComponent:@"Documents/Desktop.ini"], @"");
     putFile(folder, [home stringByAppendingPathComponent:@"Documents/Samples/one.txt"], @"sample");
     putFile(folder, [home stringByAppendingPathComponent:@"Desktop/P.lnk"], @"shortcut");
+    putFile(folder, [home stringByAppendingPathComponent:@"Documents/P/new"], @"new");
+    putFile(folder, [home stringByAppendingPathComponent:@"Documents/P/kept"], @"installer's");
+    putFile(root, @"Home/Documents/P/kept", @"mine");
+    [fm createDirectoryAtPath:[folder stringByAppendingPathComponent:[home stringByAppendingPathComponent:@"Documents/Shots"]]
+        withIntermediateDirectories:YES attributes:nil error:NULL];
     NSDictionary *personal = @{ @"Documents": [root stringByAppendingPathComponent:@"Home/Documents"],
                                 @"Desktop": [root stringByAppendingPathComponent:@"Home/Desktop"],
                                 @"Videos": [root stringByAppendingPathComponent:@"Home/Movies"] };
@@ -64,6 +94,11 @@ int main(void)
     }
     PASS_EQUAL(readFile([root stringByAppendingPathComponent:@"Home/Documents/Samples/one.txt"]), @"sample",
                "what an installer put there is kept");
+    PASS([readFile([root stringByAppendingPathComponent:@"Home/Documents/P/new"]) isEqual:@"new"]
+         && [readFile([root stringByAppendingPathComponent:@"Home/Documents/P/kept"]) isEqual:@"mine"],
+         "folders are joined, the person's files stay");
+    PASS(![fm fileExistsAtPath:[root stringByAppendingPathComponent:@"Home/Documents/Shots"]],
+         "empty folders are not brought");
     PASS([[fm contentsOfDirectoryAtPath:[personal objectForKey:@"Desktop"] error:NULL] count] == 0,
          "a shortcut does not reach the desktop");
     PASS([prefix linkPersonalFolders:personal error:&error]

@@ -38,6 +38,15 @@ static NSArray *wordsOfName(NSString *name)
     return words;
 }
 
+/* The same for the eyes: spelled as the product spells it. */
+static NSString *plainName(NSString *name)
+{
+    NSString *text = replaced(name, @"\\s*\\([^)]*\\)");
+    text = replaced(text, @"(?i)[\\s,-]+((version|release|v)\\s*)?v?[0-9]+(\\.[0-9]+)+.*$");
+    text = replaced(text, @"(?i)\\s+(x64|x86|64-bit|32-bit)$");
+    return [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+}
+
 static BOOL beginsWith(NSArray *words, NSArray *start)
 {
     return [start count] > 0 && [start count] <= [words count]
@@ -277,6 +286,14 @@ static NSString *uninstallProgram(NSDictionary *entry)
             isEqual:[[[window objectAtIndex:1] rank] subarrayWithRange:sure]]);
     _choices = [choices copy];
     return self;
+}
+
+- (NSString *)nameForChoice:(BTProgramChoice *)choice
+{
+    BOOL isProduct = [choice nameMatch] == 3 || [[choice name] isEqual:_displayName]
+        || ([choice nameMatch] > 0 && choice == [_choices objectAtIndex:0]);
+    NSString *name = plainName(isProduct ? _displayName : [choice name]);
+    return [name length] > 0 ? name : [choice name];
 }
 
 - (BTProgramChoice *)choiceWithoutShortcutOfEntry:(NSDictionary *)entry

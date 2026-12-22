@@ -32,6 +32,8 @@
 @property (nonatomic, readonly) NSString *iconPath;
 @property (nonatomic, readonly) int iconIndex;
 
+- (id)initWithName:(NSString *)name program:(NSString *)program isWindowProgram:(BOOL)isWindowProgram;
+
 @end
 
 /**
@@ -63,6 +65,11 @@
 @property (nonatomic, readonly) NSString *version;
 /** BTProgramChoice, the most likely one first; may be empty. */
 @property (nonatomic, readonly) NSArray *choices;
+/**
+ * What its application is called: the product without version and
+ * architecture, or the shortcut when it goes by another name.
+ */
+- (NSString *)nameForChoice:(BTProgramChoice *)choice;
 /** YES when several could be meant and the person should be asked. */
 @property (nonatomic, readonly) BOOL needsAnswer;
 
