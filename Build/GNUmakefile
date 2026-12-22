@@ -18,24 +18,26 @@ Build_OBJC_FILES = \
 	BuildApplication.m \
 	CatalogEntry.m \
 	CatalogController.m \
-	CatalogEntryCell.m \
 	GWBuildPreflight.m \
-	GWBuildFailure.m \
-	BWProgressRow.m \
-	BWProgressEstimate.m
+	GWBuildFailure.m
 
 Build_HEADERS = \
 	BuildController.h \
 	BuildApplication.h \
 	CatalogEntry.h \
 	CatalogController.h \
-	CatalogEntryCell.h \
 	GWBuildPreflight.h \
-	GWBuildFailure.h \
-	BWProgressRow.h \
-	BWProgressEstimate.h
+	GWBuildFailure.h
 
 ADDITIONAL_GUI_LIBS += -ldispatch
+
+# The progress row, log window, list cell and catalog download live in
+# libCatalogTaskUI (Libraries/CatalogTaskUI), shared with other applications
+# that install programs from a list. The build-tree directory comes first so
+# an uninstalled build links the library it was built with.
+ADDITIONAL_INCLUDE_DIRS += -I../Libraries/CatalogTaskUI
+ADDITIONAL_LIB_DIRS += -L../Libraries/CatalogTaskUI/obj
+ADDITIONAL_GUI_LIBS += -lCatalogTaskUI
 
 # The PackageManager framework headers rely on nullability annotations; keep
 # the app compile quiet about them.

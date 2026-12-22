@@ -71,6 +71,7 @@ Help/Tests/Text
 ItemFlow/Tests
 Keyboard/Tests/Unit
 Keychain/Tests/Model
+Libraries/CatalogTaskUI/Tests x
 Libraries/MIDINetworkBackend/Tests
 LoginWindow/Tests
 MIDI/Tests

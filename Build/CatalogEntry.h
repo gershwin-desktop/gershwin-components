@@ -5,8 +5,9 @@
  */
 
 #import <Foundation/Foundation.h>
+#import "BWListEntry.h"
 
-@interface CatalogEntry : NSObject
+@interface CatalogEntry : NSObject <BWListEntry>
 
 @property (copy) NSString *name;
 @property (copy) NSString *gitURL;
