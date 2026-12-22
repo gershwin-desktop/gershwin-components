@@ -151,7 +151,7 @@ static NSMenu *addSubmenu(NSMenu *bar, NSString *title)
 - (void)showStorageHelp:(id)sender
 {
     if (_help == nil) {
-        NSRect frame = NSMakeRect(0, 0, METRICS_WIN_MIN_WIDTH, METRICS_WIN_MIN_WIDTH * 0.9f);
+        NSRect frame = NSMakeRect(0, 0, ST_WINDOW_UNIT, ST_WINDOW_UNIT * 0.9f);
         _help = [[NSPanel alloc] initWithContentRect:frame
                                            styleMask:NSTitledWindowMask | NSClosableWindowMask | NSResizableWindowMask
                                              backing:NSBackingStoreBuffered

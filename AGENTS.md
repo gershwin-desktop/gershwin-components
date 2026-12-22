@@ -158,7 +158,9 @@ to the SYSTEM domain unless noted.
   directory descriptors, one disk only, hard links once, allocated and
   apparent sizes from fstatat). `Storage/Tests/Unit`: `gmake`, then run `./obj/t_*`,
   headless (`t_Scan` checks its totals against what the test made);
-  `Tests/Bench/storage-bench.c` times a scan of a real folder.
+  `Storage/Tests/Window`: `t_WindowScale` (the window's minimum and a kept
+  frame at scale factor 2; window frames are device pixels there), with
+  `DISPLAY` set to a private Xvfb; `Tests/Bench/storage-bench.c` times a scan of a real folder.
 - `Profiler/Tests/Unit/`: ObjectTesting tools for the profile model (symbol
   demangling, the perf/folded/DTrace stack parsers, call trees and the flat
   cost lists): `gmake`, then run `./obj/t_*`. `Profiler/Tests/*.uitest` drives
