@@ -51,6 +51,11 @@
 /// by name, each once.
 + (NSArray *)cardsFromMounts:(NSArray *)mounts roots:(NSArray *)roots;
 
+/// What the source list calls each of CARDS: its name, and when two
+/// have the same name, its device after it ("NO NAME (sdb1)"), or a
+/// number when there is no device to tell them apart.
++ (NSArray *)titlesForCards:(NSArray *)cards;
+
 /// This computer's mount table.
 + (NSArray *)systemMounts;
 

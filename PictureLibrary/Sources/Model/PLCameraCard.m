@@ -201,6 +201,35 @@ static NSString *dcimFolderIn(NSString *path)
     return cards;
 }
 
++ (NSArray *)titlesForCards:(NSArray *)cards
+{
+    NSCountedSet *names = [[NSCountedSet alloc] init];
+    for (PLCameraCard *card in cards) {
+        [names addObject:card.name ?: @""];
+    }
+    NSMutableArray *titles = [NSMutableArray array];
+    NSMutableDictionary *seen = [NSMutableDictionary dictionary];
+    for (PLCameraCard *card in cards) {
+        NSString *name = card.name ?: @"";
+        if ([names countForObject:name] < 2) {
+            [titles addObject:name];
+            continue;
+        }
+        NSUInteger n = [seen[name] unsignedIntegerValue] + 1;
+        seen[name] = @(n);
+        // The device is what the person can find again (in Disk Utility,
+        // in the system's messages); a number when the system gave none
+        if ([card.device hasPrefix:@"/dev/"]) {
+            [titles addObject:[NSString stringWithFormat:@"%@ (%@)", name, [card.device lastPathComponent]]];
+        } else if (n == 1) {
+            [titles addObject:name];
+        } else {
+            [titles addObject:[NSString stringWithFormat:@"%@ %lu", name, (unsigned long)n]];
+        }
+    }
+    return titles;
+}
+
 + (NSArray *)systemMounts
 {
 #ifdef PL_HAS_GETMNTINFO

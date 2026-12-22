@@ -202,7 +202,6 @@ static const NSUInteger kCachedPictures = 400;
     BOOL same = [card isEqual:_card];
     _card = card;
     _generation++;
-    [_titleLabel setStringValue:card.name ?: @""];
     if (!same) {
         _items = @[];
         [_indexOfPath removeAllObjects];
@@ -270,6 +269,12 @@ static const NSUInteger kCachedPictures = 400;
         return @"";
     }
     return [PLCardContents statusLineForItems:_items selected:[self selectionCount]];
+}
+
+- (void)setTitle:(NSString *)title
+{
+    _title = [title copy];
+    [_titleLabel setStringValue:title ?: @""];
 }
 
 - (void)setEjectEnabled:(BOOL)enabled

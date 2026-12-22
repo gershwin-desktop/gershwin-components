@@ -35,6 +35,8 @@
 @property (nonatomic, weak) id<PLCardImportPaneDelegate> delegate;
 @property (nonatomic, readonly) NSView *view;
 @property (nonatomic, readonly) PLCameraCard *card;
+/// Above the photos: the card's title in the source list.
+@property (nonatomic, copy) NSString *title;
 @property (nonatomic, assign) CGFloat thumbnailSize;
 /// Eject is offered (the card can be ejected on this computer).
 @property (nonatomic, assign) BOOL ejectEnabled;

@@ -105,6 +105,24 @@ int main(void)
     PASS_EQUAL(names(found), (@[@"mnt", @"NIKON D50"]), "a card taken out is gone");
   END_SET("cards")
 
+  START_SET("cards of the same name")
+    PLCameraCard *a = [[[PLCameraCard alloc] initWithMountPoint: @"/media/kim/NO NAME" device: @"/dev/sdb1"
+                                                           dcim: @"/media/kim/NO NAME/DCIM"] autorelease];
+    PLCameraCard *b = [[[PLCameraCard alloc] initWithMountPoint: @"/run/media/kim/NO NAME" device: @"/dev/sdc1"
+                                                           dcim: @"/run/media/kim/NO NAME/DCIM"] autorelease];
+    PLCameraCard *c = [[[PLCameraCard alloc] initWithMountPoint: @"/media/kim/EOS" device: @"/dev/sdd1"
+                                                           dcim: @"/media/kim/EOS/DCIM"] autorelease];
+    PLCameraCard *d = [[[PLCameraCard alloc] initWithMountPoint: @"/mnt/one/CARD" device: nil
+                                                           dcim: @"/mnt/one/CARD/DCIM"] autorelease];
+    PLCameraCard *e = [[[PLCameraCard alloc] initWithMountPoint: @"/mnt/two/CARD" device: nil
+                                                           dcim: @"/mnt/two/CARD/DCIM"] autorelease];
+    PASS_EQUAL([PLCardDetector titlesForCards: (@[c])], (@[@"EOS"]), "a card alone is called by its name");
+    PASS_EQUAL([PLCardDetector titlesForCards: (@[a, b, c])], (@[@"NO NAME (sdb1)", @"NO NAME (sdc1)", @"EOS"]),
+               "two of the same name are told apart by their devices");
+    PASS_EQUAL([PLCardDetector titlesForCards: (@[d, e])], (@[@"CARD", @"CARD 2"]),
+               "without devices they are numbered");
+  END_SET("cards of the same name")
+
   START_SET("eject")
     NSString *bin = [dir stringByAppendingPathComponent: @"bin"];
     makeFolder(bin);
