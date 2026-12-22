@@ -88,3 +88,56 @@ NSString *STFormatDateIn(NSDate *date, NSLocale *locale)
     [formatter setTimeStyle:NSDateFormatterNoStyle];
     return [formatter stringFromDate:date] ?: @"";
 }
+
+NSString *STSingleLine(NSString *name)
+{
+    NSCharacterSet *breaks = [NSCharacterSet controlCharacterSet];
+    if ([name rangeOfCharacterFromSet:breaks].location == NSNotFound) {
+        return name;
+    }
+    NSMutableString *line = [name mutableCopy];
+    NSUInteger i;
+    for (i = 0; i < [line length]; i++) {
+        if ([breaks characterIsMember:[line characterAtIndex:i]]) {
+            [line replaceCharactersInRange:NSMakeRange(i, 1) withString:@" "];
+        }
+    }
+    return line;
+}
+
+/* The first "keep" characters' worth of text from both ends around
+ * "...", never splitting a character made of several code units. */
+static NSString *middleCut(NSString *text, NSUInteger keep)
+{
+    NSUInteger length = [text length];
+    NSUInteger head = (keep + 1) / 2, tail = keep / 2;
+    if (head > 0) {
+        head = NSMaxRange([text rangeOfComposedCharacterSequenceAtIndex:head - 1]);
+    }
+    NSUInteger from = length - tail;
+    if (tail > 0 && from < length) {
+        from = [text rangeOfComposedCharacterSequenceAtIndex:from].location;
+    }
+    if (from < head) {
+        from = head;
+    }
+    return [NSString stringWithFormat:@"%@...%@", [text substringToIndex:head], [text substringFromIndex:from]];
+}
+
+NSString *STTruncateMiddle(NSString *text, CGFloat width, CGFloat (^measure)(NSString *text))
+{
+    if (measure(text) <= width) {
+        return text;
+    }
+    /* the most characters that fit, found by halving */
+    NSUInteger low = 0, high = [text length] > 0 ? [text length] - 1 : 0;
+    while (low < high) {
+        NSUInteger mid = (low + high + 1) / 2;
+        if (measure(middleCut(text, mid)) <= width) {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    return middleCut(text, low);
+}

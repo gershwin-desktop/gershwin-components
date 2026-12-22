@@ -24,7 +24,7 @@
 {
     if ((self = [super init])) {
         _node = node;
-        _name = [STNameFromBytes(n->name, n->name_len) copy];
+        _name = [STSingleLine(STNameFromBytes(n->name, n->name_len)) copy];
         _size = n->alloc;
         _length = n->apparent;
         _items = n->items;
@@ -303,7 +303,7 @@
     uint32_t a;
     for (a = node; a != ST_NONE && a != 0 && a < st_scan_count(_scan); a = st_scan_node(_scan, a)->parent) {
         st_node *n = st_scan_node(_scan, a);
-        [parts insertObject:STNameFromBytes(n->name, n->name_len) atIndex:0];
+        [parts insertObject:STSingleLine(STNameFromBytes(n->name, n->name_len)) atIndex:0];
     }
     if ([parts count] == 0) {
         return [_path lastPathComponent];

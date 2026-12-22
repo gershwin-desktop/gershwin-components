@@ -36,3 +36,11 @@ NSLocale *STDisplayLocale(NSString *language, NSLocale *user);
 
 /// A day as dates read in lists: "Dec 22, 2026", "22.12.2026".
 NSString *STFormatDateIn(NSDate *date, NSLocale *locale);
+
+/// A name on one line: line breaks and tabs, which file names may hold,
+/// show as spaces, so a name never draws over its neighbors.
+NSString *STSingleLine(NSString *name);
+
+/// The text shortened in the middle with "..." until "measure" says it is
+/// no wider than "width", keeping its start and its end (the extension).
+NSString *STTruncateMiddle(NSString *text, CGFloat width, CGFloat (^measure)(NSString *text));

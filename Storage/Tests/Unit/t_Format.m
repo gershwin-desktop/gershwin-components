@@ -71,6 +71,20 @@ int main(void)
     PASS(kind("weird.", 0, 0) == ST_KIND_OTHER, "a name ending in a dot");
     PASS(kind("", 0, 0) == ST_KIND_OTHER, "an empty name");
 
+    /* names on one line, shortened in the middle */
+    PASS_EQUAL(STSingleLine(@"new\nline.txt"), @"new line.txt", "a line break in a name shows as a space");
+    PASS_EQUAL(STSingleLine(@"a\r\n\tb"), @"a   b", "so do returns and tabs");
+    PASS_EQUAL(STSingleLine(@"plain.txt"), @"plain.txt", "a plain name stays");
+    CGFloat (^chars)(NSString *) = ^CGFloat(NSString *t) {
+        return (CGFloat)[t length];
+    };
+    PASS_EQUAL(STTruncateMiddle(@"short.txt", 20, chars), @"short.txt", "a name that fits is whole");
+    NSString *cut = STTruncateMiddle(@"holiday-pictures-of-2026.jpg", 15, chars);
+    PASS([cut length] <= 15 && [cut hasPrefix: @"holi"] && [cut hasSuffix: @".jpg"]
+         && [cut rangeOfString: @"..."].location != NSNotFound,
+         "a long one keeps its start and end (%s)", [cut UTF8String]);
+    PASS([STTruncateMiddle(@"abcdef", 2, chars) length] <= 3, "even a very narrow place gets something short");
+
     /* dates in the language the application speaks */
     NSDate *day = [NSDate dateWithTimeIntervalSince1970: 1797940800]; /* 22 Dec 2026, 12:00 UTC */
     NSLocale *german = [[[NSLocale alloc] initWithLocaleIdentifier: @"de_DE"] autorelease];

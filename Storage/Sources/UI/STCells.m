@@ -7,6 +7,7 @@
 #import "STCells.h"
 #import "STAppearance.h"
 #import "STScanModel.h"
+#import "STFormat.h"
 
 void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
 {
@@ -52,14 +53,16 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
         text = [NSString stringWithFormat:NSLocalizedString(@"%@ (could not be read)", @"list name"), text];
         color = [self isHighlighted] ? color : STQuietTextColor();
     }
-    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
-    [style setLineBreakMode:NSLineBreakByTruncatingMiddle];
     NSDictionary *attrs = @{
         NSFontAttributeName : METRICS_FONT_SYSTEM_REGULAR_13,
-        NSForegroundColorAttributeName : color,
-        NSParagraphStyleAttributeName : style
+        NSForegroundColorAttributeName : color
     };
     CGFloat left = NSMaxX(iconRect) + METRICS_SPACE_8 / 2;
+    /* shortened in the middle, so both the start of a long name and its
+     * extension stay readable */
+    text = STTruncateMiddle(text, NSMaxX(frame) - left, ^CGFloat(NSString *t) {
+        return [t sizeWithAttributes:attrs].width;
+    });
     NSSize size = [text sizeWithAttributes:attrs];
     NSRect textRect = NSMakeRect(left, NSMidY(frame) - size.height / 2, NSMaxX(frame) - left, size.height);
     [text drawInRect:textRect withAttributes:attrs];
