@@ -16,6 +16,10 @@
 #import "PodcastFeedParser.h"
 #import "PodcastLibrary.h"
 #import "SLPodcastSettingsPanel.h"
+#import "PodcastQueue.h"
+
+/// The fourth choice of the episode filter: Up Next, in its own order
+static const NSInteger kShowUpNext = 3;
 #import "SLPodcastCenter.h"
 #import "SLLibraryStore.h"
 #import "SLPodcastDownloads.h"
@@ -69,6 +73,10 @@
                                                        @[@"get", @"", @90]]];
     [self.episodeTable setAction:@selector(episodeClicked:)];
     NSMenu *episodeMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Episode", nil)];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Play Next", nil) action:@selector(playEpisodeNext:) keyEquivalent:@""];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Play Later", nil) action:@selector(playEpisodeLater:) keyEquivalent:@""];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Remove from Up Next", nil) action:@selector(removeFromUpNext:) keyEquivalent:@""];
+    [episodeMenu addItem:[NSMenuItem separatorItem]];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Download Episode", nil) action:@selector(downloadEpisode:) keyEquivalent:@""];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Delete Download", nil) action:@selector(deleteEpisodeDownload:) keyEquivalent:@""];
     [episodeMenu addItem:[NSMenuItem separatorItem]];
@@ -107,6 +115,8 @@
     NSString *folder = [[self.store musicFolderPath] stringByAppendingPathComponent:@"Podcasts"];
     self.podcastCenter = [[SLPodcastCenter alloc] initWithListFile:list libraryFile:library folder:folder];
     [self.podcastCenter setDelegate:self];
+    self.podcastQueue = [[PodcastQueue alloc] initWithFile:
+        [[self.store directory] stringByAppendingPathComponent:@"Podcast Up Next.plist"]];
     [self.podcastCenter setArtworkFolder:[[self.store directory] stringByAppendingPathComponent:@"Podcast Artwork"]];
     // Soon after launch, then whenever the schedule says a show is due:
     // a timer finer than the shortest interval, so no show waits long
@@ -186,7 +196,8 @@
         return [[podcasts subscriptions] count] > 0;
     }
     if (action == @selector(setEpisodeFilterFromMenu:)) {
-        [item setState:[item tag] == [self episodeFilter] ? NSOnState : NSOffState];
+        NSInteger chosen = [self showingUpNext] ? kShowUpNext : (NSInteger)[self episodeFilter];
+        [item setState:[item tag] == chosen ? NSOnState : NSOffState];
         return self.selectedSource.kind == SLSourcePodcasts;
     }
     Podcast *show = [self showForCommand];
@@ -209,6 +220,10 @@
 /// the one chosen
 - (Podcast *)showOfEpisodeAtRow:(NSInteger)row
 {
+    if ([self showingUpNext]) {
+        NSArray *items = [self.podcastQueue items];
+        return row >= 0 && (NSUInteger)row < [items count] ? [self showOfQueueItem:items[row]] : nil;
+    }
     SLAlbumRowLayout *layout = self.podcastLayout;
     NSUInteger group = layout && row >= 0 ? [layout groupOfRow:(NSUInteger)row] : NSNotFound;
     if (group != NSNotFound) {
@@ -290,13 +305,98 @@
     }
 }
 
+- (BOOL)showingUpNext
+{
+    return [[NSUserDefaults standardUserDefaults] integerForKey:@"SoundLibraryPodcastFilter"] == kShowUpNext;
+}
+
+/// The show a queued episode belongs to: the subscription, else one made
+/// from what the queue kept
+- (Podcast *)showOfQueueItem:(PodcastQueueItem *)item
+{
+    for (Podcast *p in [[PodcastManager sharedManager] subscriptions]) {
+        if ([[p feedURL] isEqual:[item feedURL]]) {
+            return p;
+        }
+    }
+    NSMutableDictionary *plist = [NSMutableDictionary dictionary];
+    [plist setValue:[item feedURL] forKey:@"feedURL"];
+    [plist setValue:[item showName] forKey:@"name"];
+    return [Podcast podcastWithPropertyList:plist];
+}
+
+- (void)queueChosenEpisodesNext:(BOOL)next
+{
+    NSIndexSet *rows = [self.episodeTable selectedRowIndexes];
+    __block NSUInteger queued = 0;
+    // Play Next keeps the chosen episodes in their order before the rest
+    [rows enumerateIndexesWithOptions:next ? NSEnumerationReverse : 0 usingBlock:^(NSUInteger row, BOOL *stop) {
+        PodcastEpisode *e = [self episodeAtRow:(NSInteger)row];
+        Podcast *show = [self showOfEpisodeAtRow:(NSInteger)row];
+        if (e) {
+            [self.podcastQueue addEpisode:e feedURL:[show feedURL] showName:[show name] next:next];
+            queued++;
+        }
+    }];
+    if (queued == 0) {
+        return;
+    }
+    [self.podcastQueue save];
+    [self reloadEpisodeRows];
+    [self updateView];
+    // Nothing plays: the queue starts at once
+    PlayerPlaybackState state = [self.playback state];
+    if (state == PlayerPlaybackStopped || state == PlayerPlaybackEmpty) {
+        [self playNextQueuedEpisode];
+    }
+}
+
+- (IBAction)playEpisodeNext:(id)sender
+{
+    [self queueChosenEpisodesNext:YES];
+}
+
+- (IBAction)playEpisodeLater:(id)sender
+{
+    [self queueChosenEpisodesNext:NO];
+}
+
+- (IBAction)removeFromUpNext:(id)sender
+{
+    for (PodcastEpisode *e in [self chosenEpisodes]) {
+        [self.podcastQueue removeEpisode:e];
+    }
+    [self.podcastQueue save];
+    [self reloadEpisodeRows];
+    [self updateView];
+}
+
+- (BOOL)playNextQueuedEpisode
+{
+    PodcastQueueItem *item = [self.podcastQueue popNext];
+    if (item == nil) {
+        return NO;
+    }
+    [self.podcastQueue save];
+    [self playEpisode:[item episode] ofShow:[self showOfQueueItem:item]];
+    return YES;
+}
+
+- (void)podcastEpisodeDidEnd
+{
+    if (self.playingEpisode) {
+        [self.podcastCenter markEpisodes:@[self.playingEpisode] played:YES];
+    }
+    [self playNextQueuedEpisode];
+}
+
 - (PodcastEpisodeFilter)episodeFilter
 {
     NSInteger i = [[NSUserDefaults standardUserDefaults] integerForKey:@"SoundLibraryPodcastFilter"];
     return i == PodcastEpisodesUnplayed || i == PodcastEpisodesDownloaded ? (PodcastEpisodeFilter)i : PodcastEpisodesAll;
 }
 
-- (void)setEpisodeFilter:(PodcastEpisodeFilter)filter
+- (void)setEpisodeFilter:(NSInteger)filter
 {
     [[NSUserDefaults standardUserDefaults] setInteger:filter forKey:@"SoundLibraryPodcastFilter"];
     [self.episodeFilterPopUp selectItemAtIndex:filter];
@@ -306,12 +406,12 @@
 
 - (IBAction)episodeFilterChosen:(id)sender
 {
-    [self setEpisodeFilter:(PodcastEpisodeFilter)[self.episodeFilterPopUp indexOfSelectedItem]];
+    [self setEpisodeFilter:[self.episodeFilterPopUp indexOfSelectedItem]];
 }
 
 - (IBAction)setEpisodeFilterFromMenu:(id)sender
 {
-    [self setEpisodeFilter:(PodcastEpisodeFilter)[sender tag]];
+    [self setEpisodeFilter:[sender tag]];
 }
 
 /// The episodes the filter chosen lets through
@@ -330,6 +430,12 @@
         return NO;
     }
     SEL action = [item action];
+    if (action == @selector(removeFromUpNext:)) {
+        return [self.podcastQueue containsEpisode:e];
+    }
+    if (action == @selector(playEpisodeNext:) || action == @selector(playEpisodeLater:)) {
+        return YES;
+    }
     if (action == @selector(markEpisodeUnplayed:)) {
         return [self.podcastCenter isEpisodePlayed:e];
     }
@@ -414,7 +520,11 @@
 - (void)reloadEpisodeRows
 {
     // The view chosen, not the view state: this runs while a source is chosen
-    if (self.selectedSource.kind == SLSourcePodcasts && self.viewMode == SLViewModeAlbum) {
+    if ([self showingUpNext]) {
+        self.podcastLayout = nil;
+        self.episodeRows = [[self.podcastQueue items] valueForKey:@"episode"];
+        [self.episodeTable setEmptyMessage:NSLocalizedString(@"Nothing is up next. Choose Play Next or Play Later for episodes to play one after the other.", nil)];
+    } else if (self.selectedSource.kind == SLSourcePodcasts && self.viewMode == SLViewModeAlbum) {
         // Every podcast's episodes beneath its picture
         NSArray *groups = SLCoverItemsOfPodcasts(self.podcastShows, nil);
         for (SLCoverItem *group in groups) {
@@ -464,6 +574,14 @@
 
 - (void)playEpisode:(PodcastEpisode *)e ofShow:(Podcast *)show
 {
+    self.playingEpisode = e;
+    self.playingShow = show;
+    [self.podcastCenter setPlayingEpisodeID:[e identifier]];
+    if ([self.podcastQueue containsEpisode:e]) {
+        [self.podcastQueue removeEpisode:e];
+        [self.podcastQueue save];
+        [self reloadEpisodeRows];
+    }
     [self.podcastCenter markEpisodes:@[e] played:YES];
     // From the file when it was downloaded, so it plays without the network
     NSString *file = [self.podcastCenter fileOfEpisode:e];

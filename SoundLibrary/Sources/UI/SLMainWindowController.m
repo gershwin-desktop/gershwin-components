@@ -471,7 +471,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_subscribeButton setFrameOrigin:NSMakePoint(NSMinX([_fullScreenButton frame]) - METRICS_SPACE_12
                                                  - NSWidth([_subscribeButton frame]), pushY)];
     _episodeFilterPopUp = SLMakePopUp(@[NSLocalizedString(@"All Episodes", nil), NSLocalizedString(@"Unplayed", nil),
-                                        NSLocalizedString(@"Downloaded", nil)],
+                                        NSLocalizedString(@"Downloaded", nil), NSLocalizedString(@"Up Next", nil)],
                                       kEpisodeFilterWidth, self, @selector(episodeFilterChosen:));
     [_episodeFilterPopUp setFrameOrigin:NSMakePoint(NSMinX([_subscribeButton frame]) - METRICS_SPACE_8
                                                     - kEpisodeFilterWidth,
@@ -1576,7 +1576,9 @@ static NSString *SLSafeExportName(NSString *name)
     BOOL songs = _selectedSource.kind != SLSourceRadio && _selectedSource.kind != SLSourcePodcasts;
     SLPlaylist *playlist = [self selectedPlaylist];
     if (action == @selector(downloadEpisode:) || action == @selector(deleteEpisodeDownload:)
-        || action == @selector(markEpisodePlayed:) || action == @selector(markEpisodeUnplayed:)) {
+        || action == @selector(markEpisodePlayed:) || action == @selector(markEpisodeUnplayed:)
+        || action == @selector(playEpisodeNext:) || action == @selector(playEpisodeLater:)
+        || action == @selector(removeFromUpNext:)) {
         return [self validateEpisodeItem:item];
     }
     if (action == @selector(printSongList:)) {
@@ -1616,6 +1618,10 @@ static NSString *SLSafeExportName(NSString *name)
             : action == @selector(setRepeatAll:) ? SLRepeatAll : SLRepeatOne;
         [item setState:[_playback repeatMode] == mode ? NSOnState : NSOffState];
         return YES;
+    }
+    if ((action == @selector(playNext:) || action == @selector(addToComingUp:))
+        && _selectedSource.kind == SLSourcePodcasts) {
+        return [[self chosenEpisodes] count] > 0;
     }
     if (action == @selector(getInfo:) || action == @selector(newPlaylistFromSelection:)
         || action == @selector(playNext:) || action == @selector(addToComingUp:)) {

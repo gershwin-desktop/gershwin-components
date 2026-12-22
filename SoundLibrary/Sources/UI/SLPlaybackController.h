@@ -25,6 +25,9 @@
 - (void)playback:(SLPlaybackController *)playback trackDidStop:(SLTrack *)track
          outcome:(SLPlayOutcome)outcome bookmark:(NSInteger)bookmark;
 @optional
+/// A podcast episode played to its end by itself (not stopped).
+- (void)playbackEpisodeDidEnd:(SLPlaybackController *)playback;
+@optional
 /// Radio: the station list changed.
 - (void)playbackStationsDidChange:(SLPlaybackController *)playback;
 @optional

@@ -149,7 +149,7 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(view, NSLocalizedString(@"Show Artwork", nil), @selector(toggleArtwork:), @"g");
     [view addItem:[NSMenuItem separatorItem]];
     NSArray *filters = @[NSLocalizedString(@"Show All Episodes", nil), NSLocalizedString(@"Show Unplayed Episodes", nil),
-                         NSLocalizedString(@"Show Downloaded Episodes", nil)];
+                         NSLocalizedString(@"Show Downloaded Episodes", nil), NSLocalizedString(@"Show Up Next", nil)];
     for (NSUInteger i = 0; i < [filters count]; i++) {
         item = addItem(view, filters[i], @selector(setEpisodeFilterFromMenu:), nil);
         [item setTag:(NSInteger)i];
@@ -894,6 +894,11 @@ static BOOL fileExists(NSString *path)
     if (was) {
         [_mediaRemote playbackStateDidChange:was];
     }
+}
+
+- (void)playbackEpisodeDidEnd:(SLPlaybackController *)playback
+{
+    [_mainWindow podcastEpisodeDidEnd];
 }
 
 - (void)playback:(SLPlaybackController *)playback trackDidStop:(SLTrack *)track

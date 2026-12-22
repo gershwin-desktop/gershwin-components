@@ -102,4 +102,10 @@
 - (IBAction)showNowPlaying:(id)sender;
 @end
 
+/// Podcasts (SLMainWindowController+Streams.m)
+@interface SLMainWindowController (Podcasts)
+/// The podcast episode that played ran out: Up Next goes on.
+- (void)podcastEpisodeDidEnd;
+@end
+
 #endif /* SLMainWindowController_h */

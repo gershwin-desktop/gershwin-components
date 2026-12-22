@@ -716,7 +716,12 @@ static NSString *const kFadeEnabledKey = @"SoundLibraryFadeEnabled";
 
 - (void)radioManagerDidStop:(RadioManager *)manager
 {
+    // Stopping forgets the address first; an episode that ran out keeps it
+    BOOL ended = _streaming && !_live && [manager currentStreamURL] != nil;
     [self changed];
+    if (ended && [_delegate respondsToSelector:@selector(playbackEpisodeDidEnd:)]) {
+        [_delegate playbackEpisodeDidEnd:self];
+    }
 }
 
 - (void)radioManager:(RadioManager *)manager didFailWithError:(NSString *)errorMessage

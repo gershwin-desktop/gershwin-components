@@ -59,6 +59,7 @@
 @end
 @class PodcastEpisode;
 @class Podcast;
+@class PodcastQueue;
 @class RadioStation;
 @class SLPlaylist;
 
@@ -213,6 +214,11 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, copy) NSArray *episodeRows;
 /// The Album view's episodes by podcast, nil in the other views.
 @property (nonatomic, strong) SLAlbumRowLayout *podcastLayout;
+/// Up Next: the episodes to play after the one that plays
+@property (nonatomic, strong) PodcastQueue *podcastQueue;
+/// The episode that plays (or played last) and its show
+@property (nonatomic, strong) PodcastEpisode *playingEpisode;
+@property (nonatomic, strong) Podcast *playingShow;
 @property (nonatomic, assign) BOOL stationsRequested;
 @property (nonatomic, assign) SLSearchScope searchScope;
 @property (nonatomic, assign) BOOL browserShowsComposer;
@@ -311,6 +317,9 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)refreshAllPodcasts:(id)sender;
 - (IBAction)unsubscribeFromPodcast:(id)sender;
 - (IBAction)podcastSettings:(id)sender;
+- (IBAction)playEpisodeNext:(id)sender;
+- (IBAction)playEpisodeLater:(id)sender;
+- (IBAction)removeFromUpNext:(id)sender;
 - (BOOL)validatePodcastItem:(NSMenuItem *)item;
 - (void)streamTable:(NSTableView *)table willDisplayCell:(id)cell column:(NSTableColumn *)column row:(NSInteger)row;
 - (IBAction)downloadEpisode:(id)sender;
@@ -322,6 +331,8 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)setEpisodeFilterFromMenu:(id)sender;
 /// The episode selected in the podcast pane, nil if none.
 - (PodcastEpisode *)chosenEpisode;
+/// Every episode chosen in the podcast pane.
+- (NSArray *)chosenEpisodes;
 /// The cover items of the podcasts listed.
 - (NSArray *)podcastCoverItems;
 /// The podcast's picture, the generic one while it has none.

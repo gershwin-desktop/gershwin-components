@@ -723,11 +723,19 @@ static NSArray *defaultColumns(void)
 
 - (IBAction)playNext:(id)sender
 {
+    if (self.selectedSource.kind == SLSourcePodcasts) {
+        [self playEpisodeNext:sender];
+        return;
+    }
     [self.playback queueTracks:[self selectedTracks] next:YES];
 }
 
 - (IBAction)addToComingUp:(id)sender
 {
+    if (self.selectedSource.kind == SLSourcePodcasts) {
+        [self playEpisodeLater:sender];
+        return;
+    }
     [self.playback queueTracks:[self selectedTracks] next:NO];
 }
 

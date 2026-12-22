@@ -1368,3 +1368,13 @@
 "Delete played episodes:" = "Delete played episodes:";
 
 "Settings for %@" = "Settings for %@";
+
+"Up Next" = "Up Next";
+
+"Show Up Next" = "Show Up Next";
+
+"Play Later" = "Play Later";
+
+"Remove from Up Next" = "Remove from Up Next";
+
+"Nothing is up next. Choose Play Next or Play Later for episodes to play one after the other." = "Nothing is up next. Choose Play Next or Play Later for episodes to play one after the other.";

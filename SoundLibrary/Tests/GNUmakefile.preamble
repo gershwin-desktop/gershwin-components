@@ -70,7 +70,8 @@ t_SLStatusDisplay_TOOL_LIBS += -lgnustep-gui
 # Podcasts: Player's shared podcast model, which Player and SoundLibrary
 # both build, tested here with what SoundLibrary adds to it
 PODCAST_MODEL = ../../Player/PodcastFeedParser.m ../../Player/PodcastEpisode.m \
-	../../Player/PodcastLibrary.m ../../Player/PodcastShowSettings.m \
+	../../Player/PodcastLibrary.m ../../Player/PodcastShowSettings.m ../../Player/PodcastQueue.m \
 	../../Player/PodcastChapter.m ../../Player/PlayerAsync.m
 t_PodcastFeed_OBJC_FILES += $(PODCAST_MODEL)
 t_PodcastLibrary_OBJC_FILES += $(PODCAST_MODEL)
+t_PodcastQueue_OBJC_FILES += $(PODCAST_MODEL)
