@@ -125,6 +125,9 @@ static BOOL fail(NSError **error, NSString *text)
     [all setObject:_name forKey:@"CFBundleName"];
     [all setObject:@"8.0" forKey:@"NSAppVersion"];
     /* Wine names the class of every window after the program's file. */
+    if ([[info objectForKey:BTConsoleKey] boolValue]) {
+        program = BTConsoleWindowProgram;
+    }
     [all setObject:[program lowercaseString] forKey:@"GSX11WindowClass"];
     if (icon != nil) {
         NSString *iconName = [_name stringByAppendingPathExtension:@"png"];

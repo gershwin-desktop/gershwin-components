@@ -150,14 +150,23 @@ int main(void)
       END_SET("menu data for Menu.app")
 
       START_SET("flat state list")
-        NSMutableArray *flat = [NSMutableArray array];
-        CollectStates(root, flat);
+        NSArray *flat = StatesForMenu(root);
         NSArray *expect = [NSArray arrayWithObjects:
           [NSArray arrayWithObjects:@"File", [NSNumber numberWithBool:YES], [NSNumber numberWithInt:0], nil],
           [NSArray arrayWithObjects:@"Open", [NSNumber numberWithBool:YES], [NSNumber numberWithInt:0], nil],
           [NSArray arrayWithObjects:@"Wrap", [NSNumber numberWithBool:NO], [NSNumber numberWithInt:1], nil],
           nil];
         PASS_EQUAL(flat, expect, "depth first title/enabled/state triples without separators and unnamed items");
+
+        GadNode *twice = gad_node_new();
+        gad_node_add_child(twice, Item("Layer", 1, 0));
+        gad_node_add_child(twice, Item("Paste", 1, 0));
+        gad_node_add_child(twice, Item("Layer", 0, 0));
+        gad_node_add_child(twice, Item("Paste", 1, 0));
+        flat = StatesForMenu(twice);
+        PASS([flat count] == 2 && [[[flat objectAtIndex:0] objectAtIndex:0] isEqual:@"Paste"],
+             "a title whose items differ is left out");
+        gad_node_free(twice);
       END_SET("flat state list")
 
       gad_node_free(root);

@@ -7,11 +7,13 @@
 #import "BTPrefix.h"
 #import "BTRegistryText.h"
 
+#include <dirent.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <string.h>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <limits.h>
 
 NSString * const BTPrefixErrorDomain = @"io.github.gershwin-desktop.Bottler.Prefix";
 
@@ -29,6 +31,63 @@ static BOOL isLink(NSString *path)
 {
     struct stat info;
     return lstat([path fileSystemRepresentation], &info) == 0 && S_ISLNK(info.st_mode);
+}
+
+static BOOL failAt(NSError **error, const char *path)
+{
+    return fail(error, [NSString stringWithFormat:
+        NSLocalizedString(@"\"%s\" cannot be used: %s.", @"Error with a path and the reason"), path, strerror(errno)]);
+}
+
+/* YES when the link is there and leads to the target. */
+static BOOL makeLink(const char *target, const char *path)
+{
+    char present[PATH_MAX];
+    ssize_t length = readlink(path, present, sizeof(present) - 1);
+    if (length >= 0) {
+        present[length] = '\0';
+        if (strcmp(present, target) == 0) {
+            return YES;
+        }
+        if (unlink(path) != 0) {
+            return NO;
+        }
+    }
+    return symlink(target, path) == 0;
+}
+
+/* A folder in a place where everybody may write: it has to be this person's. */
+static BOOL makePrivateFolder(const char *path)
+{
+    struct stat info;
+    if (mkdir(path, 0700) != 0 && errno != EEXIST) {
+        return NO;
+    }
+    if (lstat(path, &info) != 0) {
+        return NO;
+    }
+    if (!S_ISDIR(info.st_mode) || info.st_uid != getuid() || (info.st_mode & 022) != 0) {
+        errno = EACCES;
+        return NO;
+    }
+    return YES;
+}
+
+/* The folder with the drives as Wine makes it; holds nothing but links. */
+static BOOL removeFolderOfLinks(const char *path)
+{
+    DIR *folder = opendir(path);
+    if (folder == NULL) {
+        return errno == ENOENT;
+    }
+    struct dirent *entry = NULL;
+    while ((entry = readdir(folder)) != NULL) {
+        if (strcmp(entry->d_name, ".") != 0 && strcmp(entry->d_name, "..") != 0) {
+            unlinkat(dirfd(folder), entry->d_name, 0);
+        }
+    }
+    closedir(folder);
+    return rmdir(path) == 0;
 }
 
 @implementation BTPrefix
@@ -97,6 +156,83 @@ static BOOL isLink(NSString *path)
         [environment setObject:@"C.UTF-8" forKey:@"LC_ALL"];
     }
     return environment;
+}
+
+- (BOOL)prepareDrivesWithError:(NSError **)error
+{
+    struct stat info;
+    const char *directory = [_directory fileSystemRepresentation];
+    if (stat(directory, &info) != 0) {
+        return failAt(error, directory);
+    }
+    /* Named the way Wine names the folder of its server. */
+    char base[64];
+    char drives[128];
+    char link[PATH_MAX];
+    snprintf(base, sizeof(base), "/tmp/.bottler-%u", (unsigned)getuid());
+    snprintf(drives, sizeof(drives), "%s/drives-%llx-%llx", base, (unsigned long long)info.st_dev,
+             (unsigned long long)info.st_ino);
+    if (!makePrivateFolder(base) || !makePrivateFolder(drives)) {
+        return failAt(error, base);
+    }
+    snprintf(link, sizeof(link), "%s/c:", drives);
+    if (!makeLink([[self drive] fileSystemRepresentation], link)) {
+        return failAt(error, link);
+    }
+    snprintf(link, sizeof(link), "%s/z:", drives);
+    if (!makeLink("/", link)) {
+        return failAt(error, link);
+    }
+    NSString *place = [_directory stringByAppendingPathComponent:@"dosdevices"];
+    const char *path = [place fileSystemRepresentation];
+    if ((!isLink(place) && !removeFolderOfLinks(path)) || !makeLink(drives, path)) {
+        return failAt(error, path);
+    }
+    return YES;
+}
+
+- (BOOL)createWithError:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *home = [NSTemporaryDirectory() stringByAppendingPathComponent:
+        [NSString stringWithFormat:@"Bottler-%@", [[NSProcessInfo processInfo] globallyUniqueString]]];
+    /* Wine makes the drive only together with the links. */
+    if (![fm createDirectoryAtPath:[self drive] withIntermediateDirectories:YES attributes:nil error:error]
+        || ![self prepareDrivesWithError:error]
+        || ![fm createDirectoryAtPath:home withIntermediateDirectories:YES attributes:nil error:error]) {
+        return NO;
+    }
+    NSMutableDictionary *environment = [NSMutableDictionary dictionaryWithDictionary:
+        [self environmentWithBase:[[NSProcessInfo processInfo] environment]]];
+    /* Wine leads Desktop and Documents to those of the home it sees, and
+       installers would then put their shortcuts on the person's desktop. */
+    [environment setObject:home forKey:@"HOME"];
+    [environment removeObjectForKey:@"XDG_CONFIG_HOME"];
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    [task setLaunchPath:[self winePath]];
+    [task setArguments:@[@"wineboot", @"-i"]];
+    [task setEnvironment:environment];
+    [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
+    NSString *problem = nil;
+    @try {
+        [task launch];
+        [task waitUntilExit];
+        [self stop];
+    } @catch (NSException *exception) {
+        problem = [exception reason];
+    }
+    [fm removeItemAtPath:home error:NULL];
+    if (problem != nil) {
+        return fail(error, problem);
+    }
+    if ([task terminationStatus] != 0
+        || ![fm fileExistsAtPath:[_directory stringByAppendingPathComponent:@"system.reg"]]) {
+        return fail(error, NSLocalizedString(@"The Windows folder could not be prepared.", @"Error"));
+    }
+    /* Otherwise Wine renews the folder at a start, through the links into
+       the shared Wine. */
+    NSString *stamp = [_directory stringByAppendingPathComponent:@".update-timestamp"];
+    return [@"disable\n" writeToFile:stamp atomically:YES encoding:NSUTF8StringEncoding error:error];
 }
 
 - (BOOL)isRunning
@@ -219,22 +355,27 @@ static BOOL isLink(NSString *path)
 }
 
 /* What an installer left in one of the folders: shortcuts are of no use
-   outside Windows, everything else belongs to the person now. */
+   outside Windows, and empty folders come from Wine.  Everything else belongs
+   to the person now, but never takes the place of a file already there: that
+   is their own, or comes from the same program installed before. */
 - (BOOL)emptyFolder:(NSString *)folder into:(NSString *)personal error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     for (NSString *name in [fm contentsOfDirectoryAtPath:folder error:NULL]) {
-        NSString *path = [folder stringByAppendingPathComponent:name];
         if ([[[name pathExtension] lowercaseString] isEqual:@"lnk"]
             || [[name lowercaseString] isEqual:@"desktop.ini"]) {
             continue;
         }
+        NSString *path = [folder stringByAppendingPathComponent:name];
         NSString *target = [personal stringByAppendingPathComponent:name];
-        if ([fm fileExistsAtPath:target]) {
-            return fail(error, [NSString stringWithFormat:
-                NSLocalizedString(@"\"%@\" already exists.", @"Error with a path"), target]);
-        }
-        if (![fm moveItemAtPath:path toPath:target error:error]) {
+        BOOL isFolder = NO;
+        if (!isLink(path) && [fm fileExistsAtPath:path isDirectory:&isFolder] && isFolder) {
+            if (![self emptyFolder:path into:target error:error]) {
+                return NO;
+            }
+        } else if (![fm fileExistsAtPath:target]
+                   && (![fm createDirectoryAtPath:personal withIntermediateDirectories:YES attributes:nil error:error]
+                       || ![fm moveItemAtPath:path toPath:target error:error])) {
             return NO;
         }
     }

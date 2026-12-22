@@ -8,7 +8,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 TOOL_NAME = btinspect
 btinspect_OBJC_FILES = btinspect.m ../../BTProgramFile.m ../../BTProgramFolder.m \
 	../../BTPartScript.m ../../BTPartMatcher.m ../../BTYAMLReader.m ../../BTManifest.m \
-	../../BTCatalog.m
+	../../BTCatalog.m ../../BTZipFile.m
 btinspect_TOOL_LIBS += -lsqlite3 -lcrypto -lz
 
 ADDITIONAL_INCLUDE_DIRS += -I../..

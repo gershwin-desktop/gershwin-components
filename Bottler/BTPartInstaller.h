@@ -1,0 +1,51 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+#import "BTPartMatcher.h"
+#import "BTPrefix.h"
+
+@class BTInstallerRun;
+
+extern NSString * const BTPartInstallerErrorDomain;
+
+typedef NS_ENUM(NSInteger, BTPartInstallerError) {
+    BTPartInstallerErrorFailed = 1,
+    BTPartInstallerErrorCanceled,
+    /** A program of this system that is needed for it is not installed. */
+    BTPartInstallerErrorTool
+};
+
+/**
+ * Finds and installs the parts of Windows a program needs and does not
+ * bring along.  Waits for downloads and installers, so call it on a
+ * background thread, and only on a Windows folder with its own files, not
+ * with links into the shared Wine.
+ */
+@interface BTPartInstaller : NSObject
+{
+    BTPartMatcher *_matcher;
+    NSString *_scriptPath;
+    NSString *_cacheDirectory;
+    BTInstallerRun *_run;
+    BOOL _isCanceled;
+}
+
+/** The folder keeps downloads, so that the next program finds them there. */
+- (id)initWithScriptPath:(NSString *)scriptPath
+               rulesPath:(NSString *)rulesPath
+          cacheDirectory:(NSString *)cacheDirectory
+                   error:(NSError **)error;
+
+/** BTPartMatch objects for BTMissingFile ones, each part once. */
+- (NSArray *)partsForMissingFiles:(NSArray *)files;
+- (BOOL)installPart:(BTPartMatch *)part inPrefix:(BTPrefix *)prefix error:(NSError **)error;
+/** The newest version of a package of the winget list, without windows. */
+- (BOOL)installPackage:(NSString *)identifier inPrefix:(BTPrefix *)prefix error:(NSError **)error;
+/** From any thread. */
+- (void)cancel;
+
+@end

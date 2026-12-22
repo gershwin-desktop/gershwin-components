@@ -8,7 +8,7 @@ OUT=$(mktemp -d "${TMPDIR:-/tmp}/gad-smoke.XXXXXX")
 mkdir -p "$OUT/modules" "$OUT/platformthemes" "$OUT/lib"
 cp obj/modules/libgtk-appmenu-do.so "$OUT/modules/"
 cp obj/platformthemes/*.so "$OUT/platformthemes/"
-cp obj/lib/libgad-qt-core.so "$OUT/lib/"
+cp obj/lib/libgad-qt-core.so obj/lib/libgad-egui*.so "$OUT/lib/"
 export GTK_PATH=$OUT GTK_MODULES=gtk-appmenu-do
 export QT_PLUGIN_PATH=$OUT QT_QPA_PLATFORMTHEME=gad
 export GNUSTEP_USER_ROOT=$OUT/gs
@@ -24,7 +24,7 @@ run() { # name script activate-path [script argument]
     MOCK_ACTIVATE_PATH=$3 "$0"/obj/mock-menu-server > "$1/$2.server" 2>&1 &
     SERVER=$!
     sleep 1
-    if [ -x "$1/$2" ]; then "$1/$2" 8; else python3 "$0"/tests/$2.py $4 8; fi > "$1/$2.app" 2>&1
+    if [ -x "$1/$2" ]; then LD_PRELOAD=${GAD_PRELOAD:-} "$1/$2" 8; else python3 "$0"/tests/$2.py $4 8; fi > "$1/$2.app" 2>&1
     kill $SERVER
   ' "$ROOT" "$OUT" "$2" "$3" "${4:-}"
   check "$1" "$OUT/$2.server" "UPDATE window="
@@ -80,6 +80,38 @@ if pkg-config --exists gtk+-2.0; then
   check gtk2 $OUT/gtk2-app.server "keyEquivalent = o; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = Open"
   check gtk2 $OUT/gtk2-app.app "ACTIVATED Open"
 fi
+
+# egui: a stand-in for the programs, which are too big for a test
+export GAD_PRELOAD=$OUT/lib/libgad-egui.so
+cp obj/egui-app "$OUT/photocraft"
+cp obj/egui-app "$OUT/wordcraft"
+cp obj/egui-app "$OUT/othercraft"
+absent() { # name file pattern
+  ! grep -q -- "$3" "$2" || { echo "FAIL [$1]: unwanted $3"; fail=1; }
+}
+run egui photocraft 0,0
+S=$OUT/photocraft.server
+check egui $S "keyEquivalent = o; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = \"Open"
+check egui $S "isSeparator = 1"
+check egui $S "enabled = 0;.*title = Save"
+check egui $S "state = 0; title = Rulers"
+check egui $OUT/photocraft.app "TOKEN MODE 600"
+check egui $OUT/photocraft.app "TOKEN FILE GONE"
+check egui $OUT/photocraft.app "AUTH 1"
+check egui $OUT/photocraft.app "KEY 6f STATE 4"
+absent egui $OUT/photocraft.app "CHILD INHERITS"
+absent egui $OUT/photocraft.app "RUN"
+FIRST=$(sed -n 's/^FIRST TOKEN //p' $OUT/photocraft.app)
+[ -n "$FIRST" ] && [ ! -e "$(dirname "$FIRST")" ] || { echo "FAIL [egui]: first token left"; fail=1; }
+run eguitoggle photocraft 1,0,0
+check eguitoggle $OUT/photocraft.app "RUN ui.menu.invoke view.rulers"
+check eguitoggle $S "state = 1; title = Rulers"
+run eguiribbon wordcraft 0,1
+check eguiribbon $OUT/wordcraft.server "title = Home"
+check eguiribbon $OUT/wordcraft.app "RUN engine.execute format.clear"
+DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
+check eguiother $OUT/othercraft.app "NO SERVER"
+unset GAD_PRELOAD
 
 [ -n "${GAD_KEEP:-}" ] && cp $OUT/gtk3-app.app $GAD_KEEP
 [ $fail = 0 ] && echo "PASS" || { tail -n 20 $OUT/*.server $OUT/*.app; }

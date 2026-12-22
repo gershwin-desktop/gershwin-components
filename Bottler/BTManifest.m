@@ -372,6 +372,11 @@ static NSString *SafeRelativePath(NSString *path)
     return [_switches objectForKey:@"Custom"];
 }
 
++ (NSString *)silentArgumentsForType:(NSString *)type
+{
+    return [UsualSwitches(type) objectForKey:@"Silent"];
+}
+
 - (NSString *)silentArguments
 {
     NSString *silent = [_switches objectForKey:@"Silent"];

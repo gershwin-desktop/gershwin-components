@@ -121,6 +121,8 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
     BTPrefix *_prefix;
     NSArray *_command;
     NSString *_folder;
+    NSDictionary *_openArguments;
+    NSString *_windowProgram;
     char **_environment;
     BTDesktopRequests *_requests;
     pid_t _first;
@@ -129,7 +131,9 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
     BOOL _ended;
 }
 
-- (id)initWithPrefix:(BTPrefix *)prefix command:(NSArray *)command folder:(NSString *)folder;
+/* windowProgram is the file name of the program that has the windows. */
+- (id)initWithPrefix:(BTPrefix *)prefix command:(NSArray *)command folder:(NSString *)folder
+       openArguments:(NSDictionary *)openArguments windowProgram:(NSString *)windowProgram;
 /* Returns the launcher's exit status once the last process has ended. */
 - (int)runWithArguments:(NSArray *)arguments requests:(BTDesktopRequests *)requests;
 
@@ -138,12 +142,15 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
 @implementation BTRunningProgram
 
 - (id)initWithPrefix:(BTPrefix *)prefix command:(NSArray *)command folder:(NSString *)folder
+       openArguments:(NSDictionary *)openArguments windowProgram:(NSString *)windowProgram
 {
     self = [super init];
     if (self != nil) {
         _prefix = [prefix retain];
         _command = [command copy];
         _folder = [folder copy];
+        _openArguments = [openArguments copy];
+        _windowProgram = [windowProgram copy];
         NSMutableArray *variables = [NSMutableArray array];
         NSDictionary *environment = [prefix environmentWithBase:[[NSProcessInfo processInfo] environment]];
         for (NSString *name in environment) {
@@ -163,12 +170,14 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
     [_prefix release];
     [_command release];
     [_folder release];
+    [_openArguments release];
+    [_windowProgram release];
     [super dealloc];
 }
 
 - (pid_t)startWithArguments:(NSArray *)arguments
 {
-    return start([_command arrayByAddingObjectsFromArray:BTLaunchArguments(arguments, _prefix)],
+    return start([_command arrayByAddingObjectsFromArray:BTLaunchArguments(arguments, _openArguments, _prefix)],
                  _environment, _folder);
 }
 
@@ -188,8 +197,7 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
    with unsaved documents. */
 - (void)askToQuit
 {
-    NSString *program = [[[_command objectAtIndex:1] componentsSeparatedByString:@"\\"] lastObject];
-    start(@[[_prefix winePath], @"taskkill.exe", @"/im", program], _environment, nil);
+    start(@[[_prefix winePath], @"taskkill.exe", @"/im", _windowProgram], _environment, nil);
 }
 
 - (void)collectEndedProcesses
@@ -276,6 +284,9 @@ static int run(BTDesktopRequests *requests)
     if (![BTWineLinks pointPrefix:[prefix directory] atWine:[store wineDirectory] error:&error]) {
         return fail([error localizedDescription]);
     }
+    if (![prefix prepareDrivesWithError:&error]) {
+        return fail([error localizedDescription]);
+    }
     if (![prefix isRunning]) {
         CGFloat scale = [[NSUserDefaults standardUserDefaults] floatForKey:@"GSScaleFactor"];
         if (![prefix setDotsPerInch:(unsigned int)lround(96 * (scale > 0 ? scale : 1)) error:&error]) {
@@ -283,7 +294,13 @@ static int run(BTDesktopRequests *requests)
         }
     }
 
-    NSMutableArray *command = [NSMutableArray arrayWithObjects:[prefix winePath], program, nil];
+    NSMutableArray *command = [NSMutableArray arrayWithObject:[prefix winePath]];
+    NSString *windowProgram = [[program componentsSeparatedByString:@"\\"] lastObject];
+    if ([[info objectForKey:BTConsoleKey] boolValue]) {
+        [command addObject:BTConsoleProgram];
+        windowProgram = BTConsoleWindowProgram;
+    }
+    [command addObject:program];
     [command addObjectsFromArray:[info objectForKey:BTArgumentsKey] ?: @[]];
     NSString *folder = [prefix pathForWindowsPath:[info objectForKey:BTWorkingFolderKey]];
     if (folder == nil) {
@@ -297,8 +314,9 @@ static int run(BTDesktopRequests *requests)
     if (!keepDescendants() || !watchSignals()) {
         return fail([NSString stringWithUTF8String:strerror(errno)]);
     }
-    BTRunningProgram *running = [[[BTRunningProgram alloc] initWithPrefix:prefix command:command
-                                                                   folder:folder] autorelease];
+    BTRunningProgram *running = [[[BTRunningProgram alloc] initWithPrefix:prefix command:command folder:folder
+                                                            openArguments:[info objectForKey:BTOpenArgumentsKey]
+                                                            windowProgram:windowProgram] autorelease];
     [requests setHandler:running];
     NSArray *arguments = [[NSProcessInfo processInfo] arguments];
     return [running runWithArguments:[arguments subarrayWithRange:NSMakeRange(1, [arguments count] - 1)]

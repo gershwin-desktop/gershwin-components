@@ -77,6 +77,14 @@ int main(void)
          "a damaged command line does no harm");
     PASS([[BTDocumentTypes typesForProgram:program registryTexts:@[@""]] count] == 0,
          "an empty registry has no types");
+    NSArray *commands = @[@[@"\"C:\\v.exe\" --started \"%1\"", @[@"--started", @"%1"]],
+                          @[@"C:\\My v.exe -osint -url \"%l\"", @[@"-osint", @"-url", @"%1"]],
+                          @[@"\"C:\\v.exe\" \"%1\" \"%2\" %*", @[]], @[@"\"C:\\v.exe\" -nohome", @[]],
+                          @[@"C:\\v.exe", @[]], @[@"", @[]]];
+    for (NSArray *command in commands) {
+        PASS_EQUAL([BTDocumentTypes openArgumentsOfCommandLine:[command objectAtIndex:0]] ?: @[],
+                   [command objectAtIndex:1], "how a document is opened");
+    }
     [pool release];
     return 0;
 }

@@ -2,7 +2,7 @@
 
 Part of Menu: the protocol these modules speak is `../GNUStepMenuIPC.h`.
 
-They show the menu bar of GTK 2/3/4 and Qt 5/6 programs in Menu.app, using the same
+They show the menu bar of GTK 2/3/4, Qt 5/6 and some egui programs in Menu.app, using the same
 Distributed Objects protocol (`io.github.gershwin-desktop.MenuServer` and
 `io.github.gershwin-desktop.MenuClient.<pid>`) that GNUstep applications use through the Eau
 theme. No D-Bus is involved.
@@ -10,13 +10,14 @@ theme. No D-Bus is involved.
 Nothing here is built against GTK, GLib or Qt: there are no headers, no development
 packages and no link dependency. The modules are loaded into a process that already runs
 the toolkit and call its functions by symbol name. One binary serves both major versions
-of each toolkit. Build time needs only GNUstep base.
+of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
 
     make
     make install        # PREFIX defaults to /System/Library/Libraries/appmenu-do
     export GTK_PATH=/System/Library/Libraries/appmenu-do GTK_MODULES=gtk-appmenu-do
     export GIO_EXTRA_MODULES=/System/Library/Libraries/appmenu-do/gio/modules
     export QT_PLUGIN_PATH=/System/Library/Libraries/appmenu-do QT_QPA_PLATFORMTHEME=gad
+    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so
 
 `QT_QPA_PLATFORMTHEME=gad` only starts the module and then declines to be a theme; Qt goes on with the next name of the list, so put `gad` first and the real theme after it (`gad:kde`, `gad:gtk3`). A theme listed before `gad` is used and stops the search. The session scripts do this.
 
@@ -53,6 +54,45 @@ of each toolkit. Build time needs only GNUstep base.
   plain C. It looks at the program every 500 ms on the GLib main loop, sends a change,
   hides the in-window menu bar while Menu.app is reachable, and answers activation, state
   and refresh requests of Menu.app on the main thread.
+- `egui/`: PhotoCraft, VectorCraft and WordCraft, as released. See below.
+
+## egui
+
+egui is linked into the program and keeps no menu objects, so there is nothing to call by
+symbol name. The programs of storytold do have a control server for automation
+(newline-delimited JSON on 127.0.0.1), and it lists the menus. The module only asks that
+server; the programs run as they were published.
+
+- `egui/preload.c` is `libgad-egui.so`, loaded with `LD_PRELOAD`. It exports no symbol,
+  needs only the C library and does nothing in a program that is not in its `kPrograms`.
+  In those it switches the server on through the variables the programs document
+  (`PHOTOCRAFT_CONTROL_PORT`, `PHOTOCRAFT_CONTROL_TOKEN_FILE`), waits until the program
+  listens and loads `libgad-egui-core.so`.
+- The token is new for every start and is in a file of mode 0600 in a directory of its own,
+  deleted once the program has read it. It is on no command line, in no environment and in
+  no log. The port is learned from the program's own socket, never by trying ports, so the
+  token is not sent to another program.
+- Nothing happens when the user gave the program a port or a `--control` option, and there
+  is no menu when the user forbade the server in the program's settings.
+- `egui/menu.m` turns the answers into the menu tree, without any connection.
+  PhotoCraft and VectorCraft list their menus (`ui.menu.list`). WordCraft has a ribbon and
+  no menu bar: the permanent tabs become menus, their groups are set apart by lines, and
+  commands that need a value (a font, a color) stay in the ribbon.
+- `egui/egui.m` is the connection. It has a thread and a loop of its own, on which
+  `core/poller.c` runs, and finds the windows of the process with xcb.
+
+An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items are not:
+
+- PhotoCraft refuses `file.*` commands from its control server, so that automation cannot
+  choose files. That check is left alone. An item the user chose in Menu.app reaches the
+  window as its own shortcut, sent as key events, and PhotoCraft then asks for the file
+  itself. An item without a shortcut (Place Embedded) opens the menu inside the window,
+  where the user picks it.
+- WordCraft commands with a shortcut are sent as that shortcut too, since the command by
+  name acts with default values where the shortcut shows a dialog.
+
+To add a program with the same server, add its name to `kPrograms` and test it: a program
+that does not accept the variables may refuse to start.
 
 ## Tests
 
@@ -60,7 +100,8 @@ of each toolkit. Build time needs only GNUstep base.
     make check    # unit tests plus end to end runs against a mock Menu.app on a private
                   # Xvfb display: GTK 3 (menu, key equivalents, check state, menus filled
                   # on use, GMenuModel bar), a GTK 2 program when its headers exist, and
-                  # Qt 5 and Qt 6 through PyQt when installed
+                  # Qt 5 and Qt 6 through PyQt when installed, and egui with a
+                  # stand-in for the programs (tests/egui-app.m)
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched.
 
@@ -82,3 +123,14 @@ of each toolkit. Build time needs only GNUstep base.
   checked on 6.11. The module tests them on known values (a string made with `QString::fromUtf8`, the virtual table of the first window) and switches itself off with a message instead of reading a Qt that differs; a Qt 6 older than 6.2 or newer than 6.40 has no matching plugin file.
 - On NextBSD and the other BSDs Foundation is told the process arguments by the module,
   since only Linux's C runtime hands them over.
+- egui: the menu bar inside the window stays. The programs draw it whenever they have no
+  native menu bar, which they only build for another system, and have no setting for it.
+- egui: with the control server on, these programs do not hand a file to a window that is
+  already open. Opening a second file from the file manager starts a second process.
+  Their AI settings say that launch options manage the connection.
+- egui: VectorCraft and WordCraft do not say which items are checked, and VectorCraft does
+  not list separators, so neither is shown. VectorCraft changes titles instead (Show Rulers,
+  Hide Rulers).
+- egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0 and WordCraft 0.21.0 on Linux.
+  A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
+  tested there.

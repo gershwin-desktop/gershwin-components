@@ -28,6 +28,18 @@ extern NSString * const BTPrefixErrorDomain;
 /** The given environment with what every Wine process here needs. */
 - (NSDictionary *)environmentWithBase:(NSDictionary *)base;
 
+/** Fills the folder with a fresh Windows; takes seconds and needs a display. */
+- (BOOL)createWithError:(NSError **)error;
+
+/**
+ * Makes the links that Wine takes for its drives, in a folder for temporary
+ * files, and leads the Windows folder there.  Foundation reads a file named
+ * "c:" as a drive and loses it, so a program that copies or removes an
+ * application with such files inside would never come to an end.  Needed
+ * before Wine starts, as often as wanted.
+ */
+- (BOOL)prepareDrivesWithError:(NSError **)error;
+
 /** YES while any Wine process works in this folder. */
 - (BOOL)isRunning;
 /** Ends all of them at once, without asking the programs. */

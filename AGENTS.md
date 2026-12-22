@@ -13,7 +13,7 @@ to the SYSTEM domain unless noted.
 - Build one component: `cd <dir> && gmake`
 - Install all: `sudo gmake install` — installs `Libraries` and the
   `PackageManager` framework first, then builds the **library consumers**
-  (`AppGarden Bluetooth Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
+  (`AppGarden Bluetooth Bottler Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
   `gmake` alone skips because they link the shared libs. So a changed
   component only compiles during `install` if it links a backend from
   `Libraries/` or the `PackageManager` framework.
@@ -45,6 +45,17 @@ to the SYSTEM domain unless noted.
   its `NSLocalizedString` calls name in its own `Localizable.strings`.
   `Tests/` compiles the sources in and answers downloads from a web server
   on the loopback address.
+- `Bottler/` turns Windows programs into ordinary applications in
+  `~/Applications`, each with its own Windows folder, on one shared Wine
+  below Application Support (`Resources/Wine.plist` says which version, from
+  where and with which SHA-256). Manual retain/release, Foundation only so
+  far: `BTCommandLine` is the terminal interface (`Bottler -h`),
+  `BTInstallation` does the steps, `Launcher/` is the program copied into
+  every application (it ends Wine with the program and answers the
+  desktop). `WINDOWS-APPS-PLAN.md` holds the plan and what was measured.
+  Never put a file named like `c:` into an application: Foundation drops
+  the name as a drive, and removing the folder then never ends
+  (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -53,6 +64,14 @@ to the SYSTEM domain unless noted.
   and a simulation backend. `defaults write
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
+- `Menu/ToolkitModules/` hands the menus of GTK, Qt and some egui programs to
+  Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
+  serves released storytold programs through their own control server: keep
+  `egui/preload.c` free of exported symbols and dependencies, since every
+  program of the session loads it, and never print or export the token. The
+  session environment is in gershwin-system
+  (`Library/Preferences/ToolkitIntegration.plist`). `make check` there runs the
+  unit tests and the end to end runs on private Xvfb displays.
 - `MIDI/` is the MIDI pane (Network category), built in code; everything it
   shows comes from `MIDIPaneViewState` (Foundation only) and one `-render`.
 - `PackageManager/` builds the `PackageManager.framework` (cross-distro package
@@ -204,6 +223,11 @@ to the SYSTEM domain unless noted.
   podcast and radio directories come from `Player/Tests/Fixtures` through the
   `PlayerPodcastDirectoryURL`/`PlayerRadioDirectoryURL` defaults (file://), so
   no script needs the Internet.
+- `Bottler/Tests/Unit/` (program files, the winget list and manifests, the
+  matching of missing libraries) and `Bottler/Tests/Engine/` (shared Wine,
+  Windows folder, shortcuts, document types and icons, a whole installation
+  with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
+  headless, no Wine and no network.
 - `Books/Tests/Selection/`: ObjectTesting tools for the reading selection
   (`t_TextSelection`, headless, every state x event pair) and the copied text
   (`t_TextExtraction`, headless; `t_CopyToPasteboard` needs `DISPLAY` set to
