@@ -89,6 +89,16 @@ extern NSString *const PodcastManagerFilesDidChangeNotification;
 - (void)searchPodcasts:(NSString *)query;
 
 - (void)subscribeToPodcast:(Podcast *)podcast;
+/// Subscribe to Podcast in either program: the address typed is read
+/// first (a mistyped address or a web page is no podcast) and the show
+/// named as its feed says; COMPLETION gets the show and the episodes
+/// read, or why not, in words (at once for an address that is none).
+- (void)subscribeToFeedAddress:(NSString *)typed
+                    completion:(void (^)(Podcast *show, NSArray *episodes, NSString *error))completion;
+/// Import Podcasts: subscribes to the shows of the OPML file not
+/// subscribed to yet (ADDED) and returns what to say of it; nil for a
+/// file that is no OPML.
+- (NSString *)importPodcastsFromData:(NSData *)data added:(NSArray **)added;
 - (void)unsubscribeFromPodcast:(Podcast *)podcast;
 - (BOOL)isSubscribed:(Podcast *)podcast;
 /// The subscription takes the name, author and picture of its feed as
@@ -97,6 +107,8 @@ extern NSString *const PodcastManagerFilesDidChangeNotification;
 
 /// Read (and cache) the show's episode list from its feed.
 - (void)selectShow:(Podcast *)podcast;
+/// Refresh: the shows' feeds are read again when next chosen.
+- (void)forgetReadEpisodes;
 /// Back to the Shows screen: forgets the current show and its episodes.
 - (void)clearSelectedShow;
 

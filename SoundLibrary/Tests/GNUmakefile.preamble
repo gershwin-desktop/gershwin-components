@@ -88,7 +88,7 @@ t_SLEpisodeList_OBJC_FILES += $(PODCAST_MODEL) ../../Player/Podcast.m
 # The podcast files Player and SoundLibrary share while both run
 t_PodcastSharedFile_OBJC_FILES += $(PODCAST_MODEL)
 t_PodcastSubscriptions_OBJC_FILES += $(PODCAST_MODEL) ../../Player/Podcast.m ../../Player/PodcastManager.m \
-	../../Player/PodcastSearch.m
+	../../Player/PodcastSearch.m ../../Player/PodcastOPML.m
 t_PodcastSubscriptions_TOOL_LIBS += -lgnustep-gui
 # The playing episode's place, which both programs keep alike
 t_PodcastPlaybackMemory_OBJC_FILES += $(PODCAST_MODEL)

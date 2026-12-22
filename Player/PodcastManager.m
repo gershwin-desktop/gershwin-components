@@ -12,6 +12,7 @@
 #import "PodcastSearch.h"
 #import "PodcastFeedParser.h"
 #import "PodcastSharedFile.h"
+#import "PodcastOPML.h"
 
 static NSString *const kPodcastSubscriptionsDefaultsKey = @"PlayerPodcastSubscriptions";
 static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayedEpisodes";
@@ -270,6 +271,70 @@ NSString *const PodcastManagerFilesDidChangeNotification = @"PodcastManagerFiles
     if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateSubscriptions:)]) {
         [_delegate podcastManagerDidUpdateSubscriptions:self];
     }
+}
+
+- (void)subscribeToFeedAddress:(NSString *)typed
+                    completion:(void (^)(Podcast *show, NSArray *episodes, NSString *error))completion
+{
+    NSString *address = PodcastFeedAddress(typed);
+    if (address == nil) {
+        completion(nil, nil, NSLocalizedString(@"Type the address of the feed, as in https://example.com/feed.xml.", @""));
+        return;
+    }
+    Podcast *wanted = [Podcast podcastWithPropertyList:[NSDictionary dictionaryWithObject:address forKey:@"feedURL"]];
+    for (Podcast *existing in _subscriptions) {
+        if ([existing isSamePodcastAs:wanted]) {
+            completion(existing, nil, nil);
+            return;
+        }
+    }
+    void (^done)(Podcast *, NSArray *, NSString *) = [completion copy];
+    [PodcastFeedParser fetchFeedURL:address etag:nil lastModified:nil completion:^(PodcastFeedFetch *result) {
+        if ([result outcome] != PodcastFetchRead) {
+            done(nil, nil, [result errorText] ?: NSLocalizedString(@"The feed could not be read.", @""));
+            [done release];
+            return;
+        }
+        PodcastFeed *feed = [result feed];
+        NSMutableDictionary *plist = [NSMutableDictionary dictionaryWithObject:address forKey:@"feedURL"];
+        [plist setValue:[feed title] ?: address forKey:@"name"];
+        [plist setValue:[feed author] forKey:@"artistName"];
+        [plist setValue:[feed imageURL] forKey:@"artworkURL"];
+        Podcast *show = [Podcast podcastWithPropertyList:plist];
+        [self subscribeToPodcast:show];
+        done(show, [feed episodes], nil);
+        [done release];
+    }];
+}
+
+- (NSString *)importPodcastsFromData:(NSData *)data added:(NSArray **)added
+{
+    NSArray *shows = [PodcastOPML podcastsInData:data];
+    NSMutableArray *subscribed = [NSMutableArray array];
+    for (Podcast *show in shows) {
+        if (![self isSubscribed:show]) {
+            [self subscribeToPodcast:show];
+            [subscribed addObject:show];
+        }
+    }
+    if (added) {
+        *added = subscribed;
+    }
+    if (shows == nil) {
+        return nil;
+    }
+    if ([shows count] == 0) {
+        return NSLocalizedString(@"That file lists no podcasts.", @"");
+    }
+    NSUInteger n = [subscribed count];
+    return n == 0 ? NSLocalizedString(@"You are subscribed to all of these podcasts already.", @"")
+        : n == 1 ? NSLocalizedString(@"Subscribed to 1 podcast.", @"")
+        : [NSString stringWithFormat:NSLocalizedString(@"Subscribed to %lu podcasts.", @""), (unsigned long)n];
+}
+
+- (void)forgetReadEpisodes
+{
+    [_episodeCache removeAllObjects];
 }
 
 #pragma mark - Search
