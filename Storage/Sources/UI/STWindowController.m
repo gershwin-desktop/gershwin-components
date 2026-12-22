@@ -593,7 +593,8 @@ static const int kRefreshTicks = 4;
 - (void)openNode:(uint32_t)node
 {
     STItem *item = [_model itemForNode:node];
-    if (item.isFolder) {
+    /* the Trash is one item: what is in it is gone already */
+    if (item.isFolder && !item.isTrash) {
         [self goToFolder:node select:ST_NONE];
     }
 }
@@ -692,6 +693,17 @@ static const int kRefreshTicks = 4;
 {
     STItem *item = [self selectedItem];
     if (item == nil || _model.state == STScanRunning) {
+        return;
+    }
+    if ([_model isNodeInTrash:item.node]) {
+        NSAlert *already = [[NSAlert alloc] init];
+        [already setMessageText:item.isTrash
+                     ? NSLocalizedString(@"These items are in the Trash already.", @"alert")
+                     : [NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash already.", @"alert"),
+                                                  item.name]];
+        [already setInformativeText:NSLocalizedString(@"Empty the Trash in Workspace to free this space.", @"alert")];
+        [already addButtonWithTitle:NSLocalizedString(@"OK", @"button")];
+        [already runModal];
         return;
     }
     NSAlert *alert = [[NSAlert alloc] init];
@@ -799,7 +811,8 @@ static const int kRefreshTicks = 4;
         [_status setStringValue:_statusText ?: @""];
         return;
     }
-    [_status setStringValue:[NSString stringWithFormat:@"%@   %@", [_model relativePathOfNode:item.node],
+    NSString *where = item.isTrash ? item.name : [_model relativePathOfNode:item.node];
+    [_status setStringValue:[NSString stringWithFormat:@"%@   %@", where,
                                                        STFormatSize(item.size)]];
 }
 

@@ -244,15 +244,17 @@ int st_treemap_build(st_scan *scan, uint32_t index, st_rect bounds, double min_a
             add_ridge(w.rect.x, w.rect.x + w.rect.w, h, &w.surface[1], &w.surface[0]);
             add_ridge(w.rect.y, w.rect.y + w.rect.h, h, &w.surface[3], &w.surface[2]);
         }
-        /* A folder whose contents take no space has nothing to divide. */
-        int divide = n->type == ST_TYPE_DIR && n->first_child != ST_NONE && has_size(scan, n)
+        /* A folder whose contents take no space has nothing to divide, and
+         * the Trash is one item. */
+        int divide = n->type == ST_TYPE_DIR && n->first_child != ST_NONE
+            && (root || !(n->flags & ST_FLAG_TRASH)) && has_size(scan, n)
             && (root || (w.rect.w * w.rect.h >= min_area * 4 && w.rect.w >= 3 && w.rect.h >= 3));
         int in_app = w.in_app;
         if (!root) {
             st_kind kind = kind_of(n);
             if (kind == ST_KIND_APPS && n->type == ST_TYPE_DIR) {
                 in_app = 1;
-            } else if (!divide && n->type == ST_TYPE_DIR) {
+            } else if (!divide && n->type == ST_TYPE_DIR && !(n->flags & ST_FLAG_TRASH)) {
                 kind = folder_kind(scan, n);
             }
             st_tile tile;

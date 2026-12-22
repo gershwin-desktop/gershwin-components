@@ -25,6 +25,7 @@
 "Date Modified" = "Date Modified";
 "Documents" = "Documents";
 "Edit" = "Edit";
+"Empty the Trash in Workspace to free this space." = "Empty the Trash in Workspace to free this space.";
 "Enclosing Folder" = "Enclosing Folder";
 "File" = "File";
 "Help" = "Help";
@@ -35,6 +36,7 @@
 "Home folder" = "Home folder";
 "It and everything in it use %@, but other places still use some of its files, so this frees %@. You can take it out of the Trash later." = "It and everything in it use %@, but other places still use some of its files, so this frees %@. You can take it out of the Trash later.";
 "It and everything in it use %@. You can take it out of the Trash later." = "It and everything in it use %@. You can take it out of the Trash later.";
+"It is already in the Trash." = "It is already in the Trash.";
 "It is no longer there." = "It is no longer there.";
 "It is on another disk and could not be copied to the Trash." = "It is on another disk and could not be copied to the Trash.";
 "It may have been moved, or the disk may no longer be connected." = "It may have been moved, or the disk may no longer be connected.";
@@ -72,6 +74,8 @@
 "The Trash folder could not be made." = "The Trash folder could not be made.";
 "The file manager is not running, or it could not show the item." = "The file manager is not running, or it could not show the item.";
 "The scan was stopped; sizes may be incomplete." = "The scan was stopped; sizes may be incomplete.";
+"These items are in the Trash already." = "These items are in the Trash already.";
+"Trash" = "Trash";
 "Undo" = "Undo";
 "View" = "View";
 "What would you like to look at?" = "What would you like to look at?";
@@ -83,6 +87,7 @@
 "\"%@\" could not be moved to the Trash." = "\"%@\" could not be moved to the Trash.";
 "\"%@\" could not be read." = "\"%@\" could not be read.";
 "\"%@\" could not be shown." = "\"%@\" could not be shown.";
+"\"%@\" is in the Trash already." = "\"%@\" is in the Trash already.";
 "\"%@\" is in the Trash. Empty the Trash to free %@." = "\"%@\" is in the Trash. Empty the Trash to free %@.";
 "\"%@\" is in the Trash. Other places still use it, so this frees no space." = "\"%@\" is in the Trash. Other places still use it, so this frees no space.";
 "byte" = "byte";

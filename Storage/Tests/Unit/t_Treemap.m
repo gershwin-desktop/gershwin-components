@@ -325,6 +325,45 @@ int main(void)
     st_remove_scratch(many);
     free(many);
 
+    /* The Trash is one item: one tile, never divided, and its files are
+     * not offered among the largest files. */
+    char *home = st_make_scratch("t_TreemapTrash");
+    int hr0 = open(home, O_RDONLY | O_DIRECTORY);
+    mkdirat(hr0, ".Trash", 0755);
+    int trd = openat(hr0, ".Trash", O_RDONLY | O_DIRECTORY);
+    st_make_file(trd, "big_copy.jpg", 800000);
+    st_make_file(trd, "other.mp3", 300000);
+    close(trd);
+    st_make_file(hr0, "kept.txt", 200000);
+    close(hr0);
+    st_scan *hs = st_scan_start(home, NULL);
+    st_scan_wait(hs);
+    uint32_t trashNode = ST_NONE, c;
+    for (c = st_scan_node(hs, 0)->first_child; c != ST_NONE; c = st_scan_node(hs, c)->next_sibling) {
+        if (st_scan_node(hs, c)->name_len == 6 && memcmp(st_scan_node(hs, c)->name, ".Trash", 6) == 0) {
+            trashNode = c;
+        }
+    }
+    st_scan_mark_trash(hs, trashNode);
+    st_tiles trashTiles = { 0 };
+    st_treemap_build(hs, 0, (st_rect){ 0, 0, 400, 300 }, 16.0, &trashTiles);
+    int trashTile = 0, inside = 0;
+    for (i = 0; i < trashTiles.count; i++) {
+        if (trashTiles.tiles[i].node == trashNode) {
+            trashTile = trashTiles.tiles[i].leaf && trashTiles.tiles[i].kind == ST_KIND_OTHER;
+        } else if (trashTiles.tiles[i].count == 0 && st_scan_is_below(hs, trashTiles.tiles[i].node, trashNode)) {
+            inside++;
+        }
+    }
+    PASS(trashTile && inside == 0, "the Trash is one tile, nothing of it drawn apart");
+    uint32_t found[4];
+    uint32_t nfound = st_scan_largest_files(hs, 0, found, 4);
+    PASS(nfound == 1 && !st_scan_is_below(hs, found[0], trashNode), "its files are not among the largest files");
+    st_tiles_free(&trashTiles);
+    st_scan_free(hs);
+    st_remove_scratch(home);
+    free(home);
+
     st_tiles_free(&tiles);
     st_scan_free(scan);
     st_remove_scratch(root);

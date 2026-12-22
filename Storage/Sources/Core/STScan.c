@@ -1124,6 +1124,13 @@ int st_scan_remove(st_scan *s, uint32_t index)
     return 0;
 }
 
+void st_scan_mark_trash(st_scan *s, uint32_t index)
+{
+    if (index < s->count) {
+        s->nodes[index].flags |= ST_FLAG_TRASH;
+    }
+}
+
 int st_scan_is_below(st_scan *s, uint32_t index, uint32_t ancestor)
 {
     uint32_t a;
@@ -1151,6 +1158,10 @@ uint32_t st_scan_largest_files(st_scan *s, uint32_t index, uint32_t *out, uint32
     while (top > 0) {
         uint32_t i = stack[--top];
         st_node *n = &s->nodes[i];
+        /* what is in the Trash is not offered again */
+        if (n->flags & ST_FLAG_TRASH) {
+            continue;
+        }
         if (n->type == ST_TYPE_DIR) {
             uint32_t c;
             for (c = n->first_child; c != ST_NONE; c = s->nodes[c].next_sibling) {

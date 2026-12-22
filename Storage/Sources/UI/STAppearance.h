@@ -67,6 +67,8 @@ NSColor *STQuietTextColor(void);
 /// The icon of a disk, the home folder or a folder.
 NSImage *STDiskIcon(void);
 NSImage *STHomeIcon(void);
+/// The Trash, at list size.
+NSImage *STTrashIcon(void);
 /// The icon for a list row, cached by kind of file.
 NSImage *STIconForItem(NSString *name, BOOL isFolder);
 

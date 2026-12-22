@@ -60,6 +60,40 @@ static NSData *trashNameBytes(NSData *name, NSString *trashFolder)
     return [chosen dataUsingEncoding:NSUTF8StringEncoding];
 }
 
+BOOL STIsInTrash(NSData *pathBytes, NSString *trashFolder)
+{
+    struct stat trash;
+    if (trashFolder == nil || stat([trashFolder fileSystemRepresentation], &trash) != 0) {
+        return NO;
+    }
+    /* Compared by disk and inode, folder by folder upwards, so another
+     * spelling of the same place (a link, "..") is recognized too. */
+    char path[PATH_MAX];
+    if ([pathBytes length] == 0 || [pathBytes length] >= sizeof path) {
+        return NO;
+    }
+    memcpy(path, [pathBytes bytes], [pathBytes length]);
+    path[[pathBytes length]] = 0;
+    struct stat st;
+    if (lstat(path, &st) != 0) {
+        return NO;
+    }
+    for (;;) {
+        if (st.st_dev == trash.st_dev && st.st_ino == trash.st_ino) {
+            return YES;
+        }
+        char *slash = strrchr(path, '/');
+        if (slash == NULL || slash == path) {
+            break;
+        }
+        *slash = 0;
+        if (stat(path, &st) != 0) {
+            break;
+        }
+    }
+    return NO;
+}
+
 BOOL STMoveToTrash(NSData *pathBytes, NSString *trashFolder, NSString **reason)
 {
     NSMutableData *source = [pathBytes mutableCopy];
@@ -69,6 +103,12 @@ BOOL STMoveToTrash(NSData *pathBytes, NSString *trashFolder, NSString **reason)
     if (lstat(src, &st) != 0) {
         if (reason) {
             *reason = NSLocalizedString(@"It is no longer there.", @"trash failure");
+        }
+        return NO;
+    }
+    if (STIsInTrash(pathBytes, trashFolder)) {
+        if (reason) {
+            *reason = NSLocalizedString(@"It is already in the Trash.", @"trash failure");
         }
         return NO;
     }

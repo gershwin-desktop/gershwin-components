@@ -9,11 +9,13 @@
 #include <limits.h>
 #include <sys/stat.h>
 #import "STFormat.h"
+#import "STTrash.h"
 
 #include <stdlib.h>
 
 @interface STItem ()
 - (instancetype)initWithNode:(uint32_t)node of:(st_node *)n inApp:(BOOL)inApp;
+- (void)becomeTrash;
 @end
 
 @implementation STItem
@@ -35,17 +37,88 @@
     return self;
 }
 
+- (void)becomeTrash
+{
+    _isTrash = YES;
+    _name = NSLocalizedString(@"Trash", @"the Trash folder in the list");
+    _kind = ST_KIND_OTHER;
+}
+
 @end
 
 @implementation STScanModel {
     st_scan *_scan;
     NSUInteger _removals;
+    /* the Trash, when it is in the scanned folder: the names leading to
+     * it, and its node once the scan found it */
+    NSArray *_trashParts;
+    uint32_t _trashNode;
+    BOOL _rootInTrash;
+}
+
+/* Where the Trash lies relative to the scanned folder. */
+- (void)placeTrash
+{
+    _trashNode = ST_NONE;
+    NSString *root = [[_path stringByResolvingSymlinksInPath] stringByStandardizingPath];
+    NSString *trash = [[STTrashFolder() stringByResolvingSymlinksInPath] stringByStandardizingPath];
+    if ([root isEqual:trash] || [root hasPrefix:[trash stringByAppendingString:@"/"]]) {
+        _rootInTrash = YES;
+        return;
+    }
+    NSString *prefix = [root hasSuffix:@"/"] ? root : [root stringByAppendingString:@"/"];
+    if ([trash hasPrefix:prefix]) {
+        _trashParts = [[trash substringFromIndex:[prefix length]] pathComponents];
+    }
+}
+
+/* Under the lock: finds the Trash's node once the scan has reached it,
+ * and marks it, so it is drawn and listed as one item. */
+- (void)lockedFindTrash
+{
+    if (_trashNode != ST_NONE || [_trashParts count] == 0) {
+        return;
+    }
+    uint32_t at = 0;
+    for (NSString *part in _trashParts) {
+        const char *bytes = [part fileSystemRepresentation];
+        size_t len = strlen(bytes);
+        uint32_t c, found = ST_NONE;
+        for (c = st_scan_node(_scan, at)->first_child; c != ST_NONE; c = st_scan_node(_scan, c)->next_sibling) {
+            st_node *n = st_scan_node(_scan, c);
+            if (n->name_len == len && memcmp(n->name, bytes, len) == 0) {
+                found = c;
+                break;
+            }
+        }
+        if (found == ST_NONE) {
+            return;
+        }
+        at = found;
+    }
+    if (st_scan_node(_scan, at)->type == ST_TYPE_DIR) {
+        _trashNode = at;
+        st_scan_mark_trash(_scan, at);
+    }
+}
+
+- (BOOL)isNodeInTrash:(uint32_t)node
+{
+    if (_rootInTrash) {
+        return YES;
+    }
+    st_scan_lock(_scan);
+    [self lockedFindTrash];
+    BOOL inTrash = _trashNode != ST_NONE && st_scan_is_below(_scan, node, _trashNode);
+    st_scan_unlock(_scan);
+    return inTrash;
 }
 
 - (instancetype)initWithPath:(NSString *)path
 {
     if ((self = [super init])) {
         _path = [path copy];
+        [self placeTrash];
         st_scan_options options = { 0, 1 };
         _scan = st_scan_start([path fileSystemRepresentation], &options);
         if (_scan == NULL) {
@@ -73,6 +146,9 @@
 - (NSUInteger)generation
 {
     st_scan_lock(_scan);
+    /* the window asks for this before each update, so the Trash is
+     * marked before anything is drawn from the new tree */
+    [self lockedFindTrash];
     NSUInteger g = st_scan_count(_scan) + _removals;
     st_scan_unlock(_scan);
     return g;
@@ -122,11 +198,16 @@
 
 - (STItem *)lockedItem:(uint32_t)node
 {
+    [self lockedFindTrash];
     st_node *n = st_scan_node(_scan, node);
     if (n == NULL) {
         return nil;
     }
-    return [[STItem alloc] initWithNode:node of:n inApp:[self lockedIsInApp:node]];
+    STItem *item = [[STItem alloc] initWithNode:node of:n inApp:[self lockedIsInApp:node]];
+    if (node == _trashNode) {
+        [item becomeTrash];
+    }
+    return item;
 }
 
 - (STItem *)itemForNode:(uint32_t)node
@@ -158,8 +239,13 @@
                 || st_kind_for_name(st_scan_node(_scan, node)->name, st_scan_node(_scan, node)->name_len, 1, 0)
                        == ST_KIND_APPS;
             uint32_t i;
+            [self lockedFindTrash];
             for (i = 0; i < count; i++) {
-                [items addObject:[[STItem alloc] initWithNode:kids[i] of:st_scan_node(_scan, kids[i]) inApp:inApp]];
+                STItem *item = [[STItem alloc] initWithNode:kids[i] of:st_scan_node(_scan, kids[i]) inApp:inApp];
+                if (kids[i] == _trashNode) {
+                    [item becomeTrash];
+                }
+                [items addObject:item];
             }
             free(kids);
         }
@@ -266,6 +352,10 @@
             uint32_t i = stack[top];
             int inApp = apps[top];
             st_node *n = st_scan_node(_scan, i);
+            if (n->flags & ST_FLAG_TRASH) {
+                totals[ST_KIND_OTHER] += n->alloc;
+                continue;
+            }
             if (n->type == ST_TYPE_DIR) {
                 if (st_kind_for_name(n->name, n->name_len, 1, 0) == ST_KIND_APPS) {
                     inApp = 1;

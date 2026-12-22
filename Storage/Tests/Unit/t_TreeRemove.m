@@ -207,6 +207,21 @@ int main(void)
     PASS(!STMoveToTrash(path, trash, &reason) && [reason length] > 0, "a missing file says why it did not move");
     [path release];
 
+    /* what is in the Trash already never moves again */
+    path = [[trash dataUsingEncoding: NSUTF8StringEncoding] mutableCopy];
+    reason = nil;
+    PASS(!STMoveToTrash(path, trash, &reason), "the Trash itself is not moved into the Trash");
+    PASS([reason isEqual: @"It is already in the Trash."], "which says so plainly (%s)", [reason UTF8String]);
+    [path appendBytes: "/gone.txt" length: 9];
+    reason = nil;
+    PASS(!STMoveToTrash(path, trash, &reason) && [reason isEqual: @"It is already in the Trash."],
+         "nor is what is in it");
+    PASS([[NSFileManager defaultManager] fileExistsAtPath: [trash stringByAppendingPathComponent: @"gone.txt"]],
+         "which stays where it is");
+    [path release];
+    PASS(STIsInTrash([NSData dataWithBytes: root length: strlen(root)], trash) == NO,
+         "a folder that holds the Trash is not in it");
+
     close(r);
     st_remove_scratch(root);
     free(root);

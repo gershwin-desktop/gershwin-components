@@ -93,6 +93,16 @@ NSImage *STHomeIcon(void)
     return icon;
 }
 
+NSImage *STTrashIcon(void)
+{
+    static NSImage *icon;
+    if (icon == nil) {
+        icon = [[NSImage imageNamed:@"common_RecyclerFull"] copy] ?: [[NSImage imageNamed:@"common_Folder"] copy];
+        [icon setSize:NSMakeSize(ST_LIST_ICON_SIDE, ST_LIST_ICON_SIDE)];
+    }
+    return icon;
+}
+
 NSImage *STIconForItem(NSString *name, BOOL isFolder)
 {
     static NSMutableDictionary *cache;

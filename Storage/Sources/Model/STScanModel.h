@@ -27,6 +27,8 @@
 @property (nonatomic, readonly) BOOL isFolder;
 @property (nonatomic, readonly) BOOL isUnreadable;
 @property (nonatomic, readonly) st_kind kind;
+/// The Trash folder, shown as one item named Trash.
+@property (nonatomic, readonly) BOOL isTrash;
 @end
 
 typedef NS_ENUM(NSInteger, STScanState) {
@@ -49,6 +51,9 @@ typedef NS_ENUM(NSInteger, STScanState) {
 @property (nonatomic, readonly) NSUInteger generation;
 
 - (void)stop;
+
+/// Whether the item is the Trash or in it, so already on its way out.
+- (BOOL)isNodeInTrash:(uint32_t)node;
 
 /// Total size found so far, and how many items.
 - (uint64_t)totalSize;

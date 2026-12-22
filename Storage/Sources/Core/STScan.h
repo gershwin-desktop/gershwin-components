@@ -43,7 +43,8 @@ enum {
     ST_FLAG_LINK_SEEN = 1 << 1,  /* another name of a file counted elsewhere */
     ST_FLAG_REMOVED = 1 << 2,    /* taken out of the tree (moved to the trash) */
     ST_FLAG_EXEC = 1 << 3,       /* a program (executable regular file) */
-    ST_FLAG_DONE = 1 << 4        /* a folder that has been read completely */
+    ST_FLAG_DONE = 1 << 4,       /* a folder that has been read completely */
+    ST_FLAG_TRASH = 1 << 5       /* the Trash: shown as one item */
 };
 
 typedef struct st_node {
@@ -129,6 +130,11 @@ uint32_t st_scan_children(st_scan *scan, uint32_t index, uint32_t *out, uint32_t
  * space, so its size moves to that name.  Returns 0, or -1 for the root
  * or a node already taken out. */
 int st_scan_remove(st_scan *scan, uint32_t index);
+
+/* Marks the node of the Trash folder: what is in it is already on its way
+ * out, so it is drawn as one item and none of it counts among the
+ * largest files.  The caller holds the lock. */
+void st_scan_mark_trash(st_scan *scan, uint32_t index);
 
 /* The space taking a node out would free: its size, less the files in it
  * that keep a name elsewhere in the tree (hard links), which stay. */

@@ -40,7 +40,7 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
     if (![item isKindOfClass:[STItem class]]) {
         return;
     }
-    NSImage *icon = STIconForItem(item.name, item.isFolder);
+    NSImage *icon = item.isTrash ? STTrashIcon() : STIconForItem(item.name, item.isFolder);
     NSRect iconRect = NSMakeRect(NSMinX(frame) + METRICS_SPACE_8 / 2,
                                  NSMidY(frame) - ST_LIST_ICON_SIDE / 2, ST_LIST_ICON_SIDE, ST_LIST_ICON_SIDE);
     [icon drawInRect:iconRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0

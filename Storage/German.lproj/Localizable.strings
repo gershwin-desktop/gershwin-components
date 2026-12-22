@@ -25,6 +25,7 @@
 "Date Modified" = "Änderungsdatum";
 "Documents" = "Dokumente";
 "Edit" = "Bearbeiten";
+"Empty the Trash in Workspace to free this space." = "Entleeren Sie den Papierkorb im Workspace, um diesen Platz freizugeben.";
 "Enclosing Folder" = "Übergeordneter Ordner";
 "File" = "Ablage";
 "Help" = "Hilfe";
@@ -35,6 +36,7 @@
 "Home folder" = "Benutzerordner";
 "It and everything in it use %@, but other places still use some of its files, so this frees %@. You can take it out of the Trash later." = "Der Ordner und sein Inhalt belegen %@, aber einige seiner Dateien werden noch an anderen Orten verwendet, daher werden nur %@ frei. Sie können ihn später wieder aus dem Papierkorb holen.";
 "It and everything in it use %@. You can take it out of the Trash later." = "Der Ordner und sein Inhalt belegen %@. Sie können ihn später wieder aus dem Papierkorb holen.";
+"It is already in the Trash." = "Es liegt bereits im Papierkorb.";
 "It is no longer there." = "Es ist nicht mehr vorhanden.";
 "It is on another disk and could not be copied to the Trash." = "Es liegt auf einer anderen Festplatte und konnte nicht in den Papierkorb kopiert werden.";
 "It may have been moved, or the disk may no longer be connected." = "Vielleicht wurde er bewegt, oder die Festplatte ist nicht mehr angeschlossen.";
@@ -72,6 +74,8 @@
 "The Trash folder could not be made." = "Der Papierkorb konnte nicht angelegt werden.";
 "The file manager is not running, or it could not show the item." = "Die Dateiverwaltung läuft nicht oder konnte das Objekt nicht zeigen.";
 "The scan was stopped; sizes may be incomplete." = "Das Prüfen wurde gestoppt; die Größen sind vielleicht unvollständig.";
+"These items are in the Trash already." = "Diese Objekte liegen bereits im Papierkorb.";
+"Trash" = "Papierkorb";
 "Undo" = "Widerrufen";
 "View" = "Darstellung";
 "What would you like to look at?" = "Was möchten Sie ansehen?";
@@ -83,6 +87,7 @@
 "\"%@\" could not be moved to the Trash." = "\"%@\" konnte nicht in den Papierkorb gelegt werden.";
 "\"%@\" could not be read." = "\"%@\" konnte nicht gelesen werden.";
 "\"%@\" could not be shown." = "\"%@\" konnte nicht gezeigt werden.";
+"\"%@\" is in the Trash already." = "\"%@\" liegt bereits im Papierkorb.";
 "\"%@\" is in the Trash. Empty the Trash to free %@." = "\"%@\" liegt im Papierkorb. Entleeren Sie den Papierkorb, um %@ freizugeben.";
 "\"%@\" is in the Trash. Other places still use it, so this frees no space." = "\"%@\" liegt im Papierkorb. Die Datei wird noch an anderen Orten verwendet, daher wird kein Platz frei.";
 "byte" = "Byte";
