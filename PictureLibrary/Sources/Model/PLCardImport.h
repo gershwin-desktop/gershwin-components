@@ -24,6 +24,9 @@
 @property (nonatomic, assign) NSInteger height;
 @property (nonatomic, assign) NSInteger orientation;
 - (NSString *)name;
+/// The photo's header could not be read (an empty or damaged file), so
+/// it would only fail to import.
+@property (nonatomic, assign) BOOL unreadable;
 /// A photo not in the library yet.
 - (BOOL)isNew;
 @end

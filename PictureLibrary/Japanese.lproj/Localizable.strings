@@ -1075,3 +1075,6 @@
 
 /* ./Sources/Model/PLCardImport.m:265 */
 "The originals on the card were not changed." = "\U30AB\U30FC\U30C9\U4E0A\U306E\U30AA\U30EA\U30B8\U30CA\U30EB\U306F\U5909\U66F4\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/PLCardImportPane.m:449 */
+"Unreadable" = "\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093";

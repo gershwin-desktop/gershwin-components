@@ -33,7 +33,7 @@
 
 - (BOOL)isNew
 {
-    return !_video && !_inLibrary;
+    return !_video && !_inLibrary && !_unreadable;
 }
 
 @end
@@ -105,7 +105,11 @@
             PLPhoto *photo = [[PLPhoto alloc] init];
             photo.originalName = [item name];
             photo.fileSize = item.fileSize;
-            [photo takeInfo:[PLImageInfo infoWithContentsOfFile:item.path]];
+            PLImageInfo *info = [PLImageInfo infoWithContentsOfFile:item.path];
+            // The importer refuses what is no picture; it is marked here so
+            // it is not offered again and again
+            item.unreadable = info.format == nil;
+            [photo takeInfo:info];
             photo.dateTaken = photo.dateTaken ?: item.date;
             item.date = photo.dateTaken;
             item.width = photo.width;

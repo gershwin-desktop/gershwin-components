@@ -25,6 +25,20 @@ static NSString *writeFile(NSString *path, NSString *text, NSDate *date)
   return path;
 }
 
+/* A file a picture reader takes for a JPEG: the start and end markers,
+ * then TEXT. */
+static NSString *writeJPEG(NSString *path, NSString *text, NSDate *date)
+{
+  static const uint8_t markers[4] = {0xFF, 0xD8, 0xFF, 0xD9};
+  NSMutableData *d = [NSMutableData dataWithBytes: markers length: 4];
+  [d appendData: [text dataUsingEncoding: NSUTF8StringEncoding]];
+  [[NSFileManager defaultManager] createDirectoryAtPath: [path stringByDeletingLastPathComponent]
+                            withIntermediateDirectories: YES attributes: nil error: NULL];
+  [d writeToFile: path atomically: NO];
+  [[NSFileManager defaultManager] setAttributes: @{NSFileModificationDate: date} ofItemAtPath: path error: NULL];
+  return path;
+}
+
 static NSArray *namesOf(NSArray *items)
 {
   NSMutableArray *n = [NSMutableArray array];
@@ -49,9 +63,9 @@ int main(void)
     PASS([PLCardContents isVideoFile: @"/x/MVI_0001.MOV"] && [PLCardContents isVideoFile: @"a.mp4"]
          && [PLCardContents isVideoFile: @"00001.MTS"], "camera videos are known");
     PASS(![PLCardContents isVideoFile: @"IMG_0001.JPG"], "a photo is no video");
-    writeFile([dcim stringByAppendingPathComponent: @"101CANON/IMG_0010.JPG"], @"ten", day);
-    writeFile([dcim stringByAppendingPathComponent: @"100CANON/IMG_0002.JPG"], @"two photo", day);
-    writeFile([dcim stringByAppendingPathComponent: @"100CANON/IMG_0001.JPG"], @"one", day);
+    writeJPEG([dcim stringByAppendingPathComponent: @"101CANON/IMG_0010.JPG"], @"ten", day);
+    writeJPEG([dcim stringByAppendingPathComponent: @"100CANON/IMG_0002.JPG"], @"two photo", day);
+    writeJPEG([dcim stringByAppendingPathComponent: @"100CANON/IMG_0001.JPG"], @"one", day);
     writeFile([dcim stringByAppendingPathComponent: @"100CANON/MVI_0003.MOV"], @"a video", day);
     writeFile([dcim stringByAppendingPathComponent: @"100CANON/IMG_0001.CR2"], @"raw", day);
     writeFile([dcim stringByAppendingPathComponent: @"100CANON/._IMG_0001.JPG"], @"hidden", day);
@@ -61,14 +75,14 @@ int main(void)
                "photos and videos folder by folder, hidden files and pictures the library cannot read left out");
     PLCardItem *video = [items count] == 4 ? items[2] : nil;
     PASS(video.video && ![video isNew], "a video is not imported");
-    PASS([items count] == 4 && [items[1] fileSize] == 9, "the size of a file is known");
+    PASS([items count] == 4 && [items[1] fileSize] == 13, "the size of a file is known");
     PASS([[PLCardContents itemsInFolder: [dir stringByAppendingPathComponent: @"none"]] count] == 0,
          "a card that went has nothing");
 
     /* The library has IMG_0002.JPG as an import of it would have made it */
     PLPhoto *had = [[PLPhoto new] autorelease];
     had.originalName = @"IMG_0002.JPG";
-    had.fileSize = 9;
+    had.fileSize = 13;
     had.dateTaken = day;
     PLPhoto *other = [[PLPhoto new] autorelease];
     other.originalName = @"IMG_0010.JPG";
@@ -92,6 +106,21 @@ int main(void)
     PASS_EQUAL([PLCardContents statusLineForItems: @[items[0]] selected: 0], @"1 item, 1 new",
                "one of each");
   END_SET("what is on a card")
+
+  START_SET("photos that cannot be read")
+    NSString *bad = [dir stringByAppendingPathComponent: @"BAD/DCIM/100CANON"];
+    writeJPEG([bad stringByAppendingPathComponent: @"IMG_0001.JPG"], @"fine", day);
+    writeFile([bad stringByAppendingPathComponent: @"IMG_0002.JPG"], @"", day);
+    writeFile([bad stringByAppendingPathComponent: @"IMG_0003.JPG"], @"not a picture at all", day);
+    NSArray *items = [PLCardContents itemsInFolder: [bad stringByDeletingLastPathComponent]];
+    [PLCardContents markItems: items known: [NSSet set]];
+    PASS([items count] == 3 && ![items[0] unreadable] && [items[1] unreadable] && [items[2] unreadable],
+         "an empty file and one that is no picture cannot be read");
+    PASS_EQUAL([PLCardContents newIndexesOfItems: items], [NSIndexSet indexSetWithIndex: 0],
+               "they are neither new nor chosen, so Import All New does not fail on them again");
+    PASS_EQUAL([PLCardContents statusLineForItems: items selected: 0], @"3 items, 1 new",
+               "nor counted as new");
+  END_SET("photos that cannot be read")
 
   START_SET("checking copies")
     uint64_t sum = 0;

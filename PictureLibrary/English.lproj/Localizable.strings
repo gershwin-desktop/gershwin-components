@@ -1075,3 +1075,6 @@
 
 /* ./Sources/Model/PLCardImport.m:265 */
 "The originals on the card were not changed." = "The originals on the card were not changed.";
+
+/* ./Sources/UI/PLCardImportPane.m:449 */
+"Unreadable" = "Unreadable";

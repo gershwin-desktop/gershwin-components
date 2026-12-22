@@ -58,7 +58,7 @@ static const NSUInteger kCachedPictures = 400;
     NSCache *_pictures;
     /// Pictures being made, and those that could not be.
     NSMutableSet *_requested;
-    NSMutableSet *_unreadable;
+    NSMutableSet *_unmadePictures;
     /// Counts the cards shown, so a slow read of an earlier one is dropped.
     NSUInteger _generation;
     BOOL _reading;
@@ -74,7 +74,7 @@ static const NSUInteger kCachedPictures = 400;
         _pictures = [[NSCache alloc] init];
         [_pictures setCountLimit:kCachedPictures];
         _requested = [NSMutableSet set];
-        _unreadable = [NSMutableSet set];
+        _unmadePictures = [NSMutableSet set];
         [self buildViews];
     }
     return self;
@@ -208,7 +208,7 @@ static const NSUInteger kCachedPictures = 400;
         [_indexOfPath removeAllObjects];
         [_pictures removeAllObjects];
         [_requested removeAllObjects];
-        [_unreadable removeAllObjects];
+        [_unmadePictures removeAllObjects];
         [_eventField setStringValue:@""];
         [_grid selectIndexes:[NSIndexSet indexSet]];
         [_grid reloadData];
@@ -377,7 +377,7 @@ static const NSUInteger kCachedPictures = 400;
         return [self videoPicture];
     }
     NSImage *picture = [_pictures objectForKey:item.path];
-    if (picture || [_requested containsObject:item.path] || [_unreadable containsObject:item.path]) {
+    if (picture || [_requested containsObject:item.path] || [_unmadePictures containsObject:item.path]) {
         return picture;
     }
     [_requested addObject:item.path];
@@ -404,7 +404,7 @@ static const NSUInteger kCachedPictures = 400;
     [_requested removeObject:path];
     // One that could not be made is not tried again for this card
     if (image == nil) {
-        [_unreadable addObject:path];
+        [_unmadePictures addObject:path];
         return;
     }
     [_pictures setObject:image forKey:path];
@@ -444,6 +444,9 @@ static const NSUInteger kCachedPictures = 400;
     PLCardItem *item = _items[index];
     if (item.video) {
         return NSLocalizedString(@"Video", nil);
+    }
+    if (item.unreadable) {
+        return NSLocalizedString(@"Unreadable", nil);
     }
     return item.inLibrary ? NSLocalizedString(@"Imported", nil) : nil;
 }
