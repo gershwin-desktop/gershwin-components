@@ -717,7 +717,7 @@
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView
 {
     if (tableView != episodeTableView) {
-        return 0;
+        return [self audiobookNumberOfRowsInTableView:tableView];
     }
     return (NSInteger)[[[PodcastManager sharedManager] episodes] count];
 }
@@ -725,7 +725,7 @@
 - (id)tableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)column row:(NSInteger)row
 {
     if (tableView != episodeTableView) {
-        return nil;
+        return [self audiobookTableView:tableView objectValueForTableColumn:column row:row];
     }
     NSArray *episodes = [[PodcastManager sharedManager] episodes];
     if (row < 0 || (NSUInteger)row >= [episodes count]) {
@@ -751,6 +751,7 @@
    forTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row
 {
     if (tableView != episodeTableView) {
+        [self audiobookTableView:tableView willDisplayCell:cell forTableColumn:tableColumn row:row];
         return;
     }
     if ([cell respondsToSelector:@selector(setDrawsBackground:)]) {

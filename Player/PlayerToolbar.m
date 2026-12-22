@@ -105,6 +105,8 @@ static const CGFloat kSearchMaxWidth = 4000.0;
     case PlayerViewScreenPodcastEpisodes:
         return _episodesToolbar;
     case PlayerViewScreenLocal:
+    case PlayerViewScreenAudiobooks:
+    case PlayerViewScreenAudiobookChapters:
         break;
     }
     return nil;

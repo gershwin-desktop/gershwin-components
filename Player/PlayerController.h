@@ -23,6 +23,7 @@
 @class RadioStation;
 @class Podcast;
 @class PodcastEpisode;
+@class Audiobook;
 
 /**
  * The player window: shows what the PlayerSession (local files and stream
@@ -128,6 +129,27 @@
     NSTimeInterval pendingResumePosition;
     BOOL pendingResumeShouldPlay;
 
+    // Audiobooks: a session of their own, so the music playlist is left
+    // as it is; the list of books, and once one is opened its chapters
+    // and bookmarks in its place
+    PlayerSession *bookSession;
+    Audiobook *currentBook;        // the book in bookSession
+    Audiobook *shownBook;          // the book whose chapters are shown; nil: the list
+    NSScrollView *bookScrollView;
+    NSTableView *bookTableView;
+    NSScrollView *chapterScrollView;
+    NSTableView *chapterTableView;
+    NSScrollView *bookmarkScrollView;
+    NSTableView *bookmarkTableView;
+    NSButton *booksBackButton;
+    NSButton *addBookmarkButton;
+    NSPopUpButton *speedPopUp;
+    PlayerTimelineView *bookTimelineView;
+    NSTimer *bookSaveTimer;
+    NSMutableDictionary *bookCovers;   // identifier -> NSImage
+    NSUInteger shownChapterIndex;      // marked in the chapter list
+    NSUInteger booksBeingAdded;
+
     // Streaming sites
     YTDLPBackend *ytdlpBackend;
     PreferencesController *preferencesController;
@@ -212,6 +234,46 @@
 /// Called from -applicationShouldTerminate: before playback stops, so
 /// the next launch can resume it.
 - (void)savePodcastPlaybackStateForQuit;
+@end
+
+/// Audiobooks, in PlayerController+Audiobook.m
+@interface PlayerController (Audiobook)
+- (IBAction)toggleBrowseAudiobooks:(id)sender;
+- (IBAction)addAudiobook:(id)sender;
+- (IBAction)removeAudiobook:(id)sender;
+- (IBAction)previousChapter:(id)sender;
+- (IBAction)nextChapter:(id)sender;
+- (IBAction)addBookmark:(id)sender;
+- (IBAction)increaseSpeed:(id)sender;
+- (IBAction)decreaseSpeed:(id)sender;
+- (IBAction)setPlaybackSpeed:(id)sender;
+- (void)createAudiobookViews;
+/// The books, and the book of the last run chosen again (playing when
+/// `resume` and it played at quit).
+- (void)setUpAudiobookModeResuming:(BOOL)resume;
+- (void)tearDownAudiobookMode;
+- (void)layoutAudiobookMode;
+- (void)audiobookPlayPause;
+- (void)audiobookStop;
+- (void)audiobookSkipBy:(NSTimeInterval)seconds;
+- (PlayerViewInputs)audiobookViewInputs;
+- (void)showAudiobookPosition:(PlayerViewState)view;
+/// Adds the files and folders as books (a drop on the books screen).
+- (void)addAudiobookPaths:(NSArray *)paths;
+- (void)rebuildAudiobookMenu;
+/// The Audiobooks menu's items, File > Add Audiobook... and the books
+- (BOOL)isAudiobookMenuItem:(NSMenuItem *)item;
+- (BOOL)validateAudiobookMenuItem:(NSMenuItem *)item;
+/// The book session's messages, from PlayerController's session delegate
+- (void)audiobookSessionDidChangeState;
+- (void)audiobookSessionDidChangeTrack;
+/// Keeps where the book is, before the app quits.
+- (void)saveAudiobookStateForQuit;
+- (NSInteger)audiobookNumberOfRowsInTableView:(NSTableView *)tableView;
+- (id)audiobookTableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)column
+                     row:(NSInteger)row;
+- (void)audiobookTableView:(NSTableView *)tableView willDisplayCell:(id)cell
+            forTableColumn:(NSTableColumn *)column row:(NSInteger)row;
 @end
 
 #endif /* PlayerController_h */

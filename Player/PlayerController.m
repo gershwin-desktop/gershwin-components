@@ -27,6 +27,8 @@ NSString *const PlayerDefaultsPodcastEpisode = @"PlayerPodcastEpisode";
 NSString *const PlayerDefaultsPodcastPosition = @"PlayerPodcastPosition";
 NSString *const PlayerDefaultsPodcastPlaying = @"PlayerPodcastPlaying";
 NSString *const PlayerDefaultsPlaylist = @"PlayerPlaylist";
+NSString *const PlayerDefaultsAudiobook = @"PlayerAudiobook";
+NSString *const PlayerDefaultsAudiobookPlaying = @"PlayerAudiobookPlaying";
 
 // Content size the window opens with
 static const CGFloat kDefaultWidth = 520.0;
@@ -80,6 +82,14 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [[session playlist] setRepeat:[defaults boolForKey:PlayerDefaultsRepeat]];
         [[session playlist] setShuffle:[defaults boolForKey:PlayerDefaultsShuffle]];
 
+        // The files of a book follow each other without a cross-fade, as
+        // the parts of one recording
+        bookSession = [[PlayerSession alloc] initWithMedia:[[[StreamPlayer alloc] init] autorelease]];
+        [bookSession setDelegate:self];
+        [bookSession setCrossfadeDuration:0];
+        [bookSession setVolume:[session volume]];
+        [bookSession setMuted:[session muted]];
+
         [self applyFadePreference];
         /* Preferences stays open while playing, so a fade setting takes
            effect as soon as it is changed there */
@@ -108,6 +118,12 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [NSObject cancelPreviousPerformRequestsWithTarget:self];
     [session setDelegate:nil];
     [session release];
+    [bookSaveTimer invalidate];
+    [bookSession setDelegate:nil];
+    [bookSession release];
+    [currentBook release];
+    [shownBook release];
+    [bookCovers release];
     [coverImages release];
     [streamTitles release];
     [currentItemName release];
@@ -188,7 +204,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [session restoreState:[defaults dictionaryForKey:PlayerDefaultsPlaylist]];
         [self playlistDidChange];
         NSInteger mode = [defaults integerForKey:PlayerDefaultsMode];
-        if (mode == PlayerModeRadio || mode == PlayerModePodcast) {
+        if (mode == PlayerModeRadio || mode == PlayerModePodcast || mode == PlayerModeAudiobook) {
             [self switchToMode:(PlayerMode)mode resuming:YES];
         }
     }
@@ -225,9 +241,13 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     if (playerMode == PlayerModePodcast && currentPlayingEpisode != nil) {
         [self savePodcastPlaybackStateForQuit];
     }
+    if (playerMode == PlayerModeAudiobook) {
+        [self saveAudiobookStateForQuit];
+    }
     [defaults synchronize];
 
-    BOOL radioPlaying = [[RadioManager sharedManager] isPlaying];
+    BOOL radioPlaying = [[RadioManager sharedManager] isPlaying]
+        || [bookSession state] == PlayerPlaybackPlaying;
     if (([session state] != PlayerPlaybackPlaying && !radioPlaying)
         || [PreferencesController fadeDuration] <= 0) {
         return NSTerminateNow;
@@ -257,6 +277,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [fadeTimer invalidate];
         fadeTimer = nil;
         [session stop];
+        [bookSession stop];
         [[RadioManager sharedManager] stop];
         quittingAfterFade = YES;
         [NSApp replyToApplicationShouldTerminate:YES];
@@ -391,6 +412,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
     [self createRadioViews];
     [self createPodcastViews];
+    [self createAudiobookViews];
     toolbars = [[PlayerToolbars alloc] initWithRadioSearchField:searchField
                                              podcastSearchField:podcastSearchField
                                                 subscribeButton:subscribeButton
@@ -502,13 +524,18 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [videoView setHidden:!v.video];
     [self setViews:[self trackInfoViews] hidden:!v.trackInfo];
     [timeSlider setHidden:!v.positionSlider];
-    [podcastTimelineView setHidden:!v.timeline];
     [self setViews:@[currentTimeLabel, totalTimeLabel] hidden:!(v.positionSlider || v.timeline)];
     [searchField setHidden:!v.radioSearch];
     [radioTextLabel setHidden:!v.radioText];
     [statusLabel setHidden:!v.status];
     [self setViews:@[podcastSearchField, subscribeButton] hidden:!v.podcastSearch];
     [self setViews:@[backButton, episodeScrollView, showNotesScrollView] hidden:!v.episodes];
+    [bookScrollView setHidden:!v.audiobooks];
+    [self setViews:@[booksBackButton, addBookmarkButton, speedPopUp, chapterScrollView,
+                     bookmarkScrollView] hidden:!v.bookDetail];
+    // Both use the time labels; only a book's screen has its timeline
+    [bookTimelineView setHidden:!(v.timeline && v.bookDetail)];
+    [podcastTimelineView setHidden:!(v.timeline && !v.bookDetail)];
     [self showToolbar:v.toolbar ? [toolbars toolbarForScreen:view.screen] : nil];
     [self setViews:[self transportViews] hidden:!v.transport];
     [self setViews:[self volumeViews] hidden:!v.volume];
@@ -524,6 +551,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     } else if (view.screen == PlayerViewScreenPodcastShows
                || view.screen == PlayerViewScreenPodcastEpisodes) {
         [self layoutPodcastMode];
+    } else if (view.screen == PlayerViewScreenAudiobooks
+               || view.screen == PlayerViewScreenAudiobookChapters) {
+        [self layoutAudiobookMode];
     } else {
         [self layoutLocalMode];
     }
@@ -780,10 +810,18 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         }
         return NO;
     case NSLeftArrowFunctionKey:
+        if (playerMode == PlayerModeAudiobook) {
+            [self audiobookSkipBy:-kSkipSeconds];
+            return YES;
+        }
         [session skipBy:-kSkipSeconds];
         [self renderPosition];
         return YES;
     case NSRightArrowFunctionKey:
+        if (playerMode == PlayerModeAudiobook) {
+            [self audiobookSkipBy:kSkipSeconds];
+            return YES;
+        }
         [session skipBy:kSkipSeconds];
         [self renderPosition];
         return YES;
@@ -806,6 +844,11 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 - (void)handleDroppedFiles:(NSArray *)paths
 {
+    // On the audiobooks screens what is dropped is a book to add
+    if (playerMode == PlayerModeAudiobook) {
+        [self addAudiobookPaths:paths];
+        return;
+    }
     NSArray *files = [self mediaFilesInPaths:paths];
     if ([files count] == 0) {
         [self showNoMediaAlert];
@@ -1028,6 +1071,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 {
     NSTimeInterval duration = [PreferencesController fadeDuration];
     [session setFadeDuration:duration];
+    [bookSession setFadeDuration:duration];
     [[RadioManager sharedManager] setFadeDuration:duration];
 }
 
@@ -1063,6 +1107,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [self radioPlayPause];
     } else if (playerMode == PlayerModePodcast) {
         [self podcastPlayPause];
+    } else if (playerMode == PlayerModeAudiobook) {
+        [self audiobookPlayPause];
     } else {
         [session togglePlayPause];
     }
@@ -1074,6 +1120,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [self radioStop];
     } else if (playerMode == PlayerModePodcast) {
         [self podcastStop];
+    } else if (playerMode == PlayerModeAudiobook) {
+        [self audiobookStop];
     } else {
         [session stop];
     }
@@ -1085,6 +1133,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [self radioNextStation];
     } else if (playerMode == PlayerModePodcast) {
         [self podcastNextEpisode];
+    } else if (playerMode == PlayerModeAudiobook) {
+        [self nextChapter:sender];
     } else {
         [session next];
     }
@@ -1096,6 +1146,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [self radioPreviousStation];
     } else if (playerMode == PlayerModePodcast) {
         [self podcastPreviousEpisode];
+    } else if (playerMode == PlayerModeAudiobook) {
+        [self previousChapter:sender];
     } else {
         [session previous];
     }
@@ -1170,7 +1222,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 - (void)mediaRemoteStop
 {
-    if (playerMode == PlayerModeRadio || playerMode == PlayerModePodcast) {
+    if (playerMode != PlayerModeLocal) {
         [self stop:nil];
     } else {
         [session stop];
@@ -1198,6 +1250,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 - (void)applyVolume:(float)volume
 {
     [session setVolume:volume];
+    [bookSession setVolume:volume];
     [[RadioManager sharedManager] setVolume:volume];
 }
 
@@ -1229,6 +1282,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     // The checkbox has already flipped when it sends this
     BOOL muted = (sender == muteCheckbox) ? ([muteCheckbox state] == NSOnState) : ![session muted];
     [session setMuted:muted];
+    [bookSession setMuted:muted];
     [[RadioManager sharedManager] setMuted:muted];
     [muteCheckbox setState:muted ? NSOnState : NSOffState];
     [[NSUserDefaults standardUserDefaults] setBool:muted forKey:PlayerDefaultsMuted];
@@ -1242,6 +1296,12 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     // tell whether this callback is a real transition or the same state
     // arriving twice.
     NSString *wasStatus = [mediaRemote playbackStatus];
+    if (aSession == bookSession) {
+        [self audiobookSessionDidChangeState];
+        [mediaRemote notePlaybackChanged];
+        [mediaRemote playbackStateDidChange:wasStatus];
+        return;
+    }
     if (playerMode == PlayerModeLocal) {
         [self runPositionTimer:[session state] == PlayerPlaybackPlaying];
     }
@@ -1258,6 +1318,10 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 - (void)playerSessionDidChangeTrack:(PlayerSession *)aSession
 {
+    if (aSession == bookSession) {
+        [self audiobookSessionDidChangeTrack];
+        return;
+    }
     [videoRenderView clear];
     [self showCoverArt];
     [self updateTrackInfo];
@@ -1275,6 +1339,11 @@ static const NSTimeInterval kBrowseDelay = 0.5;
                 error:(NSError *)error userOpened:(BOOL)userOpened
 {
     NSLog(@"Player: cannot play %@: %@", item, [error localizedDescription]);
+    if (aSession == bookSession) {
+        // The status line says so (lastError); a missing file of a book
+        // is no reason to interrupt
+        return;
+    }
     // The window shows every failure (the session's lastError); only what
     // the user opened is worth interrupting them for
     if (!userOpened) {
@@ -1297,6 +1366,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 - (void)playerSession:(PlayerSession *)aSession didDiscoverVideoWithWidth:(int)width
                height:(int)height
 {
+    if (aSession == bookSession) {
+        return;
+    }
     showingVideo = YES;
     [self render];
 }
@@ -1304,6 +1376,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 - (void)playerSession:(PlayerSession *)aSession didDecodeVideoFrameData:(NSData *)data
                 width:(int)width height:(int)height
 {
+    if (aSession == bookSession) {
+        return;
+    }
     if (![videoView isHidden]) {
         [videoRenderView setFrameData:data width:width height:height];
     }
@@ -1349,6 +1424,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [self tearDownRadioMode];
     } else if (playerMode == PlayerModePodcast) {
         [self tearDownPodcastMode];
+    } else if (playerMode == PlayerModeAudiobook) {
+        [self tearDownAudiobookMode];
     }
     if (mode != PlayerModeLocal) {
         [session stop];
@@ -1360,12 +1437,15 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [self setUpRadioModeResuming:resume];
     } else if (mode == PlayerModePodcast) {
         [self setUpPodcastModeResuming:resume];
+    } else if (mode == PlayerModeAudiobook) {
+        [self setUpAudiobookModeResuming:resume];
     } else {
         [self playlistDidChange];
     }
     [self render];
     [mainWindow makeFirstResponder:mode == PlayerModeRadio ? (NSResponder *)searchField
                                  : mode == PlayerModePodcast ? (NSResponder *)podcastSearchField
+                                 : mode == PlayerModeAudiobook ? (NSResponder *)bookTableView
                                  : (NSResponder *)contentView];
 }
 
@@ -1375,6 +1455,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 {
     if (playerMode == PlayerModeLocal) {
         return [session state];
+    }
+    if (playerMode == PlayerModeAudiobook) {
+        return [bookSession state];
     }
     RadioManager *radio = [RadioManager sharedManager];
     // A station chosen but not tuned in yet, or one being looked up, is
@@ -1388,6 +1471,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 
 - (BOOL)shownPausePending
 {
+    if (playerMode == PlayerModeAudiobook) {
+        return [bookSession isPausePending];
+    }
     return playerMode == PlayerModeLocal ? [session isPausePending]
                                          : [[RadioManager sharedManager] isPausePending];
 }
@@ -1409,6 +1495,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         inputs.fullscreen = isFullscreen;
         inputs.showsVideo = showingVideo;
         return inputs;
+    }
+    if (playerMode == PlayerModeAudiobook) {
+        return [self audiobookViewInputs];
     }
     RadioManager *radio = [RadioManager sharedManager];
     PlayerViewInputs inputs = PlayerViewInputsMake(playerMode == PlayerModeRadio
@@ -1494,6 +1583,10 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 {
     [currentTimeLabel setStringValue:view.currentTime];
     [totalTimeLabel setStringValue:view.totalTime];
+    if (playerMode == PlayerModeAudiobook) {
+        [self showAudiobookPosition:view];
+        return;
+    }
     if (playerMode == PlayerModePodcast) {
         RadioManager *radio = [RadioManager sharedManager];
         [podcastTimelineView setEnabled:view.sliderEnabled];
@@ -1649,9 +1742,14 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 // carousel tells them apart.
 - (NSImage *)placeholderCoverForItem:(NSString *)item
 {
+    return [self placeholderCoverWithTitle:[[PlayerMediaInfo infoForItem:item] title]
+        ?: [self displayNameForItem:item]];
+}
+
+- (NSImage *)placeholderCoverWithTitle:(NSString *)title
+{
     NSSize size = NSMakeSize(256, 256);
     NSImage *image = [[[NSImage alloc] initWithSize:size] autorelease];
-    NSString *title = [[PlayerMediaInfo infoForItem:item] title] ?: [self displayNameForItem:item];
 
     [image lockFocus];
     NSGradient *gradient = [[[NSGradient alloc]
@@ -1801,6 +1899,9 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     if (action == @selector(toggleFullscreen:)) {
         [item setTitle:isFullscreen ? NSLocalizedString(@"Exit Full Screen", @"") : NSLocalizedString(@"Enter Full Screen", @"")];
         return YES;
+    }
+    if ([self isAudiobookMenuItem:item]) {
+        return [self validateAudiobookMenuItem:item];
     }
     if (action == @selector(toggleBrowsePodcasts:) || [[item representedObject] isKindOfClass:[Podcast class]]) {
         return [self validatePodcastMenuItem:item];

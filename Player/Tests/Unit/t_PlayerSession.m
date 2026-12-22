@@ -33,6 +33,7 @@
   float fadeTarget;
   NSTimeInterval fadeDuration;
   int closes;
+  float rate;         /* the speed last asked for; 0 until then */
 }
 - (void)finishTrack;
 - (void)finishConnecting;
@@ -104,6 +105,8 @@
 - (void)setVolume:(float)v { volume = v; }
 - (BOOL)muted { return muted; }
 - (void)setMuted:(BOOL)m { muted = m; }
+- (void)setPlaybackRate:(float)r { rate = r; }
+- (float)playbackRate { return rate; }
 - (void)finishTrack
 {
   playing = NO;
@@ -810,6 +813,28 @@ int main(void)
     [s stop];
     PASS(m->closes == closes + 1, "stop cuts it off at once");
   END_SET("fading switched off")
+
+  START_SET("speed and starting in the middle")
+    FakeMedia *m = [[FakeMedia new] autorelease];
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];
+    PASS([s playbackRate] == 1.0f, "items play at normal speed by default");
+    [s setPlaybackRate: 1.5f];
+    PASS(m->rate == 1.5f, "a speed goes to the media player at once");
+    [[s playlist] setShuffle: YES];
+    [s playItems: tracks() fromIndex: 1 atTime: 42];
+    PASS([s state] == PlayerPlaybackPlaying && [m->openedURL isEqual: @"/music/2.mp3"],
+         "a list can be played from an item");
+    PASS(m->position == 42, "starting that item at the time asked for");
+    PASS(m->rate == 1.5f, "at the speed set before");
+    PASS([[[s playlist] items] isEqual: tracks()] && ![[s playlist] shuffle],
+         "in the order given, not shuffled");
+    m->rate = 0;
+    [m finishTrack];
+    PASS([m->openedURL isEqual: @"/music/3.mp3"] && m->rate == 1.5f,
+         "the next item plays at the same speed");
+    [s setPlaybackRate: -2];
+    PASS([s playbackRate] == 1.0f, "a speed that makes no sense is normal");
+  END_SET("speed and starting in the middle")
 
   [arp release];
   return 0;
