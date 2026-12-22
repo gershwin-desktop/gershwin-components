@@ -1,6 +1,6 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_Gad t_QtStub t_MainSync t_EguiMenu
+TEST_TOOL_NAME = t_Gad t_QtStub t_MainSync t_EguiMenu t_Poller
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../../core
 
@@ -11,6 +11,9 @@ t_MainSync_OBJC_FILES = t_MainSync.m
 t_MainSync_TOOL_LIBS += -lpthread
 
 # The test macros release by hand, the module does not.
+t_Poller_OBJC_FILES = t_Poller.m
+t_Poller_TOOL_LIBS += -lpthread
+
 t_EguiMenu_OBJC_FILES = t_EguiMenu.m ../../egui/menu.m
 ../../egui/menu.m_FILE_FLAGS = -fobjc-arc
 
