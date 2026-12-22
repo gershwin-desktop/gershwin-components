@@ -27,6 +27,10 @@
 /// The block device, when the mount table names one.
 @property (nonatomic, readonly, copy) NSString *device;
 @property (nonatomic, readonly, copy) NSString *dcimPath;
+/// Which file system the DCIM folder is on and when it was made, so a
+/// card put in where another was, under the same name and device, is
+/// not taken for the one before.
+@property (nonatomic, copy) NSString *stamp;
 
 - (instancetype)initWithMountPoint:(NSString *)mountPoint device:(NSString *)device dcim:(NSString *)dcim;
 @end

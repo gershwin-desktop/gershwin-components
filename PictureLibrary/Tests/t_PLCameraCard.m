@@ -100,6 +100,17 @@ int main(void)
     PASS_EQUAL([found[0] device], @"/dev/sdb1", "the device comes from the mount table");
     PASS([found[1] device] == nil, "a folder not in the table has none");
 
+    /* Another card in the same reader, mounted at the same place, before
+     * the window looked again */
+    PLCameraCard *before = found[0];
+    [fm removeItemAtPath: [media stringByAppendingPathComponent: @"EOS DIGITAL"] error: NULL];
+    makeFolder([media stringByAppendingPathComponent: @"EOS DIGITAL/DCIM/100CANON"]);
+    found = [PLCardDetector cardsFromMounts: mounts roots: roots];
+    PASS([found count] == 3 && ![found[0] isEqual: before],
+         "a card put in where another was is another card, not the one shown before");
+    PASS([[PLCardDetector cardsFromMounts: mounts roots: roots][0] isEqual: found[0]],
+         "the same card looked at again is the same");
+
     [fm removeItemAtPath: [media stringByAppendingPathComponent: @"EOS DIGITAL"] error: NULL];
     found = [PLCardDetector cardsFromMounts: mounts roots: roots];
     PASS_EQUAL(names(found), (@[@"mnt", @"NIKON D50"]), "a card taken out is gone");

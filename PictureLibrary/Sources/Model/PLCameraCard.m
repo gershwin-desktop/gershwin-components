@@ -7,6 +7,7 @@
 #import "PLCameraCard.h"
 #include <stdio.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
 #include <sys/param.h>
 #include <sys/ucred.h>
@@ -38,7 +39,8 @@
     }
     PLCameraCard *card = other;
     return [_mountPoint isEqual:card.mountPoint] && [_dcimPath isEqual:card.dcimPath]
-        && (_device == card.device || [_device isEqual:card.device]);
+        && (_device == card.device || [_device isEqual:card.device])
+        && (_stamp == card.stamp || [_stamp isEqual:card.stamp]);
 }
 
 - (NSUInteger)hash
@@ -191,7 +193,14 @@ static NSString *dcimFolderIn(NSString *path)
         if (dcim == nil) {
             continue;
         }
-        [cards addObject:[[PLCameraCard alloc] initWithMountPoint:point device:deviceOf[point] dcim:dcim]];
+        PLCameraCard *card = [[PLCameraCard alloc] initWithMountPoint:point device:deviceOf[point] dcim:dcim];
+        struct stat st;
+        if (stat([dcim fileSystemRepresentation], &st) == 0) {
+            card.stamp = [NSString stringWithFormat:@"%llu:%llu:%lld.%09ld", (unsigned long long)st.st_dev,
+                                                    (unsigned long long)st.st_ino, (long long)st.st_ctim.tv_sec,
+                                                    (long)st.st_ctim.tv_nsec];
+        }
+        [cards addObject:card];
     }
     [cards sortUsingComparator:^NSComparisonResult(PLCameraCard *a, PLCameraCard *b) {
         // Lowercased first: the numeric search ignores the case flag

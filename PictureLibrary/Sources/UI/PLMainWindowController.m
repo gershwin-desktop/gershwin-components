@@ -238,6 +238,7 @@ static NSColor *gridColor(void)
     [_sourceList setDataSource:(id)self];
     [_sourceList setDelegate:(id)self];
     [_sourceList setTarget:self];
+    [_sourceList setAction:@selector(sourceClicked:)];
     [_sourceList setDoubleAction:@selector(sourceDoubleClicked:)];
     [_sourceList setMenu:[self sourceListMenu]];
     [_sourceList registerForDraggedTypes:@[PLPhotoIDsPboardType, NSFilenamesPboardType]];

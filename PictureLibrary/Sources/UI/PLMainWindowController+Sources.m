@@ -289,6 +289,18 @@ static PLSourceItem *findItem(PLSourceItem *item, int64_t albumID)
     return menu;
 }
 
+- (void)sourceClicked:(id)sender
+{
+    // The row clicked may already count as chosen to the list (a card
+    // that took the row of one taken out), so no change is announced; what
+    // is shown follows the item clicked, not the row
+    NSInteger row = [self.sourceList clickedRow];
+    PLSourceItem *item = row >= 0 ? [self.sourceList itemAtRow:row] : nil;
+    if (item && !item.group && item != self.selectedSource) {
+        [self selectSourceItem:item];
+    }
+}
+
 - (void)sourceDoubleClicked:(id)sender
 {
     PLSourceItem *item = [self.sourceList itemAtRow:[self.sourceList clickedRow]];
