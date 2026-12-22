@@ -33,6 +33,9 @@
 - (long long)sizeOfEpisodes:(NSArray *)episodeIDs;
 /// The bytes all downloads take.
 - (long long)totalSize;
+/// Deletes the downloaded files of these episodes but KEEPID's and
+/// forgets them; returns how many were removed.
+- (NSUInteger)removeEpisodes:(NSArray *)episodeIDs except:(NSString *)keepID;
 
 /// Where an episode's file goes: the podcast's folder, the episode's
 /// title, and the extension of its address (else of its type).

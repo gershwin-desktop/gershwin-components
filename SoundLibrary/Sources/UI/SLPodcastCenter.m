@@ -178,23 +178,7 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
     [self changed];
 }
 
-- (void)removeDownloadsOfShow:(Podcast *)show
-{
-    NSFileManager *fm = [NSFileManager defaultManager];
-    for (PodcastEpisode *e in [self episodesOfShow:show]) {
-        NSString *identifier = [SLPodcastCenter identifierOfEpisode:e];
-        NSString *path = [_downloads fileOfEpisode:identifier];
-        if (path == nil || [identifier isEqual:_playingEpisodeID]) {
-            continue;
-        }
-        [fm removeItemAtPath:path error:NULL];
-        [_downloads forgetEpisode:identifier];
-    }
-    [_downloads save];
-    [self changed];
-}
-
-- (long long)downloadSizeOfShow:(Podcast *)show
+- (NSArray *)episodeIDsOfShow:(Podcast *)show
 {
     NSMutableArray *ids = [NSMutableArray array];
     for (PodcastEpisode *e in [self episodesOfShow:show]) {
@@ -203,12 +187,29 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
             [ids addObject:identifier];
         }
     }
-    return [_downloads sizeOfEpisodes:ids];
+    return ids;
+}
+
+- (void)removeDownloadsOfShow:(Podcast *)show
+{
+    [_downloads removeEpisodes:[self episodeIDsOfShow:show] except:_playingEpisodeID];
+    [_downloads save];
+    [self changed];
+}
+
+- (long long)downloadSizeOfShow:(Podcast *)show
+{
+    return [_downloads sizeOfEpisodes:[self episodeIDsOfShow:show]];
 }
 
 - (long long)downloadSize
 {
-    return [_downloads totalSize];
+    // Only what belongs to a subscription; the rest is not the user's to free here
+    long long total = 0;
+    for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
+        total += [self downloadSizeOfShow:show];
+    }
+    return total;
 }
 
 - (void)connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)response
@@ -428,6 +429,15 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
     [self applySettingsOfShow:show];
     [_library save];
     [self changed];
+}
+
+- (void)forgetShow:(Podcast *)show removingDownloads:(BOOL)removeDownloads
+{
+    if (removeDownloads) {
+        [_downloads removeEpisodes:[self episodeIDsOfShow:show] except:_playingEpisodeID];
+        [_downloads save];
+    }
+    [self forgetShow:show];
 }
 
 - (void)forgetShow:(Podcast *)show

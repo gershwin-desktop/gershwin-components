@@ -62,7 +62,9 @@
 - (void)deleteDownloadOfEpisode:(PodcastEpisode *)episode;
 /// Removes every download of the show but the episode that plays.
 - (void)removeDownloadsOfShow:(Podcast *)show;
-/// The bytes the downloads of a show take, and of all shows.
+/// Forgets the show, deleting its downloads first when asked to.
+- (void)forgetShow:(Podcast *)show removingDownloads:(BOOL)removeDownloads;
+/// The bytes the downloads of a show take, and of all subscribed shows.
 - (long long)downloadSizeOfShow:(Podcast *)show;
 - (long long)downloadSize;
 

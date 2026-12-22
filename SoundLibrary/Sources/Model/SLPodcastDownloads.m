@@ -71,6 +71,21 @@
     return total;
 }
 
+- (NSUInteger)removeEpisodes:(NSArray *)episodeIDs except:(NSString *)keepID
+{
+    NSUInteger removed = 0;
+    for (NSString *episodeID in episodeIDs) {
+        NSString *path = _files[episodeID];
+        if (path == nil || [episodeID isEqual:keepID]) {
+            continue;
+        }
+        [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
+        [self forgetEpisode:episodeID];
+        removed++;
+    }
+    return removed;
+}
+
 - (long long)totalSize
 {
     return [self sizeOfEpisodes:[_files allKeys]];
