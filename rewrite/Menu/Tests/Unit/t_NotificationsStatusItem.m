@@ -16,10 +16,12 @@
    (t_Notification*), whose files the bundle compiles unchanged. */
 
 #import <AppKit/AppKit.h>
+#import <GNUstepGUI/GSTheme.h>
 #import "Testing.h"
 #import "StatusBarHost.h"
 #import "MBTestXvfb.h"
 #import "MBTestLanguage.h"
+#include <math.h>
 #include <signal.h>
 #include <stdlib.h>
 
@@ -112,6 +114,19 @@ static void Choose(NSStatusItem *item, NSString *title)
     [NSApp sendAction:[entry action] to:[entry target] from:entry];
 }
 
+/* The presenter's colors, read from the bundle (1 is normal urgency). */
+@interface NSObject (GWPresenterColors)
++ (NSColor *)backgroundColorForUrgency:(NSInteger)urgency;
++ (NSColor *)textColorForRow:(NSUInteger)row;
+@end
+
+/* Perceived brightness, 0 to 1. */
+static CGFloat Brightness(NSColor *color)
+{
+    NSColor *rgb = [color colorUsingColorSpaceName:NSCalibratedRGBColorSpace];
+    return 0.299 * [rgb redComponent] + 0.587 * [rgb greenComponent] + 0.114 * [rgb blueComponent];
+}
+
 int main(void)
 {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
@@ -159,6 +174,27 @@ int main(void)
              "a long summary is cut in the menu");
         Wait(^BOOL { return Bubbles() == 1; }, 5);
     END_SET("a notification")
+
+    START_SET("colors from the theme (S42)")
+        Class presenter = [bundle classNamed:@"GWNotificationPresenter"];
+        NSColor *background = [presenter backgroundColorForUrgency:1];
+        PASS(Brightness(background) == Brightness([NSColor textBackgroundColor])
+             && Brightness([presenter textColorForRow:0]) == Brightness([NSColor textColor]),
+             "a banner is drawn in the theme's text colors");
+        PASS(fabs(Brightness([presenter textColorForRow:2]) - Brightness(background)) > 0.3,
+             "its dimmest line stays readable");
+        /* A dark theme: the system colors change, the banner follows. */
+        NSColorList *system = [NSColorList colorListNamed:@"System"];
+        [system setColor:[NSColor colorWithCalibratedWhite:0.12 alpha:1.0] forKey:@"textBackgroundColor"];
+        [system setColor:[NSColor colorWithCalibratedWhite:0.95 alpha:1.0] forKey:@"textColor"];
+        /* What a theme's activation tells NSColor, which then reads the
+           system list again. */
+        [[NSNotificationCenter defaultCenter] postNotificationName:GSThemeDidActivateNotification
+                                                            object:[GSTheme theme]];
+        PASS(Brightness([presenter backgroundColorForUrgency:1]) < 0.3
+             && Brightness([presenter textColorForRow:2]) > 0.6,
+             "under a dark theme the banner is dark with light text");
+    END_SET("colors from the theme (S42)")
 
     START_SET("Do Not Disturb")
         NSImage *bell = [[item button] image];

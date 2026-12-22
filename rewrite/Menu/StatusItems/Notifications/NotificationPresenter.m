@@ -54,13 +54,13 @@ static const NSTimeInterval kFrameInterval = 1.0 / 60.0;
 + (NSDictionary *)appNameAttributes
 {
     return @{ NSFontAttributeName: [NSFont boldSystemFontOfSize:13.0],
-              NSForegroundColorAttributeName: [NSColor colorWithCalibratedWhite:0.12 alpha:1.0] };
+              NSForegroundColorAttributeName: [GWNotificationPresenter textColorForRow:0] };
 }
 
 + (NSDictionary *)summaryAttributes
 {
     return @{ NSFontAttributeName: [NSFont boldSystemFontOfSize:11.0],
-              NSForegroundColorAttributeName: [NSColor colorWithCalibratedWhite:0.25 alpha:1.0] };
+              NSForegroundColorAttributeName: [GWNotificationPresenter textColorForRow:1] };
 }
 
 + (NSDictionary *)bodyAttributes
@@ -68,7 +68,7 @@ static const NSTimeInterval kFrameInterval = 1.0 / 60.0;
     NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
     [style setLineBreakMode:NSLineBreakByWordWrapping];
     return @{ NSFontAttributeName: [NSFont systemFontOfSize:11.0],
-              NSForegroundColorAttributeName: [NSColor colorWithCalibratedWhite:0.38 alpha:1.0],
+              NSForegroundColorAttributeName: [GWNotificationPresenter textColorForRow:2],
               NSParagraphStyleAttributeName: style };
 }
 
@@ -170,14 +170,7 @@ static const NSTimeInterval kFrameInterval = 1.0 / 60.0;
 
 - (NSColor *)backgroundColor
 {
-    switch ([_notification urgency]) {
-    case GWNotificationUrgencyLow:
-        return [NSColor colorWithCalibratedWhite:0.93 alpha:1.0];
-    case GWNotificationUrgencyCritical:
-        return [NSColor colorWithCalibratedRed:1.0 green:0.90 blue:0.88 alpha:1.0];
-    default:
-        return [NSColor colorWithCalibratedWhite:0.97 alpha:1.0];
-    }
+    return [GWNotificationPresenter backgroundColorForUrgency:[_notification urgency]];
 }
 
 - (void)drawRect:(NSRect)dirty
@@ -193,7 +186,7 @@ static const NSTimeInterval kFrameInterval = 1.0 / 60.0;
     NSBezierPath *border = [NSBezierPath bezierPathWithRoundedRect:NSInsetRect(banner, 0.5, 0.5)
                                                            xRadius:kCornerRadius
                                                            yRadius:kCornerRadius];
-    [[NSColor colorWithCalibratedWhite:0.0 alpha:0.28] set];
+    [[[NSColor textColor] colorWithAlphaComponent:0.28] set];
     [border setLineWidth:1.0];
     [border stroke];
 
@@ -313,6 +306,43 @@ static GWTween TweenToward(GWTween old, CGFloat to, NSTimeInterval duration, BOO
     /* The work area while panels move: asking for it costs a round trip to
        the X server, too much for every frame. */
     NSRect _area;
+}
+
+/* The theme's colors, read each time a banner is drawn, so a dark theme
+   gives dark banners with light text (S42).  A color that has no RGB form
+   (a pattern) is kept as it is. */
+static NSColor *GWBlend(NSColor *from, CGFloat fraction, NSColor *to)
+{
+    NSColor *a = [from colorUsingColorSpaceName:NSCalibratedRGBColorSpace];
+    NSColor *b = [to colorUsingColorSpaceName:NSCalibratedRGBColorSpace];
+    if (a == nil || b == nil) {
+        return from;
+    }
+    CGFloat keep = 1.0 - fraction;
+    return [NSColor colorWithCalibratedRed:keep * [a redComponent] + fraction * [b redComponent]
+                                     green:keep * [a greenComponent] + fraction * [b greenComponent]
+                                      blue:keep * [a blueComponent] + fraction * [b blueComponent]
+                                     alpha:[a alphaComponent]];
+}
+
++ (NSColor *)backgroundColorForUrgency:(NSInteger)urgency
+{
+    NSColor *base = [NSColor textBackgroundColor];
+    switch (urgency) {
+    case GWNotificationUrgencyLow:
+        return GWBlend(base, 0.05, [NSColor textColor]);
+    case GWNotificationUrgencyCritical:
+        return GWBlend(base, 0.12, [NSColor redColor]);
+    default:
+        return base;
+    }
+}
+
++ (NSColor *)textColorForRow:(NSUInteger)row
+{
+    NSColor *text = [NSColor textColor];
+    CGFloat toBackground = row == 0 ? 0.0 : (row == 1 ? 0.15 : 0.3);
+    return toBackground > 0 ? GWBlend(text, toBackground, [NSColor textBackgroundColor]) : text;
 }
 
 - (instancetype)initWithCenter:(GWNotificationCenter *)center

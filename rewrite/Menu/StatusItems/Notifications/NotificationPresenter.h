@@ -9,8 +9,8 @@
 #import "NotificationCenter.h"
 
 /**
- * Puts the center's visible notifications on screen as translucent dark
- * rounded panels stacked down from the top right corner, each fading in,
+ * Puts the center's visible notifications on screen as rounded panels in
+ * the theme's colors, stacked down from the top right corner, each fading in,
  * fading out again when it expires or is clicked.  What is shown and when
  * it goes is the center's decision; this class only draws it and reports
  * what the user did.
@@ -29,5 +29,10 @@
 
 /** Takes every panel off the screen at once. */
 - (void)removeAllPanels;
+
+/** A banner's colors, from the theme: its background, and the text of its
+    rows (0 the program, 1 the summary, 2 the body). */
++ (NSColor *)backgroundColorForUrgency:(NSInteger)urgency;
++ (NSColor *)textColorForRow:(NSUInteger)row;
 
 @end
