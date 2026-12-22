@@ -477,8 +477,10 @@ static NSString *SLSafeExportName(NSString *name)
     _episodeFilterPopUp = SLMakePopUp(@[NSLocalizedString(@"All Episodes", nil), NSLocalizedString(@"Unplayed", nil),
                                         NSLocalizedString(@"Downloaded", nil), NSLocalizedString(@"Up Next", nil)],
                                       kEpisodeFilterWidth, self, @selector(episodeFilterChosen:));
-    [_episodeFilterPopUp setFrameOrigin:NSMakePoint(NSMinX([_subscribeButton frame]) - METRICS_SPACE_8
-                                                    - kEpisodeFilterWidth,
+    SLFitPopUpToTitles(_episodeFilterPopUp);
+    // As far from Subscribe as push and pop-up buttons go
+    [_episodeFilterPopUp setFrameOrigin:NSMakePoint(NSMinX([_subscribeButton frame]) - METRICS_SPACE_12
+                                                    - NSWidth([_episodeFilterPopUp frame]),
                                                     floor((kBottomBarHeight - NSHeight([_episodeFilterPopUp frame])) / 2))];
     [_episodeFilterPopUp setAutoresizingMask:NSViewMinXMargin];
     [_episodeFilterPopUp setHidden:YES];

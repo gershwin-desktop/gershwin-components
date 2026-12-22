@@ -102,19 +102,8 @@
 
 
     // As in the local mode: transport at the bottom in the middle, volume
-    // above it
-    CGFloat y = METRICS_CONTENT_BOTTOM_MARGIN;
-    [self layoutTransportCenteredAt:NSMidX(bounds) y:y];
-    y += 24 + METRICS_SPACE_12;
-
-    [self layoutVolumeCenteredAt:NSMidX(bounds) y:y];
-    y += METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
-
-    [radioTextLabel setFrame:NSMakeRect(left, y, right - left, 15)];
-    y += 15 + 4;
-    [statusLabel setFrame:NSMakeRect(left, y, right - left, 17)];
-    [self placeRadioSpinner];
-    y += 17 + METRICS_SPACE_12;
+    // above it, then what plays
+    CGFloat y = [self layoutStreamControlsFrom:left to:right];
 
     // The search field is in the toolbar above, so the stations reach the
     // top of the content

@@ -29,6 +29,10 @@ extern NSString *const PlayerDefaultsAudiobookPlaying;
 - (void)rememberRadioPlaying:(BOOL)playing;
 - (void)setRadioStatus:(NSString *)status;
 - (void)placeRadioSpinner;
+/// Lays out the transport, volume, radio text and status rows at the
+/// bottom alike in Radio, Podcasts and Audiobooks; returns the top of them.
+- (CGFloat)layoutStreamControlsFrom:(CGFloat)left to:(CGFloat)right;
+- (CGFloat)timelineRowHeight;
 - (void)prepareRadioIconsAround:(NSUInteger)index;
 - (NSTextField *)labelWithFont:(NSFont *)font;
 - (NSButton *)iconButtonWithImage:(NSImage *)image title:(NSString *)title action:(SEL)action;

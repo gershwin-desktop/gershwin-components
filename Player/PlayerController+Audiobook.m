@@ -45,7 +45,9 @@ static const float kSpeedStep = 0.25f;
     for (NSArray *spec in columns) {
         NSTableColumn *column = [[[NSTableColumn alloc] initWithIdentifier:[spec objectAtIndex:0]] autorelease];
         [[column headerCell] setStringValue:[spec objectAtIndex:1]];
-        [column setWidth:[[spec objectAtIndex:2] doubleValue]];
+        // Never narrower than its heading: German says Bookmark at length
+        CGFloat heading = ceil([[column headerCell] cellSize].width);
+        [column setWidth:MAX([[spec objectAtIndex:2] doubleValue], heading)];
         [column setEditable:NO];
         [table addTableColumn:column];
     }
@@ -63,9 +65,8 @@ static const float kSpeedStep = 0.25f;
 
 - (NSButton *)audiobookButtonWithTitle:(NSString *)title action:(SEL)action
 {
-    NSButton *button = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
-    [button setBezelStyle:NSRoundedBezelStyle];
-    [button setTitle:title];
+    // As wide as its title needs: German says Add Bookmark in longer words
+    NSButton *button = PlayerMakePushButton(title);
     [button setTarget:self];
     [button setAction:action];
     [button setRefusesFirstResponder:YES];
@@ -129,6 +130,7 @@ static const float kSpeedStep = 0.25f;
     [speedPopUp setAction:@selector(setPlaybackSpeed:)];
     [speedPopUp setToolTip:NSLocalizedString(@"Speed", @"")];
     [speedPopUp setRefusesFirstResponder:YES];
+    PlayerFitPopUp(speedPopUp, 0);
     [speedPopUp setHidden:YES];
     [contentView addSubview:speedPopUp];
 
@@ -202,14 +204,8 @@ static const float kSpeedStep = 0.25f;
     CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
     CGFloat right = W - METRICS_CONTENT_SIDE_MARGIN;
 
-    CGFloat y = METRICS_CONTENT_BOTTOM_MARGIN;
-    [self layoutTransportCenteredAt:NSMidX(bounds) y:y];
-    y += 24 + METRICS_SPACE_12;
-    [self layoutVolumeCenteredAt:NSMidX(bounds) y:y];
-    y += METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
-    [statusLabel setFrame:NSMakeRect(left, y, right - left, 17)];
-    [self placeRadioSpinner];
-    y += 17 + METRICS_SPACE_12;
+    // The same rows as Radio's and Podcasts', so nothing moves on switching
+    CGFloat y = [self layoutStreamControlsFrom:left to:right];
 
     CGFloat top = H - METRICS_CONTENT_TOP_MARGIN;
     if (shownBook == nil) {
@@ -217,17 +213,19 @@ static const float kSpeedStep = 0.25f;
     } else {
         [self layoutTimelineRowFrom:left to:right y:y];
         [bookTimelineView setFrame:[podcastTimelineView frame]];
-        y += 16 + METRICS_SPACE_12;
+        y += [self timelineRowHeight] + METRICS_SPACE_12;
         [bookmarkScrollView setFrame:NSMakeRect(left, y, right - left, kBookmarksHeight)];
-        y += kBookmarksHeight + METRICS_SPACE_8;
+        y += kBookmarksHeight + METRICS_SPACE_12;
 
+        // Back at the left; the speed and Add Bookmark at the right, as far
+        // apart as push and pop-up buttons go
         CGFloat rowY = top - METRICS_BUTTON_HEIGHT;
-        [booksBackButton setFrame:NSMakeRect(left, rowY, 120, METRICS_BUTTON_HEIGHT)];
-        CGFloat x = right - 120;
-        [addBookmarkButton setFrame:NSMakeRect(x, rowY, 120, METRICS_BUTTON_HEIGHT)];
-        x -= METRICS_SPACE_8 + 80;
-        [speedPopUp setFrame:NSMakeRect(x, rowY, 80, METRICS_BUTTON_HEIGHT)];
-        [chapterScrollView setFrame:NSMakeRect(left, y, right - left, rowY - METRICS_SPACE_8 - y)];
+        [booksBackButton setFrameOrigin:NSMakePoint(left, rowY)];
+        CGFloat x = right - NSWidth([addBookmarkButton frame]);
+        [addBookmarkButton setFrameOrigin:NSMakePoint(x, rowY)];
+        x -= METRICS_SPACE_12 + NSWidth([speedPopUp frame]);
+        [speedPopUp setFrameOrigin:NSMakePoint(x, rowY)];
+        [chapterScrollView setFrame:NSMakeRect(left, y, right - left, rowY - METRICS_SPACE_12 - y)];
     }
     // The carousel's GL subwindow stays on screen when hidden
     [self setPictureFrame:NSZeroRect];
@@ -719,57 +717,12 @@ static const float kSpeedStep = 0.25f;
 
 - (NSString *)runBookmarkNoteDialogAt:(NSString *)time
 {
-    NSRect frame = NSMakeRect(0, 0, 420, 132);
-    NSPanel *panel = [[[NSPanel alloc] initWithContentRect:frame styleMask:NSTitledWindowMask
-                                                   backing:NSBackingStoreBuffered defer:NO] autorelease];
-    [panel setTitle:NSLocalizedString(@"Add Bookmark", @"")];
-    NSView *cv = [panel contentView];
-    CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
-    CGFloat width = NSWidth(frame) - 2 * left;
-    CGFloat y = NSHeight(frame) - METRICS_CONTENT_TOP_MARGIN - 17;
-
-    NSTextField *message = PlayerMakeLabel(METRICS_FONT_SYSTEM_REGULAR_13);
-    [message setFrame:NSMakeRect(left, y, width, 17)];
-    [message setStringValue:[NSString stringWithFormat:
-        NSLocalizedString(@"Bookmark at %@, with a note (optional):", @""), time]];
-    [cv addSubview:message];
-
-    y -= METRICS_SPACE_8 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    NSTextField *input = [[[NSTextField alloc] initWithFrame:
-        NSMakeRect(left, y, width, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
-    [input setEditable:YES];
-    [input setBezeled:YES];
-    [cv addSubview:input];
-
-    CGFloat buttonX = NSWidth(frame) - left - METRICS_BUTTON_MIN_WIDTH;
-    NSButton *ok = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
-        METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [ok setTitle:NSLocalizedString(@"Add", @"")];
-    [ok setBezelStyle:NSRoundedBezelStyle];
-    [ok setKeyEquivalent:@"\r"];
-    [ok setTarget:NSApp];
-    [ok setAction:@selector(stopModal)];
-    [cv addSubview:ok];
-
-    buttonX -= METRICS_BUTTON_HORIZ_INTERSPACE + METRICS_BUTTON_MIN_WIDTH;
-    NSButton *cancel = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
-        METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [cancel setTitle:NSLocalizedString(@"Cancel", @"")];
-    [cancel setBezelStyle:NSRoundedBezelStyle];
-    [cancel setKeyEquivalent:@"\e"];
-    [cancel setTarget:NSApp];
-    [cancel setAction:@selector(abortModal)];
-    [cv addSubview:cancel];
-
-    [panel setInitialFirstResponder:input];
-    [panel center];
-    NSInteger response = [NSApp runModalForWindow:panel];
-    [panel orderOut:nil];
-    if (response != NSRunStoppedResponse) {
-        return nil;
-    }
-    return [[input stringValue] stringByTrimmingCharactersInSet:
-        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    // The one prompt of the program, so every prompt measures alike
+    return [self runTextDialogTitled:NSLocalizedString(@"Add Bookmark", @"")
+                              prompt:[NSString stringWithFormat:
+                                  NSLocalizedString(@"Bookmark at %@, with a note (optional):", @""), time]
+                         placeholder:nil
+                             okTitle:NSLocalizedString(@"Add", @"")];
 }
 
 - (IBAction)addBookmark:(id)sender

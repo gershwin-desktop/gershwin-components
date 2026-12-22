@@ -29,6 +29,9 @@
 /// How often, in seconds of listening, the place in an episode is noted
 /// How often the noted places are written while an episode plays
 /// The speeds offered, in hundredths
+// Up Next's Podcast column, and how narrow it may leave the titles
+static const CGFloat kUpNextShowColumnWidth = 180;
+static const CGFloat kEpisodeTitleMinWidth = 160;
 static const NSInteger kSpeeds[] = {50, 75, 100, 125, 150, 175, 200, 250, 300};
 
 /// The fourth choice of the episode filter: Up Next, in its own order
@@ -92,7 +95,7 @@ static const NSInteger kShowUpNext = 3;
     [self.episodeTable setVerticalMotionCanBeginDrag:YES];
     NSTableColumn *showColumn = [[NSTableColumn alloc] initWithIdentifier:@"show"];
     [[showColumn headerCell] setStringValue:NSLocalizedString(@"Podcast", nil)];
-    [showColumn setWidth:180];
+    [showColumn setWidth:kUpNextShowColumnWidth];
     [showColumn setEditable:NO];
     [[showColumn dataCell] setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     self.upNextShowColumn = showColumn;
@@ -677,8 +680,8 @@ static const NSInteger kShowUpNext = 3;
         [self.episodeTable moveColumn:[[self.episodeTable tableColumns] count] - 1 toColumn:2];
         // Taken from the title, which has room to spare
         NSTableColumn *title = [self.episodeTable tableColumnWithIdentifier:@"title"];
-        [title setWidth:MAX(160, [title width] - 180)];
-        [self.upNextShowColumn setWidth:180];
+        [title setWidth:MAX(kEpisodeTitleMinWidth, [title width] - kUpNextShowColumnWidth)];
+        [self.upNextShowColumn setWidth:kUpNextShowColumnWidth];
     } else if (![self showingUpNext] && showColumn) {
         [self.episodeTable removeTableColumn:showColumn];
         NSTableColumn *title = [self.episodeTable tableColumnWithIdentifier:@"title"];

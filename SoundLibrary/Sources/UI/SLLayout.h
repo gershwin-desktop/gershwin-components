@@ -51,6 +51,10 @@ void SLFitWindowKeepingPlace(NSWindow *window, NSSize size);
 /// A pop-up button METRICS_BUTTON_HEIGHT high and WIDTH wide with TITLES.
 NSPopUpButton *SLMakePopUp(NSArray *titles, CGFloat width, id target, SEL action);
 
+/// Widens POPUP where its longest title would be cut, as German titles
+/// can be; never narrows it.
+void SLFitPopUpToTitles(NSPopUpButton *popUp);
+
 /// A tab view whose tabs are titled TITLES and show PANES, sized so the
 /// tallest and widest pane fits inside it.
 NSTabView *SLMakeTabView(NSArray *titles, NSArray *panes);

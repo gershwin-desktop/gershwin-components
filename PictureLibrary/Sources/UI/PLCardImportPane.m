@@ -16,10 +16,6 @@
 #import "PLLayout.h"
 #import "AppearanceMetrics.h"
 
-/// The narrowest the event name field becomes before the buttons move
-/// to a row of their own.
-static const CGFloat kEventFieldMinWidth = 140.0;
-static const CGFloat kEventFieldMaxWidth = 260.0;
 /// Pictures of a card kept in memory; the rest are made again.
 static const NSUInteger kCachedPictures = 400;
 
@@ -119,7 +115,7 @@ static const NSUInteger kCachedPictures = 400;
     [[_eventLabel cell] setWraps:NO];
     [_eventLabel sizeToFit];
     [_footer addSubview:_eventLabel];
-    _eventField = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, kEventFieldMinWidth,
+    _eventField = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, METRICS_NAME_FIELD_MIN_WIDTH,
                                                                 METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [_eventField setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [[_eventField cell] setPlaceholderString:NSLocalizedString(@"Optional", nil)];
@@ -147,7 +143,7 @@ static const NSUInteger kCachedPictures = 400;
 /// side, else the buttons go under the field.
 - (BOOL)footerFitsOneRow:(CGFloat)width
 {
-    CGFloat needed = METRICS_SPACE_12 + NSWidth([_eventLabel frame]) + METRICS_SPACE_8 + kEventFieldMinWidth
+    CGFloat needed = METRICS_SPACE_12 + NSWidth([_eventLabel frame]) + METRICS_SPACE_8 + METRICS_NAME_FIELD_MIN_WIDTH
         + METRICS_SPACE_16 + NSWidth([_importAllButton frame]) + METRICS_BUTTON_HORIZ_INTERSPACE
         + NSWidth([_importSelectedButton frame]) + METRICS_SPACE_12;
     return width >= needed;
@@ -184,8 +180,11 @@ static const NSUInteger kCachedPictures = 400;
     NSRect label = [_eventLabel frame];
     [_eventLabel setFrameOrigin:NSMakePoint(left, fieldY + floor((field - NSHeight(label)) / 2))];
     left += NSWidth(label) + METRICS_SPACE_8;
+    // On a row of its own the field ends where the buttons under it end,
+    // so the two rows share one right edge
     CGFloat right = oneRow ? x - METRICS_SPACE_16 : width - METRICS_SPACE_12;
-    [_eventField setFrame:NSMakeRect(left, fieldY, MAX(0, MIN(kEventFieldMaxWidth, right - left)), field)];
+    CGFloat fieldWidth = oneRow ? MIN(METRICS_NAME_FIELD_MAX_WIDTH, right - left) : right - left;
+    [_eventField setFrame:NSMakeRect(left, fieldY, MAX(0, fieldWidth), field)];
 
     [_gridScroll setFrame:NSMakeRect(0, PLBarHeight, width, MAX(0, footerY - PLBarHeight))];
     [_grid fitToScrollView];

@@ -328,6 +328,51 @@ NSTextField *PlayerMakeLabel(NSFont *font)
     return label;
 }
 
+CGFloat PlayerLabelHeight(NSTextField *label, CGFloat width)
+{
+    // The cell does not wrap when asked for its size, so measure the text
+    // in the width the cell leaves it and add back what the cell takes
+    NSRect bounds = NSMakeRect(0, 0, width, METRICS_WIN_MAX_HEIGHT);
+    NSRect title = [[label cell] titleRectForBounds:bounds];
+    NSDictionary *attributes = [NSDictionary dictionaryWithObject:[label font] forKey:NSFontAttributeName];
+    NSRect text = [[label stringValue] boundingRectWithSize:NSMakeSize(NSWidth(title), METRICS_WIN_MAX_HEIGHT)
+                                                    options:NSStringDrawingUsesLineFragmentOrigin
+                                                 attributes:attributes];
+    CGFloat height = ceil(NSHeight(text)) + NSHeight(bounds) - NSHeight(title);
+    return 2 * ceil(height / 2);
+}
+
+NSButton *PlayerMakePushButton(NSString *title)
+{
+    NSButton *button = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
+    [button setBezelStyle:NSRoundedBezelStyle];
+    [button setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [button setTitle:title];
+    NSDictionary *attributes = [NSDictionary dictionaryWithObject:METRICS_FONT_SYSTEM_REGULAR_13
+                                                           forKey:NSFontAttributeName];
+    CGFloat text = [title sizeWithAttributes:attributes].width;
+    // An even width keeps the spacing in multiples of 2
+    CGFloat width = MAX(METRICS_BUTTON_MIN_WIDTH, 2 * ceil((text + 2 * METRICS_SPACE_24) / 2));
+    [button setFrameSize:NSMakeSize(width, METRICS_BUTTON_HEIGHT)];
+    return button;
+}
+
+void PlayerFitPopUp(NSPopUpButton *popUp, CGFloat minWidth)
+{
+    // The cell's size holds the longest item, the arrows and the bezel
+    CGFloat needed = ceil([[popUp cell] cellSize].width);
+    CGFloat width = MAX(minWidth, 2 * ceil(needed / 2));
+    [popUp setFrameSize:NSMakeSize(width, METRICS_BUTTON_HEIGHT)];
+}
+
+void PlayerPlaceDialog(NSWindow *dialog, NSWindow *over)
+{
+    NSRect parent = over ? [over frame] : [[NSScreen mainScreen] visibleFrame];
+    NSRect frame = [dialog frame];
+    [dialog setFrameOrigin:NSMakePoint(floor(NSMidX(parent) - NSWidth(frame) / 2),
+                                       NSMaxY(parent) - METRICS_ICON_SIDE - NSHeight(frame))];
+}
+
 void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
                            CGFloat sliderWidth, CGFloat midX, CGFloat y)
 {
@@ -337,11 +382,15 @@ void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
     CGFloat muteWidth = ceil([[mute cell] cellSize].width);
     CGFloat width = labelWidth + METRICS_SPACE_8 + sliderWidth + METRICS_SPACE_8 + muteWidth;
     CGFloat x = floor(midX - width / 2.0);
-    [label setFrame:NSMakeRect(x, y + 3, labelWidth, 14)];
+    // The label and the checkbox centered on the slider's line
+    CGFloat labelHeight = ceil([[label cell] cellSize].height);
+    [label setFrame:NSMakeRect(x, y + floor((METRICS_BUTTON_HEIGHT - labelHeight) / 2.0),
+                               labelWidth, labelHeight)];
     x += labelWidth + METRICS_SPACE_8;
     [slider setFrame:NSMakeRect(x, y, sliderWidth, METRICS_BUTTON_HEIGHT)];
     x += sliderWidth + METRICS_SPACE_8;
-    [mute setFrame:NSMakeRect(x, y + 1, muteWidth, 18)];
+    [mute setFrame:NSMakeRect(x, y + floor((METRICS_BUTTON_HEIGHT - METRICS_RADIO_BUTTON_SIZE) / 2.0),
+                              muteWidth, METRICS_RADIO_BUTTON_SIZE)];
 }
 
 @implementation PlayerTimelineView
@@ -621,21 +670,33 @@ void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
 @synthesize progress = _progress;
 @synthesize onSelection = _onSelection;
 
+// A line of small text with the bar METRICS_NOTE_GAP under it, the two
+// centered in the row together
+static const CGFloat kProgressBarHeight = 4.0;
+
+static CGFloat progressGroupHeight(void)
+{
+    return METRICS_SMALL_ROW_HEIGHT + METRICS_NOTE_GAP + kProgressBarHeight;
+}
+
 - (NSRect)textRectForFrame:(NSRect)frame flipped:(BOOL)flipped
 {
     NSRect text = frame;
-    text.size.height = MIN(NSHeight(frame), 17.0);
-    text.origin.y = flipped ? NSMinY(frame) + floor((NSHeight(frame) - 24.0) / 2.0)
-                            : NSMaxY(frame) - floor((NSHeight(frame) - 24.0) / 2.0) - 17.0;
+    CGFloat inset = floor((NSHeight(frame) - progressGroupHeight()) / 2.0);
+    text.size.height = MIN(NSHeight(frame), METRICS_SMALL_ROW_HEIGHT);
+    text.origin.y = flipped ? NSMinY(frame) + inset
+                            : NSMaxY(frame) - inset - METRICS_SMALL_ROW_HEIGHT;
     return text;
 }
 
 - (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped
 {
     NSRect text = [self textRectForFrame:frame flipped:flipped];
-    NSRect bar = NSInsetRect(frame, 3.0, 0);
-    bar.size.height = 3.0;
-    bar.origin.y = flipped ? NSMinY(text) + 19.0 : NSMinY(text) - 5.0;
+    // In line with the text, which the cell draws a little inside its frame
+    NSRect bar = NSInsetRect(frame, METRICS_NOTE_GAP, 0);
+    bar.size.height = kProgressBarHeight;
+    bar.origin.y = flipped ? NSMaxY(text) + METRICS_NOTE_GAP
+                           : NSMinY(text) - METRICS_NOTE_GAP - kProgressBarHeight;
     return bar;
 }
 
