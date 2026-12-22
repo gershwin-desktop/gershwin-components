@@ -103,6 +103,21 @@ ifeq ($(HAVE_DNS_SD_HEADER),yes)
     NetworkBrowser_GUI_LIBS += -ldns_sd
     NetworkBrowserTest_GUI_LIBS += -ldns_sd
     ADDITIONAL_OBJCFLAGS += -DHAVE_DNS_SD=1
+    # HostModelQuery.m includes dns_sd.h itself, so the compiler must see
+    # the directory the header was found in: Avahi's compatibility
+    # directory on Linux, /usr/local/include for the BSD packages.
+    DNS_SD_CFLAGS := $(shell pkg-config --cflags dns-sd 2>/dev/null || \
+      pkg-config --cflags avahi-compat-libdns_sd 2>/dev/null)
+    ifneq ($(wildcard /usr/include/avahi-compat-libdns_sd/dns_sd.h),)
+      DNS_SD_CFLAGS += -I/usr/include/avahi-compat-libdns_sd
+    endif
+    ifneq ($(wildcard /usr/local/include/dns_sd.h),)
+      DNS_SD_CFLAGS += -I/usr/local/include
+    endif
+    ifneq ($(wildcard /usr/local/include/avahi-compat-libdns_sd/dns_sd.h),)
+      DNS_SD_CFLAGS += -I/usr/local/include/avahi-compat-libdns_sd
+    endif
+    ADDITIONAL_OBJCFLAGS += $(DNS_SD_CFLAGS)
   else
     $(error libdns_sd not found. Please install it:\
       \n  - Debian/Ubuntu: apt-get install libavahi-compat-libdnssd-dev\
