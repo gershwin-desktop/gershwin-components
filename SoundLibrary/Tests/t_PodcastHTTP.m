@@ -55,6 +55,15 @@ int main()
       }
       return TestHTTPResponse(200, [NSDictionary dictionaryWithObject: @"\"v1\"" forKey: @"ETag"], feed);
     }
+    if ([path isEqual: @"/old/relative.xml"]) {
+      return TestHTTPResponse(301, [NSDictionary dictionaryWithObject: @"/feeds/relative.xml" forKey: @"Location"], @"");
+    }
+    if ([path isEqual: @"/feeds/relative.xml"]) {
+      return TestHTTPResponse(200, nil, [NSString stringWithFormat:
+        @"<?xml version=\"1.0\"?><rss version=\"2.0\" xmlns:itunes=\"http://www.itunes.com/dtds/podcast-1.0.dtd\">"
+        @"<channel><title>Relative</title><itunes:image href=\"art/cover.png\"/>%@%@</channel></rss>",
+        item(@"rel-1", @"../media/ep6.mp3"), item(@"rel-2", @"/media/ep7.mp3")]);
+    }
     if ([path isEqual: @"/moved/feed.xml"]) {
       return TestHTTPResponse(301, [NSDictionary dictionaryWithObject: @"/feed.xml" forKey: @"Location"], @"");
     }
@@ -102,6 +111,27 @@ int main()
                "a whole address stays");
     PASS(PodcastRedirectRequest(whole, nil) == whole, "a request that is no redirect stays");
   END_SET("feeds that moved")
+
+  START_SET("relative addresses in a feed")
+    PodcastFeedFetch *rel = fetch([base stringByAppendingString: @"/old/relative.xml"], nil);
+    NSArray *episodes = [[rel feed] episodes];
+    PASS([episodes count] == 2, "both episodes");
+    PASS_EQUAL([[episodes firstObject] streamURL], [base stringByAppendingString: @"/media/ep6.mp3"],
+               "../ is taken from where the feed was found, after the redirect");
+    PASS_EQUAL([[episodes lastObject] streamURL], [base stringByAppendingString: @"/media/ep7.mp3"],
+               "/ from its server");
+    PASS_EQUAL([[rel feed] imageURL], [base stringByAppendingString: @"/feeds/art/cover.png"], "the picture too");
+    PodcastFeed *plain = [PodcastFeedParser feedWithData: [[NSString stringWithFormat:
+      @"<rss><channel><title>T</title>%@</channel></rss>", item(@"a", @"media/a.mp3")]
+      dataUsingEncoding: NSUTF8StringEncoding] baseURL: [NSURL URLWithString: @"https://example.com/pod/feed.rss"]];
+    PASS_EQUAL([[[plain episodes] firstObject] streamURL], @"https://example.com/pod/media/a.mp3",
+               "a feed read with the address it came from");
+    PodcastFeed *whole = [PodcastFeedParser feedWithData: [[NSString stringWithFormat:
+      @"<rss><channel><title>T</title>%@</channel></rss>", item(@"a", @"https://cdn.example.org/a.mp3")]
+      dataUsingEncoding: NSUTF8StringEncoding] baseURL: [NSURL URLWithString: @"https://example.com/pod/feed.rss"]];
+    PASS_EQUAL([[[whole episodes] firstObject] streamURL], @"https://cdn.example.org/a.mp3",
+               "whole addresses stay as they are");
+  END_SET("relative addresses in a feed")
 
   START_SET("what a person is told")
     PodcastFeedFetch *refused = fetch(@"http://127.0.0.1:1/feed.xml", nil);

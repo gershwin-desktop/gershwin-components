@@ -109,8 +109,13 @@ NSURLRequest *PodcastRedirectRequest(NSURLRequest *request, NSURLResponse *redir
     return fixed;
 }
 
+NSString *const PodcastErrorDomain = @"PodcastErrorDomain";
+
 NSString *PodcastNetworkErrorText(NSError *error)
 {
+    if ([[error domain] isEqualToString:PodcastErrorDomain] && [[error localizedDescription] length] > 0) {
+        return [error localizedDescription];
+    }
     if ([[error domain] isEqualToString:NSURLErrorDomain]) {
         switch ([error code]) {
         case NSURLErrorTimedOut:

@@ -128,19 +128,20 @@ NSString *PodcastFeedAddress(NSString *typed)
                                                      cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                                  timeoutInterval:20.0];
             NSError *connectionError = nil;
-            NSData *data = PodcastHTTPGet(request, NULL, &connectionError);
+            NSURLResponse *response = nil;
+            NSData *data = PodcastHTTPGet(request, &response, &connectionError);
 
             NSArray *episodes = nil;
             if (data && !connectionError) {
-                PodcastFeedParser *parser = [[PodcastFeedParser alloc] init];
-                episodes = [[parser parseFeedData:data] retain];
-                [parser release];
+                episodes = [[[PodcastFeedParser feedWithData:data baseURL:[response URL] ?: url] episodes] retain];
             }
 
             PlayerRunOnMainThread(^{
                 @autoreleasepool {
                     if (savedCompletion) {
-                        savedCompletion(episodes ?: @[], episodes ? nil : (connectionError ?: [NSError errorWithDomain:@"Podcast" code:1 userInfo:nil]));
+                        savedCompletion(episodes ?: @[], episodes ? nil : (connectionError ?: [NSError errorWithDomain:PodcastErrorDomain code:1
+                            userInfo:[NSDictionary dictionaryWithObject:NSLocalizedString(@"This is not a podcast feed.", @"")
+                                                                 forKey:NSLocalizedDescriptionKey]]));
                         [savedCompletion release];
                         savedCompletion = nil;
                     }
@@ -152,6 +153,28 @@ NSString *PodcastFeedAddress(NSString *typed)
 }
 
 + (PodcastFeed *)feedWithData:(NSData *)data
+{
+    return [self feedWithData:data baseURL:nil];
+}
+
+/// ADDRESS made whole against BASE: feeds write enclosures and pictures
+/// as "../media/1.mp3" or "/art.png" at times
+static NSString *wholeAddress(NSString *address, NSURL *base)
+{
+    if ([address length] == 0 || base == nil) {
+        return address;
+    }
+    NSURL *url = [NSURL URLWithString:address];
+    if (url != nil && [[url scheme] length] > 0) {
+        return address;
+    }
+    NSURL *resolved = [NSURL URLWithString:address relativeToURL:base];
+    // The base library leaves the "../" in an address it resolves
+    NSString *whole = [[[resolved absoluteURL] standardizedURL] absoluteString];
+    return [whole length] > 0 ? whole : address;
+}
+
++ (PodcastFeed *)feedWithData:(NSData *)data baseURL:(NSURL *)base
 {
     if ([data length] == 0) {
         return nil;
@@ -165,6 +188,13 @@ NSString *PodcastFeedAddress(NSString *typed)
         feed = [[parser->_feed retain] autorelease];
         if ([feed imageURL] == nil) {
             [feed setImageURL:parser->_imageElementURL];
+        }
+        [feed setImageURL:wholeAddress([feed imageURL], base)];
+        [feed setLink:wholeAddress([feed link], base)];
+        for (PodcastEpisode *e in episodes) {
+            [e setStreamURL:wholeAddress([e streamURL], base)];
+            [e setChaptersURL:wholeAddress([e chaptersURL], base)];
+            [e setLink:wholeAddress([e link], base)];
         }
         [feed setEpisodes:episodes];
     }
@@ -229,7 +259,7 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
         [result setErrorText:error ? PodcastNetworkErrorText(error) : NSLocalizedString(@"The feed could not be read.", @"")];
         return result;
     }
-    PodcastFeed *feed = [self feedWithData:data];
+    PodcastFeed *feed = [self feedWithData:data baseURL:[response URL]];
     if (feed == nil) {
         [result setOutcome:PodcastFetchFailed];
         [result setErrorText:NSLocalizedString(@"This is not a podcast feed.", @"")];

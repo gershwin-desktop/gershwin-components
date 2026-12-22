@@ -23,6 +23,10 @@ NSData *PodcastHTTPGet(NSURLRequest *request, NSURLResponse **response, NSError 
 /// connection then never ends. REQUEST itself when it needs nothing.
 NSURLRequest *PodcastRedirectRequest(NSURLRequest *request, NSURLResponse *redirectResponse);
 
+/// Errors of the podcast classes themselves, whose descriptions are
+/// written for people.
+extern NSString *const PodcastErrorDomain;
+
 /// What went wrong with a connection, said for a person: never an error
 /// domain or code.
 NSString *PodcastNetworkErrorText(NSError *error);
