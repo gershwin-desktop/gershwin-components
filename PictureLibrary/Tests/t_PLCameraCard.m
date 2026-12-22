@@ -142,6 +142,19 @@ int main(void)
     card = [[[PLCameraCard alloc] initWithMountPoint: @"/mnt/cam" device: @"gphotofs" dcim: @"/mnt/cam/DCIM"]
              autorelease];
     PASS([PLCardDetector ejectArgumentsForCard: card] == nil, "nor when it is no block device");
+    NSArray *unmount = @[@"unmount", @"-b", @"/dev/sdb1"];
+    NSString *busy = [PLCardDetector ejectFailureMessageForTool: @"/usr/bin/udisksctl" arguments: unmount status: 1
+      output: @"Error unmounting /dev/sdb1: GDBus.Error:org.freedesktop.UDisks2.Error.DeviceBusy: Error unmounting /dev/sdb1: target is busy\n"];
+    PASS_EQUAL(busy, @"A program may still be using the card. Close it and try again.",
+               "a busy card is one a program still uses");
+    NSString *bus = [PLCardDetector ejectFailureMessageForTool: @"/usr/bin/udisksctl" arguments: unmount status: 1
+      output: @"\nError connecting to the udisks daemon: Could not connect: No such file or directory\n"];
+    PASS_EQUAL(bus, @"udisksctl unmount failed: Error connecting to the udisks daemon: Could not connect: No such file or directory",
+               "any other failure is said as the tool said it");
+    PASS_EQUAL([PLCardDetector ejectFailureMessageForTool: @"/usr/bin/udisksctl" arguments: unmount status: 3 output: @""],
+               @"udisksctl unmount failed with status 3.", "a failure without words gives its status");
+    PASS_EQUAL([PLCardDetector ejectFailureMessageForTool: @"/usr/bin/udisksctl" arguments: unmount status: -1 output: nil],
+               @"udisksctl could not be started.", "and a tool that does not start says so");
   END_SET("eject")
 
   [fm removeItemAtPath: dir error: NULL];

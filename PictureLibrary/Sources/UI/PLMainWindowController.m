@@ -1088,23 +1088,35 @@ static BOOL textHas(NSString *text, NSString *word)
 {
     @autoreleasepool {
         BOOL unmounted = NO;
+        NSString *failure = nil;
         NSUInteger step = 0;
         for (NSArray *arguments in job[@"steps"]) {
             NSTask *task = [[NSTask alloc] init];
+            NSPipe *pipe = [NSPipe pipe];
             [task setLaunchPath:job[@"tool"]];
             [task setArguments:arguments];
-            [task setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
-            [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
-            BOOL ok = NO;
+            [task setStandardOutput:pipe];
+            [task setStandardError:pipe];
+            int status = -1;
+            NSString *output = nil;
             @try {
                 [task launch];
+                // Read before waiting, so a tool that says much never
+                // blocks on a full pipe
+                NSData *said = [[pipe fileHandleForReading] readDataToEndOfFile];
                 [task waitUntilExit];
-                ok = [task terminationStatus] == 0;
+                status = [task terminationStatus];
+                output = [[NSString alloc] initWithData:said encoding:NSUTF8StringEncoding];
             } @catch (NSException *e) {
-                ok = NO;
+                status = -1;
             }
+            BOOL ok = status == 0;
             if (step == 0) {
                 unmounted = ok;
+                if (!ok) {
+                    failure = [PLCardDetector ejectFailureMessageForTool:job[@"tool"] arguments:arguments
+                                                                  status:status output:output];
+                }
             }
             // Powering off is only worth it once the card is let go; a
             // reader that cannot be powered off is still safe to unplug
@@ -1121,7 +1133,7 @@ static BOOL textHas(NSString *text, NSString *word)
             if (!unmounted) {
                 NSRunAlertPanel([NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be ejected", nil), name],
                                 @"%@", NSLocalizedString(@"OK", nil), nil, nil,
-                                NSLocalizedString(@"A program may still be using the card. Close it and try again.", nil));
+                                failure ?: @"");
             }
         });
     }

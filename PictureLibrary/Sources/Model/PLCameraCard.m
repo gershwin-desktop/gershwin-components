@@ -288,6 +288,28 @@ static NSString *dcimFolderIn(NSString *path)
     return nil;
 }
 
++ (NSString *)ejectFailureMessageForTool:(NSString *)tool arguments:(NSArray *)arguments status:(int)status
+                                  output:(NSString *)output
+{
+    NSString *name = [tool lastPathComponent];
+    if (status < 0) {
+        return [NSString stringWithFormat:NSLocalizedString(@"%@ could not be started.", nil), name];
+    }
+    if ([output rangeOfString:@"busy" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+        return NSLocalizedString(@"A program may still be using the card. Close it and try again.", nil);
+    }
+    NSString *step = [arguments count] > 0 ? [NSString stringWithFormat:@"%@ %@", name, arguments[0]] : name;
+    // The first line that says something; the tool's later lines repeat it
+    NSCharacterSet *space = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    for (NSString *line in [output componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+        NSString *said = [line stringByTrimmingCharactersInSet:space];
+        if ([said length] > 0) {
+            return [NSString stringWithFormat:NSLocalizedString(@"%@ failed: %@", nil), step, said];
+        }
+    }
+    return [NSString stringWithFormat:NSLocalizedString(@"%@ failed with status %d.", nil), step, status];
+}
+
 + (NSArray *)ejectArgumentsForCard:(PLCameraCard *)card
 {
     // udisksctl only knows block devices; a camera mounted by a FUSE

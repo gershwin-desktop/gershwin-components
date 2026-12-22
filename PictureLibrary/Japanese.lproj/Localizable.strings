@@ -1078,3 +1078,12 @@
 
 /* ./Sources/UI/PLCardImportPane.m:449 */
 "Unreadable" = "\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093";
+
+/* ./Sources/Model/PLCameraCard.m:296 */
+"%@ could not be started." = "%@\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Model/PLCameraCard.m:307 */
+"%@ failed: %@" = "%@\U304C\U5931\U6557\U3057\U307E\U3057\U305F: %@";
+
+/* ./Sources/Model/PLCameraCard.m:310 */
+"%@ failed with status %d." = "%@\U304C\U72B6\U614B%d\U3067\U5931\U6557\U3057\U307E\U3057\U305F\U3002";

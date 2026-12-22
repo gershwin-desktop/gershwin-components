@@ -1078,3 +1078,12 @@
 
 /* ./Sources/UI/PLCardImportPane.m:449 */
 "Unreadable" = "Unreadable";
+
+/* ./Sources/Model/PLCameraCard.m:296 */
+"%@ could not be started." = "%@ could not be started.";
+
+/* ./Sources/Model/PLCameraCard.m:307 */
+"%@ failed: %@" = "%@ failed: %@";
+
+/* ./Sources/Model/PLCameraCard.m:310 */
+"%@ failed with status %d." = "%@ failed with status %d.";

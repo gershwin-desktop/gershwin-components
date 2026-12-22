@@ -69,6 +69,13 @@
 /// off), or nil when its device is not known.
 + (NSArray *)ejectArgumentsForCard:(PLCameraCard *)card;
 
+/// What to tell the person when the eject step ARGUMENTS of TOOL ended
+/// with STATUS (-1 when it could not be started) and wrote OUTPUT: a
+/// busy card is one a program still uses; anything else is said as the
+/// tool said it.
++ (NSString *)ejectFailureMessageForTool:(NSString *)tool arguments:(NSArray *)arguments status:(int)status
+                                  output:(NSString *)output;
+
 @end
 
 #endif /* PLCameraCard_h */
