@@ -26,7 +26,9 @@ PL_MODEL = \
 	../Sources/Model/PLViewState.m \
 	../Sources/Model/PLPanZoom.m \
 	../Sources/Model/PLSlideshowTiming.m \
-	../Sources/Model/PLSoundtrackLibrary.m
+	../Sources/Model/PLSoundtrackLibrary.m \
+	../Sources/Model/PLCameraCard.m \
+	../Sources/Model/PLCardImport.m
 
 $(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(PL_MODEL)))
 $(foreach f,$(PL_MODEL),$(eval $(f)_FILE_FLAGS += -fobjc-arc))

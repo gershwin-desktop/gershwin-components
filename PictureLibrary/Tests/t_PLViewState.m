@@ -145,6 +145,22 @@ int main(void)
     PASS_EQUAL([PLViewState stateWithInputs: in].statusLine, @"Importing 5 of 1,200...", "an import shows how far it is");
   END_SET("importing")
 
+  START_SET("a card")
+    PLViewInputs *in = inputs(PLSourceDevice);
+    in.sourceName = @"EOS DIGITAL";
+    PLViewState *s = [PLViewState stateWithInputs: in];
+    PASS_EQUAL(s.emptyMessage, @"There are no photos on this card.", "an empty card says so");
+    in.itemCount = 20;
+    in.sourceCount = 20;
+    in.selectionCount = 5;
+    s = [PLViewState stateWithInputs: in];
+    PASS(!s.searchEnabled && !s.slideshowEnabled && !s.deleteEnabled && !s.exportEnabled
+         && !s.rotateEnabled && !s.infoEnabled && !s.newAlbumFromSelectionEnabled,
+         "what is on a card is imported, not shown, edited or deleted");
+    PASS(s.sizeSliderEnabled, "its pictures can be made larger");
+    PASS(s.emptyMessage == nil, "a card with photos shows them");
+  END_SET("a card")
+
   [arp release];
   return 0;
 }

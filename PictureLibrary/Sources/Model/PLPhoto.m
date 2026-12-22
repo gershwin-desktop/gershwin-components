@@ -113,6 +113,12 @@
     }
 }
 
+- (NSString *)duplicateKey
+{
+    long long taken = _dateTaken ? (long long)[_dateTaken timeIntervalSinceReferenceDate] : 0;
+    return [NSString stringWithFormat:@"%@|%lld|%lld", [_originalName lowercaseString] ?: @"", _fileSize, taken];
+}
+
 @end
 
 @implementation PLEvent

@@ -31,6 +31,10 @@ extern NSString *const PLPhotoIDsPboardType;
 - (NSUInteger)gridView:(PLPhotoGridView *)grid skimCountOfItem:(NSUInteger)index;
 - (NSImage *)gridView:(PLPhotoGridView *)grid imageForItem:(NSUInteger)index skim:(NSUInteger)skim;
 - (NSSize)gridView:(PLPhotoGridView *)grid sizeOfItem:(NSUInteger)index skim:(NSUInteger)skim;
+/// The item's picture is drawn faded (a photo imported already).
+- (BOOL)gridView:(PLPhotoGridView *)grid dimsItem:(NSUInteger)index;
+/// A word in a small label on the picture's lower right; nil for none.
+- (NSString *)gridView:(PLPhotoGridView *)grid badgeOfItem:(NSUInteger)index;
 @end
 
 @protocol PLPhotoGridDelegate <NSObject>

@@ -22,6 +22,8 @@
 - (void)workOut:(PLViewInputs *)in
 {
     BOOL trash = in.source == PLSourceTrash;
+    // A card's pictures are only looked at to choose what to import
+    BOOL device = in.source == PLSourceDevice;
     BOOL searching = [[in.searchText stringByTrimmingCharactersInSet:
                        [NSCharacterSet whitespaceCharacterSet]] length] > 0;
     _showsEvents = in.source == PLSourceEvents && in.openEventName == nil && !in.viewing;
@@ -76,23 +78,26 @@
         case PLSourceLastMonths:
             _emptyMessage = NSLocalizedString(@"No photos were taken in the last 12 months.", nil);
             break;
+        case PLSourceDevice:
+            _emptyMessage = NSLocalizedString(@"There are no photos on this card.", nil);
+            break;
         default:
             _emptyMessage = NSLocalizedString(@"Drag photos or folders here, or choose File > Import, to add them to your library.", nil);
             break;
         }
     }
     _searchPlaceholder = _showsEvents ? NSLocalizedString(@"Search Events", nil) : NSLocalizedString(@"Search Photos", nil);
-    _searchEnabled = !in.viewing && in.source != PLSourceFolder;
+    _searchEnabled = !in.viewing && in.source != PLSourceFolder && !device;
     _sizeSliderEnabled = !in.viewing && in.itemCount > 0;
 
-    BOOL photosChosen = !_showsEvents && in.selectionCount > 0;
+    BOOL photosChosen = !_showsEvents && !device && in.selectionCount > 0;
     _hasPhotoTarget = in.viewing || photosChosen;
     _infoEnabled = _hasPhotoTarget;
     _rotateEnabled = _hasPhotoTarget && !trash && !in.cropping;
     _editEnabled = !trash && (in.viewing || (photosChosen && in.selectionCount == 1));
     _exportEnabled = _hasPhotoTarget || (_showsEvents && in.selectionCount > 0);
     _ratingEnabled = _hasPhotoTarget;
-    _slideshowEnabled = in.itemCount > 0 && !in.cropping;
+    _slideshowEnabled = in.itemCount > 0 && !in.cropping && !device;
     _newAlbumFromSelectionEnabled = _hasPhotoTarget || (_showsEvents && in.selectionCount > 0);
 
     switch (in.source) {
@@ -107,7 +112,7 @@
         break;
     }
     _deleteEnabled = (_hasPhotoTarget || (_showsEvents && in.selectionCount > 0)) && !in.cropping
-        && in.source != PLSourceFolder;
+        && in.source != PLSourceFolder && !device;
     _putBackEnabled = trash && _hasPhotoTarget;
     _showsEmptyTrash = trash;
     _emptyTrashEnabled = trash && in.sourceCount > 0;

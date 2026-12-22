@@ -34,6 +34,11 @@
 /// Copy into the library folder rather than refer to the files where
 /// they are.
 @property (nonatomic, assign) BOOL copiesFiles;
+/// Reads each copy back and compares it with its original; a copy that
+/// differs is removed from the library and the original left alone.
+@property (nonatomic, assign) BOOL verifiesCopies;
+/// Of the last import's failed files, those whose copy did not match.
+@property (nonatomic, readonly, copy) NSArray *unverifiedPaths;
 @property (nonatomic, readonly) BOOL importing;
 
 - (instancetype)initWithFolder:(PLLibraryFolder *)folder;

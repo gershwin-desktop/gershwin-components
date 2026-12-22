@@ -67,6 +67,9 @@
 /// Takes over what a file's header says: size, orientation, camera, and
 /// the date taken when the camera had one.
 - (void)takeInfo:(PLImageInfo *)info;
+/// What makes two photos the same picture for importing: the file's
+/// name, size and date taken.
+- (NSString *)duplicateKey;
 
 @end
 

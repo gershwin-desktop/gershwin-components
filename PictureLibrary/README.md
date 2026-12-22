@@ -12,6 +12,9 @@ the originals, and show or export them.
   import, or, with the preference turned off, referenced where they are.
   Photos already in the library are skipped; a photo without a camera
   date takes the date of its file.
+- **Cards and cameras** with a DCIM folder show under Devices: import
+  the new photos or those chosen, each copy checked against the card,
+  which is never written to; Eject where udisksctl is installed.
 - **Events**: each import is grouped by the date taken (per day, per
   week, at gaps of eight hours, or one event per import). The events grid
   shows a key photo for each event; moving the pointer across it skims
@@ -70,9 +73,9 @@ and nothing else beyond the GNUstep libraries.
 ## Tests
 
 The model (photos, edits and their rendering, EXIF reading, events,
-smart album rules, the library, the database and its writer, and the
-window's view state) is Foundation only and covered by ObjectTesting
-tools, all headless:
+smart album rules, the library, the database and its writer, the
+window's view state, finding cards and checking copies from them) is
+Foundation only and covered by ObjectTesting tools, all headless:
 
 ```
 cd PictureLibrary/Tests

@@ -257,6 +257,41 @@ static void turnArrow(NSRect r, BOOL clockwise, CGFloat line)
         picture(part(r, 0.22, 0.28, 0.56, 0.44), MAX(1, line * 0.8), NO);
     } else if ([name isEqual:@"photoLarge"]) {
         picture(part(r, 0.0, 0.1, 1.0, 0.8), line, NO);
+    } else if ([name isEqual:@"card"]) {
+        // A memory card: its top right corner cut off, contacts along the top
+        NSBezierPath *p = [NSBezierPath bezierPath];
+        [p setLineWidth:line];
+        [p setLineJoinStyle:NSRoundLineJoinStyle];
+        [p moveToPoint:at(r, 0.18, 0.04)];
+        [p lineToPoint:at(r, 0.18, 0.96)];
+        [p lineToPoint:at(r, 0.62, 0.96)];
+        [p lineToPoint:at(r, 0.84, 0.74)];
+        [p lineToPoint:at(r, 0.84, 0.04)];
+        [p closePath];
+        [p stroke];
+        NSRectFill(part(r, 0.28, 0.70, 0.08, 0.16));
+        NSRectFill(part(r, 0.42, 0.70, 0.08, 0.16));
+        NSRectFill(part(r, 0.56, 0.70, 0.08, 0.16));
+    } else if ([name isEqual:@"eject"]) {
+        NSBezierPath *p = [NSBezierPath bezierPath];
+        [p moveToPoint:at(r, 0.10, 0.40)];
+        [p lineToPoint:at(r, 0.50, 0.88)];
+        [p lineToPoint:at(r, 0.90, 0.40)];
+        [p closePath];
+        [p fill];
+        NSRectFill(part(r, 0.10, 0.14, 0.80, 0.14));
+    } else if ([name isEqual:@"video"]) {
+        // A strip of film: a frame with holes along both edges
+        NSRect strip = part(r, 0.04, 0.14, 0.92, 0.72);
+        NSRectFill(strip);
+        // The window and the holes are cut out, so whatever is behind
+        // the glyph shows through them
+        NSRectFillUsingOperation(part(r, 0.24, 0.30, 0.52, 0.40), NSCompositeClear);
+        int i;
+        for (i = 0; i < 4; i++) {
+            NSRectFillUsingOperation(part(r, 0.10 + i * 0.22, 0.18, 0.10, 0.07), NSCompositeClear);
+            NSRectFillUsingOperation(part(r, 0.10 + i * 0.22, 0.75, 0.10, 0.07), NSCompositeClear);
+        }
     } else if ([name isEqual:@"keyword"]) {
         NSBezierPath *p = [NSBezierPath bezierPath];
         [p setLineWidth:line];
