@@ -303,9 +303,12 @@ static const int kRefreshTicks = 4;
     CGFloat w = ST_SIDEBAR_WIDTH;
     NSView *sidebar = [[STSidebarBackground alloc] initWithFrame:NSMakeRect(0, 0, w, height)];
     [sidebar setAutoresizingMask:NSViewHeightSizable];
-    CGFloat inner = w - 2 * METRICS_SPACE_12;
+    CGFloat inner = w - ST_SIDEBAR_LEADING - ST_SIDEBAR_TRAILING;
 
-    _kinds = [[STKindsView alloc] initWithFrame:NSMakeRect(METRICS_SPACE_12, METRICS_SPACE_12, inner, 0)];
+    /* Two groups without a box, each a small bold heading over what it
+     * names: the headings a text gap above their contents, the groups
+     * the group spacing apart. */
+    _kinds = [[STKindsView alloc] initWithFrame:NSMakeRect(ST_SIDEBAR_LEADING, METRICS_SPACE_12, inner, 0)];
     NSRect kf = [_kinds frame];
     kf.size.height = [_kinds neededHeight];
     [_kinds setFrame:kf];
@@ -314,23 +317,32 @@ static const int kRefreshTicks = 4;
 
     NSTextField *kindsTitle = STLabel(NSLocalizedString(@"Space by kind", @"sidebar heading"),
                                       METRICS_FONT_SYSTEM_BOLD_11);
-    [kindsTitle setFrameOrigin:NSMakePoint(METRICS_SPACE_12, NSMaxY(kf) + METRICS_SPACE_8)];
+    [kindsTitle setFrameOrigin:NSMakePoint(ST_SIDEBAR_LEADING, NSMaxY(kf) + METRICS_TITLE_MESSAGE_GAP)];
     [kindsTitle setAutoresizingMask:NSViewMaxYMargin];
     [sidebar addSubview:kindsTitle];
 
     NSTextField *largestTitle = STLabel(NSLocalizedString(@"Largest files", @"sidebar heading"),
                                         METRICS_FONT_SYSTEM_BOLD_11);
     CGFloat ty = height - METRICS_SPACE_12 - NSHeight([largestTitle frame]);
-    [largestTitle setFrameOrigin:NSMakePoint(METRICS_SPACE_12, ty)];
+    [largestTitle setFrameOrigin:NSMakePoint(ST_SIDEBAR_LEADING, ty)];
     [largestTitle setAutoresizingMask:NSViewMinYMargin];
     [sidebar addSubview:largestTitle];
 
+    /* The list runs from edge to edge, so its scroller sits against the
+     * divider; its icons and sizes line up with the headings and with
+     * the legend's swatches and sizes. */
     CGFloat listBottom = NSMaxY([kindsTitle frame]) + METRICS_SPACE_20;
-    CGFloat listTop = ty - METRICS_SPACE_8;
+    CGFloat listTop = ty - METRICS_TITLE_MESSAGE_GAP;
     _largest = [[STListView alloc] initWithFrame:NSMakeRect(0, 0, w, listTop - listBottom)];
-    NSTableColumn *name = [self columnNamed:@"name" title:@"" width:w - ST_SIZE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH];
-    [name setDataCell:[[STNameCell alloc] init]];
-    NSTableColumn *size = [self columnNamed:@"size" title:@"" width:ST_SIZE_COLUMN_WIDTH * 0.8];
+    /* the columns and the space the list keeps around each fill the
+     * width beside the scroller exactly, so the sizes are never cut */
+    NSTableColumn *name = [self columnNamed:@"name" title:@""
+                                      width:w - ST_SIDEBAR_SIZE_COLUMN_WIDTH - METRICS_SCROLLBAR_WIDTH
+                                            - 2 * [_largest intercellSpacing].width];
+    STNameCell *nameCell = [[STNameCell alloc] init];
+    nameCell.leadingInset = ST_SIDEBAR_LEADING - [_largest intercellSpacing].width / 2;
+    [name setDataCell:nameCell];
+    NSTableColumn *size = [self columnNamed:@"size" title:@"" width:ST_SIDEBAR_SIZE_COLUMN_WIDTH];
     [[size dataCell] setAlignment:NSRightTextAlignment];
     [[size dataCell] setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [(NSTextFieldCell *)[size dataCell] setTextColor:STQuietTextColor()];

@@ -76,6 +76,14 @@ void STDrawSegmentBar(NSRect frame, const uint64_t *segments, NSArray *colors, s
 
 @implementation STNameCell
 
+- (instancetype)init
+{
+    if ((self = [super init])) {
+        _leadingInset = METRICS_SPACE_8 / 2;
+    }
+    return self;
+}
+
 - (void)drawInteriorWithFrame:(NSRect)frame inView:(NSView *)view
 {
     STItem *item = [self objectValue];
@@ -83,7 +91,7 @@ void STDrawSegmentBar(NSRect frame, const uint64_t *segments, NSArray *colors, s
         return;
     }
     NSImage *icon = item.isTrash ? STTrashIcon() : STIconForItem(item.name, item.isFolder);
-    NSRect iconRect = NSMakeRect(NSMinX(frame) + METRICS_SPACE_8 / 2,
+    NSRect iconRect = NSMakeRect(NSMinX(frame) + _leadingInset,
                                  NSMidY(frame) - ST_LIST_ICON_SIDE / 2, ST_LIST_ICON_SIDE, ST_LIST_ICON_SIDE);
     [icon drawInRect:iconRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0
       respectFlipped:YES hints:nil];

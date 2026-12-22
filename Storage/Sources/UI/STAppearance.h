@@ -30,6 +30,15 @@
 /* The sidebar is as wide as two and a half standard buttons. */
 #define ST_SIDEBAR_WIDTH (METRICS_BUTTON_MIN_WIDTH * 2.5f)
 
+/* The sidebar's contents keep the window's side margin toward the
+ * window's edge, lining up with the controls of the bars above and
+ * below, and a control's spacing toward the list beside it. */
+#define ST_SIDEBAR_LEADING (METRICS_CONTENT_SIDE_MARGIN)
+#define ST_SIDEBAR_TRAILING (METRICS_SPACE_12)
+/* The sidebar's sizes are in the small font, so their column is
+ * narrower than the list's. */
+#define ST_SIDEBAR_SIZE_COLUMN_WIDTH (ST_SIZE_COLUMN_WIDTH * 0.8f)
+
 /* Disk capacity bars: a little slimmer than a small button, and a whole
  * number of points on the 2 px grid the spacing rules keep, so their
  * edges and the hairline around them fall on pixels. */

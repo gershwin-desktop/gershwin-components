@@ -13,6 +13,9 @@
 
 /// Shows an STItem: icon and name (quieter when it could not be read).
 @interface STNameCell : NSCell
+/// Room before the icon, so a list can line its icons up with what
+/// stands above and below it.
+@property (nonatomic) CGFloat leadingInset;
 @end
 
 /// Shows an NSArray of @[fraction, kind] as a soft bar in the kind's
