@@ -37,6 +37,15 @@ $(SRC)/Core/MBBarState.m_FILE_FLAGS += $(ARCFLAGS)
 
 t_BarSplit_OBJC_FILES = t_BarSplit.m $(SRC)/BarUI/MBBarSplit.m
 
+# The bar's background, one piece across its width (Q095).  Needs a
+# display: uses DISPLAY, else starts a private Xvfb.
+TEST_TOOL_NAME += t_BarBackground
+$(SRC)/BarUI/MBBarWindow.m_FILE_FLAGS += $(ARCFLAGS)
+t_BarBackground_OBJC_FILES = t_BarBackground.m $(SRC)/BarUI/MBBarWindow.m \
+	$(SRC)/BarUI/MBBarMenuView.m $(SRC)/BarUI/MBMenuIcon.m $(SRC)/Model/MBMenuNode.m \
+	$(OLD)/MenuBarGeometry.m $(OLD)/PrimaryMonitor.m
+t_BarBackground_TOOL_LIBS += -lgnustep-gui -lX11 -lXrandr
+
 t_AppNames_OBJC_FILES = t_AppNames.m $(SRC)/Core/MBAppNames.m \
 	$(OLD)/MenuQuitPolicy.m $(OLD)/MenuDesktopEntryNames.m
 $(SRC)/Core/MBAppNames.m_FILE_FLAGS += $(ARCFLAGS)

@@ -9,6 +9,22 @@
 #import "MBMenuIcon.h"
 #import "MenuBarGeometry.h"
 
+void MBBarDrawMenuItems(NSMenuView *view, NSRect dirtyRect)
+{
+    /* Sized first, as the theme's drawing is: the items' places come from
+       the sizing, and an item added since has no place before it. */
+    if ([view needsSizing]) {
+        [view sizeToFit];
+    }
+    NSMenuItemCell *cell;
+    for (NSInteger i = 0; (cell = [view menuItemCellForItemAtIndex:i]) != nil; i++) {
+        NSRect rect = [view rectOfItemAtIndex:i];
+        if (NSIntersectsRect(dirtyRect, rect)) {
+            [cell drawWithFrame:rect inView:view];
+        }
+    }
+}
+
 @implementation MBBarMenuView
 {
     /* NSMenuView does not retain its menu, which its menu normally owns;
@@ -39,11 +55,16 @@
     return [super hitTest:MenuBarPointOffTopEdge(point, NSMaxY([self frame]))];
 }
 
+/* Only the items: NSMenuView would have the theme paint a menu background
+   of its own first, a second clear and gradient over this view's frame
+   alone, laid on the bar view's.  The two match only while the theme's
+   background looks the same in every piece of the bar and the views'
+   frames agree with the bar's to the pixel; anything else is a strip of
+   another shade.  The bar view paints the one background for the whole
+   bar before any of its views draws (Q095). */
 - (void)drawRect:(NSRect)dirtyRect
 {
-    [[NSColor clearColor] set];
-    NSRectFill(dirtyRect);
-    [super drawRect:dirtyRect];
+    MBBarDrawMenuItems(self, dirtyRect);
 }
 
 - (BOOL)isOpaque

@@ -22,6 +22,11 @@ extern NSString *const MBDropdownWillOpenNotification;
 @interface MBBarMenuView : NSMenuView
 @end
 
+/* Draws the items of a horizontal menu view in the bar where they meet
+   dirtyRect, and no background: the bar's one view under them paints that
+   for the whole bar (Q095).  The old Menu's titles draw through it too. */
+void MBBarDrawMenuItems(NSMenuView *view, NSRect dirtyRect);
+
 /* A menu built afresh from model values, never one used before (Q010):
    items carry their node as representedObject and send action to target
    when chosen.  The system menu's NSMenu is titled "System", the title
