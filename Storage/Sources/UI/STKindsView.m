@@ -102,6 +102,7 @@ enum { ST_REST = ST_KIND_COUNT, ST_FREE, ST_SEGMENTS };
         [[self colorOfSegment:k] set];
         [dot fill];
         [STBarEdgeColor() set];
+        [dot setLineWidth:ST_OUTLINE_WIDTH];
         [dot stroke];
 
         NSString *name = [self nameOfSegment:k];

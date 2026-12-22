@@ -8,7 +8,7 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_Scan t_ScanCancel t_TreeRemove t_Treemap t_TreemapHit t_Volumes t_Format t_Bar t_DisksLayout
+TEST_TOOL_NAME = t_Scan t_ScanCancel t_TreeRemove t_Treemap t_TreemapHit t_Volumes t_Format t_Bar t_DisksLayout t_Layout
 
 CORE = ../../Sources/Core
 MODEL = ../../Sources/Model
@@ -55,5 +55,8 @@ t_Bar_C_FILES = $(CORE)/STBar.c
 # The disks page's geometry only; it reads the metrics but draws nothing,
 # so it needs no display.
 t_DisksLayout_OBJC_FILES = t_DisksLayout.m $(UI)/STDisksLayout.m
+
+t_Layout_OBJC_FILES = t_Layout.m
+t_Layout_C_FILES = $(CORE)/STLayout.c
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

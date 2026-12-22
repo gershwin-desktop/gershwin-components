@@ -5,6 +5,7 @@
  */
 
 #import "STAppearance.h"
+#include "STLayout.h"
 
 CGFloat GSWScaleFactorValue = 0;
 
@@ -78,6 +79,20 @@ NSColor *STBarTrackColor(void)
 NSColor *STBarEdgeColor(void)
 {
     return [NSColor colorWithCalibratedWhite:0.0 alpha:0.15];
+}
+
+NSColor *STBarShineColor(void)
+{
+    /* as on the classic progress bars: light, so the kind's color still
+     * reads through it */
+    return [NSColor colorWithCalibratedWhite:1.0 alpha:0.25];
+}
+
+NSColor *STTreemapHoverColor(void)
+{
+    /* nearly opaque white stands out on every kind's color and on the
+     * cushion shading's dark edges alike */
+    return [NSColor colorWithCalibratedWhite:1.0 alpha:0.9];
 }
 
 NSColor *STSidebarColor(void)
@@ -187,10 +202,10 @@ NSButton *STButton(NSString *title, id target, SEL action)
     [button setFont:METRICS_FONT_SYSTEM_REGULAR_13];
     [button setTarget:target];
     [button setAction:action];
-    [button sizeToFit];
-    NSRect frame = [button frame];
-    frame.size.height = METRICS_BUTTON_HEIGHT;
-    frame.size.width = MAX(frame.size.width + METRICS_SPACE_24, METRICS_BUTTON_MIN_WIDTH);
-    [button setFrame:frame];
+    /* measured from the title itself, so every button keeps the same
+     * room around its words whatever the cell adds of its own */
+    CGFloat titleWidth = [title sizeWithAttributes:@{ NSFontAttributeName : METRICS_FONT_SYSTEM_REGULAR_13 }].width;
+    [button setFrameSize:NSMakeSize(st_button_width(titleWidth, ST_BUTTON_TITLE_MARGIN, METRICS_BUTTON_MIN_WIDTH),
+                                    METRICS_BUTTON_HEIGHT)];
     return button;
 }

@@ -30,6 +30,15 @@
 /* The sidebar is as wide as two and a half standard buttons. */
 #define ST_SIDEBAR_WIDTH (METRICS_BUTTON_MIN_WIDTH * 2.5f)
 
+/* The sidebar's contents keep the window's side margin toward the
+ * window's edge, lining up with the controls of the bars above and
+ * below, and a control's spacing toward the list beside it. */
+#define ST_SIDEBAR_LEADING (METRICS_CONTENT_SIDE_MARGIN)
+#define ST_SIDEBAR_TRAILING (METRICS_SPACE_12)
+/* The sidebar's sizes are in the small font, so their column is
+ * narrower than the list's. */
+#define ST_SIDEBAR_SIZE_COLUMN_WIDTH (ST_SIZE_COLUMN_WIDTH * 0.8f)
+
 /* Disk capacity bars: a little slimmer than a small button, and a whole
  * number of points on the 2 px grid the spacing rules keep, so their
  * edges and the hairline around them fall on pixels. */
@@ -48,10 +57,26 @@
 
 /* Dividers between the panes are hairlines, like the list's grid. */
 #define ST_DIVIDER_THICKNESS 1.0f
+/* Bars and swatches are outlined with the same hairline. */
+#define ST_OUTLINE_WIDTH (ST_DIVIDER_THICKNESS)
+/* The arrows between the folders of the path are drawn with the stroke
+ * of the window's own small glyphs. */
+#define ST_PATH_ARROW_STROKE (METRICS_TITLEBAR_ICON_STROKE)
 
-/* The bars above and below the window's contents hold one row of
- * buttons with the standard space around them. */
-#define ST_BAR_HEIGHT (METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_12)
+/* A button's title keeps this much room on each side inside the pill:
+ * the theme's METRICS_BUTTON_TITLE_MIN_MARGIN, which the copy of the
+ * metrics Storage builds with does not have yet. */
+#define ST_BUTTON_TITLE_MARGIN (METRICS_SPACE_16)
+
+/* The bars above and below the results hold one row of controls with
+ * the window's margins toward its edges (16 px at the top, the topmost
+ * controls' space on the 2 px grid, 20 px at the bottom, 24 px at the
+ * sides) and the space between controls toward the panes. */
+#define ST_TOP_BAR_HEIGHT (METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12)
+#define ST_BOTTOM_BAR_HEIGHT (METRICS_SPACE_12 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN)
+/* Buttons that act on different things stand apart as groups, by space
+ * rather than by a line. */
+#define ST_BUTTON_GROUP_GAP (METRICS_SPACE_24)
 
 /* Treemap tiles smaller than this many square points are not divided. */
 #define ST_TREEMAP_MIN_AREA (METRICS_SPACE_8 * METRICS_SPACE_8)
@@ -80,6 +105,10 @@ NSColor *STRestColor(void);
 /// The empty track behind a share bar, and the outline of every bar.
 NSColor *STBarTrackColor(void);
 NSColor *STBarEdgeColor(void);
+/// The soft light along the top of a bar's used part.
+NSColor *STBarShineColor(void);
+/// The hairline around the treemap tile under the pointer.
+NSColor *STTreemapHoverColor(void);
 
 /// A soft, friendly backdrop for the disks page and the sidebar.
 NSColor *STSidebarColor(void);
@@ -101,5 +130,6 @@ NSImage *STIconForItem(NSString *name, BOOL isFolder);
 
 /// A label in the given font, not editable, without bezel.
 NSTextField *STLabel(NSString *text, NSFont *font);
-/// A push button of the standard height and at least the standard width.
+/// A push button of the standard height and at least the standard width,
+/// its title ST_BUTTON_TITLE_MARGIN from the ends of the pill.
 NSButton *STButton(NSString *title, id target, SEL action);

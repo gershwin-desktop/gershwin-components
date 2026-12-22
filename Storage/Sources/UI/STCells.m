@@ -26,11 +26,11 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
         NSRect shine = used;
         shine.size.height = NSHeight(used) / 2;
         shine.origin.y = NSMaxY(used) - shine.size.height;
-        [[NSColor colorWithCalibratedWhite:1.0 alpha:0.25] set];
+        [STBarShineColor() set];
         [[NSBezierPath bezierPathWithRoundedRect:shine xRadius:radius / 2 yRadius:radius / 2] fill];
     }
     [STBarEdgeColor() set];
-    [track setLineWidth:1];
+    [track setLineWidth:ST_OUTLINE_WIDTH];
     [track stroke];
 }
 
@@ -63,18 +63,26 @@ void STDrawSegmentBar(NSRect frame, const uint64_t *segments, NSArray *colors, s
             BOOL flipped = [[NSView focusView] isFlipped];
             NSRect shine = NSMakeRect(NSMinX(frame), flipped ? NSMinY(frame) : NSMidY(frame), usedWidth,
                                       NSHeight(frame) / 2);
-            [[NSColor colorWithCalibratedWhite:1.0 alpha:0.25] set];
+            [STBarShineColor() set];
             NSRectFillUsingOperation(shine, NSCompositeSourceOver);
         }
         [NSGraphicsContext restoreGraphicsState];
     }
     free(pixels);
     [STBarEdgeColor() set];
-    [track setLineWidth:1];
+    [track setLineWidth:ST_OUTLINE_WIDTH];
     [track stroke];
 }
 
 @implementation STNameCell
+
+- (instancetype)init
+{
+    if ((self = [super init])) {
+        _leadingInset = METRICS_SPACE_8 / 2;
+    }
+    return self;
+}
 
 - (void)drawInteriorWithFrame:(NSRect)frame inView:(NSView *)view
 {
@@ -83,7 +91,7 @@ void STDrawSegmentBar(NSRect frame, const uint64_t *segments, NSArray *colors, s
         return;
     }
     NSImage *icon = item.isTrash ? STTrashIcon() : STIconForItem(item.name, item.isFolder);
-    NSRect iconRect = NSMakeRect(NSMinX(frame) + METRICS_SPACE_8 / 2,
+    NSRect iconRect = NSMakeRect(NSMinX(frame) + _leadingInset,
                                  NSMidY(frame) - ST_LIST_ICON_SIDE / 2, ST_LIST_ICON_SIDE, ST_LIST_ICON_SIDE);
     [icon drawInRect:iconRect fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1.0
       respectFlipped:YES hints:nil];
