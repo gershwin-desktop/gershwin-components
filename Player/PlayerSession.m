@@ -315,6 +315,11 @@ static NSString *const kStateStopped = @"stopped";
     return [self hasOpenMedia] ? [_media currentTime] : 0.0;
 }
 
+- (BOOL)playedThrough
+{
+    return _playedThrough;
+}
+
 - (NSTimeInterval)duration
 {
     return [self hasOpenMedia] ? [_media duration] : 0.0;
@@ -397,6 +402,13 @@ static NSString *const kStateStopped = @"stopped";
     }
     if ([transition committed]) {
         [self watchTrackEnd:[transition state] == PlayerPlaybackPlaying];
+    }
+    if ([transition state] != [transition fromState]) {
+        // Only the end of what played stops by itself; a book uses it to
+        // tell that it was heard to the end
+        _playedThrough = event.type == PlayerEventEnded
+            && [transition fromState] == PlayerPlaybackPlaying
+            && [transition state] == PlayerPlaybackStopped;
     }
     for (PlayerEffect *effect in [transition effects]) {
         [self perform:effect];

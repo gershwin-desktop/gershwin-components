@@ -12,6 +12,8 @@
 #import "PlayerAsync.h"
 #import "GSMediaControl.h"
 #import "Podcast.h"
+#import "AudiobookLibrary.h"
+#import "AudiobookPlayback.h"
 
 NSString *const PlayerDefaultsVolume = @"PlayerVolume";
 NSString *const PlayerDefaultsMuted = @"PlayerMuted";
@@ -89,6 +91,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
         [bookSession setCrossfadeDuration:0];
         [bookSession setVolume:[session volume]];
         [bookSession setMuted:[session muted]];
+        bookPlayback = [[AudiobookPlayback alloc] initWithSession:bookSession
+                                                          library:[AudiobookLibrary sharedLibrary]];
 
         [self applyFadePreference];
         /* Preferences stays open while playing, so a fade setting takes
@@ -121,7 +125,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [bookSaveTimer invalidate];
     [bookSession setDelegate:nil];
     [bookSession release];
-    [currentBook release];
+    [bookPlayback release];
     [shownBook release];
     [bookCovers release];
     [coverImages release];

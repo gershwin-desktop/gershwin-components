@@ -54,6 +54,7 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
     NSTimeInterval _crossfadeDuration;  // negative: _fadeDuration
     NSTimeInterval _outgoingFade;       // how long _outgoing fades out
     BOOL _handingOver;                  // a track that ends opens the next
+    BOOL _playedThrough;                // the last stop was the list's end
     PlayerMediaFactory _mediaFactory;
     NSMutableArray *_fadingMedia; // tracks fading out under the current one
     // Audible while the next item opens; it fades out once that one plays
@@ -141,6 +142,9 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// Pause was pressed while opening: the item lands paused once open.
 - (BOOL)isPausePending;
 - (NSTimeInterval)currentTime;
+/// YES when playback stopped because the last item played to its end,
+/// not because of Stop or a failure; NO again once anything else plays.
+- (BOOL)playedThrough;
 - (NSTimeInterval)duration;
 - (BOOL)hasVideo;
 /// The size in pixels the picture is shown at (see StreamPlayer).

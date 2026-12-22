@@ -13,6 +13,7 @@
 #import "AppearanceMetrics.h"
 #import "Audiobook.h"
 #import "AudiobookLibrary.h"
+#import "AudiobookPlayback.h"
 
 // While a book plays its place is kept this often, so a crash or a power
 // cut loses no more than that
@@ -214,7 +215,7 @@ static const float kSpeedStep = 0.25f;
     PlayerPlaybackState state = [bookSession state];
     [self keepBookPosition];
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    [defaults setObject:[currentBook identifier] ?: @"" forKey:PlayerDefaultsAudiobook];
+    [defaults setObject:[[bookPlayback book] identifier] ?: @"" forKey:PlayerDefaultsAudiobook];
     [defaults setBool:state == PlayerPlaybackPlaying || state == PlayerPlaybackOpening
                forKey:PlayerDefaultsAudiobookPlaying];
 }
@@ -268,29 +269,14 @@ static const float kSpeedStep = 0.25f;
 
 - (NSTimeInterval)currentBookTime
 {
-    if (!currentBook) {
-        return 0;
-    }
-    PlayerPlaybackState state = [bookSession state];
-    NSUInteger index = [[bookSession playlist] currentIndex];
-    if ((state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused) && index != NSNotFound) {
-        return [currentBook bookTimeForFileIndex:index offset:[bookSession currentTime]];
-    }
-    // Opening or stopped: where it starts or was left
-    return [[self library] positionOfBook:currentBook];
+    return [bookPlayback currentTime];
 }
 
 // Kept in the playback memory and written out: on pause, stop, quit,
 // switching books and every little while as it plays
 - (void)keepBookPosition
 {
-    if (!currentBook) {
-        return;
-    }
-    PlayerPlaybackState state = [bookSession state];
-    if (state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused) {
-        [[self library] setPosition:[self currentBookTime] ofBook:currentBook];
-    }
+    [bookPlayback keepPosition];
     [[self library] save];
 }
 
@@ -319,43 +305,16 @@ static const float kSpeedStep = 0.25f;
     if (!book) {
         return;
     }
-    if (currentBook && ![[currentBook identifier] isEqualToString:[book identifier]]) {
-        [self keepBookPosition];
-    }
-    [currentBook release];
-    currentBook = [book retain];
     [[NSUserDefaults standardUserDefaults] setObject:[book identifier] forKey:PlayerDefaultsAudiobook];
-    [bookSession setPlaybackRate:[[self library] speedOfBook:book]];
-    [[self library] setPosition:time ofBook:book];
-    NSTimeInterval offset = 0;
-    NSUInteger index = [book fileIndexAtTime:time offset:&offset];
-    if (index == NSNotFound) {
-        return;
-    }
-    [bookSession playItems:[book files] fromIndex:index atTime:offset > 0 ? offset : -1];
+    [bookPlayback playBook:book atTime:time];
+    [[self library] save];
     [self showBook:book];
     [self render];
 }
 
-// Within the file that is open a seek; otherwise that file opens there
 - (void)seekBookTo:(NSTimeInterval)time
 {
-    if (!currentBook) {
-        return;
-    }
-    time = MAX(0, MIN(time, [currentBook duration] - 0.5));
-    NSTimeInterval offset = 0;
-    NSUInteger index = [currentBook fileIndexAtTime:time offset:&offset];
-    PlayerPlaybackState state = [bookSession state];
-    BOOL open = state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused;
-    if (open && index == [[bookSession playlist] currentIndex]) {
-        [bookSession seekToTime:offset];
-    } else if (state == PlayerPlaybackStopped || state == PlayerPlaybackEmpty) {
-        // Not playing: only where it goes on is moved
-        [[self library] setPosition:time ofBook:currentBook];
-    } else {
-        [bookSession playItems:[currentBook files] fromIndex:index atTime:offset];
-    }
+    [bookPlayback seekToTime:time];
     [self renderPosition];
 }
 
@@ -369,9 +328,8 @@ static const float kSpeedStep = 0.25f;
 - (void)audiobookPlayPause
 {
     PlayerPlaybackState state = [bookSession state];
-    Audiobook *chosen = shownBook ?: [self selectedListedBook] ?: currentBook;
-    BOOL sameBook = chosen && currentBook
-        && [[chosen identifier] isEqualToString:[currentBook identifier]];
+    Audiobook *chosen = shownBook ?: [self selectedListedBook] ?: [bookPlayback book];
+    BOOL sameBook = [bookPlayback isCurrentBook:chosen];
     if (state == PlayerPlaybackPlaying || state == PlayerPlaybackOpening) {
         if (!sameBook && shownBook == nil && chosen) {
             [self playBook:chosen atTime:[[self library] resumePositionOfBook:chosen]];
@@ -384,7 +342,7 @@ static const float kSpeedStep = 0.25f;
     if (state == PlayerPlaybackPaused && (sameBook || !chosen)) {
         // After a long pause the last seconds are heard again
         NSTimeInterval here = [self currentBookTime];
-        NSTimeInterval resume = [[self library] resumePositionOfBook:currentBook];
+        NSTimeInterval resume = [[self library] resumePositionOfBook:[bookPlayback book]];
         [bookSession togglePlayPause];
         if (resume < here - 0.5) {
             [self seekBookTo:resume];
@@ -398,27 +356,28 @@ static const float kSpeedStep = 0.25f;
 
 - (void)audiobookStop
 {
-    [self keepBookPosition];
-    [bookSession stop];
+    [bookPlayback stop];
+    [[self library] save];
     [self render];
 }
 
 - (void)audiobookSkipBy:(NSTimeInterval)seconds
 {
-    [self seekBookTo:[self currentBookTime] + seconds];
+    [bookPlayback skipBy:seconds];
+    [self renderPosition];
 }
 
 - (IBAction)previousChapter:(id)sender
 {
-    if (currentBook) {
-        [self seekBookTo:[currentBook previousChapterStartFromTime:[self currentBookTime]]];
+    if ([bookPlayback book]) {
+        [self seekBookTo:[[bookPlayback book] previousChapterStartFromTime:[self currentBookTime]]];
     }
 }
 
 - (IBAction)nextChapter:(id)sender
 {
-    NSTimeInterval next = [currentBook nextChapterStartFromTime:[self currentBookTime]];
-    if (currentBook && next >= 0) {
+    NSTimeInterval next = [[bookPlayback book] nextChapterStartFromTime:[self currentBookTime]];
+    if ([bookPlayback book] && next >= 0) {
         [self seekBookTo:next];
     }
 }
@@ -432,14 +391,14 @@ static const float kSpeedStep = 0.25f;
 
 - (void)setSpeedOfCurrentBook:(float)speed
 {
-    Audiobook *book = shownBook ?: currentBook;
+    Audiobook *book = shownBook ?: [bookPlayback book];
     if (!book) {
         return;
     }
     speed = [PlayerResumeStore clampedSpeed:speed];
     [[self library] setSpeed:speed ofBook:book];
     [[self library] save];
-    if (currentBook && [[book identifier] isEqualToString:[currentBook identifier]]) {
+    if ([bookPlayback isCurrentBook:book]) {
         [bookSession setPlaybackRate:speed];
     }
     [self showSpeed];
@@ -449,7 +408,7 @@ static const float kSpeedStep = 0.25f;
 
 - (float)speedOfShownBook
 {
-    Audiobook *book = shownBook ?: currentBook;
+    Audiobook *book = shownBook ?: [bookPlayback book];
     return book ? [[self library] speedOfBook:book] : 1.0f;
 }
 
@@ -530,8 +489,8 @@ static const float kSpeedStep = 0.25f;
     [self keepBookPosition];
     [bookTableView reloadData];
     [self showBook:nil];
-    if (currentBook) {
-        [self selectBookInList:currentBook];
+    if ([bookPlayback book]) {
+        [self selectBookInList:[bookPlayback book]];
     }
 }
 
@@ -552,9 +511,8 @@ static const float kSpeedStep = 0.25f;
 // playing already
 - (void)openBook:(Audiobook *)book
 {
-    if (currentBook && [[currentBook identifier] isEqualToString:[book identifier]]
-        && [bookSession state] != PlayerPlaybackStopped && [bookSession state] != PlayerPlaybackEmpty) {
-        [self showBook:currentBook];
+    if ([bookPlayback isCurrentBook:book] && [bookPlayback isActive]) {
+        [self showBook:[bookPlayback book]];
         return;
     }
     [self playBook:book atTime:[[self library] resumePositionOfBook:book]];
@@ -570,7 +528,7 @@ static const float kSpeedStep = 0.25f;
         return;
     }
     NSTimeInterval start = [shownBook startOfChapterAtIndex:(NSUInteger)row];
-    if (currentBook == shownBook && [bookSession state] != PlayerPlaybackStopped
+    if ([bookPlayback book] == shownBook && [bookSession state] != PlayerPlaybackStopped
         && [bookSession state] != PlayerPlaybackEmpty) {
         [self seekBookTo:start];
         if ([bookSession state] == PlayerPlaybackPaused) {
@@ -597,7 +555,7 @@ static const float kSpeedStep = 0.25f;
         return;
     }
     NSTimeInterval time = [[marks objectAtIndex:(NSUInteger)row] time];
-    if (currentBook == shownBook && [bookSession state] != PlayerPlaybackStopped
+    if ([bookPlayback book] == shownBook && [bookSession state] != PlayerPlaybackStopped
         && [bookSession state] != PlayerPlaybackEmpty) {
         [self seekBookTo:time];
         if ([bookSession state] == PlayerPlaybackPaused) {
@@ -610,10 +568,10 @@ static const float kSpeedStep = 0.25f;
 
 - (void)updateCurrentChapterMark
 {
-    if (!shownBook || shownBook != currentBook) {
+    if (!shownBook || shownBook != [bookPlayback book]) {
         return;
     }
-    NSUInteger index = [currentBook chapterIndexAtTime:[self currentBookTime]];
+    NSUInteger index = [[bookPlayback book] chapterIndexAtTime:[self currentBookTime]];
     if (index == shownChapterIndex) {
         return;
     }
@@ -624,8 +582,8 @@ static const float kSpeedStep = 0.25f;
 
 - (NSString *)titleOfCurrentChapter
 {
-    NSArray *chapters = [currentBook chapters];
-    NSUInteger index = [currentBook chapterIndexAtTime:[self currentBookTime]];
+    NSArray *chapters = [[bookPlayback book] chapters];
+    NSUInteger index = [[bookPlayback book] chapterIndexAtTime:[self currentBookTime]];
     return index < [chapters count] ? [[chapters objectAtIndex:index] title] : nil;
 }
 
@@ -635,8 +593,8 @@ static const float kSpeedStep = 0.25f;
 {
     PlayerViewInputs inputs = PlayerViewInputsMake(PlayerModeAudiobook);
     inputs.browsingBooks = shownBook == nil;
-    inputs.itemName = [currentBook title];
-    inputs.duration = [currentBook duration];
+    inputs.itemName = [[bookPlayback book] title];
+    inputs.duration = [[bookPlayback book] duration];
     inputs.position = [self currentBookTime];
     inputs.lastError = [bookSession lastError];
     inputs.pendingPause = [bookSession isPausePending];
@@ -644,21 +602,22 @@ static const float kSpeedStep = 0.25f;
     inputs.dragHover = dragHover;
     inputs.fullscreen = isFullscreen;
     inputs.hasItems = [[[self library] books] count] > 0;
-    inputs.hasPrevious = currentBook != nil;
-    inputs.hasNext = currentBook != nil && [currentBook nextChapterStartFromTime:inputs.position] >= 0;
+    inputs.hasPrevious = [bookPlayback book] != nil;
+    inputs.hasNext = [bookPlayback book] != nil
+        && [[bookPlayback book] nextChapterStartFromTime:inputs.position] >= 0;
     return inputs;
 }
 
 - (void)showAudiobookPosition:(PlayerViewState)view
 {
     [bookTimelineView setEnabled:view.sliderEnabled];
-    [bookTimelineView setDuration:[currentBook duration]];
+    [bookTimelineView setDuration:[[bookPlayback book] duration]];
     [bookTimelineView setCurrentTime:view.sliderEnabled ? view.sliderValue : 0];
     [self updateCurrentChapterMark];
     PlayerPlaybackState state = [bookSession state];
     NSString *chapter = [self titleOfCurrentChapter];
     if (state == PlayerPlaybackPlaying && chapter) {
-        [self setRadioStatus:[NSString stringWithFormat:@"%@ - %@", [currentBook title], chapter]];
+        [self setRadioStatus:[NSString stringWithFormat:@"%@ - %@", [[bookPlayback book] title], chapter]];
     }
 }
 
@@ -670,28 +629,24 @@ static const float kSpeedStep = 0.25f;
         [self runPositionTimer:playing];
     }
     [self runBookSaveTimer:playing];
-    if (state == PlayerPlaybackStopped && currentBook && [bookSession lastError] == nil
-        && [[bookSession playlist] currentIndex] + 1 >= [[currentBook files] count]
-        && [self currentBookTime] > [currentBook duration] - 60) {
-        // It played to its end: heard, and the next Play starts over
-        [[self library] setPosition:[currentBook duration] ofBook:currentBook];
-    }
+    [bookPlayback sessionDidChangeState];
     if (state == PlayerPlaybackPaused || state == PlayerPlaybackStopped) {
-        [self keepBookPosition];
+        [[self library] save];
         [bookTableView reloadData];
     }
-    if (state == PlayerPlaybackStopped && currentBook) {
+    if (state == PlayerPlaybackStopped && [bookPlayback book]) {
         NSError *error = [bookSession lastError];
         [self setRadioStatus:error
             ? [NSString stringWithFormat:NSLocalizedString(@"Cannot play: %@", @""), [error localizedDescription]]
-            : [NSString stringWithFormat:NSLocalizedString(@"%@ - Stopped", @""), [currentBook title]]];
+            : [NSString stringWithFormat:NSLocalizedString(@"%@ - Stopped", @""), [[bookPlayback book] title]]];
     }
     [self render];
 }
 
 - (void)audiobookSessionDidChangeTrack
 {
-    [self keepBookPosition];
+    [bookPlayback sessionDidChangeTrack];
+    [[self library] save];
     [self updateCurrentChapterMark];
     [self render];
 }
@@ -766,10 +721,8 @@ static const float kSpeedStep = 0.25f;
     if (!book) {
         return;
     }
-    if (currentBook && [[currentBook identifier] isEqualToString:[book identifier]]) {
-        [bookSession stop];
-        [currentBook release];
-        currentBook = nil;
+    if ([bookPlayback isCurrentBook:book]) {
+        [bookPlayback forgetBook];
     }
     [[self library] removeBook:book];
     [bookCovers removeObjectForKey:[book identifier]];
@@ -838,12 +791,12 @@ static const float kSpeedStep = 0.25f;
 
 - (IBAction)addBookmark:(id)sender
 {
-    if (!currentBook) {
+    if (![bookPlayback book]) {
         return;
     }
     // Taken before the dialog, which may stay open while the book plays on
     NSTimeInterval time = [self currentBookTime];
-    Audiobook *book = [[currentBook retain] autorelease];
+    Audiobook *book = [[[bookPlayback book] retain] autorelease];
     NSString *note = [self runBookmarkNoteDialogAt:PlayerFormatTime(time)];
     if (!note) {
         return;
@@ -913,7 +866,7 @@ static const float kSpeedStep = 0.25f;
 {
     SEL action = [item action];
     BOOL inBooks = playerMode == PlayerModeAudiobook;
-    Audiobook *book = shownBook ?: currentBook;
+    Audiobook *book = shownBook ?: [bookPlayback book];
     if (action == @selector(toggleBrowseAudiobooks:)) {
         [item setState:inBooks ? NSOnState : NSOffState];
         return YES;
@@ -923,19 +876,18 @@ static const float kSpeedStep = 0.25f;
     }
     if (action == @selector(audiobookChosen:)) {
         Audiobook *listed = [item representedObject];
-        [item setState:inBooks && currentBook
-            && [[listed identifier] isEqualToString:[currentBook identifier]] ? NSOnState : NSOffState];
+        [item setState:inBooks && [bookPlayback isCurrentBook:listed] ? NSOnState : NSOffState];
         return YES;
     }
     if (action == @selector(removeAudiobook:)) {
         return inBooks && (shownBook != nil || [self selectedListedBook] != nil);
     }
     if (action == @selector(previousChapter:) || action == @selector(addBookmark:)) {
-        return inBooks && currentBook != nil;
+        return inBooks && [bookPlayback book] != nil;
     }
     if (action == @selector(nextChapter:)) {
-        return inBooks && currentBook != nil
-            && [currentBook nextChapterStartFromTime:[self currentBookTime]] >= 0;
+        return inBooks && [bookPlayback book] != nil
+            && [[bookPlayback book] nextChapterStartFromTime:[self currentBookTime]] >= 0;
     }
     float speed = [self speedOfShownBook];
     if (action == @selector(setPlaybackSpeed:)) {
@@ -1062,7 +1014,7 @@ static const float kSpeedStep = 0.25f;
         }
     }
     if (tableView == chapterTableView && [cell respondsToSelector:@selector(setFont:)]) {
-        BOOL current = shownBook == currentBook && (NSUInteger)row == shownChapterIndex;
+        BOOL current = shownBook == [bookPlayback book] && (NSUInteger)row == shownChapterIndex;
         [cell setFont:current ? METRICS_FONT_SYSTEM_BOLD_13 : METRICS_FONT_SYSTEM_REGULAR_13];
     }
 }
