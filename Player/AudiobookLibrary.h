@@ -23,6 +23,7 @@
     NSString *_path;
     NSMutableArray *_books;
     PlayerResumeStore *_store;
+    BOOL _listUnsaved;     // a change of the list not written yet
 }
 
 /// ~/Library/Application Support/Player/Audiobooks.plist
@@ -58,7 +59,7 @@
 /// started yet ("5 h 3 min").
 - (NSString *)progressTextOfBook:(Audiobook *)book;
 
-/// Writes the list and the memory if anything changed.
+/// Writes the list and the memory, each only if it changed.
 - (BOOL)save;
 
 @end

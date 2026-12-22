@@ -273,6 +273,14 @@ int main(void)
     PASS(near([library remainingTimeOfBook: book], 1.5), "the time left counts the speed");
     PASS(near([library resumePositionOfBook: book], 3.0), "resuming at once goes on there");
     PASS([library save], "the library is written");
+    [fm removeItemAtPath: libraryPath error: NULL];
+    [library setPosition: 4.0 ofBook: book];
+    PASS([library save] && ![fm fileExistsAtPath: libraryPath],
+         "the list is not written again when only a place changed");
+    [library addBook: [Audiobook audiobookWithContentsOfPath: plainFolder]];
+    PASS([library save] && [fm fileExistsAtPath: libraryPath], "but when a book was added");
+    [library setPosition: 3.0 ofBook: book];
+    PASS([library save], "the place is written");
 
     PlayerResumeStore *store2 = [[[PlayerResumeStore alloc] initWithPath: storePath] autorelease];
     AudiobookLibrary *again = [[[AudiobookLibrary alloc] initWithPath: libraryPath store: store2] autorelease];
