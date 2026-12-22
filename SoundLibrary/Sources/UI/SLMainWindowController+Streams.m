@@ -14,6 +14,7 @@
 #import "Podcast.h"
 #import "PodcastEpisode.h"
 #import "PodcastFeedParser.h"
+#import "PodcastLibrary.h"
 #import "SLPodcastCenter.h"
 #import "SLLibraryStore.h"
 #import "SLPodcastDownloads.h"
@@ -60,7 +61,7 @@
                                                     @[@"artist", NSLocalizedString(@"Author", nil), @200],
                                                     @[@"unplayed", NSLocalizedString(@"Unplayed", nil), @70],
                                                     @[@"state", @"", @160]]];
-    self.episodeTable = [self streamTableWithColumns:@[@[@"played", @"", @18],
+    self.episodeTable = [self streamTableWithColumns:@[@[@"played", @"", @34],
                                                        @[@"title", NSLocalizedString(@"Episode", nil), @340],
                                                        @[@"date", NSLocalizedString(@"Released", nil), @110],
                                                        @[@"length", NSLocalizedString(@"Time", nil), @70],
@@ -69,7 +70,10 @@
     NSMenu *episodeMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Episode", nil)];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Download Episode", nil) action:@selector(downloadEpisode:) keyEquivalent:@""];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Delete Download", nil) action:@selector(deleteEpisodeDownload:) keyEquivalent:@""];
+    [episodeMenu addItem:[NSMenuItem separatorItem]];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Mark as Played", nil) action:@selector(markEpisodePlayed:) keyEquivalent:@""];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Mark as Unplayed", nil) action:@selector(markEpisodeUnplayed:) keyEquivalent:@""];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Mark All as Played", nil) action:@selector(markAllEpisodesPlayed:) keyEquivalent:@""];
     for (NSMenuItem *item in [episodeMenu itemArray]) {
         [item setTarget:self];
     }
@@ -77,6 +81,8 @@
     NSMenu *showMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Podcast", nil)];
     [showMenu addItemWithTitle:NSLocalizedString(@"Refresh Podcast", nil) action:@selector(refreshPodcast:) keyEquivalent:@""];
     [showMenu addItemWithTitle:NSLocalizedString(@"Refresh All Podcasts", nil) action:@selector(refreshAllPodcasts:) keyEquivalent:@""];
+    [showMenu addItem:[NSMenuItem separatorItem]];
+    [showMenu addItemWithTitle:NSLocalizedString(@"Mark All as Played", nil) action:@selector(markAllEpisodesPlayed:) keyEquivalent:@""];
     [showMenu addItem:[NSMenuItem separatorItem]];
     [showMenu addItemWithTitle:NSLocalizedString(@"Unsubscribe", nil) action:@selector(unsubscribeFromPodcast:) keyEquivalent:@""];
     for (NSMenuItem *item in [showMenu itemArray]) {
@@ -165,7 +171,14 @@
     if (action == @selector(refreshAllPodcasts:) || action == @selector(updatePodcasts:)) {
         return [[podcasts subscriptions] count] > 0;
     }
+    if (action == @selector(setEpisodeFilterFromMenu:)) {
+        [item setState:[item tag] == [self episodeFilter] ? NSOnState : NSOffState];
+        return self.selectedSource.kind == SLSourcePodcasts;
+    }
     Podcast *show = [self showForCommand];
+    if (action == @selector(markAllEpisodesPlayed:)) {
+        return show && [self.podcastCenter unplayedCountOfShow:show] > 0;
+    }
     if (action == @selector(refreshPodcast:)) {
         return show && [podcasts isSubscribed:show] && ![self.podcastCenter isRefreshingShow:show];
     }
@@ -231,13 +244,69 @@
     }
 }
 
+/// Every episode chosen in the episode list
+- (NSArray *)chosenEpisodes
+{
+    NSMutableArray *episodes = [NSMutableArray array];
+    [[self.episodeTable selectedRowIndexes] enumerateIndexesUsingBlock:^(NSUInteger row, BOOL *stop) {
+        PodcastEpisode *e = [self episodeAtRow:(NSInteger)row];
+        if (e) {
+            [episodes addObject:e];
+        }
+    }];
+    return episodes;
+}
+
 - (IBAction)markEpisodePlayed:(id)sender
 {
-    PodcastEpisode *e = [self chosenEpisode];
-    if (e) {
-        [[PodcastManager sharedManager] markEpisodePlayed:e];
-        [self.podcastCenter playedEpisodesDidChange];
+    [self.podcastCenter markEpisodes:[self chosenEpisodes] played:YES];
+}
+
+- (IBAction)markEpisodeUnplayed:(id)sender
+{
+    [self.podcastCenter markEpisodes:[self chosenEpisodes] played:NO];
+}
+
+- (IBAction)markAllEpisodesPlayed:(id)sender
+{
+    Podcast *show = [self showForCommand];
+    NSArray *episodes = show ? [self.podcastCenter episodesOfShow:show] : nil;
+    if ([episodes count] > 0) {
+        [self.podcastCenter markEpisodes:episodes played:YES];
     }
+}
+
+- (PodcastEpisodeFilter)episodeFilter
+{
+    NSInteger i = [[NSUserDefaults standardUserDefaults] integerForKey:@"SoundLibraryPodcastFilter"];
+    return i == PodcastEpisodesUnplayed || i == PodcastEpisodesDownloaded ? (PodcastEpisodeFilter)i : PodcastEpisodesAll;
+}
+
+- (void)setEpisodeFilter:(PodcastEpisodeFilter)filter
+{
+    [[NSUserDefaults standardUserDefaults] setInteger:filter forKey:@"SoundLibraryPodcastFilter"];
+    [self.episodeFilterPopUp selectItemAtIndex:filter];
+    [self reloadEpisodeRows];
+    [self updateView];
+}
+
+- (IBAction)episodeFilterChosen:(id)sender
+{
+    [self setEpisodeFilter:(PodcastEpisodeFilter)[self.episodeFilterPopUp indexOfSelectedItem]];
+}
+
+- (IBAction)setEpisodeFilterFromMenu:(id)sender
+{
+    [self setEpisodeFilter:(PodcastEpisodeFilter)[sender tag]];
+}
+
+/// The episodes the filter chosen lets through
+- (NSArray *)filteredEpisodes:(NSArray *)episodes
+{
+    SLPodcastCenter *center = self.podcastCenter;
+    return PodcastFilterEpisodes(episodes, [self episodeFilter],
+        ^BOOL(PodcastEpisode *e) { return [center isEpisodePlayed:e]; },
+        ^BOOL(PodcastEpisode *e) { return [center fileOfEpisode:e] != nil; });
 }
 
 - (BOOL)validateEpisodeItem:(NSMenuItem *)item
@@ -247,13 +316,16 @@
         return NO;
     }
     SEL action = [item action];
+    if (action == @selector(markEpisodeUnplayed:)) {
+        return [self.podcastCenter isEpisodePlayed:e];
+    }
     if (action == @selector(downloadEpisode:)) {
         return [self.podcastCenter fileOfEpisode:e] == nil && [self.podcastCenter progressOfEpisode:e] < 0;
     }
     if (action == @selector(deleteEpisodeDownload:)) {
         return [self.podcastCenter fileOfEpisode:e] != nil;
     }
-    return ![[PodcastManager sharedManager] isEpisodePlayed:e];
+    return ![self.podcastCenter isEpisodePlayed:e];
 }
 
 - (BOOL)searchingPodcasts
@@ -332,7 +404,7 @@
         // Every podcast's episodes beneath its picture
         NSArray *groups = SLCoverItemsOfPodcasts(self.podcastShows, nil);
         for (SLCoverItem *group in groups) {
-            group.tracks = [self.podcastCenter episodesOfShow:group.object] ?: @[];
+            group.tracks = [self filteredEpisodes:[self.podcastCenter episodesOfShow:group.object] ?: @[]];
         }
         NSUInteger rows = [self albumRowsNeededWithCover:YES];
         self.podcastLayout = [[SLAlbumRowLayout alloc] initWithGroups:groups minimumRows:^NSUInteger (id g) {
@@ -341,7 +413,7 @@
         self.episodeRows = self.podcastLayout.rows;
     } else {
         self.podcastLayout = nil;
-        self.episodeRows = self.podcastEpisodes ?: @[];
+        self.episodeRows = [self filteredEpisodes:self.podcastEpisodes ?: @[]];
     }
     [self.episodeTable setUsesAlternatingRowBackgroundColors:[self.episodeRows count] > 0];
     [self.episodeTable reloadData];
@@ -378,7 +450,7 @@
 
 - (void)playEpisode:(PodcastEpisode *)e ofShow:(Podcast *)show
 {
-    [[PodcastManager sharedManager] markEpisodePlayed:e];
+    [self.podcastCenter markEpisodes:@[e] played:YES];
     // From the file when it was downloaded, so it plays without the network
     NSString *file = [self.podcastCenter fileOfEpisode:e];
     [self.playback playEpisodeURL:file ?: e.streamURL title:e.title show:show.name];
@@ -463,8 +535,12 @@
         return nil;
     }
     if ([key isEqual:@"played"]) {
-        // A dot for what has not been heard yet
-        return [[PodcastManager sharedManager] isEpisodePlayed:e] ? @"" : @"\u2022";
+        // New for what came out lately, a dot for the rest not heard yet
+        if ([self.podcastCenter isEpisodePlayed:e]) {
+            return @"";
+        }
+        return [self.podcastCenter isEpisodeNew:e ofShow:[self showOfEpisodeAtRow:row]] ? NSLocalizedString(@"New", nil)
+                                                                                         : @"\u2022";
     }
     if ([key isEqual:@"title"]) {
         return e.title;
@@ -516,6 +592,16 @@
             color = [NSColor colorWithCalibratedRed:0.7 green:0.1 blue:0.1 alpha:1];
         } else if ([self.podcastCenter isRefreshingShow:p]) {
             color = [NSColor grayColor];
+        }
+    }
+    if (table == self.episodeTable && [cell respondsToSelector:@selector(setFont:)]) {
+        BOOL mark = [[column identifier] isEqual:@"played"];
+        PodcastEpisode *e = mark ? [self episodeAtRow:row] : nil;
+        BOOL isNew = e && ![self.podcastCenter isEpisodePlayed:e]
+            && [self.podcastCenter isEpisodeNew:e ofShow:[self showOfEpisodeAtRow:row]];
+        [cell setFont:isNew ? METRICS_FONT_SYSTEM_BOLD_11 : METRICS_FONT_SYSTEM_REGULAR_11];
+        if (isNew) {
+            color = [NSColor colorWithCalibratedRed:0.1 green:0.35 blue:0.8 alpha:1];
         }
     }
     [cell setTextColor:color];
@@ -669,8 +755,13 @@
             [self.episodeTable selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
         }
     }
+    if ([self episodeFilter] != PodcastEpisodesAll && !self.podcastLayout) {
+        // Played or downloaded meanwhile: the filter lets other episodes through
+        [self reloadEpisodeRows];
+    }
     [self.showTable reloadData];
     [self.episodeTable reloadData];
+    [self.sourceList setNeedsDisplay:YES];
     if (self.selectedSource.kind == SLSourcePodcasts) {
         // The unplayed counts on the covers
         self.coverItems = [self podcastCoverItems];
@@ -712,8 +803,14 @@
         [self.podcastCenter noteEpisodes:episodes ofShow:show];
     }
     self.podcastEpisodes = [self.podcastCenter episodesOfShow:show] ?: episodes ?: @[];
+    NSString *empty = NSLocalizedString(@"This podcast has no episodes.", nil);
+    if ([self episodeFilter] == PodcastEpisodesUnplayed) {
+        empty = NSLocalizedString(@"Every episode of this podcast was played.", nil);
+    } else if ([self episodeFilter] == PodcastEpisodesDownloaded) {
+        empty = NSLocalizedString(@"No episode of this podcast is downloaded.", nil);
+    }
     [self.episodeTable setEmptyMessage:error ? [NSString stringWithFormat:NSLocalizedString(@"The episodes could not be loaded: %@", nil), error]
-                                             : NSLocalizedString(@"This podcast has no episodes.", nil)];
+                                             : empty];
     [self reloadEpisodeRows];
 }
 

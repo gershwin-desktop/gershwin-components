@@ -13,6 +13,9 @@
 /// the playing song's speaker).
 @interface SLImageTextCell : NSTextFieldCell
 @property (nonatomic, strong) NSImage *image;
+/// A count drawn at the right in a pill (the source list's unplayed
+/// episodes), nil for none.
+@property (nonatomic, copy) NSString *badge;
 @end
 
 #endif /* SLImageTextCell_h */

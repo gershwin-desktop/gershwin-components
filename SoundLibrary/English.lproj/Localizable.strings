@@ -1322,3 +1322,23 @@
 "Check for new episodes:" = "Check for new episodes:";
 
 "Each podcast can be set otherwise in its settings." = "Each podcast can be set otherwise in its settings.";
+
+"All Episodes" = "All Episodes";
+
+"Downloaded" = "Downloaded";
+
+"Show All Episodes" = "Show All Episodes";
+
+"Show Unplayed Episodes" = "Show Unplayed Episodes";
+
+"Show Downloaded Episodes" = "Show Downloaded Episodes";
+
+"Mark as Unplayed" = "Mark as Unplayed";
+
+"Mark All as Played" = "Mark All as Played";
+
+"New" = "New";
+
+"Every episode of this podcast was played." = "Every episode of this podcast was played.";
+
+"No episode of this podcast is downloaded." = "No episode of this podcast is downloaded.";

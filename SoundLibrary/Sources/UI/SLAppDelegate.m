@@ -148,6 +148,13 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(view, NSLocalizedString(@"Show Duplicates", nil), @selector(toggleDuplicates:), nil);
     addItem(view, NSLocalizedString(@"Show Artwork", nil), @selector(toggleArtwork:), @"g");
     [view addItem:[NSMenuItem separatorItem]];
+    NSArray *filters = @[NSLocalizedString(@"Show All Episodes", nil), NSLocalizedString(@"Show Unplayed Episodes", nil),
+                         NSLocalizedString(@"Show Downloaded Episodes", nil)];
+    for (NSUInteger i = 0; i < [filters count]; i++) {
+        item = addItem(view, filters[i], @selector(setEpisodeFilterFromMenu:), nil);
+        [item setTag:(NSInteger)i];
+    }
+    [view addItem:[NSMenuItem separatorItem]];
     // Command-F is Find
     item = addItem(view, NSLocalizedString(@"Enter Full Screen", nil), @selector(toggleFullScreen:), @"f");
     [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSControlKeyMask];

@@ -175,6 +175,8 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) NSButton *browserButton;
 @property (nonatomic, strong) NSButton *fullScreenButton;
 @property (nonatomic, strong) NSButton *subscribeButton;
+/// Which episodes the podcast pane lists: all, unplayed, downloaded
+@property (nonatomic, strong) NSPopUpButton *episodeFilterPopUp;
 @property (nonatomic, strong) NSTextField *statusLabel;
 
 // What the list shows
@@ -313,6 +315,10 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)downloadEpisode:(id)sender;
 - (IBAction)deleteEpisodeDownload:(id)sender;
 - (IBAction)markEpisodePlayed:(id)sender;
+- (IBAction)markEpisodeUnplayed:(id)sender;
+- (IBAction)markAllEpisodesPlayed:(id)sender;
+- (IBAction)episodeFilterChosen:(id)sender;
+- (IBAction)setEpisodeFilterFromMenu:(id)sender;
 /// The episode selected in the podcast pane, nil if none.
 - (PodcastEpisode *)chosenEpisode;
 /// The cover items of the podcasts listed.
