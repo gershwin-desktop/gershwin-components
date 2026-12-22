@@ -108,6 +108,11 @@ NSTextField *PlayerMakeLabel(NSFont *font);
 - (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped;
 @end
 
+/// The frame for a view drawn in an X subwindow of its own, such as the
+/// carousel's: X refuses a window of no size, so one hidden or of no size
+/// is parked as a single pixel outside the window instead.
+NSRect PlayerSubwindowFrame(NSRect frame, BOOL hidden);
+
 /// Asks the window manager to show the window full screen (above the menu
 /// bar and the Dock, without titlebar) or to bring it back; the window
 /// manager restores the previous frame itself.

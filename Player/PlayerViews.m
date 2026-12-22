@@ -641,3 +641,11 @@ NSTextField *PlayerMakeLabel(NSFont *font)
 }
 
 @end
+
+NSRect PlayerSubwindowFrame(NSRect frame, BOOL hidden)
+{
+    if (hidden || NSWidth(frame) < 1 || NSHeight(frame) < 1) {
+        return NSMakeRect(-2, -2, 1, 1);
+    }
+    return frame;
+}

@@ -150,6 +150,18 @@ int main(void)
   END_SET("a row is scrolled fully into view")
 
 
+  START_SET("a subwindow never has no size")
+    NSRect parked = PlayerSubwindowFrame(NSZeroRect, NO);
+    PASS(NSWidth(parked) >= 1 && NSHeight(parked) >= 1, "a view of no size gets a pixel");
+    PASS(NSMaxX(parked) <= 0 && NSMaxY(parked) <= 0, "outside the window");
+    PASS(NSEqualRects(PlayerSubwindowFrame(NSMakeRect(10, 20, 0, 50), NO), parked),
+         "so does one of no width");
+    PASS(NSEqualRects(PlayerSubwindowFrame(NSMakeRect(0, 0, 300, 200), YES), parked),
+         "and a hidden one");
+    PASS(NSEqualRects(PlayerSubwindowFrame(NSMakeRect(0, 40, 300, 200), NO), NSMakeRect(0, 40, 300, 200)),
+         "a view shown has its frame");
+  END_SET("a subwindow never has no size")
+
   START_SET("a progress bar on a selected row")
     /* The selection's color is the bar's own; a theme draws the text of
      * a selected row in a color of its own, here yellow on blue */
