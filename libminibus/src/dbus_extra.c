@@ -86,6 +86,15 @@ DBUS_EXPORT dbus_bool_t _dbus_ensure_standard_fds(int flags, const char **error_
     return TRUE;
 }
 
+/* A NULL value removes the variable. */
+dbus_bool_t dbus_setenv(const char *variable, const char *value)
+{
+    if (!variable || !*variable) {
+        return FALSE;
+    }
+    return (value ? setenv(variable, value, 1) : unsetenv(variable)) == 0;
+}
+
 /* ---------------------------------------------------------------- memory */
 
 void *dbus_malloc(size_t bytes) { return malloc(bytes ? bytes : 1); }

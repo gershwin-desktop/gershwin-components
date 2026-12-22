@@ -423,6 +423,8 @@ DBUS_EXPORT void dbus_connection_set_wakeup_main_function(DBusConnection *connec
                                                           DBusFreeFunction free_data_function);
 DBUS_EXPORT dbus_bool_t dbus_connection_unregister_object_path(DBusConnection *connection,
                                                                const char *path);
+/* Exported by libdbus for dbus-run-session and the like; the real header keeps it private. */
+DBUS_EXPORT dbus_bool_t dbus_setenv(const char *variable, const char *value);
 DBUS_EXPORT void dbus_connection_set_builtin_filters_enabled(DBusConnection *connection,
                                                                dbus_bool_t enabled);
 DBUS_EXPORT dbus_bool_t dbus_connection_get_object_path_data(DBusConnection *connection,
