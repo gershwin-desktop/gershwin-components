@@ -35,6 +35,11 @@ NSString *const PlayerDefaultsAudiobookPlaying = @"PlayerAudiobookPlaying";
 // Content size the window opens with
 static const CGFloat kDefaultWidth = 520.0;
 static const CGFloat kDefaultHeight = 560.0;
+// The smallest content size, the width of five standard buttons, which
+// the window has always kept.  Not METRICS_WIN_MIN_WIDTH: that is only a
+// few points, so that a user can shrink any window, and leaves the
+// minima to each program.
+static const CGFloat kMinWidth = 500.0;
 static const CGFloat kMinHeight = 400.0;
 
 // Rows below the cover art, top to bottom
@@ -336,7 +341,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     // the app quits: closing the window (title bar) ends the app with the
     // same fade-out as quitting, and must not free it before that
     [mainWindow setReleasedWhenClosed:NO];
-    [mainWindow setContentMinSize:NSMakeSize(METRICS_WIN_MIN_WIDTH, kMinHeight)];
+    [mainWindow setContentMinSize:NSMakeSize(kMinWidth, kMinHeight)];
 
     contentView = [[[PlayerContentView alloc] initWithFrame:frame controller:self] autorelease];
     [mainWindow setContentView:contentView];
