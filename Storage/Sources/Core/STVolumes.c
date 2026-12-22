@@ -223,3 +223,20 @@ st_mount *st_volumes_read(size_t *count)
     }
     return list;
 }
+
+int st_volume_space(const char *path, uint64_t *total, uint64_t *available)
+{
+    struct statvfs vfs;
+    *total = 0;
+    *available = 0;
+    if (statvfs(path, &vfs) != 0) {
+        return -1;
+    }
+    /* counted as for the disks page, so both bars agree */
+    st_mount m;
+    uint64_t unit = vfs.f_frsize ? (uint64_t)vfs.f_frsize : (uint64_t)vfs.f_bsize;
+    st_mount_set_sizes(&m, (uint64_t)vfs.f_blocks, (uint64_t)vfs.f_bfree, (uint64_t)vfs.f_bavail, unit);
+    *total = m.total;
+    *available = m.available;
+    return 0;
+}
