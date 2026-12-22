@@ -37,7 +37,7 @@ extern NSString * const BTBundleWriterErrorDomain;
 
 /**
  * info has entries of the Info.plist (BTBundleKeys.h, NSApplicationVersion,
- * CFBundleDocumentTypes); names, icon and window class are added.
+ * NSTypes); names, icon and window class are added.
  */
 - (BOOL)writeInfo:(NSDictionary *)info
           iconPNG:(NSData *)icon

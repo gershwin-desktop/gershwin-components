@@ -11,12 +11,14 @@
 {
     NSString *_name;
     NSArray *_extensions;
+    NSArray *_mimeTypes;
     NSString *_iconPath;
     int _iconIndex;
 }
 
 - (id)initWithName:(NSString *)name
         extensions:(NSArray *)extensions
+         mimeTypes:(NSArray *)mimeTypes
           iconPath:(NSString *)iconPath
          iconIndex:(int)iconIndex;
 
@@ -24,6 +26,8 @@
 @property (nonatomic, readonly) NSString *name;
 /** Lower case, without the dot, sorted. */
 @property (nonatomic, readonly) NSArray *extensions;
+/** Sorted; empty when the program named none. */
+@property (nonatomic, readonly) NSArray *mimeTypes;
 /**
  * Windows path of the file with a picture made for these documents.  Nil
  * when there is none or it is the picture of the program itself: the
@@ -33,7 +37,7 @@
 /** Its place in that file; below zero it is a resource number. */
 @property (nonatomic, readonly) int iconIndex;
 
-/** The entry for CFBundleDocumentTypes; iconName may be nil. */
+/** The entry for NSTypes in the Info.plist; iconName may be nil. */
 - (NSDictionary *)infoWithIconName:(NSString *)iconName;
 
 @end

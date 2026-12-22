@@ -35,7 +35,7 @@ int main(void)
     NSString *machine = [@[
         key(@".gif", @"@=\"giffile\""),
         key(@"giffile\\shell\\open\\command", @"@=\"\\\"C:\\\\Browser.exe\\\" -nohome\""),
-        key(@".epub", @"@=\"Reader.epub\""),
+        key(@".epub", @"@=\"Reader.epub\"\n\"Content Type\"=\"application/epub+zip\""),
         key(@"Reader.epub", @"@=\"EPUB File\""),
         key(@"Reader.epub\\DefaultIcon", @"@=\"\\\"C:\\\\Program Files\\\\Reader\\\\Reader.exe\\\",2\""),
         key(@"Reader.epub\\shell\\open\\command", open),
@@ -65,10 +65,11 @@ int main(void)
          "programs and patterns are no documents");
 
     NSDictionary *info = [epub infoWithIconName:@"epub.png"];
-    PASS([[info objectForKey:@"CFBundleTypeIconFile"] isEqual:@"epub.png"]
-         && [[info objectForKey:@"CFBundleTypeRole"] isEqual:@"Viewer"]
-         && [[info objectForKey:@"CFBundleTypeExtensions"] isEqual:[epub extensions]], "the entry for the application");
-    PASS([[pdf infoWithIconName:nil] objectForKey:@"CFBundleTypeIconFile"] == nil,
+    PASS([[info objectForKey:@"NSIcon"] isEqual:@"epub.png"]
+         && [[info objectForKey:@"NSRole"] isEqual:@"Viewer"]
+         && [[info objectForKey:@"NSUnixExtensions"] isEqual:[epub extensions]]
+         && [[info objectForKey:@"NSMIMETypes"] isEqual:@[@"application/epub+zip"]], "the entry for the application");
+    PASS([[pdf infoWithIconName:nil] objectForKey:@"NSIcon"] == nil,
          "without a picture the desktop draws one");
     PASS_EQUAL([BTDocumentTypes programOfCommandLine:@"C:\\My Files\\p.EXE /x \"%1\""], @"C:\\My Files\\p.EXE",
                "a command line without quotes");

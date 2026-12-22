@@ -31,11 +31,13 @@ static NSString *extensionOfKey(NSString *key)
 
 @synthesize name = _name;
 @synthesize extensions = _extensions;
+@synthesize mimeTypes = _mimeTypes;
 @synthesize iconPath = _iconPath;
 @synthesize iconIndex = _iconIndex;
 
 - (id)initWithName:(NSString *)name
         extensions:(NSArray *)extensions
+         mimeTypes:(NSArray *)mimeTypes
           iconPath:(NSString *)iconPath
          iconIndex:(int)iconIndex
 {
@@ -43,6 +45,7 @@ static NSString *extensionOfKey(NSString *key)
     if (self != nil) {
         _name = [name copy];
         _extensions = [[extensions sortedArrayUsingSelector:@selector(compare:)] copy];
+        _mimeTypes = [[mimeTypes sortedArrayUsingSelector:@selector(compare:)] copy];
         _iconPath = [iconPath copy];
         _iconIndex = iconIndex;
     }
@@ -53,6 +56,7 @@ static NSString *extensionOfKey(NSString *key)
 {
     [_name release];
     [_extensions release];
+    [_mimeTypes release];
     [_iconPath release];
     [super dealloc];
 }
@@ -63,15 +67,31 @@ static NSString *extensionOfKey(NSString *key)
        program is offered for its documents but takes none away from the
        desktop's own applications. */
     NSMutableDictionary *info = [NSMutableDictionary dictionaryWithObjectsAndKeys:
-        _name, @"CFBundleTypeName", @"Viewer", @"CFBundleTypeRole",
-        _extensions, @"CFBundleTypeExtensions", nil];
+        _name, @"NSName", _name, @"NSHumanReadableName", @"Viewer", @"NSRole",
+        _extensions, @"NSUnixExtensions", nil];
+    if ([_mimeTypes count] > 0) {
+        [info setObject:_mimeTypes forKey:@"NSMIMETypes"];
+    }
     if (iconName != nil) {
-        [info setObject:iconName forKey:@"CFBundleTypeIconFile"];
+        [info setObject:iconName forKey:@"NSIcon"];
     }
     return info;
 }
 
 @end
+
+/* What the registry says about the contents of files with these extensions. */
+static NSArray *mimeTypesOf(NSArray *extensions, NSDictionary *keys)
+{
+    NSMutableSet *types = [NSMutableSet set];
+    for (NSString *extension in extensions) {
+        id type = [[keys objectForKey:[@"." stringByAppendingString:extension]] objectForKey:@"content type"];
+        if ([type isKindOfClass:[NSString class]] && [type rangeOfString:@"/"].length > 0) {
+            [types addObject:[type lowercaseString]];
+        }
+    }
+    return [types allObjects];
+}
 
 @implementation BTDocumentTypes
 
@@ -184,6 +204,7 @@ static NSString *extensionOfKey(NSString *key)
         }
         [types addObject:[[[BTDocumentType alloc] initWithName:title
                                                     extensions:[extensions allObjects]
+                                                     mimeTypes:mimeTypesOf([extensions allObjects], keys)
                                                       iconPath:iconPath
                                                      iconIndex:iconIndex] autorelease]];
     }
@@ -191,6 +212,7 @@ static NSString *extensionOfKey(NSString *key)
     for (NSString *extension in [[unnamed allObjects] sortedArrayUsingSelector:@selector(compare:)]) {
         [types addObject:[[[BTDocumentType alloc] initWithName:extension
                                                     extensions:@[extension]
+                                                     mimeTypes:mimeTypesOf(@[extension], keys)
                                                       iconPath:nil
                                                      iconIndex:0] autorelease]];
     }
