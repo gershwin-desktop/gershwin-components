@@ -21,4 +21,9 @@ NSArray *SLEpisodesShown(NSArray *kept, NSArray *read);
 NSString *SLEpisodesEmptyMessage(NSArray *known, BOOL reading, NSString *error,
                                  PodcastEpisodeFilter filter);
 
+/// Whose picture shows beside the sources: among podcasts the show
+/// chosen, else the song chosen, else what plays (a song, or the show of
+/// the episode heard).
+id SLArtworkSubject(BOOL podcasts, id chosenShow, id chosenSong, id playingSong, id playingShow);
+
 #endif /* SLEpisodeList_h */

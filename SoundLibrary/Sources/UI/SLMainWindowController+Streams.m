@@ -1104,6 +1104,7 @@ static const NSInteger kShowUpNext = 3;
             [self reloadEpisodeRows];
             [[PodcastManager sharedManager] selectShow:show];
             [self showCoverOfObject:self.podcastShows[row]];
+            [self updateArtwork];
         }
     }
 }
@@ -1317,6 +1318,7 @@ static const NSInteger kShowUpNext = 3;
 - (void)podcastCenter:(SLPodcastCenter *)center didLoadArtworkOfShow:(Podcast *)show
 {
     [self.store forgetThumbnailOfFile:[center artworkFileOfShow:show]];
+    [self updateArtwork];
     NSUInteger i = SLIndexOfCoverObject(self.coverItems, show);
     if (i == NSNotFound || self.selectedSource.kind != SLSourcePodcasts) {
         return;

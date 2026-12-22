@@ -31,3 +31,11 @@ NSString *SLEpisodesEmptyMessage(NSArray *known, BOOL reading, NSString *error,
         return NSLocalizedString(@"This podcast has no episodes.", nil);
     }
 }
+
+id SLArtworkSubject(BOOL podcasts, id chosenShow, id chosenSong, id playingSong, id playingShow)
+{
+    if (podcasts) {
+        return chosenShow ?: playingShow;
+    }
+    return chosenSong ?: playingSong ?: playingShow;
+}

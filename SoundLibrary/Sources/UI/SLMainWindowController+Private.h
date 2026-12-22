@@ -237,6 +237,8 @@ extern NSString *const SLPlaylistsPboardType;
 
 // Shared, in SLMainWindowController.m
 - (void)updateView;
+/// The picture beside the sources, for what is chosen or plays
+- (void)updateArtwork;
 - (void)layoutContent;
 - (NSButton *)barButtonWithGlyph:(NSString *)glyph action:(SEL)action toolTip:(NSString *)tip;
 - (NSButton *)transportButton:(NSString *)glyph diameter:(CGFloat)d action:(SEL)action

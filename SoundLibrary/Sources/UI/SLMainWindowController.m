@@ -6,6 +6,8 @@
 
 #import "SLMainWindowController+Private.h"
 #import "PodcastQueue.h"
+#import "SLEpisodeList.h"
+#import "Podcast.h"
 #import "PlayerAsync.h"
 #import "SLUndo.h"
 #import "SLLibraryStore.h"
@@ -823,8 +825,18 @@ static NSString *SLSafeExportName(NSString *name)
         return;
     }
     NSArray *selected = [self selectedTracks];
-    SLTrack *track = [selected count] > 0 ? selected[0] : [_playback currentTrack];
-    NSImage *image = track ? [_store artworkForTrack:track] : nil;
+    BOOL podcasts = _selectedSource.kind == SLSourcePodcasts;
+    NSInteger row = [self.showTable selectedRow];
+    Podcast *chosen = podcasts && ![self searchingPodcasts] && row >= 0 && (NSUInteger)row < [self.podcastShows count]
+        ? self.podcastShows[row] : nil;
+    id subject = SLArtworkSubject(podcasts, chosen, [selected count] > 0 ? selected[0] : nil,
+                                  [_playback currentTrack], self.playingEpisode ? self.playingShow : nil);
+    NSImage *image = nil;
+    if ([subject isKindOfClass:[Podcast class]]) {
+        image = [self imageOfPodcast:subject];
+    } else if (subject) {
+        image = [_store artworkForTrack:subject];
+    }
     image = image ?: [_store placeholderArtwork];
     if ([_artworkView image] != image) {
         [_artworkView setImage:image];

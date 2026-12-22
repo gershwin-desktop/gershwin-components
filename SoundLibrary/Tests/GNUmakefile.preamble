@@ -83,4 +83,4 @@ t_PodcastListening_OBJC_FILES += $(PODCAST_MODEL)
 # Feeds asked for from a web server of the test's own on the loopback address
 t_PodcastHTTP_OBJC_FILES += $(PODCAST_MODEL) Support/TestHTTPServer.m
 ADDITIONAL_INCLUDE_DIRS += -ISupport
-t_SLEpisodeList_OBJC_FILES += $(PODCAST_MODEL)
+t_SLEpisodeList_OBJC_FILES += $(PODCAST_MODEL) ../../Player/Podcast.m
