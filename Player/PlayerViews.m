@@ -328,6 +328,51 @@ NSTextField *PlayerMakeLabel(NSFont *font)
     return label;
 }
 
+CGFloat PlayerLabelHeight(NSTextField *label, CGFloat width)
+{
+    // The cell does not wrap when asked for its size, so measure the text
+    // in the width the cell leaves it and add back what the cell takes
+    NSRect bounds = NSMakeRect(0, 0, width, METRICS_WIN_MAX_HEIGHT);
+    NSRect title = [[label cell] titleRectForBounds:bounds];
+    NSDictionary *attributes = [NSDictionary dictionaryWithObject:[label font] forKey:NSFontAttributeName];
+    NSRect text = [[label stringValue] boundingRectWithSize:NSMakeSize(NSWidth(title), METRICS_WIN_MAX_HEIGHT)
+                                                    options:NSStringDrawingUsesLineFragmentOrigin
+                                                 attributes:attributes];
+    CGFloat height = ceil(NSHeight(text)) + NSHeight(bounds) - NSHeight(title);
+    return 2 * ceil(height / 2);
+}
+
+NSButton *PlayerMakePushButton(NSString *title)
+{
+    NSButton *button = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
+    [button setBezelStyle:NSRoundedBezelStyle];
+    [button setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [button setTitle:title];
+    NSDictionary *attributes = [NSDictionary dictionaryWithObject:METRICS_FONT_SYSTEM_REGULAR_13
+                                                           forKey:NSFontAttributeName];
+    CGFloat text = [title sizeWithAttributes:attributes].width;
+    // An even width keeps the spacing in multiples of 2
+    CGFloat width = MAX(METRICS_BUTTON_MIN_WIDTH, 2 * ceil((text + 2 * METRICS_SPACE_24) / 2));
+    [button setFrameSize:NSMakeSize(width, METRICS_BUTTON_HEIGHT)];
+    return button;
+}
+
+void PlayerFitPopUp(NSPopUpButton *popUp, CGFloat minWidth)
+{
+    // The cell's size holds the longest item, the arrows and the bezel
+    CGFloat needed = ceil([[popUp cell] cellSize].width);
+    CGFloat width = MAX(minWidth, 2 * ceil(needed / 2));
+    [popUp setFrameSize:NSMakeSize(width, METRICS_BUTTON_HEIGHT)];
+}
+
+void PlayerPlaceDialog(NSWindow *dialog, NSWindow *over)
+{
+    NSRect parent = over ? [over frame] : [[NSScreen mainScreen] visibleFrame];
+    NSRect frame = [dialog frame];
+    [dialog setFrameOrigin:NSMakePoint(floor(NSMidX(parent) - NSWidth(frame) / 2),
+                                       NSMaxY(parent) - METRICS_ICON_SIDE - NSHeight(frame))];
+}
+
 void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
                            CGFloat sliderWidth, CGFloat midX, CGFloat y)
 {

@@ -149,4 +149,19 @@ static const float METRICS_SPACE_24 = 24.0;
 
 // Must not use horizontal lines in dialogs or alert panels, use spacing only
 
+// Player's additions, named and valued as in the theme's newer header and
+// in SoundLibrary's copy, so the dialogs and lists both programs show of
+// the same podcasts measure alike
+//
+// The width dialogs and alert panels start from (the theme's alert base)
+static const float METRICS_ALERT_MIN_WIDTH = 500.0;
+// Max dialog height before a scroll view is used for the message text
+static const float METRICS_WIN_MAX_HEIGHT = 350.0;
+// Between a line of text and the small thing that belongs to it, such as
+// the bar under an audiobook's time left
+static const float METRICS_NOTE_GAP = 2.0;
+// Rows of lists and tables: in the small system font, and in the system font
+static const float METRICS_SMALL_ROW_HEIGHT = 17.0;
+static const float METRICS_ROW_HEIGHT = 20.0;
+
 #endif // APPEARANCE_METRICS_H

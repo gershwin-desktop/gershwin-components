@@ -719,57 +719,12 @@ static const float kSpeedStep = 0.25f;
 
 - (NSString *)runBookmarkNoteDialogAt:(NSString *)time
 {
-    NSRect frame = NSMakeRect(0, 0, 420, 132);
-    NSPanel *panel = [[[NSPanel alloc] initWithContentRect:frame styleMask:NSTitledWindowMask
-                                                   backing:NSBackingStoreBuffered defer:NO] autorelease];
-    [panel setTitle:NSLocalizedString(@"Add Bookmark", @"")];
-    NSView *cv = [panel contentView];
-    CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
-    CGFloat width = NSWidth(frame) - 2 * left;
-    CGFloat y = NSHeight(frame) - METRICS_CONTENT_TOP_MARGIN - 17;
-
-    NSTextField *message = PlayerMakeLabel(METRICS_FONT_SYSTEM_REGULAR_13);
-    [message setFrame:NSMakeRect(left, y, width, 17)];
-    [message setStringValue:[NSString stringWithFormat:
-        NSLocalizedString(@"Bookmark at %@, with a note (optional):", @""), time]];
-    [cv addSubview:message];
-
-    y -= METRICS_SPACE_8 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    NSTextField *input = [[[NSTextField alloc] initWithFrame:
-        NSMakeRect(left, y, width, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
-    [input setEditable:YES];
-    [input setBezeled:YES];
-    [cv addSubview:input];
-
-    CGFloat buttonX = NSWidth(frame) - left - METRICS_BUTTON_MIN_WIDTH;
-    NSButton *ok = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
-        METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [ok setTitle:NSLocalizedString(@"Add", @"")];
-    [ok setBezelStyle:NSRoundedBezelStyle];
-    [ok setKeyEquivalent:@"\r"];
-    [ok setTarget:NSApp];
-    [ok setAction:@selector(stopModal)];
-    [cv addSubview:ok];
-
-    buttonX -= METRICS_BUTTON_HORIZ_INTERSPACE + METRICS_BUTTON_MIN_WIDTH;
-    NSButton *cancel = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
-        METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [cancel setTitle:NSLocalizedString(@"Cancel", @"")];
-    [cancel setBezelStyle:NSRoundedBezelStyle];
-    [cancel setKeyEquivalent:@"\e"];
-    [cancel setTarget:NSApp];
-    [cancel setAction:@selector(abortModal)];
-    [cv addSubview:cancel];
-
-    [panel setInitialFirstResponder:input];
-    [panel center];
-    NSInteger response = [NSApp runModalForWindow:panel];
-    [panel orderOut:nil];
-    if (response != NSRunStoppedResponse) {
-        return nil;
-    }
-    return [[input stringValue] stringByTrimmingCharactersInSet:
-        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    // The one prompt of the program, so every prompt measures alike
+    return [self runTextDialogTitled:NSLocalizedString(@"Add Bookmark", @"")
+                              prompt:[NSString stringWithFormat:
+                                  NSLocalizedString(@"Bookmark at %@, with a note (optional):", @""), time]
+                         placeholder:nil
+                             okTitle:NSLocalizedString(@"Add", @"")];
 }
 
 - (IBAction)addBookmark:(id)sender

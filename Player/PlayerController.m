@@ -1001,59 +1001,63 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 - (NSString *)runTextDialogTitled:(NSString *)title prompt:(NSString *)prompt
                       placeholder:(NSString *)placeholder okTitle:(NSString *)okTitle
 {
-    NSRect frame = NSMakeRect(0, 0, 460, 132);
-    NSPanel *panel = [[[NSPanel alloc] initWithContentRect:frame
+    // Laid out as SoundLibrary's prompts, which ask for the same things
+    // (a podcast's address): the prompt wraps instead of being cut, the
+    // field METRICS_SPACE_8 under it, the buttons METRICS_SPACE_16 under
+    // the field and as wide as their titles need
+    CGFloat width = METRICS_ALERT_MIN_WIDTH;
+    CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat inner = width - 2 * left;
+    NSTextField *message = PlayerMakeLabel(METRICS_FONT_SYSTEM_REGULAR_13);
+    [[message cell] setWraps:YES];
+    [[message cell] setLineBreakMode:NSLineBreakByWordWrapping];
+    [message setStringValue:prompt];
+    CGFloat messageHeight = PlayerLabelHeight(message, inner);
+    CGFloat height = METRICS_CONTENT_TOP_MARGIN + messageHeight + METRICS_SPACE_8
+        + METRICS_TEXT_INPUT_FIELD_HEIGHT + METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT
+        + METRICS_CONTENT_BOTTOM_MARGIN;
+    NSPanel *panel = [[[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                                                  styleMask:NSTitledWindowMask
                                                    backing:NSBackingStoreBuffered
                                                      defer:NO] autorelease];
     [panel setTitle:title];
     NSView *cv = [panel contentView];
-    CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
-    CGFloat width = NSWidth(frame) - 2 * left;
-    CGFloat y = NSHeight(frame) - METRICS_CONTENT_TOP_MARGIN - 17;
 
-    NSTextField *message = [[[NSTextField alloc] initWithFrame:
-        NSMakeRect(left, y, width, 17)] autorelease];
-    [message setStringValue:prompt];
-    [message setEditable:NO];
-    [message setSelectable:NO];
-    [message setBezeled:NO];
-    [message setDrawsBackground:NO];
-    [message setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    CGFloat y = height - METRICS_CONTENT_TOP_MARGIN - messageHeight;
+    [message setFrame:NSMakeRect(left, y, inner, messageHeight)];
     [cv addSubview:message];
 
     y -= METRICS_SPACE_8 + METRICS_TEXT_INPUT_FIELD_HEIGHT;
     NSTextField *input = [[[NSTextField alloc] initWithFrame:
-        NSMakeRect(left, y, width, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
+        NSMakeRect(left, y, inner, METRICS_TEXT_INPUT_FIELD_HEIGHT)] autorelease];
     [input setEditable:YES];
     [input setSelectable:YES];
     [input setBezeled:YES];
     [input setDrawsBackground:YES];
-    [[input cell] setPlaceholderString:placeholder];
+    if (placeholder) {
+        [[input cell] setPlaceholderString:placeholder];
+    }
     [cv addSubview:input];
 
-    CGFloat buttonX = NSWidth(frame) - left - METRICS_BUTTON_MIN_WIDTH;
-    NSButton *ok = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
-        METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [ok setTitle:okTitle];
-    [ok setBezelStyle:NSRoundedBezelStyle];
+    // The default button at the lower right, Cancel to its left
+    NSButton *ok = PlayerMakePushButton(okTitle);
     [ok setKeyEquivalent:@"\r"];
     [ok setTarget:NSApp];
     [ok setAction:@selector(stopModal)];
-    [cv addSubview:ok];
-
-    buttonX -= METRICS_BUTTON_HORIZ_INTERSPACE + METRICS_BUTTON_MIN_WIDTH;
-    NSButton *cancel = [[[NSButton alloc] initWithFrame:NSMakeRect(buttonX,
-        METRICS_CONTENT_BOTTOM_MARGIN, METRICS_BUTTON_MIN_WIDTH, METRICS_BUTTON_HEIGHT)] autorelease];
-    [cancel setTitle:NSLocalizedString(@"Cancel", @"")];
-    [cancel setBezelStyle:NSRoundedBezelStyle];
+    NSButton *cancel = PlayerMakePushButton(NSLocalizedString(@"Cancel", @""));
     [cancel setKeyEquivalent:@"\e"];
     [cancel setTarget:NSApp];
     [cancel setAction:@selector(abortModal)];
-    [cv addSubview:cancel];
+    CGFloat x = width - left;
+    for (NSButton *button in @[ok, cancel]) {
+        x -= NSWidth([button frame]);
+        [button setFrameOrigin:NSMakePoint(x, METRICS_CONTENT_BOTTOM_MARGIN)];
+        [cv addSubview:button];
+        x -= METRICS_BUTTON_HORIZ_INTERSPACE;
+    }
 
     [panel setInitialFirstResponder:input];
-    [panel center];
+    PlayerPlaceDialog(panel, mainWindow);
     NSInteger response = [NSApp runModalForWindow:panel];
     [panel orderOut:nil];
     if (response != NSRunStoppedResponse) {

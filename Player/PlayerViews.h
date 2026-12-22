@@ -47,6 +47,22 @@
 /// the start and the end of a title stay readable.
 NSTextField *PlayerMakeLabel(NSFont *font);
 
+/// The height LABEL needs to show all of its text, wrapped, WIDTH wide;
+/// even, so what follows it stays on the 2 px grid.
+CGFloat PlayerLabelHeight(NSTextField *label, CGFloat width);
+
+/// A push button METRICS_BUTTON_HEIGHT high, its title METRICS_SPACE_24
+/// from each side and at least METRICS_BUTTON_MIN_WIDTH wide.
+NSButton *PlayerMakePushButton(NSString *title);
+
+/// Makes a pop-up button wide enough for its longest item, and at least
+/// MINWIDTH, METRICS_BUTTON_HEIGHT high.
+void PlayerFitPopUp(NSPopUpButton *popUp, CGFloat minWidth);
+
+/// Puts a dialog where an alert comes down: centered on OVER (the screen
+/// without it), a little below its top.
+void PlayerPlaceDialog(NSWindow *dialog, NSWindow *over);
+
 /// A seek bar: a track with a playhead at the current time and small tick
 /// marks for chapters. Click or drag anywhere to scrub; -action fires once
 /// the mouse goes up, the same "seek once, not while dragging" rule
