@@ -121,31 +121,9 @@ static int build_tree(const char *root, st_expect *all, st_expect *outside)
 
     /* a chain of folders deeper than any path can name */
     mkdirat(r, "deep", 0755);
-    int d = openat(r, "deep", O_RDONLY | O_DIRECTORY);
-    for (i = 0; i < DEEP_LEVELS && d >= 0; i++) {
-        int next = -1;
-        if (mkdirat(d, "d", 0755) == 0) {
-            next = openat(d, "d", O_RDONLY | O_DIRECTORY);
-            if (next < 0) {
-                /* Made but not opened: the chain ends one level up,
-                   with no empty folder below its bottom file. */
-                int failure = errno;
-                unlinkat(d, "d", AT_REMOVEDIR);
-                errno = failure;
-            }
-        }
-        if (next < 0) {
-            fprintf(stderr, "deep chain stopped at %zu: %s\n", i, strerror(errno));
-            gDeepMade = i;
-            break;
-        }
-        close(d);
-        d = next;
-    }
-    if (d >= 0) {
-        st_make_file(d, "bottom.txt", 5000);
-        close(d);
-    }
+    long deepMade = st_make_chain(openat(r, "deep", O_RDONLY | O_DIRECTORY), DEEP_LEVELS,
+                                  "bottom.txt", 5000);
+    gDeepMade = deepMade > 0 ? (size_t)deepMade : 0;
 
     /* Everything exists; now count it as it is (folders have grown). */
     st_expect *both[2] = { all, outside };
@@ -184,7 +162,7 @@ static int build_tree(const char *root, st_expect *all, st_expect *outside)
             st_expect_add(e, many, name);
         }
         st_expect_add(e, r, "deep");
-        d = openat(r, "deep", O_RDONLY | O_DIRECTORY);
+        int d = openat(r, "deep", O_RDONLY | O_DIRECTORY);
         size_t level;
         for (level = 0; level < gDeepMade && d >= 0; level++) {
             st_expect_add(e, d, "d");
@@ -416,6 +394,24 @@ int main(void)
     st_scan_free(ss);
     st_remove_scratch(songs);
     free(songs);
+
+    /* The test chain steps back up when its file does not fit at the
+     * bottom, as on the container runners whose paths have a length
+     * limit; a name longer than any file system takes stands in for
+     * that limit here, so the chain backs up all the way. */
+    char *chains = st_make_scratch("t_ScanChain");
+    int cd = open(chains, O_RDONLY | O_DIRECTORY);
+    char tooLong[400];
+    memset(tooLong, 'n', sizeof tooLong - 1);
+    tooLong[sizeof tooLong - 1] = '\0';
+    PASS(st_make_chain(dup(cd), 20, tooLong, 10) == -1, "a file that fits nowhere makes no chain");
+    struct stat left;
+    PASS(fstatat(cd, "d", &left, AT_SYMLINK_NOFOLLOW) != 0 && errno == ENOENT,
+         "and every folder it made on the way down is gone again");
+    PASS(st_make_chain(dup(cd), 20, "bottom.txt", 10) == 20, "a file that fits ends a chain of 20");
+    close(cd);
+    st_remove_scratch(chains);
+    free(chains);
 
     st_remove_scratch(root);
     free(root);
