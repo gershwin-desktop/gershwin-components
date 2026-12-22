@@ -59,6 +59,12 @@ static const float METRICS_BUTTON_SMALL_HEIGHT = 17.0;
 // each side of the button text inside the pill shape.
 static const float METRICS_BUTTON_MIN_WIDTH = 100.0;
 
+// A button title shall keep at least 16px of space on each side inside the
+// pill shape. Where a title of an alert would come closer to its button's
+// edges, the buttons with short titles give up width for it, down to the
+// standard minimum width (an exception to the rule of equal button widths).
+static const float METRICS_BUTTON_TITLE_MIN_MARGIN = 16.0;
+
 // Margin between content and window edge shall be 15px at the top, 24px at the sides, and 20px at the bottom
 static const float METRICS_CONTENT_TOP_MARGIN = 15.0;
 static const float METRICS_CONTENT_SIDE_MARGIN = 24.0;
