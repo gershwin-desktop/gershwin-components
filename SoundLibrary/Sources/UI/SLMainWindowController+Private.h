@@ -16,6 +16,7 @@
 #import "ItemFlowView.h"
 #import "SLLayout.h"
 
+@class PodcastPlaybackMemory;
 @class SLLibrary;
 @class SLAlbumRowLayout;
 @class SLCoverItem;
@@ -224,9 +225,8 @@ extern NSString *const SLPlaylistsPboardType;
 /// The episode that plays (or played last) and its show
 @property (nonatomic, strong) PodcastEpisode *playingEpisode;
 @property (nonatomic, strong) Podcast *playingShow;
-/// The place in the episode last noted, and when the places were written
-@property (nonatomic, assign) NSTimeInterval podcastNotedPosition;
-@property (nonatomic, strong) NSDate *podcastPositionsSaved;
+/// What is kept of the episode that plays (shared with Player)
+@property (nonatomic, strong) PodcastPlaybackMemory *podcastMemory;
 /// Episode Info, made when first asked for
 @property (nonatomic, strong) SLEpisodeNotesPanel *episodeNotesPanel;
 @property (nonatomic, assign) BOOL stationsRequested;

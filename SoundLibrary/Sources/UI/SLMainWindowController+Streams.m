@@ -24,11 +24,10 @@
 #import "PlayerResumeStore.h"
 #import "SLEpisodeList.h"
 #import "PodcastSharedFile.h"
+#import "PodcastPlaybackMemory.h"
 
 /// How often, in seconds of listening, the place in an episode is noted
-static const NSTimeInterval kNotePositionEvery = 10;
 /// How often the noted places are written while an episode plays
-static const NSTimeInterval kSavePositionsEvery = 30;
 /// The speeds offered, in hundredths
 static const NSInteger kSpeeds[] = {50, 75, 100, 125, 150, 175, 200, 250, 300};
 
@@ -535,11 +534,7 @@ static const NSInteger kShowUpNext = 3;
 {
     if (self.playingEpisode) {
         // Heard to its end: played again it starts over
-        NSString *key = PodcastResumeKey(self.playingEpisode);
-        if (key) {
-            [[PlayerResumeStore sharedStore] forgetKey:key];
-            [[PlayerResumeStore sharedStore] save];
-        }
+        [self.podcastMemory episodeEnded];
         [self.podcastCenter markEpisodes:@[self.playingEpisode] played:YES];
     }
     [self playNextQueuedEpisode];
@@ -753,10 +748,11 @@ static const NSInteger kShowUpNext = 3;
     }
     // It goes on where it was left, at the speed chosen for its show
     PlayerResumeStore *store = [PlayerResumeStore sharedStore];
-    PodcastMigrateResumeMemory(store, e);
-    NSTimeInterval position = PodcastResumePosition(store, PodcastResumeKey(e), [e durationSeconds], [NSDate date]);
+    if (self.podcastMemory == nil) {
+        self.podcastMemory = [[PodcastPlaybackMemory alloc] initWithStore:store];
+    }
+    NSTimeInterval position = [self.podcastMemory startEpisode:e duration:[e durationSeconds] atDate:[NSDate date]];
     float rate = [show feedURL] ? [store speedForKey:PodcastShowSpeedKey([show feedURL])] : 1;
-    self.podcastNotedPosition = position;
     // From the file when it was downloaded, so it plays without the network
     NSString *file = [self.podcastCenter fileOfEpisode:e];
     [self.playback playEpisodeURL:file ?: e.streamURL title:e.title show:show.name startingAt:position rate:rate];
@@ -775,52 +771,25 @@ static const NSInteger kShowUpNext = 3;
 - (void)notePodcastProgress
 {
     PodcastEpisode *e = self.playingEpisode;
-    NSString *key = PodcastResumeKey(e);
-    if (key == nil || ![self.playback playingEpisode]) {
+    if (e == nil || ![self.playback playingEpisode]) {
         return;
     }
-    PlayerResumeStore *store = [PlayerResumeStore sharedStore];
-    PlayerPlaybackState state = [self.playback state];
-    BOOL playing = state == PlayerPlaybackPlaying;
-    BOOL paused = state == PlayerPlaybackPaused;
-    NSTimeInterval position = [self.playback position];
-    // While it opens or after it stopped the position means nothing
-    if ((!playing && !paused) || position <= 0) {
-        if (!playing && !paused && [store isDirty]) {
-            [store save];
-        }
-        return;
-    }
-    if (playing && fabs(position - self.podcastNotedPosition) < kNotePositionEvery) {
-        return;
-    }
-    if (paused && position == self.podcastNotedPosition && ![store isDirty]) {
-        return;
-    }
-    self.podcastNotedPosition = position;
-    [store setPosition:position forKey:key];
     NSTimeInterval duration = [self.playback duration] > 0 ? [self.playback duration] : [e durationSeconds];
-    if (PodcastPositionCountsAsPlayed(position, duration) && ![self.podcastCenter isEpisodePlayed:e]) {
+    BOOL heard = [self.podcastMemory noteState:[self.playback state] position:[self.playback position]
+                                      duration:duration atDate:[NSDate date]];
+    if (heard && ![self.podcastCenter isEpisodePlayed:e]) {
         [self.podcastCenter markEpisodes:@[e] played:YES];
-    }
-    if (paused || self.podcastPositionsSaved == nil
-        || -[self.podcastPositionsSaved timeIntervalSinceNow] > kSavePositionsEvery) {
-        [store save];
-        self.podcastPositionsSaved = [NSDate date];
     }
     [self.episodeTable setNeedsDisplay:YES];
 }
 
 - (void)notePodcastPositionBeforeQuitting
 {
-    PodcastEpisode *e = self.playingEpisode;
-    NSString *key = PodcastResumeKey(e);
-    PlayerPlaybackState state = [self.playback state];
-    if (key && [self.playback playingEpisode]
-        && (state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused) && [self.playback position] > 0) {
-        [[PlayerResumeStore sharedStore] setPosition:[self.playback position] forKey:key];
+    if (self.playingEpisode && [self.playback playingEpisode]) {
+        [self.podcastMemory noteBeforeQuittingState:[self.playback state] position:[self.playback position]];
+    } else {
+        [[PlayerResumeStore sharedStore] save];
     }
-    [[PlayerResumeStore sharedStore] save];
 }
 
 - (IBAction)skipBack:(id)sender
