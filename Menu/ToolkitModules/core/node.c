@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "gad.h"
@@ -43,13 +44,94 @@ void gad_node_free(GadNode *node)
 #define NS_ALT     (1UL << 19)
 #define NS_COMMAND (1UL << 20)
 
-void gad_node_set_accel(GadNode *node, unsigned keyval, unsigned gdk_mods)
+#define GDK_F1  0xffbe
+#define GDK_F35 0xffe0
+
+/* GDK keyvals are X11 keysyms.  labels are what GTK and Qt write in a menu. */
+static const struct
 {
+  unsigned keyval;
+  const char *key;
+  const char *labels[3];
+} kNamedKeys[] = {
+  { 0xff51, "Left", { "Left" } },
+  { 0xff52, "Up", { "Up" } },
+  { 0xff53, "Right", { "Right" } },
+  { 0xff54, "Down", { "Down" } },
+  { 0xff50, "Home", { "Home" } },
+  { 0xff57, "End", { "End" } },
+  { 0xff55, "Page_Up", { "Page Up", "Page_Up", "PgUp" } },
+  { 0xff56, "Page_Down", { "Page Down", "Page_Down", "PgDown" } },
+  { 0xff63, "Insert", { "Insert", "Ins" } },
+  { 0xffff, "Delete", { "Delete", "Del" } },
+  { 0xff0d, "\r", { "Return", "Enter" } },
+  { 0xff09, "\t", { "Tab" } },
+  { 0xfe20, "\t", { "Backtab" } }, /* what X11 sends for Shift and Tab */
+  { 0xff1b, "\033", { "Escape", "Esc" } },
+  { 0xff08, "\b", { "BackSpace", "Backspace" } },
+  { ' ', " ", { "Space" } },
+};
+#define NAMED_KEYS (sizeof kNamedKeys / sizeof kNamedKeys[0])
+
+/* Writes the key equivalent for a GDK keyval; returns 0 if there is none. */
+static int key_for_keyval(unsigned keyval, char *key, size_t size)
+{
+  if (keyval >= GDK_F1 && keyval <= GDK_F35)
+    {
+      snprintf(key, size, "F%u", keyval - GDK_F1 + 1);
+      return 1;
+    }
+  for (size_t i = 0; i < NAMED_KEYS; i++)
+    {
+      if (kNamedKeys[i].keyval == keyval)
+        {
+          snprintf(key, size, "%s", kNamedKeys[i].key);
+          return 1;
+        }
+    }
   /* GDK keyvals equal the character code in the printable Latin-1 range. */
   if (keyval < 0x20 || keyval > 0x7e)
-    return;
-  node->key[0] = (char)((keyval >= 'A' && keyval <= 'Z') ? keyval + 32 : keyval);
-  node->key[1] = '\0';
+    {
+      return 0;
+    }
+  key[0] = (char)((keyval >= 'A' && keyval <= 'Z') ? keyval + 32 : keyval);
+  key[1] = '\0';
+  return 1;
+}
+
+/* The GDK keyval of the key at the end of an accelerator text, or 0. */
+static unsigned keyval_for_label(const char *label)
+{
+  char *end;
+  if (strlen(label) == 1)
+    {
+      unsigned char c = (unsigned char)label[0];
+      return c >= 0x20 && c <= 0x7e ? c : 0;
+    }
+  if (label[0] == 'F' && label[1] >= '1' && label[1] <= '9')
+    {
+      long number = strtol(label + 1, &end, 10);
+      return *end == '\0' && number <= 35 ? GDK_F1 + (unsigned)number - 1 : 0;
+    }
+  for (size_t i = 0; i < NAMED_KEYS; i++)
+    {
+      for (int j = 0; j < 3 && kNamedKeys[i].labels[j]; j++)
+        {
+          if (strcmp(label, kNamedKeys[i].labels[j]) == 0)
+            {
+              return kNamedKeys[i].keyval;
+            }
+        }
+    }
+  return 0;
+}
+
+void gad_node_set_accel(GadNode *node, unsigned keyval, unsigned gdk_mods)
+{
+  if (!key_for_keyval(keyval, node->key, sizeof node->key))
+    {
+      return;
+    }
   node->mods = 0;
   if (gdk_mods & GAD_GDK_SHIFT_MASK)   node->mods |= NS_SHIFT;
   /* Control is the primary modifier of GTK programs; on this desktop that is
@@ -103,9 +185,11 @@ int gad_parse_accel_label(const char *text, const char *const names[5],
         return 0;
       rest = plus + 1;
     }
-  if (strlen(rest) != 1 || (unsigned char)rest[0] < 0x20 || (unsigned char)rest[0] > 0x7e)
-    return 0;
-  *keyval = (unsigned char)rest[0];
+  *keyval = keyval_for_label(rest);
+  if (*keyval == 0)
+    {
+      return 0;
+    }
   *gdk_mods = mods;
   return 1;
 }
@@ -121,6 +205,7 @@ unsigned long long gad_node_signature(const GadNode *n, int with_state,
   for (const char *c = n->key; *c; c++)
     MIX(*c);
   MIX(n->mods);
+  MIX(n->key_is_own);
   if (with_state)
     {
       MIX(n->enabled);

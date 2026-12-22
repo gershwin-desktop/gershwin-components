@@ -111,8 +111,11 @@ that does not accept the variables may refuse to start.
   announces it: GTK "show", "select" (undone at once) and "activate", Qt `aboutToShow`.
   When the user starts using the menu bar, Menu.app calls `refreshedMenuDataForWindow:`
   and the module asks again, so menus rebuilt on every use change too.
-- Key equivalents are single keys with modifiers; function keys, arrows and key
-  sequences are not passed on. Control is sent as Command.
+- Key equivalents are single keys with modifiers, function, cursor and editing keys
+  included; key sequences are not passed on. Control is sent as Command.
+- Menu.app grabs the Command (and Alt) combination of a shown key, and function keys. It
+  does not grab other keys without a modifier or with Shift alone, which text fields need.
+  A module sets `key_is_own` for a key the program takes itself: it is shown, not grabbed.
 - GTK 4: items of window actions are always shown enabled, and a program that does not
   use a `GtkPopoverMenuBar` (client-side header bars, popover buttons) has nothing to hand
   over.

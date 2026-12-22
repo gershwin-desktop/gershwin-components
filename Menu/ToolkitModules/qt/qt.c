@@ -256,7 +256,7 @@ static void fill_key(GadNode *node, const void *action)
   p_keySequenceDtor(seq);
   text = qstring_to_utf8(str, 0);
   qstring_free(str);
-  /* "Ctrl+S, Ctrl+X" and named keys fall out, only single keys are passed on */
+  /* "Ctrl+S, Ctrl+X" falls out, only single keys are passed on */
   if (text && gad_parse_accel_label(text, NULL, &key, &mods))
     gad_node_set_accel(node, key, mods);
   free(text);

@@ -43,12 +43,6 @@ NSDictionary *GadEguiRowForWidget(void *widget)
 
 int GadEguiShortcut(NSDictionary *row, unsigned *keyval, unsigned *mods)
 {
-  static const struct { const char *name; unsigned keysym; } named[] = {
-    { "F1", 0xffbe }, { "F2", 0xffbf }, { "F3", 0xffc0 }, { "F4", 0xffc1 },
-    { "F5", 0xffc2 }, { "F6", 0xffc3 }, { "F7", 0xffc4 }, { "F8", 0xffc5 },
-    { "F9", 0xffc6 }, { "F10", 0xffc7 }, { "F11", 0xffc8 }, { "F12", 0xffc9 },
-    { "Enter", 0xff0d }, { "Delete", 0xffff }, { "Space", ' ' },
-  };
   /* Several shortcuts for one command are separated by " / ". */
   NSString *shortcut = [[Value(row, @"shortcut", [NSString class])
       componentsSeparatedByString:@" / "] firstObject];
@@ -56,23 +50,6 @@ int GadEguiShortcut(NSDictionary *row, unsigned *keyval, unsigned *mods)
   for (NSString *primary in @[ @"Cmd+", @"Mod+" ])
     {
       shortcut = [shortcut stringByReplacingOccurrencesOfString:primary withString:@"Ctrl+"];
-    }
-  for (size_t i = 0; i < sizeof named / sizeof named[0]; i++)
-    {
-      NSString *key = [NSString stringWithUTF8String:named[i].name];
-      if ([shortcut isEqualToString:key]
-          || [shortcut hasSuffix:[@"+" stringByAppendingString:key]])
-        {
-          /* The parser knows single characters, so one stands in for the key. */
-          NSUInteger length = [shortcut length] - [key length];
-          shortcut = [[shortcut substringToIndex:length] stringByAppendingString:@"x"];
-          if (!gad_parse_accel_label([shortcut UTF8String], NULL, keyval, mods))
-            {
-              return 0;
-            }
-          *keyval = named[i].keysym;
-          return 1;
-        }
     }
   return gad_parse_accel_label([shortcut UTF8String], NULL, keyval, mods);
 }
@@ -152,9 +129,12 @@ static GadNode *NewItem(NSDictionary *row, NSString *label)
   node->title = strdup([label UTF8String]);
   node->enabled = Flag(row, @"enabled");
   node->state = Flag(row, @"mixed") ? -1 : Flag(row, @"checked");
-  if (GadEguiShortcut(row, &keyval, &mods) && keyval < 0x7f)
+  if (GadEguiShortcut(row, &keyval, &mods))
     {
       gad_node_set_accel(node, keyval, mods);
+      /* F5 and Shift+Delete are the same keys on this desktop; the program
+         takes them itself. */
+      node->key_is_own = keyval > 0x7e && !(mods & GAD_GDK_CONTROL_MASK);
     }
   node->widget = (__bridge_retained void *)row;
   node->widget_free = ReleaseRow;

@@ -16,6 +16,7 @@
 #import "MenuUtils.h"
 #import "MenuShortcutItems.h"
 #import "X11ShortcutManager.h"
+#import "DBusMenuShortcutParser.h"
 #import <Foundation/NSConnection.h>
 #import "MenuPushGate.h"
 #import <AppKit/NSMenu.h>
@@ -1928,7 +1929,8 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
             || (!takeAll && ![[info objectForKey:@"shortcutViaMenu"] boolValue])) {
             continue;
         }
-        if ([item keyEquivalentModifierMask] == 0) {
+        if (![DBusMenuShortcutParser shouldRegisterGlobalShortcutForKey:[item keyEquivalent]
+                                                             modifiers:[item keyEquivalentModifierMask]]) {
             continue;
         }
         if (takeAll) {
