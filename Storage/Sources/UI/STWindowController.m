@@ -787,6 +787,40 @@ static const int kRefreshTicks = 4;
     [self scanPath:NSHomeDirectory() title:NSLocalizedString(@"Home folder", @"row title")];
 }
 
+/* The folder the person chose.  The desktop's panel, in its list view,
+ * answers with the folder it shows even when a folder in it is
+ * highlighted, which is the one meant: that highlight is read from the
+ * panel's file list (a table with name and size columns). */
+- (NSString *)folderChosenIn:(NSOpenPanel *)panel
+{
+    NSString *path = [[panel filenames] firstObject];
+    NSMutableArray *views = [NSMutableArray arrayWithObject:[panel contentView]];
+    while ([views count] > 0) {
+        NSView *view = [views lastObject];
+        [views removeLastObject];
+        [views addObjectsFromArray:[view subviews]];
+        if (![view isKindOfClass:[NSTableView class]] || [view isHiddenOrHasHiddenAncestor]) {
+            continue;
+        }
+        NSTableView *table = (NSTableView *)view;
+        NSTableColumn *name = [table tableColumnWithIdentifier:@"name"];
+        NSInteger row = [table selectedRow];
+        if (name == nil || [table tableColumnWithIdentifier:@"size"] == nil || row < 0
+            || ![[table dataSource] respondsToSelector:@selector(tableView:objectValueForTableColumn:row:)]) {
+            continue;
+        }
+        id value = [[table dataSource] tableView:table objectValueForTableColumn:name row:row];
+        BOOL folder = NO;
+        if ([value isKindOfClass:[NSString class]] && path != nil) {
+            NSString *inside = [path stringByAppendingPathComponent:value];
+            if ([[NSFileManager defaultManager] fileExistsAtPath:inside isDirectory:&folder] && folder) {
+                return inside;
+            }
+        }
+    }
+    return path;
+}
+
 - (void)chooseFolder:(id)sender
 {
     NSOpenPanel *panel = [NSOpenPanel openPanel];
@@ -794,9 +828,12 @@ static const int kRefreshTicks = 4;
     [panel setCanChooseFiles:NO];
     [panel setAllowsMultipleSelection:NO];
     [panel setTitle:NSLocalizedString(@"Choose a Folder", @"open panel title")];
+    /* The prompt names the field here, not the button, so the button,
+     * the panel's default, is titled for what it does as well. */
     [panel setPrompt:NSLocalizedString(@"Scan", @"open panel button")];
+    [(NSButtonCell *)[panel defaultButtonCell] setTitle:NSLocalizedString(@"Scan", @"open panel button")];
     if ([panel runModalForDirectory:NSHomeDirectory() file:nil types:nil] == NSOKButton) {
-        NSString *path = [[panel filenames] firstObject];
+        NSString *path = [self folderChosenIn:panel];
         if (path != nil) {
             [self scanPath:path title:[[NSFileManager defaultManager] displayNameAtPath:path]];
         }
