@@ -182,6 +182,9 @@ DBUS_EXPORT dbus_bool_t dbus_validate_bus_name(const char *name, DBusError *erro
 DBUS_EXPORT dbus_bool_t dbus_signature_validate(const char *signature, DBusError *error);
 DBUS_EXPORT dbus_bool_t dbus_signature_validate_single(const char *signature, DBusError *error);
 DBUS_EXPORT dbus_bool_t dbus_type_is_basic(int typecode);
+DBUS_EXPORT dbus_bool_t dbus_type_is_container(int typecode);
+DBUS_EXPORT dbus_bool_t dbus_type_is_fixed(int typecode);
+DBUS_EXPORT dbus_bool_t dbus_type_is_valid(int typecode);
 
 /* ----------------------------------------------------------- signatures */
 
@@ -420,6 +423,13 @@ DBUS_EXPORT void dbus_connection_set_wakeup_main_function(DBusConnection *connec
                                                           DBusFreeFunction free_data_function);
 DBUS_EXPORT dbus_bool_t dbus_connection_unregister_object_path(DBusConnection *connection,
                                                                const char *path);
+DBUS_EXPORT void dbus_connection_set_builtin_filters_enabled(DBusConnection *connection,
+                                                               dbus_bool_t enabled);
+DBUS_EXPORT dbus_bool_t dbus_connection_get_object_path_data(DBusConnection *connection,
+                                                              const char *path, void **data_p);
+DBUS_EXPORT dbus_bool_t dbus_connection_list_registered(DBusConnection *connection,
+                                                         const char *parent_path,
+                                                         char ***child_entries);
 
 /* -------------------------------------------------------- pending calls */
 

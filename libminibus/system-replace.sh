@@ -39,6 +39,8 @@
 HERE=$(cd "$(dirname "$0")" && pwd)
 MINIBUS=${MINIBUS:-$HERE/../minibus/obj/minibus}
 WRAPPER=$HERE/dbus-daemon-wrapper.sh
+UUIDGEN=$HERE/dbus-uuidgen-replacement.sh
+LAUNCH=$HERE/../minibus/minibus-launch
 LIB=${LIB:-$HERE/obj/libdbus-1.so}
 OS=$(uname -s)
 SONAME=libdbus-1.so.3
@@ -292,6 +294,11 @@ daemon_stage() {
       || die "cannot write the wrapper"
     chmod 755 "$SWAPDIR/dbus-daemon.new"
     sh -n "$SWAPDIR/dbus-daemon.new" || die "the wrapper has a syntax error"
+    # dbus-uuidgen and dbus-launch call private functions of the real libdbus
+    cp "$UUIDGEN" "$SWAPDIR/dbus-uuidgen.new" || die "cannot stage dbus-uuidgen"
+    sed -e "s|\\\$DIR/minibus|$SWAPDIR/minibus|" "$LAUNCH" > "$SWAPDIR/dbus-launch.new" || die "cannot stage dbus-launch"
+    chmod 755 "$SWAPDIR/dbus-uuidgen.new" "$SWAPDIR/dbus-launch.new"
+    sh -n "$SWAPDIR/dbus-uuidgen.new" && sh -n "$SWAPDIR/dbus-launch.new" || die "a staged tool has a syntax error"
   fi
 }
 
@@ -337,12 +344,33 @@ daemon_switch() {
   fi
   run cp "$SWAPDIR/dbus-daemon.new" "$DAEMON.tmp"
   run mv -f "$DAEMON.tmp" "$DAEMON"
+  for t in dbus-uuidgen dbus-launch; do
+    tool_switch "$(dirname "$DAEMON")/$t" "$SWAPDIR/$t.new"
+  done
+}
+
+# Replaces a tool of the D-Bus package that cannot run on libminibus, keeping
+# the original beside it. A tool the system does not have stays absent.
+tool_switch() {
+  [ -f "$1" ] || return 0
+  if [ ! -e "$1.original" ]; then
+    if grep -q minibus "$1" 2>/dev/null; then die "$1 is ours but $1.original is missing, stopping"; fi
+    run ln "$1" "$1.original"
+  fi
+  run cp "$2" "$1.tmp"
+  run mv -f "$1.tmp" "$1"
 }
 
 daemon_undo() {
   if [ -e "$DAEMON.original" ]; then
     run mv -f "$DAEMON.original" "$DAEMON"
   fi
+  for t in dbus-uuidgen dbus-launch; do
+    tool="$(dirname "$DAEMON")/$t"
+    if [ -e "$tool.original" ]; then
+      run mv -f "$tool.original" "$tool"
+    fi
+  done
   run rm -rf "$SWAPDIR" "$STATE"
 }
 
@@ -363,6 +391,8 @@ cmd_install() {
   [ -f "$LIB" ] || die "build first: gmake -C $HERE"
   [ -x "$MINIBUS" ] || die "build the daemon first: gmake -C $HERE/../minibus"
   [ -f "$WRAPPER" ] || die "$WRAPPER is missing"
+  [ -f "$UUIDGEN" ] || die "$UUIDGEN is missing"
+  [ -f "$LAUNCH" ] || die "$LAUNCH is missing"
   daemon_stage
   # everything is staged; prove the wrapper before touching anything in use
   orig=$DAEMON
