@@ -341,10 +341,14 @@ static NSInteger leadingNumber(NSString *value)
     if ([chapters count] == 0) {
         return nil;
     }
-    NSString *cover = [self coverFileInFolder:isDir ? path : [path stringByDeletingLastPathComponent]];
-    if (!isDir) {
-        // Beside a single file, a picture is only its cover when it names
-        // itself so; any other picture there may belong to something else
+    NSString *cover = nil;
+    if (isDir) {
+        cover = [self coverFileInFolder:path];
+    } else if (!coverMedia) {
+        // A file's own picture is surely its cover; beside it, a picture is
+        // only taken when it names itself so, since the folder may hold
+        // other books with covers of their own
+        cover = [self coverFileInFolder:[path stringByDeletingLastPathComponent]];
         NSString *name = [[[cover lastPathComponent] stringByDeletingPathExtension] lowercaseString];
         if (![@[@"cover", @"folder", @"front"] containsObject:name ?: @""]) {
             cover = nil;

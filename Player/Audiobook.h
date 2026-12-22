@@ -84,7 +84,9 @@ NSString *AudiobookRemainingText(NSTimeInterval remaining);
 @property (nonatomic, readonly, copy) NSString *title;
 /// Empty when the tags name nobody.
 @property (nonatomic, readonly, copy) NSString *author;
-/// A picture file of the folder, nil if none.
+/// The cover picture file: a folder book's picture, or the cover.jpg (or
+/// folder or front picture) beside a single file without a picture of its
+/// own; nil if none.
 @property (nonatomic, readonly, copy) NSString *coverPath;
 /// The audio file whose embedded picture is the cover when there is no
 /// picture file; nil if none of them has one.

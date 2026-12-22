@@ -235,6 +235,26 @@ int main(void)
     [fm copyItemAtPath: m4b toPath: [single stringByAppendingPathComponent: @"book.m4b"] error: NULL];
     Audiobook *inFolder = [Audiobook audiobookWithContentsOfPath: single];
     PASS([[inFolder chapters] count] == 3, "a folder with one chaptered file has its chapters");
+
+    /* Books side by side in one folder, with a cover.png there too */
+    NSString *shelf = [scratch stringByAppendingPathComponent: @"Shelf"];
+    [fm createDirectoryAtPath: shelf withIntermediateDirectories: YES attributes: nil error: NULL];
+    NSString *art = [scratch stringByAppendingPathComponent: @"art.png"];
+    NSString *withArt = [shelf stringByAppendingPathComponent: @"With Art.m4b"];
+    NSString *command = [NSString stringWithFormat:
+      @"ffmpeg -nostdin -loglevel error -y -f lavfi -i color=c=red:s=32x32 -frames:v 1 '%@' && "
+      @"ffmpeg -nostdin -loglevel error -y -i '%@' -i '%@' -map 0:a -map 1 -c:a copy -c:v png "
+      @"-disposition:v attached_pic -f ipod '%@'", art, m4b, art, withArt];
+    PASS(system([command UTF8String]) == 0, "ffmpeg made an M4B with a picture");
+    [fm copyItemAtPath: m4b toPath: [shelf stringByAppendingPathComponent: @"Plain.m4b"] error: NULL];
+    [fm copyItemAtPath: art toPath: [shelf stringByAppendingPathComponent: @"cover.png"] error: NULL];
+    Audiobook *pictured = [Audiobook audiobookWithContentsOfPath: withArt];
+    PASS([pictured coverPath] == nil && [[pictured coverMediaPath] isEqual: withArt],
+         "a file's own picture is its cover, not the cover.png beside it");
+    Audiobook *plain = [Audiobook audiobookWithContentsOfPath:
+      [shelf stringByAppendingPathComponent: @"Plain.m4b"]];
+    PASS([[[plain coverPath] lastPathComponent] isEqual: @"cover.png"],
+         "a file without one has the cover.png beside it");
   END_SET("One file with chapters")
 
   START_SET("Library")
