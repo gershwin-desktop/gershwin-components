@@ -22,38 +22,6 @@ static const CGFloat kBookRowHeight = 44.0;
 static const CGFloat kBookmarksHeight = 88.0;
 static const float kSpeedStep = 0.25f;
 
-/// The time left of a book, with a thin bar of how much is heard below it.
-@interface AudiobookProgressCell : NSTextFieldCell
-{
-    double _progress;
-}
-@property (nonatomic, assign) double progress;
-@end
-
-@implementation AudiobookProgressCell
-
-@synthesize progress = _progress;
-
-- (void)drawInteriorWithFrame:(NSRect)frame inView:(NSView *)view
-{
-    NSRect text = frame;
-    text.size.height = MIN(NSHeight(frame), 17.0);
-    text.origin.y = [view isFlipped] ? NSMinY(frame) + floor((NSHeight(frame) - 24.0) / 2.0)
-                                     : NSMaxY(frame) - floor((NSHeight(frame) - 24.0) / 2.0) - 17.0;
-    [super drawInteriorWithFrame:text inView:view];
-
-    NSRect bar = NSInsetRect(frame, 3.0, 0);
-    bar.size.height = 3.0;
-    bar.origin.y = [view isFlipped] ? NSMinY(text) + 19.0 : NSMinY(text) - 5.0;
-    [[NSColor colorWithCalibratedWhite:0.0 alpha:0.15] set];
-    NSRectFill(bar);
-    bar.size.width = floor(NSWidth(bar) * MAX(0.0, MIN(1.0, _progress)));
-    [[NSColor selectedControlColor] set];
-    NSRectFill(bar);
-}
-
-@end
-
 @implementation PlayerController (Audiobook)
 
 #pragma mark - Views
@@ -121,7 +89,7 @@ static const float kSpeedStep = 0.25f;
     NSImageCell *coverCell = [[[NSImageCell alloc] init] autorelease];
     [coverCell setImageScaling:NSImageScaleProportionallyUpOrDown];
     [[bookTableView tableColumnWithIdentifier:@"cover"] setDataCell:coverCell];
-    AudiobookProgressCell *progressCell = [[[AudiobookProgressCell alloc] init] autorelease];
+    PlayerProgressCell *progressCell = [[[PlayerProgressCell alloc] init] autorelease];
     [progressCell setFont:METRICS_FONT_SYSTEM_REGULAR_11];
     [[bookTableView tableColumnWithIdentifier:@"progress"] setDataCell:progressCell];
     bookScrollView = [self scrollViewWithTable:bookTableView];
@@ -1006,10 +974,11 @@ static const float kSpeedStep = 0.25f;
         [cell setTextColor:[tableView isRowSelected:row]
             ? [NSColor selectedTextColor] : [NSColor controlTextColor]];
     }
-    if (tableView == bookTableView && [cell isKindOfClass:[AudiobookProgressCell class]]) {
+    if (tableView == bookTableView && [cell isKindOfClass:[PlayerProgressCell class]]) {
         NSArray *books = [[self library] books];
         if (row >= 0 && (NSUInteger)row < [books count]) {
             [cell setProgress:[[self library] progressOfBook:[books objectAtIndex:(NSUInteger)row]]];
+            [cell setOnSelection:[tableView isRowSelected:row]];
         }
     }
     if (tableView == chapterTableView && [cell respondsToSelector:@selector(setFont:)]) {

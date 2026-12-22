@@ -598,3 +598,46 @@ NSTextField *PlayerMakeLabel(NSFont *font)
 }
 
 @end
+
+@implementation PlayerProgressCell
+
+@synthesize progress = _progress;
+@synthesize onSelection = _onSelection;
+
+- (NSRect)textRectForFrame:(NSRect)frame flipped:(BOOL)flipped
+{
+    NSRect text = frame;
+    text.size.height = MIN(NSHeight(frame), 17.0);
+    text.origin.y = flipped ? NSMinY(frame) + floor((NSHeight(frame) - 24.0) / 2.0)
+                            : NSMaxY(frame) - floor((NSHeight(frame) - 24.0) / 2.0) - 17.0;
+    return text;
+}
+
+- (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped
+{
+    NSRect text = [self textRectForFrame:frame flipped:flipped];
+    NSRect bar = NSInsetRect(frame, 3.0, 0);
+    bar.size.height = 3.0;
+    bar.origin.y = flipped ? NSMinY(text) + 19.0 : NSMinY(text) - 5.0;
+    return bar;
+}
+
+- (void)drawInteriorWithFrame:(NSRect)frame inView:(NSView *)view
+{
+    BOOL flipped = [view isFlipped];
+    [super drawInteriorWithFrame:[self textRectForFrame:frame flipped:flipped] inView:view];
+
+    // The bar's usual color is the selection's, so on a selected row it
+    // takes the color the theme gives the text there while it draws
+    NSColor *fill = _onSelection ? [self textColor] : [NSColor selectedControlColor];
+    NSColor *track = _onSelection ? [fill colorWithAlphaComponent:0.35]
+                                  : [NSColor colorWithCalibratedWhite:0.0 alpha:0.15];
+    NSRect bar = [self barRectForFrame:frame flipped:flipped];
+    [track set];
+    NSRectFillUsingOperation(bar, NSCompositeSourceOver);
+    bar.size.width = floor(NSWidth(bar) * MAX(0.0, MIN(1.0, _progress)));
+    [fill set];
+    NSRectFill(bar);
+}
+
+@end

@@ -150,6 +150,31 @@ int main(void)
   END_SET("a row is scrolled fully into view")
 
 
+  START_SET("a progress bar on a selected row")
+    /* The selection's color is the bar's own; a theme draws the text of
+     * a selected row in a color of its own, here yellow on blue */
+    PlayerProgressCell *cell = [[[PlayerProgressCell alloc] initTextCell: @"2 h left"] autorelease];
+    [cell setProgress: 1.0];
+    [cell setOnSelection: YES];
+    [cell setTextColor: [NSColor colorWithCalibratedRed: 1 green: 1 blue: 0 alpha: 1]];
+    NSRect frame = NSMakeRect(0, 0, 150, 44);
+    NSView *plain = [[[NSView alloc] initWithFrame: frame] autorelease];
+    NSImage *image = [[[NSImage alloc] initWithSize: frame.size] autorelease];
+    [image lockFocus];
+    [[NSColor colorWithCalibratedRed: 0.23 green: 0.47 blue: 0.85 alpha: 1] set];
+    NSRectFill(frame);
+    [cell drawInteriorWithFrame: frame inView: plain];
+    NSBitmapImageRep *rep = [[[NSBitmapImageRep alloc] initWithFocusedViewRect: frame] autorelease];
+    [image unlockFocus];
+    NSRect bar = [cell barRectForFrame: frame flipped: NO];
+    /* Bitmap rows count from the top */
+    NSColor *drawn = [[rep colorAtX: (NSInteger)NSMidX(bar) y: 44 - 1 - (NSInteger)NSMinY(bar)]
+      colorUsingColorSpaceName: NSCalibratedRGBColorSpace];
+    PASS([drawn redComponent] > 0.9 && [drawn greenComponent] > 0.9 && [drawn blueComponent] < 0.1,
+         "the bar on a selected row is drawn in the color of its text (%.2f %.2f %.2f)",
+         [drawn redComponent], [drawn greenComponent], [drawn blueComponent]);
+  END_SET("a progress bar on a selected row")
+
   [arp release];
   return 0;
 }

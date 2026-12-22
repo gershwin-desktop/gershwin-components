@@ -93,6 +93,21 @@ NSTextField *PlayerMakeLabel(NSFont *font);
 - (void)showRowFully:(NSInteger)row;
 @end
 
+/// Text with a thin bar below it of how much of something is done, such as
+/// the time left of an audiobook and how much of it is heard.
+@interface PlayerProgressCell : NSTextFieldCell
+{
+    double _progress;
+    BOOL _onSelection;
+}
+/// 0 to 1.
+@property (nonatomic, assign) double progress;
+/// Drawn on a selected row: the bar is drawn light, as the text is.
+@property (nonatomic, assign) BOOL onSelection;
+/// Where the bar goes in a cell of this frame.
+- (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped;
+@end
+
 /// Asks the window manager to show the window full screen (above the menu
 /// bar and the Dock, without titlebar) or to bring it back; the window
 /// manager restores the previous frame itself.
