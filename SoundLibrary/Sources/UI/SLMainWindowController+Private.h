@@ -66,6 +66,8 @@
 
 /// The pasteboard type of songs dragged within the program: track IDs.
 extern NSString *const SLTrackIDsPboardType;
+/// Rows of Up Next dragged within it
+extern NSString *const SLUpNextRowsPboardType;
 /// Playlists dragged in the source list: their persistent IDs.
 extern NSString *const SLPlaylistsPboardType;
 
@@ -208,6 +210,8 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, copy) NSString *importStatus;
 @property (nonatomic, assign) BOOL refilteringBrowser;
 @property (nonatomic, strong) NSIndexSet *draggedRows;
+/// The Podcast column, shown in the episode list in Up Next only
+@property (nonatomic, strong) NSTableColumn *upNextShowColumn;
 @property (nonatomic, strong) NSArray *podcastShows;     // what the show list lists
 @property (nonatomic, strong) NSArray *podcastEpisodes;  // of the show chosen
 /// The episode list's rows: the episodes of the show chosen, or in the
@@ -315,6 +319,10 @@ extern NSString *const SLPlaylistsPboardType;
 - (id)streamTable:(NSTableView *)table valueForColumn:(NSTableColumn *)column row:(NSInteger)row;
 - (void)streamTableSelectionDidChange:(NSTableView *)table;
 - (void)streamTableDoubleClicked:(NSTableView *)table;
+/// Dragging rows of Up Next to put it in order
+- (BOOL)tableView:(NSTableView *)table writeUpNextRows:(NSIndexSet *)rows toPasteboard:(NSPasteboard *)pboard;
+- (NSDragOperation)tableView:(NSTableView *)table validateUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row;
+- (BOOL)tableView:(NSTableView *)table acceptUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row;
 - (IBAction)subscribeToPodcast:(id)sender;
 /// Asks for the address of a feed and subscribes to it once it reads as one.
 - (IBAction)subscribeToPodcastFeed:(id)sender;

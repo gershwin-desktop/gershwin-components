@@ -66,6 +66,21 @@ int main()
     PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"a", @"b", @"c", nil]), "moved to the front");
     [q moveItemAtIndex: 0 toIndex: 9];
     PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"b", @"c", @"a", nil]), "moved past the end: last");
+    PodcastQueue *drag = [[[PodcastQueue alloc] initWithFile: nil] autorelease];
+    for (NSString *g in [NSArray arrayWithObjects: @"1", @"2", @"3", @"4", @"5", nil]) {
+      [drag addEpisode: episode(g) feedURL: @"https://example.com/feed" showName: @"Water Talk" next: NO];
+    }
+    NSMutableIndexSet *rows = [NSMutableIndexSet indexSetWithIndex: 0];
+    [rows addIndex: 2];
+    [drag moveItemsAtIndexes: rows toRow: 4];
+    PASS_EQUAL(queued(drag), ([NSArray arrayWithObjects: @"2", @"4", @"1", @"3", @"5", nil]),
+               "rows dragged down land above the row dropped on, in their order");
+    [drag moveItemsAtIndexes: [NSIndexSet indexSetWithIndex: 4] toRow: 0];
+    PASS_EQUAL(queued(drag), ([NSArray arrayWithObjects: @"5", @"2", @"4", @"1", @"3", nil]),
+               "a row dragged to the top");
+    [drag moveItemsAtIndexes: [NSIndexSet indexSetWithIndex: 0] toRow: 5];
+    PASS_EQUAL(queued(drag), ([NSArray arrayWithObjects: @"2", @"4", @"1", @"3", @"5", nil]),
+               "and below the last");
     PASS([q save], "saved");
 
     PodcastQueue *again = [[[PodcastQueue alloc] initWithFile: file] autorelease];

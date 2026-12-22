@@ -86,6 +86,16 @@ static const NSInteger kShowUpNext = 3;
                                                        @[@"length", NSLocalizedString(@"Time", nil), @70],
                                                        @[@"get", @"", @90]]];
     [self.episodeTable setAction:@selector(episodeClicked:)];
+    // Up Next is put in order by dragging its rows
+    [self.episodeTable registerForDraggedTypes:@[SLUpNextRowsPboardType]];
+    [self.episodeTable setDraggingSourceOperationMask:NSDragOperationMove forLocal:YES];
+    [self.episodeTable setVerticalMotionCanBeginDrag:YES];
+    NSTableColumn *showColumn = [[NSTableColumn alloc] initWithIdentifier:@"show"];
+    [[showColumn headerCell] setStringValue:NSLocalizedString(@"Podcast", nil)];
+    [showColumn setWidth:180];
+    [showColumn setEditable:NO];
+    [[showColumn dataCell] setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    self.upNextShowColumn = showColumn;
     NSMenu *episodeMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Episode", nil)];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Play Next", nil) action:@selector(playEpisodeNext:) keyEquivalent:@""];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Play Later", nil) action:@selector(playEpisodeLater:) keyEquivalent:@""];
@@ -341,6 +351,50 @@ static const NSInteger kShowUpNext = 3;
     }
 }
 
+- (BOOL)tableView:(NSTableView *)table writeUpNextRows:(NSIndexSet *)rows toPasteboard:(NSPasteboard *)pboard
+{
+    if (![self showingUpNext] || [rows count] == 0) {
+        return NO;
+    }
+    [pboard declareTypes:@[SLUpNextRowsPboardType] owner:nil];
+    [pboard setPropertyList:@[] forType:SLUpNextRowsPboardType];
+    self.draggedRows = rows;
+    return YES;
+}
+
+- (NSDragOperation)tableView:(NSTableView *)table validateUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row
+{
+    if (![self showingUpNext] || [info draggingSource] != table || self.draggedRows == nil) {
+        return NSDragOperationNone;
+    }
+    // Below the last row the table proposes no row: the end of the list
+    if (row < 0) {
+        row = (NSInteger)[[self.podcastQueue items] count];
+    }
+    [table setDropRow:row dropOperation:NSTableViewDropAbove];
+    return NSDragOperationMove;
+}
+
+- (BOOL)tableView:(NSTableView *)table acceptUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row
+{
+    if (![self showingUpNext] || self.draggedRows == nil) {
+        return NO;
+    }
+    if (row < 0) {
+        row = (NSInteger)[[self.podcastQueue items] count];
+    }
+    NSIndexSet *moved = self.draggedRows;
+    NSUInteger above = [moved countOfIndexesInRange:NSMakeRange(0, (NSUInteger)row)];
+    [self.podcastQueue moveItemsAtIndexes:moved toRow:(NSUInteger)row];
+    [self.podcastQueue save];
+    self.draggedRows = nil;
+    [self reloadEpisodeRows];
+    // The rows moved stay chosen where they landed
+    NSUInteger at = MIN((NSUInteger)row - above, [[self.podcastQueue items] count] - [moved count]);
+    [table selectRowIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(at, [moved count])] byExtendingSelection:NO];
+    return YES;
+}
+
 - (BOOL)showingUpNext
 {
     return [[NSUserDefaults standardUserDefaults] integerForKey:@"SoundLibraryPodcastFilter"] == kShowUpNext;
@@ -575,6 +629,20 @@ static const NSInteger kShowUpNext = 3;
 - (void)reloadEpisodeRows
 {
     // The view chosen, not the view state: this runs while a source is chosen
+    // Up Next mixes shows: each row says whose episode it is
+    NSTableColumn *showColumn = [self.episodeTable tableColumnWithIdentifier:@"show"];
+    if ([self showingUpNext] && showColumn == nil && self.upNextShowColumn) {
+        [self.episodeTable addTableColumn:self.upNextShowColumn];
+        [self.episodeTable moveColumn:[[self.episodeTable tableColumns] count] - 1 toColumn:2];
+        // Taken from the title, which has room to spare
+        NSTableColumn *title = [self.episodeTable tableColumnWithIdentifier:@"title"];
+        [title setWidth:MAX(160, [title width] - 180)];
+        [self.upNextShowColumn setWidth:180];
+    } else if (![self showingUpNext] && showColumn) {
+        [self.episodeTable removeTableColumn:showColumn];
+        NSTableColumn *title = [self.episodeTable tableColumnWithIdentifier:@"title"];
+        [title setWidth:[title width] + [showColumn width]];
+    }
     if ([self showingUpNext]) {
         self.podcastLayout = nil;
         self.episodeRows = [[self.podcastQueue items] valueForKey:@"episode"];
@@ -900,7 +968,14 @@ static const NSInteger kShowUpNext = 3;
     if (e == nil || [key isEqual:@"albumArtwork"]) {
         return nil;
     }
+    if ([key isEqual:@"show"]) {
+        return [[self showOfEpisodeAtRow:row] name];
+    }
     if ([key isEqual:@"played"]) {
+        // The episode that plays is marked as such wherever it is listed
+        if (self.playingEpisode && [[e identifier] isEqual:[self.playingEpisode identifier]]) {
+            return @"\u25B6";
+        }
         // New for what came out lately, a dot for the rest not heard yet
         if ([self.podcastCenter isEpisodePlayed:e]) {
             return @"";

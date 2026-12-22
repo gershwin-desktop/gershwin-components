@@ -147,6 +147,26 @@
     [item release];
 }
 
+- (void)moveItemsAtIndexes:(NSIndexSet *)rows toRow:(NSUInteger)row
+{
+    NSMutableArray *moved = [NSMutableArray array];
+    NSUInteger above = 0;
+    for (NSUInteger i = [rows firstIndex]; i != NSNotFound; i = [rows indexGreaterThanIndex:i]) {
+        if (i < [_items count]) {
+            [moved addObject:[_items objectAtIndex:i]];
+            if (i < row) {
+                above++;
+            }
+        }
+    }
+    if ([moved count] == 0) {
+        return;
+    }
+    [_items removeObjectsInArray:moved];
+    NSUInteger at = MIN(row - MIN(row, above), [_items count]);
+    [_items replaceObjectsInRange:NSMakeRange(at, 0) withObjectsFromArray:moved];
+}
+
 - (void)clear
 {
     [_items removeAllObjects];

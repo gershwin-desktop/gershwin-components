@@ -28,6 +28,7 @@
 #import "SLCovers.h"
 
 NSString *const SLTrackIDsPboardType = @"io.github.gershwin-desktop.SoundLibrary.TrackIDs";
+NSString *const SLUpNextRowsPboardType = @"io.github.gershwin-desktop.SoundLibrary.UpNextRows";
 NSString *const SLPlaylistsPboardType = @"io.github.gershwin-desktop.SoundLibrary.Playlists";
 
 // The bar's buttons with METRICS_SPACE_8 / 2 above and below

@@ -51,6 +51,10 @@
 /// Takes the next item out of the queue; nil when it is empty.
 - (PodcastQueueItem *)popNext;
 - (void)moveItemAtIndex:(NSUInteger)from toIndex:(NSUInteger)to;
+/// Moves the items at ROWS above the item at ROW as a list shows them
+/// before the move (a row past the last puts them at the end), keeping
+/// their order: what dragging rows in a list does.
+- (void)moveItemsAtIndexes:(NSIndexSet *)rows toRow:(NSUInteger)row;
 - (void)clear;
 
 /// Writes the queue atomically.
