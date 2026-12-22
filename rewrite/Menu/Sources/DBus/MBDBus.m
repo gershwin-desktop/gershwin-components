@@ -362,6 +362,12 @@ static NSString *MBString(const char *text)
 @property (nonatomic, assign) DBusTimeout *timeout;
 @property (nonatomic, strong) NSTimer *timer;
 @property (nonatomic, assign) BOOL armed;
+/* What the run loop was given, kept for taking it back: when the
+   connection is lost the library may already report no socket (-1) and
+   no writing while it removes the watch, and the run loop would go on
+   calling this freed object. */
+@property (nonatomic, assign) int fd;
+@property (nonatomic, assign) unsigned flags;
 @end
 
 @interface MBDBusMatch : NSObject
@@ -647,6 +653,8 @@ static void MBReleaseBlock(void *data)
     }
     unsigned flags = dbus_watch_get_flags(item.watch);
     int fd = dbus_watch_get_unix_fd(item.watch);
+    item.fd = fd;
+    item.flags = flags;
     for (NSString *mode in self.runLoopModes) {
         if (flags & DBUS_WATCH_READABLE) {
             [loop addEvent:(void *)(uintptr_t)fd type:ET_RDESC watcher:item forMode:mode];
@@ -669,12 +677,9 @@ static void MBReleaseBlock(void *data)
         item.timer = nil;
         return;
     }
-    if (item.watch == NULL) {
-        return;
-    }
     NSRunLoop *loop = [NSRunLoop mainRunLoop];
-    int fd = dbus_watch_get_unix_fd(item.watch);
-    unsigned flags = dbus_watch_get_flags(item.watch);
+    int fd = item.fd;
+    unsigned flags = item.flags;
     for (NSString *mode in self.runLoopModes) {
         if (flags & DBUS_WATCH_READABLE) {
             [loop removeEvent:(void *)(uintptr_t)fd type:ET_RDESC forMode:mode all:NO];
