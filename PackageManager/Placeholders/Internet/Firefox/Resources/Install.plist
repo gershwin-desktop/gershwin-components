@@ -10,17 +10,31 @@
   <string>/usr/bin/firefox</string>
   <key>os_overrides</key>
   <dict>
+    <key>arch</key>
+    <dict>
+      <key>packages</key>
+      <array>
+        <string>firefox</string>
+        <string>libdbusmenu-gtk3</string>
+      </array>
+    </dict>
     <key>debian</key>
     <dict>
       <key>packages</key>
       <array>
         <string>firefox-esr</string>
+        <string>libdbusmenu-gtk3-4</string>
       </array>
       <key>postinstall_command</key>
       <string>/usr/bin/firefox-esr</string>
     </dict>
     <key>freebsd</key>
     <dict>
+      <key>packages</key>
+      <array>
+        <string>firefox</string>
+        <string>libdbusmenu</string>
+      </array>
       <key>postinstall_command</key>
       <string>/usr/local/bin/firefox</string>
     </dict>
