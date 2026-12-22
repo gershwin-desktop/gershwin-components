@@ -241,6 +241,26 @@ static const CGFloat kDragDistance = 4.0;
 
 #pragma mark - Drawing
 
+/// S as it is when it fits WIDTH, else the longest start of it that fits
+/// with "..." after it.
+static NSString *shortened(NSString *s, NSDictionary *attrs, CGFloat width)
+{
+    if ([s sizeWithAttributes:attrs].width <= width) {
+        return s;
+    }
+    NSUInteger low = 0, high = [s length];
+    while (low < high) {
+        NSUInteger mid = (low + high + 1) / 2;
+        NSString *t = [[s substringToIndex:mid] stringByAppendingString:@"..."];
+        if ([t sizeWithAttributes:attrs].width <= width) {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    return [[s substringToIndex:low] stringByAppendingString:@"..."];
+}
+
 - (void)drawText:(NSString *)s font:(NSFont *)font color:(NSColor *)color inRect:(NSRect)r
 {
     if ([s length] == 0) {
@@ -252,21 +272,8 @@ static const CGFloat kDragDistance = 4.0;
     NSDictionary *attrs = @{NSFontAttributeName: font, NSForegroundColorAttributeName: color,
                             NSParagraphStyleAttributeName: style};
     // Centered text that truncates its tail loses both ends here, so a
-    // long caption is shortened by hand to the longest start that fits
-    if ([s sizeWithAttributes:attrs].width > NSWidth(r)) {
-        NSUInteger low = 0, high = [s length];
-        while (low < high) {
-            NSUInteger mid = (low + high + 1) / 2;
-            NSString *t = [[s substringToIndex:mid] stringByAppendingString:@"..."];
-            if ([t sizeWithAttributes:attrs].width <= NSWidth(r)) {
-                low = mid;
-            } else {
-                high = mid - 1;
-            }
-        }
-        s = [[s substringToIndex:low] stringByAppendingString:@"..."];
-    }
-    [s drawInRect:r withAttributes:attrs];
+    // long caption is shortened by hand
+    [shortened(s, attrs, NSWidth(r)) drawInRect:r withAttributes:attrs];
 }
 
 - (void)drawStars:(NSInteger)rating centeredIn:(NSRect)r color:(NSColor *)color
@@ -292,21 +299,24 @@ static const CGFloat kDragDistance = 4.0;
     }
     NSDictionary *attrs = @{NSFontAttributeName: METRICS_FONT_LABEL_BOLD_10,
                             NSForegroundColorAttributeName: [NSColor whiteColor]};
-    NSSize text = [badge sizeWithAttributes:attrs];
     // Off the picture's corner by half the gap between a control and its label
     CGFloat inset = METRICS_SPACE_8 / 2;
-    CGFloat height = 2 * ceil((ceil(text.height) + METRICS_BADGE_VERTICAL_PADDING) / 2);
-    // The round ends are half the height; the text stays between them
+    CGFloat textHeight = ceil([badge sizeWithAttributes:attrs].height);
+    CGFloat height = 2 * ceil((textHeight + METRICS_BADGE_VERTICAL_PADDING) / 2);
+    // The round ends are half the height; the text stays between them,
+    // shortened on a small picture rather than cut off inside a letter
     CGFloat end = height / 2;
-    CGFloat width = MIN(ceil(text.width) + 2 * end, NSWidth(picture) - 2 * inset);
-    if (width <= 2 * end || height + 2 * inset > NSHeight(picture)) {
+    badge = shortened(badge, attrs, NSWidth(picture) - 2 * inset - 2 * end);
+    CGFloat width = ceil([badge sizeWithAttributes:attrs].width) + 2 * end;
+    // A picture with no room for even one letter shows no badge
+    if ([badge isEqual:@"..."] || height + 2 * inset > NSHeight(picture)) {
         return;
     }
     NSRect r = NSMakeRect(NSMaxX(picture) - inset - width, NSMaxY(picture) - inset - height, width, height);
     [[NSColor colorWithCalibratedWhite:0 alpha:0.6] set];
     [[NSBezierPath bezierPathWithRoundedRect:r xRadius:end yRadius:end] fill];
-    [badge drawInRect:NSMakeRect(NSMinX(r) + end, NSMinY(r) + floor((height - ceil(text.height)) / 2),
-                                 width - 2 * end, ceil(text.height))
+    [badge drawInRect:NSMakeRect(NSMinX(r) + end, NSMinY(r) + floor((height - textHeight) / 2),
+                                 width - 2 * end, textHeight)
        withAttributes:attrs];
 }
 
