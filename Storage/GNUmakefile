@@ -46,7 +46,6 @@ ST_OBJC = \
 	Sources/Model/STScanModel.m \
 	Sources/UI/STAppearance.m \
 	Sources/UI/STCells.m \
-	Sources/UI/STPathBar.m \
 	Sources/UI/STKindsView.m \
 	Sources/UI/STTreemapView.m \
 	Sources/UI/STDisksLayout.m \
