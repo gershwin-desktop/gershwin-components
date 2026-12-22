@@ -45,7 +45,6 @@ static const CGFloat kTimeLabelWidth = 48.0;
 static const CGFloat kTransportButtonWidth = 40.0;
 static const CGFloat kTransportButtonHeight = 24.0;
 static const CGFloat kVolumeSliderWidth = 120.0;
-static const CGFloat kMuteWidth = 56.0;
 // How much higher the bottom edge is at the sides than in the middle, and
 // how round its corners are
 static const CGFloat kBottomCurveDepth = 18.0;
@@ -624,14 +623,7 @@ static const NSTimeInterval kBrowseDelay = 0.5;
 // Volume label, slider and Mute as one centered group
 - (void)layoutVolumeCenteredAt:(CGFloat)midX y:(CGFloat)y
 {
-    CGFloat labelWidth = 50;
-    CGFloat width = labelWidth + METRICS_SPACE_8 + kVolumeSliderWidth + METRICS_SPACE_8 + kMuteWidth;
-    CGFloat x = floor(midX - width / 2.0);
-    [volumeLabel setFrame:NSMakeRect(x, y + 3, labelWidth, 14)];
-    x += labelWidth + METRICS_SPACE_8;
-    [volumeSlider setFrame:NSMakeRect(x, y, kVolumeSliderWidth, METRICS_BUTTON_HEIGHT)];
-    x += kVolumeSliderWidth + METRICS_SPACE_8;
-    [muteCheckbox setFrame:NSMakeRect(x, y + 1, kMuteWidth, 18)];
+    PlayerLayoutVolumeRow(volumeLabel, volumeSlider, muteCheckbox, kVolumeSliderWidth, midX, y);
 }
 
 - (void)layoutPositionRowFrom:(CGFloat)left to:(CGFloat)right y:(CGFloat)y

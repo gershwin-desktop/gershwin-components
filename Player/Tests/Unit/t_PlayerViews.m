@@ -187,6 +187,30 @@ int main(void)
          [drawn redComponent], [drawn greenComponent], [drawn blueComponent]);
   END_SET("a progress bar on a selected row")
 
+  START_SET("the volume row shows its words whole")
+    /* German says Volume and Mute in longer words than English */
+    NSTextField *label = PlayerMakeLabel([NSFont systemFontOfSize: 11]);
+    [label setStringValue: @"Lautst\u00e4rke:"];
+    [label setAlignment: NSRightTextAlignment];
+    NSSlider *slider = [[[NSSlider alloc] initWithFrame: NSZeroRect] autorelease];
+    NSButton *mute = [[[NSButton alloc] initWithFrame: NSZeroRect] autorelease];
+    [mute setButtonType: NSSwitchButton];
+    [mute setTitle: @"Ton aus"];
+    [[mute cell] setControlSize: NSSmallControlSize];
+    [mute setFont: [NSFont systemFontOfSize: 11]];
+    PlayerLayoutVolumeRow(label, slider, mute, 120, 260, 40);
+    PASS(NSWidth([label frame]) >= [[label cell] cellSize].width,
+         "the label has room for its text (%.0f for %.0f)",
+         NSWidth([label frame]), [[label cell] cellSize].width);
+    PASS(NSWidth([mute frame]) >= [[mute cell] cellSize].width,
+         "Mute has room for its title (%.0f for %.0f)",
+         NSWidth([mute frame]), [[mute cell] cellSize].width);
+    PASS(NSMaxX([label frame]) < NSMinX([slider frame]) && NSMaxX([slider frame]) < NSMinX([mute frame]),
+         "label, slider and Mute stand side by side");
+    PASS(fabs((NSMinX([label frame]) + NSMaxX([mute frame])) / 2 - 260) <= 1,
+         "the group stays centered");
+  END_SET("the volume row shows its words whole")
+
   [arp release];
   return 0;
 }

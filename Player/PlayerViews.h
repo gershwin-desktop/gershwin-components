@@ -108,6 +108,11 @@ NSTextField *PlayerMakeLabel(NSFont *font);
 - (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped;
 @end
 
+/// Lays out the Volume: label, the volume slider and the Mute checkbox as
+/// one group centered on midX, the slider's top at y + its height.
+void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
+                           CGFloat sliderWidth, CGFloat midX, CGFloat y);
+
 /// The frame for a view drawn in an X subwindow of its own, such as the
 /// carousel's: X refuses a window of no size, so one hidden or of no size
 /// is parked as a single pixel outside the window instead.
