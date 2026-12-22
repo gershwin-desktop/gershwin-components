@@ -226,7 +226,7 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
     }
     if ([data length] == 0) {
         [result setOutcome:PodcastFetchFailed];
-        [result setErrorText:[error localizedDescription] ?: NSLocalizedString(@"The feed could not be read.", @"")];
+        [result setErrorText:error ? PodcastNetworkErrorText(error) : NSLocalizedString(@"The feed could not be read.", @"")];
         return result;
     }
     PodcastFeed *feed = [self feedWithData:data];

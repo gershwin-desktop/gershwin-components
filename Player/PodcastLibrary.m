@@ -223,7 +223,11 @@ static const NSUInteger kEpisodeLimit = 1000;
     if (![error isKindOfClass:[NSString class]]) {
         return nil;
     }
-    return [error length] > 0 ? error : NSLocalizedString(@"The feed could not be read.", @"");
+    // Kept by an earlier version as the connection wrote it
+    if ([error length] == 0 || [error rangeOfString:@"Error Domain="].location != NSNotFound) {
+        return NSLocalizedString(@"The feed could not be read.", @"");
+    }
+    return error;
 }
 
 #pragma mark - Settings

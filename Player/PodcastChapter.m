@@ -5,6 +5,7 @@
  */
 
 #import "PodcastChapter.h"
+#import "PodcastHTTP.h"
 #import "PlayerAsync.h"
 
 @implementation PodcastChapter
@@ -59,9 +60,7 @@
                                                      cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                                  timeoutInterval:15.0];
             NSError *connectionError = nil;
-            NSData *data = [NSURLConnection sendSynchronousRequest:request
-                                                 returningResponse:NULL
-                                                             error:&connectionError];
+            NSData *data = PodcastHTTPGet(request, NULL, &connectionError);
 
             NSArray *chapters = nil;
             if (data && !connectionError) {

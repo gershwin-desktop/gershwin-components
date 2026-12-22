@@ -15,6 +15,7 @@
 #import "PodcastFeedParser.h"
 #import "PodcastEpisode.h"
 #import "PodcastLibrary.h"
+#import "PodcastHTTP.h"
 
 static NSString *rssWith(NSString *title, NSString *items)
 {
@@ -54,6 +55,12 @@ int main()
       }
       return TestHTTPResponse(200, [NSDictionary dictionaryWithObject: @"\"v1\"" forKey: @"ETag"], feed);
     }
+    if ([path isEqual: @"/moved/feed.xml"]) {
+      return TestHTTPResponse(301, [NSDictionary dictionaryWithObject: @"/feed.xml" forKey: @"Location"], @"");
+    }
+    if ([path isEqual: @"/moved/sibling.xml"]) {
+      return TestHTTPResponse(302, [NSDictionary dictionaryWithObject: @"../feed.xml" forKey: @"Location"], @"");
+    }
     return TestHTTPResponse(404, nil, @"");
   }];
   NSString *base = [server base];
@@ -73,6 +80,50 @@ int main()
     PASS([library errorOfFeed: url] == nil, "the show keeps no error");
     PASS([[library episodesOfFeed: url] count] == 1, "and its episodes");
   END_SET("a feed that did not change")
+
+  START_SET("feeds that moved")
+    PodcastFeedFetch *moved = fetch([base stringByAppendingString: @"/moved/feed.xml"], nil);
+    PASS([moved outcome] == PodcastFetchRead && [[[moved feed] title] isEqual: @"Loopback Show"],
+         "a 301 to a relative address is followed (%s)", [[moved errorText] UTF8String]);
+    PodcastFeedFetch *sibling = fetch([base stringByAppendingString: @"/moved/sibling.xml"], nil);
+    PASS([sibling outcome] == PodcastFetchRead, "a 302 to ../ too");
+
+    // What a connection's delegate is handed for such a redirect: the
+    // address alone, without the server it is on
+    NSHTTPURLResponse *redirect = [[[NSHTTPURLResponse alloc]
+      initWithURL: [NSURL URLWithString: @"http://example.com/shows/a/old.mp3"] statusCode: 301
+      HTTPVersion: @"HTTP/1.1" headerFields: [NSDictionary dictionaryWithObject: @"../b/new.mp3" forKey: @"Location"]] autorelease];
+    NSURLRequest *broken = [NSURLRequest requestWithURL: [NSURL URLWithString: @"../b/new.mp3"]];
+    NSURLRequest *fixed = PodcastRedirectRequest(broken, redirect);
+    PASS_EQUAL([[fixed URL] absoluteString], @"http://example.com/shows/b/new.mp3",
+               "a redirect is resolved against the address that answered");
+    NSURLRequest *whole = [NSURLRequest requestWithURL: [NSURL URLWithString: @"https://cdn.example.org/x.mp3"]];
+    PASS_EQUAL([[PodcastRedirectRequest(whole, redirect) URL] absoluteString], @"https://cdn.example.org/x.mp3",
+               "a whole address stays");
+    PASS(PodcastRedirectRequest(whole, nil) == whole, "a request that is no redirect stays");
+  END_SET("feeds that moved")
+
+  START_SET("what a person is told")
+    PodcastFeedFetch *refused = fetch(@"http://127.0.0.1:1/feed.xml", nil);
+    PASS([refused outcome] == PodcastFetchFailed, "no server: failed");
+    PASS([[refused errorText] rangeOfString: @"Domain"].location == NSNotFound
+         && [[refused errorText] rangeOfString: @"Code="].location == NSNotFound,
+         "said in words, not as an error domain (%s)", [[refused errorText] UTF8String]);
+    PASS_EQUAL(PodcastNetworkErrorText([NSError errorWithDomain: NSURLErrorDomain code: NSURLErrorTimedOut userInfo: nil]),
+               @"The server did not answer.", "a server that does not answer");
+    PASS_EQUAL(PodcastNetworkErrorText([NSError errorWithDomain: NSURLErrorDomain code: NSURLErrorCannotFindHost userInfo: nil]),
+               @"The server could not be found.", "a server that is not there");
+    PASS_EQUAL(PodcastNetworkErrorText([NSError errorWithDomain: NSURLErrorDomain code: NSURLErrorNotConnectedToInternet userInfo: nil]),
+               @"This computer is not connected to the Internet.", "no connection at all");
+    PASS_EQUAL(PodcastNetworkErrorText([NSError errorWithDomain: @"Invalid redirect request" code: 0 userInfo: nil]),
+               @"The connection to the server failed.", "anything else in plain words too");
+    PodcastLibrary *library = [[[PodcastLibrary alloc] initWithFile: nil] autorelease];
+    PodcastFeedFetch *old = [[[PodcastFeedFetch alloc] init] autorelease];
+    [old setErrorText: @"Error Domain=Invalid redirect request Code=0"];
+    [library noteFetch: old ofFeed: @"http://example.com/f.xml" atDate: [NSDate date]];
+    PASS([[library errorOfFeed: @"http://example.com/f.xml"] rangeOfString: @"Domain"].location == NSNotFound,
+         "an error kept from before is not shown as it was written");
+  END_SET("what a person is told")
 
   [server release];
   [arp release];

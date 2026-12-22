@@ -5,6 +5,7 @@
  */
 
 #import "PodcastHTTP.h"
+#include <errno.h>
 
 // NSURLConnection of the GNUstep base library takes a 304 for a broken
 // redirect and fails, and it does not follow a redirect to a relative
@@ -77,4 +78,71 @@ NSData *PodcastHTTPGet(NSURLRequest *request, NSURLResponse **response, NSError 
         [failure release];
     }
     return [body autorelease];
+}
+
+NSURLRequest *PodcastRedirectRequest(NSURLRequest *request, NSURLResponse *redirectResponse)
+{
+    if (redirectResponse == nil || [redirectResponse URL] == nil) {
+        return request;
+    }
+    NSString *location = nil;
+    if ([redirectResponse isKindOfClass:[NSHTTPURLResponse class]]) {
+        NSDictionary *headers = [(NSHTTPURLResponse *)redirectResponse allHeaderFields];
+        for (NSString *name in headers) {
+            if ([name caseInsensitiveCompare:@"Location"] == NSOrderedSame) {
+                location = [headers objectForKey:name];
+            }
+        }
+    }
+    NSURL *asked = [request URL];
+    if ([[asked scheme] length] > 0 && [[asked host] length] > 0) {
+        return request;
+    }
+    NSString *relative = [location length] > 0 ? location : [asked relativeString];
+    NSURL *resolved = [NSURL URLWithString:relative relativeToURL:[redirectResponse URL]];
+    if (resolved == nil) {
+        return request;
+    }
+    NSMutableURLRequest *fixed = [[request mutableCopy] autorelease];
+    // The base library leaves the "../" in an address it resolves
+    [fixed setURL:[[resolved absoluteURL] standardizedURL]];
+    return fixed;
+}
+
+NSString *PodcastNetworkErrorText(NSError *error)
+{
+    if ([[error domain] isEqualToString:NSURLErrorDomain]) {
+        switch ([error code]) {
+        case NSURLErrorTimedOut:
+            return NSLocalizedString(@"The server did not answer.", @"");
+        case NSURLErrorCannotFindHost:
+        case NSURLErrorDNSLookupFailed:
+            return NSLocalizedString(@"The server could not be found.", @"");
+        case NSURLErrorCannotConnectToHost:
+        case NSURLErrorNetworkConnectionLost:
+            return NSLocalizedString(@"The server could not be reached.", @"");
+        case NSURLErrorNotConnectedToInternet:
+            return NSLocalizedString(@"This computer is not connected to the Internet.", @"");
+        case NSURLErrorSecureConnectionFailed:
+        case NSURLErrorServerCertificateHasBadDate:
+        case NSURLErrorServerCertificateUntrusted:
+        case NSURLErrorServerCertificateHasUnknownRoot:
+        case NSURLErrorServerCertificateNotYetValid:
+            return NSLocalizedString(@"A secure connection to the server could not be made.", @"");
+        case NSURLErrorHTTPTooManyRedirects:
+        case NSURLErrorRedirectToNonExistentLocation:
+            return NSLocalizedString(@"The server sent the request on to an address that does not work.", @"");
+        case NSURLErrorFileDoesNotExist:
+            return NSLocalizedString(@"The file does not exist.", @"");
+        default:
+            break;
+        }
+    }
+    if ([[error domain] isEqualToString:NSPOSIXErrorDomain] && [error code] == ECONNREFUSED) {
+        return NSLocalizedString(@"The server could not be reached.", @"");
+    }
+    if ([[error domain] isEqualToString:NSCocoaErrorDomain]) {
+        return NSLocalizedString(@"The file could not be read.", @"");
+    }
+    return NSLocalizedString(@"The connection to the server failed.", @"");
 }

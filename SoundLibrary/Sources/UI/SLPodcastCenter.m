@@ -13,6 +13,7 @@
 #import "PodcastEpisode.h"
 #import "PodcastLibrary.h"
 #import "PlayerAsync.h"
+#import "PodcastHTTP.h"
 
 /// Shows that follow the preference get no more than this many new
 /// episodes downloaded at a time
@@ -212,6 +213,13 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
     return total;
 }
 
+- (NSURLRequest *)connection:(NSURLConnection *)connection willSendRequest:(NSURLRequest *)request
+            redirectResponse:(NSURLResponse *)redirectResponse
+{
+    // Hosts of episodes move them on to other addresses, relative ones too
+    return PodcastRedirectRequest(request, redirectResponse);
+}
+
 - (void)connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)response
 {
     SLEpisodeDownload *d = [self downloadOfConnection:connection];
@@ -243,7 +251,7 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
 {
     SLEpisodeDownload *d = [self downloadOfConnection:connection];
     if (d) {
-        NSLog(@"SoundLibrary: the episode could not be downloaded: %@", [error localizedDescription]);
+        NSLog(@"SoundLibrary: the episode could not be downloaded: %@", PodcastNetworkErrorText(error));
         [self endDownload:d succeeded:NO];
     }
 }
@@ -517,7 +525,7 @@ static NSData *fetchData(NSString *address)
     NSURLRequest *request = [NSURLRequest requestWithURL:url
                                              cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                          timeoutInterval:20.0];
-    return [NSURLConnection sendSynchronousRequest:request returningResponse:NULL error:NULL];
+    return PodcastHTTPGet(request, NULL, NULL);
 }
 
 - (void)fetchArtworkOfShow:(Podcast *)show

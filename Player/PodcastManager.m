@@ -5,6 +5,7 @@
  */
 
 #import "PodcastManager.h"
+#import "PodcastHTTP.h"
 #import "PlayerAsync.h"
 #import "Podcast.h"
 #import "PodcastEpisode.h"
@@ -158,7 +159,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
         if (!podcasts) {
             if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateStatus:status:)]) {
                 [_delegate podcastManagerDidUpdateStatus:self status:
-                    [error localizedDescription] ?: NSLocalizedString(@"Search failed", @"")];
+                    error ? PodcastNetworkErrorText(error) : NSLocalizedString(@"Search failed", @"")];
             }
             return;
         }
@@ -210,7 +211,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
         }
         if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManager:didUpdateEpisodesForShow:episodes:error:)]) {
             [_delegate podcastManager:self didUpdateEpisodesForShow:podcast episodes:episodes
-                                  error:episodes ? nil : ([error localizedDescription] ?: NSLocalizedString(@"Could not load episodes", @""))];
+                                  error:episodes ? nil : (error ? PodcastNetworkErrorText(error) : NSLocalizedString(@"Could not load episodes", @""))];
         }
     }];
 }
@@ -301,7 +302,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
                 NSURLRequest *request = [NSURLRequest requestWithURL:url
                                                          cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                                      timeoutInterval:15.0];
-                data = [NSURLConnection sendSynchronousRequest:request returningResponse:NULL error:NULL];
+                data = PodcastHTTPGet(request, NULL, NULL);
             }
 
             PlayerRunOnMainThread(^{

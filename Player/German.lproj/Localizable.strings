@@ -210,3 +210,21 @@
 "The server answered with error %ld." = "Der Server antwortete mit Fehler %ld.";
 
 "This is not a podcast feed." = "Dies ist kein Podcast-Feed.";
+
+"The server did not answer." = "Der Server hat nicht geantwortet.";
+
+"The server could not be found." = "Der Server wurde nicht gefunden.";
+
+"The server could not be reached." = "Der Server ist nicht erreichbar.";
+
+"This computer is not connected to the Internet." = "Dieser Computer ist nicht mit dem Internet verbunden.";
+
+"A secure connection to the server could not be made." = "Es konnte keine sichere Verbindung zum Server hergestellt werden.";
+
+"The server sent the request on to an address that does not work." = "Der Server hat die Anfrage an eine Adresse weitergeleitet, die nicht funktioniert.";
+
+"The file does not exist." = "Die Datei existiert nicht.";
+
+"The file could not be read." = "Die Datei konnte nicht gelesen werden.";
+
+"The connection to the server failed." = "Die Verbindung zum Server ist fehlgeschlagen.";

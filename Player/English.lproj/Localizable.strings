@@ -210,3 +210,21 @@
 "The server answered with error %ld." = "The server answered with error %ld.";
 
 "This is not a podcast feed." = "This is not a podcast feed.";
+
+"The server did not answer." = "The server did not answer.";
+
+"The server could not be found." = "The server could not be found.";
+
+"The server could not be reached." = "The server could not be reached.";
+
+"This computer is not connected to the Internet." = "This computer is not connected to the Internet.";
+
+"A secure connection to the server could not be made." = "A secure connection to the server could not be made.";
+
+"The server sent the request on to an address that does not work." = "The server sent the request on to an address that does not work.";
+
+"The file does not exist." = "The file does not exist.";
+
+"The file could not be read." = "The file could not be read.";
+
+"The connection to the server failed." = "The connection to the server failed.";

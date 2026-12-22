@@ -154,7 +154,7 @@ int main()
     NSError *offline = [NSError errorWithDomain: @"test" code: 1 userInfo:
       [NSDictionary dictionaryWithObject: @"No connection" forKey: NSLocalizedDescriptionKey]];
     PodcastFeedFetch *none = [PodcastFeedParser fetchResultWithData: nil response: nil error: offline];
-    PASS([none outcome] == PodcastFetchFailed && [[none errorText] isEqual: @"No connection"],
+    PASS([none outcome] == PodcastFetchFailed && [[none errorText] isEqual: @"The connection to the server failed."],
          "no answer: the reason");
   END_SET("conditional requests")
 
