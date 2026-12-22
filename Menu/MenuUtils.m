@@ -6,6 +6,7 @@
 
 
 #import "MenuUtils.h"
+#import "MenuProcessLiveness.h"
 #import <X11/Xlib.h>
 #import <X11/Xutil.h>
 #import <X11/Xatom.h>
@@ -736,7 +737,7 @@ static Display *_probeDisplay = NULL;
     }
 
     [self closeDisplay:display];
-    return pid;
+    return MenuProcessNamedByWindow(pid);
 }
 
 #pragma mark - Gershwin root-window active-application properties
