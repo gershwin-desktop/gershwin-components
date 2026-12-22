@@ -225,6 +225,26 @@ It cannot test FreeBSD or NextBSD (phase 5), graphics acceleration, sound, or th
 
 ## 13. Spike results
 
+### S5: DLL matching - exact, but not enough as the main way
+
+30 winget programs, the list fixed before any was started. Wine 11.0 with Wine Mono 10.4.1, no graphics card. "Starts" means the first window and mostly one menu or file.
+
+| Outcome | Programs |
+| --- | --- |
+| Start without help | 20 |
+| Need the part DLL matching names | 1 (Karen's Replicator, VB6) |
+| Need a runtime that winget names as a dependency; matching reports nothing | 2 (HandBrake, Subtitle Edit) |
+| Need the part named by the first launch | 0 |
+| Need Compatibility | 3 (PhotoDemon, WebCopy, Obsidian) |
+| Do not start | 4 (TagScanner, Circuit Diagram, Paint.NET, Kodu Game Lab) |
+
+- As planned, 23 of 30; two of them only when the installer is shown.
+- What matching reports is right: 2 libraries, both real, no false alarm for a main program. Wine has its own Visual C++ runtimes, so little is missing.
+- 5 of 30 silent installations failed or hung. That cost more programs than missing DLLs.
+- What would help, by gain: winget dependencies before the installer (built, without the Visual C++ runtimes Wine has), an own way out when an installer fails, `runtimeconfig.json` also inside the program file, the original DLL after a crash inside Wine's, .NET Framework 4.8 when Wine Mono fails. With all of it 26 of 30, but most of these ideas come from the same 30 programs.
+- Large parts need their size shown first: VB6 317 MB, `gdiplus` 1.4 GB, .NET Framework 4.8 adds 889 MB.
+- Only two VB6 programs could be tested, and none that needs MFC, OCX or DirectX parts.
+
 Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
 
 ### S1: linked prefix - passes with one change
@@ -292,6 +312,9 @@ Tried with a prototype and 18 programs. Notepad++'s menus appeared in the menu b
 - Wine lets no other process read the contents of a menu, so a small DLL has to run inside the program, in a 32 and a 64-bit version. Reading a menu takes 4 to 75 ms.
 - Design: a helper for each kind of program reads menus and starts commands; the launcher passes them to Menu through its Distributed Objects interface, for which Menu needs no change and no D-Bus is needed. A program without a readable menu keeps its own bar.
 - To solve: a menu announced late showed only after the window got the focus again; new states have to be sent on every press of the menu bar; commands have to be held back while a dialog is open; the hidden menu still opens with Alt; a helper that ends has to take its hooks along. Stability over hours was not tested, and every program needs a switch to turn it off.
+- **Built** (`Bottler/Launcher/BTMenu*`, `Bottler/WindowsMenus`), on unless `BottlerGlobalMenu` is NO in the application's Info.plist. Every application Bottler makes carries the helpers (33 KB). They are kept built in the repository, because the build machines have no compiler for Windows; `gmake windows-helpers` makes the same bytes again.
+- Checked with applications made by Bottler: the menus of 8 programs are in the menu bar and gone from the window; Code::Blocks was seen only with the version before, because its first-start questions were not passed this time. HeidiSQL showed no menu anywhere in 1 of 8 starts; the cause is not known.
+- Menu needed one fix: a menu that came late was not shown while Menu showed only the one it adds itself.
 - Programs with the newer XAML menus: Wine 11.0 has almost nothing of `windows.ui.xaml`, so the older kind does not run at all. The newer kind (WinUI 3) was not tested.
 
 ### Programs from the Store - partly possible, small gain
