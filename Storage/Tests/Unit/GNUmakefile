@@ -2,18 +2,20 @@
 #
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# Headless unit tests for Storage's scanner, treemap, disks, bars and model.
+# Headless unit tests for Storage's scanner, treemap, disks, bars, model
+# and the layout of the disks page.
 # Build with "gmake", then run each ./obj/t_* tool.
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_Scan t_ScanCancel t_TreeRemove t_Treemap t_TreemapHit t_Volumes t_Format t_Bar
+TEST_TOOL_NAME = t_Scan t_ScanCancel t_TreeRemove t_Treemap t_TreemapHit t_Volumes t_Format t_Bar t_DisksLayout
 
 CORE = ../../Sources/Core
 MODEL = ../../Sources/Model
+UI = ../../Sources/UI
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
-ADDITIONAL_INCLUDE_DIRS += -I$(CORE) -I$(MODEL)
+ADDITIONAL_INCLUDE_DIRS += -I$(CORE) -I$(MODEL) -I$(UI) -I../..
 ADDITIONAL_OBJCFLAGS += -Wall
 ADDITIONAL_CFLAGS += -Wall -std=gnu11 -pthread
 ADDITIONAL_LDFLAGS += -pthread
@@ -49,5 +51,9 @@ t_Format_C_FILES = $(CORE)/STKind.c
 
 t_Bar_OBJC_FILES = t_Bar.m
 t_Bar_C_FILES = $(CORE)/STBar.c
+
+# The disks page's geometry only; it reads the metrics but draws nothing,
+# so it needs no display.
+t_DisksLayout_OBJC_FILES = t_DisksLayout.m $(UI)/STDisksLayout.m
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

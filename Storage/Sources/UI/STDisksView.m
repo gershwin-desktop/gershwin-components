@@ -8,6 +8,7 @@
 #import "STAppearance.h"
 #import "STCells.h"
 #import "STFormat.h"
+#import "STDisksLayout.h"
 #include "STVolumes.h"
 #include "STBar.h"
 
@@ -18,6 +19,10 @@
 @property (nonatomic, copy) NSString *title;
 @end
 
+/* The cards are about as round as the window's top corners, on the
+ * 2 px grid the spacing rules keep. */
+#define ST_DISK_CARD_RADIUS METRICS_SPACE_8
+
 @implementation STDiskRow
 
 - (BOOL)isFlipped
@@ -27,9 +32,10 @@
 
 - (void)drawRect:(NSRect)dirtyRect
 {
+    /* half a point in, so the hairline falls on whole pixels */
     NSRect card = NSInsetRect([self bounds], 0.5, 0.5);
-    NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:card xRadius:METRICS_SPACE_8
-                                                         yRadius:METRICS_SPACE_8];
+    NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:card xRadius:ST_DISK_CARD_RADIUS
+                                                         yRadius:ST_DISK_CARD_RADIUS];
     [STCardColor() set];
     [path fill];
     [STCardEdgeColor() set];
@@ -63,55 +69,41 @@
               title:(NSString *)title detail:(NSString *)detail total:(uint64_t)total
           available:(uint64_t)available path:(NSString *)path
 {
-    STDiskRow *row = [[STDiskRow alloc] initWithFrame:NSMakeRect(left, y, width, ST_DISK_ROW_HEIGHT)];
+    NSButton *scan = STButton(NSLocalizedString(@"Scan", @"button on a disk"), self, @selector(scan:));
+    NSTextField *name = STLabel(title, METRICS_FONT_SYSTEM_BOLD_13);
+    NSTextField *info = STLabel(detail, METRICS_FONT_SYSTEM_REGULAR_11);
+    [info setTextColor:STQuietTextColor()];
+    /* a bar only where the size is known: the home folder has none */
+    BOOL hasBar = total > 0;
+    STDiskCardLayout l = STLayoutDiskCard(width, NSHeight([name frame]), NSHeight([info frame]),
+                                          [scan frame].size, hasBar);
+
+    STDiskRow *row = [[STDiskRow alloc] initWithFrame:NSMakeRect(left, y, width, l.height)];
     row.path = path;
     row.title = title;
 
-    NSImageView *image = [[NSImageView alloc]
-        initWithFrame:NSMakeRect(METRICS_SPACE_12, (ST_DISK_ROW_HEIGHT - METRICS_ICON_SIDE) / 2,
-                                 METRICS_ICON_SIDE, METRICS_ICON_SIDE)];
+    NSImageView *image = [[NSImageView alloc] initWithFrame:l.icon];
     [image setImage:icon];
     [image setImageScaling:NSImageScaleProportionallyUpOrDown];
     [row addSubview:image];
 
-    NSButton *scan = STButton(NSLocalizedString(@"Scan", @"button on a disk"), self, @selector(scan:));
-    NSRect sf = [scan frame];
-    sf.origin.x = width - METRICS_SPACE_16 - NSWidth(sf);
-    sf.origin.y = (ST_DISK_ROW_HEIGHT - NSHeight(sf)) / 2;
-    [scan setFrame:sf];
+    [scan setFrame:l.button];
     [scan setTag:(NSInteger)[_rows count]];
     [row addSubview:scan];
 
-    CGFloat textLeft = METRICS_SPACE_12 + METRICS_ICON_SIDE + METRICS_SPACE_16;
-    CGFloat textWidth = NSMinX(sf) - METRICS_SPACE_24 - textLeft;
-    NSTextField *name = STLabel(title, METRICS_FONT_SYSTEM_BOLD_13);
-    CGFloat lineGap = METRICS_SPACE_8 / 2;
-    CGFloat block = NSHeight([name frame]) + lineGap;
-    NSTextField *info = STLabel(detail, METRICS_FONT_SYSTEM_REGULAR_11);
-    [info setTextColor:STQuietTextColor()];
-    block += NSHeight([info frame]);
-    /* a bar only where the size is known: the home folder has none */
-    if (total > 0) {
-        block += ST_CAPACITY_BAR_HEIGHT + lineGap;
-    }
-    CGFloat ty = (ST_DISK_ROW_HEIGHT - block) / 2;
-    [name setFrame:NSMakeRect(textLeft, ty, textWidth, NSHeight([name frame]))];
+    [name setFrame:l.name];
     [row addSubview:name];
-    ty += NSHeight([name frame]) + lineGap;
-    if (total > 0) {
-        /* on whole points, so the bar's outline is crisp */
-        NSRect bar = NSMakeRect(textLeft, floor(ty), floor(textWidth), ST_CAPACITY_BAR_HEIGHT);
-        STCapacityView *capacity = [[STCapacityView alloc] initWithFrame:bar];
+    if (hasBar) {
+        STCapacityView *capacity = [[STCapacityView alloc] initWithFrame:l.bar];
         [capacity setTotal:total available:available];
         [row addSubview:capacity];
-        ty += ST_CAPACITY_BAR_HEIGHT + lineGap;
     }
-    [info setFrame:NSMakeRect(textLeft, ty, textWidth, NSHeight([info frame]))];
+    [info setFrame:l.detail];
     [row addSubview:info];
 
     [self addSubview:row];
     [_rows addObject:row];
-    return ST_DISK_ROW_HEIGHT;
+    return l.height;
 }
 
 - (void)reload
@@ -121,23 +113,31 @@
     }
     _rows = [NSMutableArray array];
 
-    CGFloat width = MIN(ST_DISKS_WIDTH, NSWidth([[self superview] bounds]) - 2 * METRICS_CONTENT_SIDE_MARGIN);
-    CGFloat left = floor((NSWidth([[self superview] bounds]) - width) / 2);
-    CGFloat y = METRICS_CONTENT_TOP_MARGIN + METRICS_SPACE_16;
+    /* Everything is laid out from the top of the contents first, then
+     * moved down as a whole once their height is known, so the page can
+     * center them. */
+    NSRect visible = [[self superview] bounds];
+    NSRect column = STDisksColumn(NSWidth(visible));
+    CGFloat left = NSMinX(column), width = NSWidth(column);
+    CGFloat y = 0;
 
     NSTextField *title = STLabel(NSLocalizedString(@"What would you like to look at?", @"disks page title"),
                                  METRICS_FONT_SYSTEM_BOLD_13);
     [title setFrameOrigin:NSMakePoint(left, y)];
     [self addSubview:title];
-    y += NSHeight([title frame]) + METRICS_TITLE_MESSAGE_GAP;
+    y += NSHeight([title frame]) + STDisksTitleGap();
     NSTextField *intro = STLabel(NSLocalizedString(@"Storage shows what takes up space, largest first, so you can "
                                                    @"decide what to move to the Trash.",
                                                    @"disks page explanation"),
                                  METRICS_FONT_SYSTEM_REGULAR_11);
     [intro setTextColor:STQuietTextColor()];
-    [intro setFrameOrigin:NSMakePoint(left, y)];
+    /* the explanation wraps within the column, however long a
+     * translation makes it */
+    [[intro cell] setWraps:YES];
+    NSSize introSize = [[intro cell] cellSizeForBounds:NSMakeRect(0, 0, width, CGFLOAT_MAX)];
+    [intro setFrame:NSMakeRect(left, y, width, ceil(introSize.height))];
     [self addSubview:intro];
-    y += NSHeight([intro frame]) + METRICS_SPACE_20;
+    y += NSHeight([intro frame]) + STDisksListGap();
 
     /* the home folder first: it is where a person's own files are */
     y += [self addRowAt:y left:left width:width icon:STHomeIcon()
@@ -146,7 +146,6 @@
                   total:0
               available:0
                    path:NSHomeDirectory()];
-    y += METRICS_SPACE_8;
 
     size_t count = 0;
     st_mount *mounts = st_volumes_read(&count);
@@ -166,25 +165,30 @@
                                                                         @"disk row: used, total, free"),
                                                       STFormatSize(segments[0]), STFormatSize(m->total),
                                                       STFormatSize(segments[1])];
+        y += STDisksCardGap();
         y += [self addRowAt:y left:left width:width icon:STDiskIcon()
                       title:[STDisksView titleForMountPath:path]
                      detail:detail
                       total:m->total
                   available:m->available
                        path:path];
-        y += METRICS_SPACE_8;
     }
     free(mounts);
 
-    y += METRICS_SPACE_12;
+    y += STDisksListGap();
     NSButton *choose = STButton(NSLocalizedString(@"Choose Folder...", @"button"), self, @selector(chooseFolder:));
     [choose setFrameOrigin:NSMakePoint(left, y)];
     [self addSubview:choose];
-    y += NSHeight([choose frame]) + METRICS_CONTENT_BOTTOM_MARGIN;
+    y += NSHeight([choose frame]);
+
+    CGFloat top = STDisksContentTop(NSHeight(visible), y);
+    for (NSView *v in [self subviews]) {
+        [v setFrameOrigin:NSMakePoint(NSMinX([v frame]), NSMinY([v frame]) + top)];
+    }
 
     NSRect frame = [self frame];
-    frame.size.width = NSWidth([[self superview] bounds]);
-    frame.size.height = MAX(y, NSHeight([[self superview] bounds]));
+    frame.size.width = NSWidth(visible);
+    frame.size.height = STDisksPageHeight(top, y, NSHeight(visible));
     [self setFrame:frame];
     [self setNeedsDisplay:YES];
 }
