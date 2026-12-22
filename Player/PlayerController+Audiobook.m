@@ -685,8 +685,19 @@ static const float kSpeedStep = 0.25f;
 
 - (IBAction)removeAudiobook:(id)sender
 {
-    Audiobook *book = shownBook ?: [self selectedListedBook];
+    Audiobook *book = [[(shownBook ?: [self selectedListedBook]) retain] autorelease];
     if (!book) {
+        return;
+    }
+    // Its place and bookmarks cannot be had back
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setMessageText:[NSString stringWithFormat:
+        NSLocalizedString(@"Remove \"%@\" from Audiobooks?", @""), [book title]]];
+    [alert setInformativeText:NSLocalizedString(
+        @"Its place and bookmarks are forgotten. The files stay where they are.", @"")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Remove", @"")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"")];
+    if ([alert runModal] != NSAlertFirstButtonReturn) {
         return;
     }
     if ([bookPlayback isCurrentBook:book]) {
