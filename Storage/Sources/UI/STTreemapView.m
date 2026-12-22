@@ -165,7 +165,7 @@
         NSFrameRectWithWidth([self viewRectOfTile:&_tiles.tiles[selected]], ST_TREEMAP_SELECTION_WIDTH);
     }
     if (_hover >= 0 && (size_t)_hover < _tiles.count) {
-        [[NSColor colorWithCalibratedWhite:1.0 alpha:0.9] set];
+        [STTreemapHoverColor() set];
         NSFrameRectWithWidth([self viewRectOfTile:&_tiles.tiles[_hover]], ST_TREEMAP_HOVER_WIDTH);
     }
 }

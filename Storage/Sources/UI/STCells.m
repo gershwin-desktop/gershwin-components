@@ -26,11 +26,11 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
         NSRect shine = used;
         shine.size.height = NSHeight(used) / 2;
         shine.origin.y = NSMaxY(used) - shine.size.height;
-        [[NSColor colorWithCalibratedWhite:1.0 alpha:0.25] set];
+        [STBarShineColor() set];
         [[NSBezierPath bezierPathWithRoundedRect:shine xRadius:radius / 2 yRadius:radius / 2] fill];
     }
     [STBarEdgeColor() set];
-    [track setLineWidth:1];
+    [track setLineWidth:ST_OUTLINE_WIDTH];
     [track stroke];
 }
 
@@ -63,14 +63,14 @@ void STDrawSegmentBar(NSRect frame, const uint64_t *segments, NSArray *colors, s
             BOOL flipped = [[NSView focusView] isFlipped];
             NSRect shine = NSMakeRect(NSMinX(frame), flipped ? NSMinY(frame) : NSMidY(frame), usedWidth,
                                       NSHeight(frame) / 2);
-            [[NSColor colorWithCalibratedWhite:1.0 alpha:0.25] set];
+            [STBarShineColor() set];
             NSRectFillUsingOperation(shine, NSCompositeSourceOver);
         }
         [NSGraphicsContext restoreGraphicsState];
     }
     free(pixels);
     [STBarEdgeColor() set];
-    [track setLineWidth:1];
+    [track setLineWidth:ST_OUTLINE_WIDTH];
     [track stroke];
 }
 

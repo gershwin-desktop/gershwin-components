@@ -57,6 +57,11 @@
 
 /* Dividers between the panes are hairlines, like the list's grid. */
 #define ST_DIVIDER_THICKNESS 1.0f
+/* Bars and swatches are outlined with the same hairline. */
+#define ST_OUTLINE_WIDTH (ST_DIVIDER_THICKNESS)
+/* The arrows between the folders of the path are drawn with the stroke
+ * of the window's own small glyphs. */
+#define ST_PATH_ARROW_STROKE (METRICS_TITLEBAR_ICON_STROKE)
 
 /* A button's title keeps this much room on each side inside the pill:
  * the theme's METRICS_BUTTON_TITLE_MIN_MARGIN, which the copy of the
@@ -100,6 +105,10 @@ NSColor *STRestColor(void);
 /// The empty track behind a share bar, and the outline of every bar.
 NSColor *STBarTrackColor(void);
 NSColor *STBarEdgeColor(void);
+/// The soft light along the top of a bar's used part.
+NSColor *STBarShineColor(void);
+/// The hairline around the treemap tile under the pointer.
+NSColor *STTreemapHoverColor(void);
 
 /// A soft, friendly backdrop for the disks page and the sidebar.
 NSColor *STSidebarColor(void);

@@ -34,7 +34,7 @@
     [arrow moveToPoint:NSMakePoint(x, mid + half)];
     [arrow lineToPoint:NSMakePoint(x + half, mid)];
     [arrow lineToPoint:NSMakePoint(x, mid - half)];
-    [arrow setLineWidth:1.5];
+    [arrow setLineWidth:ST_PATH_ARROW_STROKE];
     [STQuietTextColor() set];
     [arrow stroke];
 }

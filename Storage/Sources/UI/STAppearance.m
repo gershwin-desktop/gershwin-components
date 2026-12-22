@@ -81,6 +81,20 @@ NSColor *STBarEdgeColor(void)
     return [NSColor colorWithCalibratedWhite:0.0 alpha:0.15];
 }
 
+NSColor *STBarShineColor(void)
+{
+    /* as on the classic progress bars: light, so the kind's color still
+     * reads through it */
+    return [NSColor colorWithCalibratedWhite:1.0 alpha:0.25];
+}
+
+NSColor *STTreemapHoverColor(void)
+{
+    /* nearly opaque white stands out on every kind's color and on the
+     * cushion shading's dark edges alike */
+    return [NSColor colorWithCalibratedWhite:1.0 alpha:0.9];
+}
+
 NSColor *STSidebarColor(void)
 {
     return [NSColor colorWithCalibratedRed:0.91 green:0.93 blue:0.96 alpha:1.0];
