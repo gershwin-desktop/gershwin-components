@@ -18,7 +18,9 @@ typedef NS_ENUM(NSInteger, PLSourceKind) {
     PLSourceAlbum,
     PLSourceSmartAlbum,
     PLSourceFolder,
-    PLSourceTrash
+    PLSourceTrash,
+    /// A memory card or camera, to import from
+    PLSourceDevice
 };
 
 /// Everything the window shows depends on.

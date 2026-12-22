@@ -979,3 +979,99 @@
 /* ./Sources/Model/PLDatabase.m:753 */
 "The library is closed." = "The library is closed.";
 
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:52 */
+"DEVICES" = "DEVICES";
+
+/* ./Sources/UI/PLCardImportPane.m:94 */
+"Eject the card" = "Eject the card";
+
+/* ./Sources/UI/PLCardImportPane.m:115 */
+"Event Name:" = "Event Name:";
+
+/* ./Sources/UI/PLCardImportPane.m:122 */
+"Optional" = "Optional";
+
+/* ./Sources/UI/PLCardImportPane.m:124 */
+"The imported photos make one event with this name; without one they are grouped by date" = "The imported photos make one event with this name; without one they are grouped by date";
+
+/* ./Sources/UI/PLCardImportPane.m:126 */
+"Import All New" = "Import All New";
+
+/* ./Sources/UI/PLCardImportPane.m:127 */
+"Import Selected" = "Import Selected";
+
+/* ./Sources/UI/PLCardImportPane.m:297 */
+"Reading the card..." = "Reading the card...";
+
+/* ./Sources/UI/PLCardImportPane.m:299, ./Sources/Model/PLViewState.m:82 */
+"There are no photos on this card." = "There are no photos on this card.";
+
+/* ./Sources/UI/PLCardImportPane.m:446 */
+"Video" = "Video";
+
+/* ./Sources/UI/PLCardImportPane.m:448 */
+"Imported" = "Imported";
+
+/* ./Sources/UI/PLMainWindowController.m:1056, ./Sources/UI/PLMainWindowController.m:1123 */
+"OK" = "OK";
+
+/* ./Sources/UI/PLMainWindowController.m:1057 */
+"Eject" = "Eject";
+
+/* ./Sources/UI/PLMainWindowController.m:1122 */
+"\"%@\" could not be ejected" = "\"%@\" could not be ejected";
+
+/* ./Sources/UI/PLMainWindowController.m:1124 */
+"A program may still be using the card. Close it and try again." = "A program may still be using the card. Close it and try again.";
+
+/* ./Sources/Model/PLCardImport.m:139 */
+"%@ item" = "%@ item";
+
+/* ./Sources/Model/PLCardImport.m:140 */
+"%@ items" = "%@ items";
+
+/* ./Sources/Model/PLCardImport.m:142 */
+"%@, %@ new" = "%@, %@ new";
+
+/* ./Sources/Model/PLCardImport.m:144 */
+"%@, %@ selected" = "%@, %@ selected";
+
+/* ./Sources/Model/PLCardImport.m:224 */
+"Import complete" = "Import complete";
+
+/* ./Sources/Model/PLCardImport.m:223 */
+"Some photos were not imported" = "Some photos were not imported";
+
+/* ./Sources/Model/PLCardImport.m:231 */
+"%@ was imported." = "%@ was imported.";
+
+/* ./Sources/Model/PLCardImport.m:232 */
+"%@ were imported." = "%@ were imported.";
+
+/* ./Sources/Model/PLCardImport.m:237 */
+"%@ already in the library was skipped." = "%@ already in the library was skipped.";
+
+/* ./Sources/Model/PLCardImport.m:238 */
+"%@ already in the library were skipped." = "%@ already in the library were skipped.";
+
+/* ./Sources/Model/PLCardImport.m:247 */
+"%lu file could not be read: %@" = "%lu file could not be read: %@";
+
+/* ./Sources/Model/PLCardImport.m:248 */
+"%lu files could not be read: %@" = "%lu files could not be read: %@";
+
+/* ./Sources/Model/PLCardImport.m:254 */
+"%lu copy did not match the card and was not kept: %@" = "%lu copy did not match the card and was not kept: %@";
+
+/* ./Sources/Model/PLCardImport.m:255 */
+"%lu copies did not match the card and were not kept: %@" = "%lu copies did not match the card and were not kept: %@";
+
+/* ./Sources/Model/PLCardImport.m:260 */
+"%lu video was left on the card; the library keeps photos only." = "%lu video was left on the card; the library keeps photos only.";
+
+/* ./Sources/Model/PLCardImport.m:261 */
+"%lu videos were left on the card; the library keeps photos only." = "%lu videos were left on the card; the library keeps photos only.";
+
+/* ./Sources/Model/PLCardImport.m:265 */
+"The originals on the card were not changed." = "The originals on the card were not changed.";

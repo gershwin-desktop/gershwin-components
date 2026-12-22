@@ -18,6 +18,10 @@
 #import "PLGlyphs.h"
 #import "PLLayout.h"
 #import "PLImageTextCell.h"
+#import "PLCameraCard.h"
+#import "PLCardImport.h"
+#import "PLCardWatcher.h"
+#import "PLMainThread.h"
 #import "AppearanceMetrics.h"
 
 static const CGFloat kSourceWidth = 190.0;
@@ -86,13 +90,19 @@ static NSColor *gridColor(void)
                  object:thumbnails];
         [nc addObserver:self selector:@selector(preferencesChanged:) name:PLPreferencesDidChangeNotification
                  object:nil];
+        NSString *searchPath = [[NSProcessInfo processInfo] environment][@"PATH"];
+        _ejectTool = [PLCardDetector ejectToolInSearchPath:[searchPath length] > 0 ? searchPath : @"/usr/bin:/bin"];
+        _cardWatcher = [[PLCardWatcher alloc] init];
+        [nc addObserver:self selector:@selector(cardsChanged:) name:PLCardsDidChangeNotification object:_cardWatcher];
         [self selectSourceKind:PLSourceEvents];
+        [_cardWatcher start];
     }
     return self;
 }
 
 - (void)dealloc
 {
+    [_cardWatcher stop];
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
@@ -147,6 +157,11 @@ static NSColor *gridColor(void)
     [self buildSourceViews];
     [self buildEventBar];
     [self buildGrid];
+    _cardPane = [[PLCardImportPane alloc] initWithThumbnails:_thumbnails];
+    _cardPane.delegate = self;
+    _cardPane.thumbnailSize = [_sizeSlider doubleValue];
+    [[_cardPane view] setHidden:YES];
+    [_contentPane addSubview:[_cardPane view]];
     [self buildViewerIn:_contentPane];
     [self layoutContent];
 }
@@ -335,8 +350,13 @@ static NSColor *gridColor(void)
         top = PLBarHeight;
     }
     NSRect rest = NSMakeRect(0, top, NSWidth(b), NSHeight(b) - top);
-    [_gridScroll setHidden:_viewing];
-    if (_viewing) {
+    BOOL card = _selectedSource.kind == PLSourceDevice && !_viewing;
+    [[_cardPane view] setHidden:!card];
+    [_gridScroll setHidden:_viewing || card];
+    if (card) {
+        [self layoutViewerIn:NSZeroRect];
+        [_cardPane layoutInRect:rest];
+    } else if (_viewing) {
         [self layoutViewerIn:rest];
     } else {
         [self layoutViewerIn:NSZeroRect];
@@ -427,6 +447,9 @@ static BOOL textHas(NSString *text, NSString *word)
         return @[];
     case PLSourceTrash:
         return [_library trashedPhotos];
+    case PLSourceDevice:
+        // The card's files are the import view's, not photos of the library
+        return @[];
     }
     return @[];
 }
@@ -609,6 +632,11 @@ static BOOL textHas(NSString *text, NSString *word)
     in.sourceCount = [_sourcePhotos count];
     in.searchText = _appliedSearch;
     in.selectionCount = [[_grid selectedIndexes] count];
+    if (in.source == PLSourceDevice) {
+        in.itemCount = [_cardPane itemCount];
+        in.sourceCount = in.itemCount;
+        in.selectionCount = [_cardPane selectionCount];
+    }
     in.viewing = _viewing;
     in.cropping = _cropping;
     if (_viewing) {
@@ -637,7 +665,11 @@ static BOOL textHas(NSString *text, NSString *word)
     BOOL hadHeader = self.state.showsEventHeader;
     self.state = [PLViewState stateWithInputs:[self viewInputs]];
     PLViewState *s = self.state;
-    [_statusLabel setStringValue:_progressText ?: s.statusLine ?: @""];
+    NSString *status = s.statusLine;
+    if (_selectedSource.kind == PLSourceDevice && ![_importer importing]) {
+        status = [_cardPane statusLine];
+    }
+    [_statusLabel setStringValue:_progressText ?: status ?: @""];
     _grid.emptyMessage = s.emptyMessage;
     [_eventTitleLabel setStringValue:s.eventHeaderTitle ?: @""];
     [_sizeSlider setEnabled:s.sizeSliderEnabled];
@@ -873,6 +905,7 @@ static BOOL textHas(NSString *text, NSString *word)
 - (void)sizeChanged:(id)sender
 {
     _grid.thumbnailSize = round([_sizeSlider doubleValue]);
+    _cardPane.thumbnailSize = _grid.thumbnailSize;
     [[NSUserDefaults standardUserDefaults] setDouble:_grid.thumbnailSize forKey:PLDefaultsThumbnailSize];
 }
 
@@ -893,11 +926,10 @@ static BOOL textHas(NSString *text, NSString *word)
     if ([_importer importing] || [paths count] == 0) {
         return NO;
     }
-    NSMutableSet *known = [NSMutableSet set];
-    for (PLPhoto *p in [_library allPhotos]) {
-        [known addObject:[PLImporter duplicateKeyOfPhoto:p]];
-    }
+    NSSet *known = [self knownPhotoKeys];
     _importer.copiesFiles = [[NSUserDefaults standardUserDefaults] boolForKey:PLDefaultsCopyFiles];
+    _importer.verifiesCopies = NO;
+    _cardImport = NO;
     _importDone = 0;
     _importTotal = 0;
     BOOL started = [_importer importPaths:paths known:known];
@@ -917,6 +949,10 @@ static BOOL textHas(NSString *text, NSString *word)
 {
     _importDone = 0;
     _importTotal = 0;
+    if (_cardImport) {
+        [self cardImportDidFinishWithPhotos:photos skipped:skipped failed:failed];
+        return;
+    }
     if ([photos count] > 0) {
         PLEventSplit split = (PLEventSplit)[[NSUserDefaults standardUserDefaults] integerForKey:PLDefaultsEventSplit];
         [_library importPhotos:photos date:[NSDate date] split:split];
@@ -945,6 +981,149 @@ static BOOL textHas(NSString *text, NSString *word)
         }
         NSRunAlertPanel([photos count] > 0 ? NSLocalizedString(@"Some files were not imported", nil) : NSLocalizedString(@"Nothing was imported", nil),
                         @"%@", @"OK", nil, nil, [lines componentsJoinedByString:@"\n\n"]);
+    }
+}
+
+#pragma mark - Importing from cards
+
+- (void)cardsChanged:(NSNotification *)n
+{
+    [self reloadDevices:[_cardWatcher cards]];
+}
+
+- (BOOL)canEjectCard:(PLCameraCard *)card
+{
+    return _ejectTool != nil && [PLCardDetector ejectArgumentsForCard:card] != nil;
+}
+
+- (void)cardPane:(PLCardImportPane *)pane importPaths:(NSArray *)paths videos:(NSUInteger)videos
+       eventName:(NSString *)name
+{
+    if ([_importer importing] || [paths count] == 0) {
+        NSBeep();
+        return;
+    }
+    // A card goes away again: its photos are always copied, and each
+    // copy is read back before the library keeps it
+    _importer.copiesFiles = YES;
+    _importer.verifiesCopies = YES;
+    _cardImport = YES;
+    _cardEventName = [name copy];
+    _cardVideos = videos;
+    _importDone = 0;
+    _importTotal = 0;
+    if ([_importer importPaths:paths known:[self knownPhotoKeys]]) {
+        _cardPane.importing = YES;
+    } else {
+        _cardImport = NO;
+    }
+    [self updateView];
+}
+
+- (void)cardImportDidFinishWithPhotos:(NSArray *)photos skipped:(NSUInteger)skipped failed:(NSArray *)failed
+{
+    _cardImport = NO;
+    _importer.verifiesCopies = NO;
+    _cardPane.importing = NO;
+    if ([photos count] > 0) {
+        BOOL named = [_cardEventName length] > 0;
+        // A name the person gave makes the import one event
+        PLEventSplit split = named ? PLEventSplitImport
+                                   : (PLEventSplit)[[NSUserDefaults standardUserDefaults] integerForKey:PLDefaultsEventSplit];
+        NSArray *events = [_library importPhotos:photos date:[NSDate date] split:split];
+        if (named) {
+            for (PLEvent *e in events) {
+                [_library renameEvent:e to:_cardEventName];
+            }
+        }
+    }
+    PLCardImportResult *result = [[PLCardImportResult alloc] init];
+    result.imported = [photos count];
+    result.skipped = skipped;
+    NSArray *unverified = [_importer unverifiedPaths] ?: @[];
+    NSMutableArray *unread = [NSMutableArray arrayWithArray:failed];
+    [unread removeObjectsInArray:unverified];
+    result.failed = unread;
+    result.unverified = unverified;
+    result.videos = _cardVideos;
+    // The marks follow what is in the library now
+    PLCameraCard *card = _cardPane.card;
+    if (card) {
+        [_cardPane showCard:card known:[self knownPhotoKeys]];
+    }
+    [self updateView];
+    BOOL eject = card != nil && [self canEjectCard:card];
+    NSInteger answer = NSRunAlertPanel([result title], @"%@", NSLocalizedString(@"OK", nil),
+                                       eject ? NSLocalizedString(@"Eject", nil) : nil, nil, [result message]);
+    if (eject && answer == NSAlertAlternateReturn) {
+        [self ejectCard:card];
+    }
+}
+
+- (void)cardPaneDidChange:(PLCardImportPane *)pane
+{
+    [self updateView];
+}
+
+- (void)cardPaneEject:(PLCardImportPane *)pane
+{
+    if (pane.card && ![_importer importing]) {
+        [self ejectCard:pane.card];
+    }
+}
+
+- (void)ejectCard:(PLCameraCard *)card
+{
+    NSArray *steps = [PLCardDetector ejectArgumentsForCard:card];
+    NSString *tool = _ejectTool;
+    if (tool == nil || steps == nil) {
+        return;
+    }
+    // udisksctl waits for the card to be written out; the window does not
+    [NSThread detachNewThreadSelector:@selector(runEject:) toTarget:self
+                           withObject:@{@"tool": tool, @"steps": steps, @"name": card.name ?: @""}];
+}
+
+- (void)runEject:(NSDictionary *)job
+{
+    @autoreleasepool {
+        BOOL unmounted = NO;
+        NSUInteger step = 0;
+        for (NSArray *arguments in job[@"steps"]) {
+            NSTask *task = [[NSTask alloc] init];
+            [task setLaunchPath:job[@"tool"]];
+            [task setArguments:arguments];
+            [task setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
+            [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+            BOOL ok = NO;
+            @try {
+                [task launch];
+                [task waitUntilExit];
+                ok = [task terminationStatus] == 0;
+            } @catch (NSException *e) {
+                ok = NO;
+            }
+            if (step == 0) {
+                unmounted = ok;
+            }
+            // Powering off is only worth it once the card is let go; a
+            // reader that cannot be powered off is still safe to unplug
+            if (!ok) {
+                break;
+            }
+            step++;
+        }
+        NSString *name = job[@"name"];
+        __weak PLMainWindowController *weakSelf = self;
+        PLOnMainThread(^{
+            PLMainWindowController *controller = weakSelf;
+            [controller.cardWatcher lookNow];
+            if (!unmounted) {
+                NSRunAlertPanel([NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be ejected", nil), name],
+                                @"%@", NSLocalizedString(@"OK", nil), nil, nil,
+                                NSLocalizedString(@"A program may still be using the card. Close it and try again.", nil));
+            }
+        });
     }
 }
 

@@ -283,6 +283,29 @@ static const CGFloat kDragDistance = 4.0;
     }
 }
 
+/// A small dark label in the picture's lower right corner, readable on
+/// any photo.
+- (void)drawBadge:(NSString *)badge inPicture:(NSRect)picture
+{
+    if ([badge length] == 0) {
+        return;
+    }
+    NSDictionary *attrs = @{NSFontAttributeName: METRICS_FONT_LABEL_BOLD_10,
+                            NSForegroundColorAttributeName: [NSColor whiteColor]};
+    NSSize text = [badge sizeWithAttributes:attrs];
+    CGFloat inset = METRICS_SPACE_8 / 2;
+    CGFloat height = ceil(text.height) + 2;
+    CGFloat width = MIN(ceil(text.width) + 2 * inset, NSWidth(picture) - 2 * inset);
+    if (width <= 0 || height + 2 * inset > NSHeight(picture)) {
+        return;
+    }
+    NSRect r = NSMakeRect(NSMaxX(picture) - inset - width, NSMaxY(picture) - inset - height, width, height);
+    [[NSColor colorWithCalibratedWhite:0 alpha:0.6] set];
+    [[NSBezierPath bezierPathWithRoundedRect:r xRadius:height / 2 yRadius:height / 2] fill];
+    [badge drawInRect:NSMakeRect(NSMinX(r) + inset, NSMinY(r) + 1, width - 2 * inset, ceil(text.height))
+       withAttributes:attrs];
+}
+
 - (void)drawItem:(NSUInteger)i
 {
     NSRect cell = [self cellRectAtIndex:i];
@@ -312,8 +335,9 @@ static const CGFloat kDragDistance = 4.0;
         [[NSColor colorWithCalibratedWhite:0 alpha:0.12] set];
         NSRectFill(NSOffsetRect(NSInsetRect(picture, -1, -1), 0, 1));
     }
+    BOOL dim = [_dataSource respondsToSelector:@selector(gridView:dimsItem:)] && [_dataSource gridView:self dimsItem:i];
     if (image) {
-        [image drawInRect:picture fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1
+        [image drawInRect:picture fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:dim ? 0.4 : 1
            respectFlipped:YES hints:nil];
     } else {
         [[NSColor colorWithCalibratedWhite:0.86 alpha:1] set];
@@ -321,6 +345,9 @@ static const CGFloat kDragDistance = 4.0;
     }
     [[NSColor colorWithCalibratedWhite:0 alpha:0.2] set];
     NSFrameRect(picture);
+    if ([_dataSource respondsToSelector:@selector(gridView:badgeOfItem:)]) {
+        [self drawBadge:[_dataSource gridView:self badgeOfItem:i] inPicture:picture];
+    }
 
     if (skimming) {
         // Where in the event the pointer is: a thin bar along the bottom

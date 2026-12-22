@@ -43,7 +43,9 @@ PL_MODEL = \
 	Sources/Model/PLPanZoom.m \
 	Sources/Model/PLSlideshowTiming.m \
 	Sources/Model/PLSoundtrackLibrary.m \
-	Sources/Model/PLSlideshowSettings.m
+	Sources/Model/PLSlideshowSettings.m \
+	Sources/Model/PLCameraCard.m \
+	Sources/Model/PLCardImport.m
 
 PL_UI = \
 	Sources/Import/PLBitmapIO.m \
@@ -51,6 +53,7 @@ PL_UI = \
 	Sources/Import/PLImporter.m \
 	Sources/Import/PLThumbnailCache.m \
 	Sources/Import/PLExporter.m \
+	Sources/Import/PLCardWatcher.m \
 	Sources/UI/PLAppDelegate.m \
 	Sources/UI/PLGlyphs.m \
 	Sources/UI/PLLayout.m \
@@ -76,6 +79,7 @@ PL_UI = \
 	Sources/UI/PLPreferencesWindow.m \
 	Sources/UI/PLHelpWindow.m \
 	Sources/UI/PLPrompt.m \
+	Sources/UI/PLCardImportPane.m \
 	Sources/main.m
 
 # Player's engine plays the slideshow's music, built here from Player's
