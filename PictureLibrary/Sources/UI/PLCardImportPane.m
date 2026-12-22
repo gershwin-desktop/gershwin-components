@@ -180,8 +180,11 @@ static const NSUInteger kCachedPictures = 400;
     NSRect label = [_eventLabel frame];
     [_eventLabel setFrameOrigin:NSMakePoint(left, fieldY + floor((field - NSHeight(label)) / 2))];
     left += NSWidth(label) + METRICS_SPACE_8;
+    // On a row of its own the field ends where the buttons under it end,
+    // so the two rows share one right edge
     CGFloat right = oneRow ? x - METRICS_SPACE_16 : width - METRICS_SPACE_12;
-    [_eventField setFrame:NSMakeRect(left, fieldY, MAX(0, MIN(METRICS_NAME_FIELD_MAX_WIDTH, right - left)), field)];
+    CGFloat fieldWidth = oneRow ? MIN(METRICS_NAME_FIELD_MAX_WIDTH, right - left) : right - left;
+    [_eventField setFrame:NSMakeRect(left, fieldY, MAX(0, fieldWidth), field)];
 
     [_gridScroll setFrame:NSMakeRect(0, PLBarHeight, width, MAX(0, footerY - PLBarHeight))];
     [_grid fitToScrollView];
