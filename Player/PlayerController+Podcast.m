@@ -11,6 +11,7 @@
 #import "Podcast.h"
 #import "PodcastEpisode.h"
 #import "PodcastChapter.h"
+#import "PodcastNotesText.h"
 #import "StreamPlayer.h"
 
 @implementation PlayerController (Podcast)
@@ -179,7 +180,7 @@
     if (currentPlayingPodcast) {
         [defaults setObject:[currentPlayingPodcast propertyList] forKey:PlayerDefaultsPodcastShow];
     }
-    NSString *identifier = [currentPlayingEpisode guid] ?: [currentPlayingEpisode streamURL];
+    NSString *identifier = [currentPlayingEpisode identifier];
     [defaults setObject:identifier ?: @"" forKey:PlayerDefaultsPodcastEpisode];
     [defaults setDouble:[[RadioManager sharedManager] currentTime] forKey:PlayerDefaultsPodcastPosition];
     [defaults setBool:[[RadioManager sharedManager] isPlaying] forKey:PlayerDefaultsPodcastPlaying];
@@ -361,7 +362,7 @@
     // row the user pressed Play on - and only if it is that episode
     NSTimeInterval start = -1.0;
     if (pendingResumeEpisodeIdentifier) {
-        NSString *identifier = [episode guid] ?: [episode streamURL];
+        NSString *identifier = [episode identifier];
         if ([identifier isEqualToString:pendingResumeEpisodeIdentifier]) {
             start = pendingResumePosition;
         }
@@ -593,7 +594,7 @@
     // yet heard, per Preferences.
     NSString *continuingIdentifier = (currentPlayingEpisode != nil
         && currentPlayingPodcast != nil && [currentPlayingPodcast isSamePodcastAs:show])
-        ? ([currentPlayingEpisode guid] ?: [currentPlayingEpisode streamURL])
+        ? [currentPlayingEpisode identifier]
         : nil;
     NSUInteger continuingIndex = continuingIdentifier
         ? [self indexOfEpisodeMatchingIdentifier:continuingIdentifier inEpisodes:episodes]
@@ -658,7 +659,7 @@
 {
     for (NSUInteger i = 0; i < [episodes count]; i++) {
         PodcastEpisode *episode = [episodes objectAtIndex:i];
-        NSString *episodeIdentifier = [episode guid] ?: [episode streamURL];
+        NSString *episodeIdentifier = [episode identifier];
         if ([episodeIdentifier isEqualToString:identifier]) {
             return i;
         }
@@ -780,56 +781,16 @@
 {
     NSInteger row = [episodeTableView selectedRow];
     NSArray *episodes = [[PodcastManager sharedManager] episodes];
-    NSString *notes = @"";
+    NSString *html = nil;
     if (row >= 0 && (NSUInteger)row < [episodes count]) {
         PodcastEpisode *episode = [episodes objectAtIndex:row];
-        notes = [self plainTextFromHTML:[episode summary]];
+        html = [[episode notesHTML] length] > 0 ? [episode notesHTML] : [episode summary];
     }
-    [showNotesTextView setString:notes ?: @""];
-}
-
-// Feeds write show notes as a snippet of HTML (<description> or
-// <itunes:summary>); strip it down to plain text good enough for a
-// read-only notes box rather than pulling in an HTML renderer for it.
-// Block-level tags become line breaks first, or the result would be one
-// run-on paragraph.
-- (NSString *)plainTextFromHTML:(NSString *)html
-{
-    if ([html length] == 0) {
-        return @"";
-    }
-    NSMutableString *text = [html mutableCopy];
-    NSArray *blockBreaks = @[@"<br>", @"<br/>", @"<br />", @"<BR>", @"<BR/>", @"<BR />",
-                              @"</p>", @"</P>", @"</div>", @"</DIV>", @"</li>", @"</LI>"];
-    for (NSString *tag in blockBreaks) {
-        [text replaceOccurrencesOfString:tag withString:@"\n"
-                                  options:0 range:NSMakeRange(0, [text length])];
-    }
-
-    NSMutableString *stripped = [NSMutableString stringWithCapacity:[text length]];
-    BOOL inTag = NO;
-    for (NSUInteger i = 0; i < [text length]; i++) {
-        unichar c = [text characterAtIndex:i];
-        if (c == '<') { inTag = YES; continue; }
-        if (c == '>') { inTag = NO; continue; }
-        if (!inTag) { [stripped appendFormat:@"%C", c]; }
-    }
-    [text release];
-
-    NSDictionary *entities = @{
-        @"&amp;": @"&", @"&lt;": @"<", @"&gt;": @">",
-        @"&quot;": @"\"", @"&#39;": @"'", @"&apos;": @"'", @"&nbsp;": @" "
-    };
-    for (NSString *entity in entities) {
-        [stripped replaceOccurrencesOfString:entity withString:[entities objectForKey:entity]
-                                      options:0 range:NSMakeRange(0, [stripped length])];
-    }
-
-    while ([stripped rangeOfString:@"\n\n\n"].location != NSNotFound) {
-        [stripped replaceOccurrencesOfString:@"\n\n\n" withString:@"\n\n"
-                                      options:0 range:NSMakeRange(0, [stripped length])];
-    }
-    return [stripped stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    // Read the same way as everywhere else on the desktop, links kept
+    NSDictionary *look = [NSDictionary dictionaryWithObjectsAndKeys:
+        METRICS_FONT_SYSTEM_REGULAR_11, NSFontAttributeName,
+        [NSColor textColor], NSForegroundColorAttributeName, nil];
+    [[showNotesTextView textStorage] setAttributedString:PodcastNotesAttributedString(html, look)];
 }
 
 @end

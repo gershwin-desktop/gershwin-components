@@ -328,7 +328,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
 
 - (NSString *)identifierForEpisode:(PodcastEpisode *)episode
 {
-    return [episode guid] ?: [episode streamURL];
+    return [episode identifier];
 }
 
 - (BOOL)isEpisodePlayed:(PodcastEpisode *)episode

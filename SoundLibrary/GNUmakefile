@@ -110,6 +110,7 @@ PLAYER_ENGINE = \
 	../Player/PodcastShowNotes.m \
 	../Player/PodcastOPML.m \
 	../Player/PodcastListening.m \
+	../Player/PodcastNotesText.m \
 	../Player/PlayerResumeStore.m
 
 SoundLibrary_OBJC_FILES = $(SL_MODEL) $(SL_UI) $(PLAYER_ENGINE)
@@ -157,7 +158,7 @@ ADDITIONAL_GUI_LIBS += $(SQLITE_LIBS)
 
 -include GNUmakefile.preamble
 
-SoundLibrary_LANGUAGES = English Japanese
+SoundLibrary_LANGUAGES = English German Japanese
 SoundLibrary_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 include $(GNUSTEP_MAKEFILES)/application.make

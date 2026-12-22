@@ -1433,3 +1433,35 @@
 "Skip back 15 seconds" = "15\U79D2\U623B\U308B";
 
 "Skip forward 30 seconds" = "30\U79D2\U9032\U3080";
+
+"Remove the downloaded episodes of \"%@\" too?" = "\U201C%@\U201D\U306E\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U6E08\U307F\U30A8\U30D4\U30BD\U30FC\U30C9\U3082\U524A\U9664\U3057\U307E\U3059\U304B?";
+
+"They take %@. Kept, they stay in the Podcasts folder of your music." = "%@\U3092\U4F7F\U7528\U3057\U3066\U3044\U307E\U3059\U3002\U6B8B\U3059\U5834\U5408\U306F\U3001\U30DF\U30E5\U30FC\U30B8\U30C3\U30AF\U306EPodcasts\U30D5\U30A9\U30EB\U30C0\U306B\U6B8B\U308A\U307E\U3059\U3002";
+
+"Keep Downloads" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3092\U6B8B\U3059";
+
+"%@ song" = "%@\U66F2";
+
+"%@ songs" = "%@\U66F2";
+
+"%@ minute" = "%@\U5206";
+
+"%@ minutes" = "%@\U5206";
+
+"%@ hour" = "%@\U6642\U9593";
+
+"%@ hours" = "%@\U6642\U9593";
+
+"%@ day" = "%@\U65E5";
+
+"%@ days" = "%@\U65E5";
+
+"%@ station" = "%@\U5C40";
+
+"%@ stations" = "%@\U5C40";
+
+"%@ podcast" = "%@\U4EF6\U306EPodcast";
+
+"%@ podcasts" = "%@\U4EF6\U306EPodcast";
+
+"%@, %@ downloaded" = "%1$@\U3001%2$@\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U6E08\U307F";

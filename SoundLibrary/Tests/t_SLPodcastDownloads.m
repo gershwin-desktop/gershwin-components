@@ -52,6 +52,13 @@ int main()
     PASS(([d sizeOfEpisodes: [NSArray arrayWithObjects: @"e6", @"e7", @"e5", nil]] == 17),
          "of several, those not downloaded take none");
     PASS([d totalSize] == 17, "the space all downloads take");
+    NSString *u = [folder stringByAppendingPathComponent: @"Water Talk/third.mp3"];
+    [@"x" writeToFile: u atomically: NO encoding: NSUTF8StringEncoding error: NULL];
+    [d setFile: u ofEpisode: @"e8"];
+    PASS(([d removeEpisodes: [NSArray arrayWithObjects: @"e7", @"e8", @"e5", nil] except: @"e7"] == 1),
+         "the downloads of a show removed, but the one that plays");
+    PASS(![fm fileExistsAtPath: u] && [d fileOfEpisode: @"e8"] == nil, "its file is gone and forgotten");
+    PASS([d fileOfEpisode: @"e7"] != nil, "the one that plays stays");
     [d forgetEpisode: @"e7"];
     [fm removeItemAtPath: r error: NULL];
 

@@ -1433,3 +1433,35 @@
 "Skip back 15 seconds" = "Skip back 15 seconds";
 
 "Skip forward 30 seconds" = "Skip forward 30 seconds";
+
+"Remove the downloaded episodes of \"%@\" too?" = "Remove the downloaded episodes of \"%@\" too?";
+
+"They take %@. Kept, they stay in the Podcasts folder of your music." = "They take %@. Kept, they stay in the Podcasts folder of your music.";
+
+"Keep Downloads" = "Keep Downloads";
+
+"%@ song" = "%@ song";
+
+"%@ songs" = "%@ songs";
+
+"%@ minute" = "%@ minute";
+
+"%@ minutes" = "%@ minutes";
+
+"%@ hour" = "%@ hour";
+
+"%@ hours" = "%@ hours";
+
+"%@ day" = "%@ day";
+
+"%@ days" = "%@ days";
+
+"%@ station" = "%@ station";
+
+"%@ stations" = "%@ stations";
+
+"%@ podcast" = "%@ podcast";
+
+"%@ podcasts" = "%@ podcasts";
+
+"%@, %@ downloaded" = "%@, %@ downloaded";

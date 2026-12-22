@@ -198,10 +198,26 @@ static const NSInteger kShowUpNext = 3;
 {
     Podcast *show = [self showForCommand];
     if (show && [[PodcastManager sharedManager] isSubscribed:show]) {
-        [[PodcastManager sharedManager] unsubscribeFromPodcast:show];
-        [self.podcastCenter forgetShow:show];
-        [self reloadStreams];
+        [self unsubscribeFromShow:show];
     }
+}
+
+/// Unsubscribes, asking whether the downloaded episodes go too
+- (void)unsubscribeFromShow:(Podcast *)show
+{
+    BOOL remove = NO;
+    if ([self.podcastCenter downloadSizeOfShow:show] > 0) {
+        NSInteger answer = NSRunAlertPanel(
+            [NSString stringWithFormat:NSLocalizedString(@"Remove the downloaded episodes of \"%@\" too?", nil), show.name ?: show.feedURL],
+            NSLocalizedString(@"They take %@. Kept, they stay in the Podcasts folder of your music.", nil),
+            NSLocalizedString(@"Remove Downloads", nil), NSLocalizedString(@"Keep Downloads", nil), nil,
+            SLFormatSize([self.podcastCenter downloadSizeOfShow:show]));
+        remove = answer == NSAlertDefaultReturn;
+    }
+    [[PodcastManager sharedManager] unsubscribeFromPodcast:show];
+    [self.podcastCenter forgetShow:show removingDownloads:remove];
+    [self reloadStreams];
+    [self updateView];
 }
 
 - (BOOL)validatePodcastItem:(NSMenuItem *)item
@@ -1021,8 +1037,7 @@ static const NSInteger kShowUpNext = 3;
         && (NSUInteger)row < [self.podcastShows count]) {
         Podcast *p = self.podcastShows[row];
         if ([podcasts isSubscribed:p]) {
-            [podcasts unsubscribeFromPodcast:p];
-            [self.podcastCenter forgetShow:p];
+            [self unsubscribeFromShow:p];
         } else {
             [podcasts subscribeToPodcast:p];
             [self.podcastCenter refreshShow:p];

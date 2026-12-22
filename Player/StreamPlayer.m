@@ -421,7 +421,13 @@ static int interruptCallback(void *opaque)
     if (!(rate > 0)) {
         rate = 1.0f;
     }
+    // The wall clock goes on from where it is, at the new rate
+    BOOL running = _clockFromWall && atomic_load(&_isPlaying) && !_paused;
+    double position = running ? [self wallClockPosition] : 0.0;
     _playbackRate = MAX(0.5f, MIN(3.0f, rate));
+    if (running) {
+        [self anchorClockAt:position];
+    }
 }
 
 - (NSString *)currentURL
@@ -429,9 +435,27 @@ static int interruptCallback(void *opaque)
     return [[_currentURL retain] autorelease];
 }
 
+// Without the sound device the wall clock is the media clock, going at
+// the playback rate: a second of real time is RATE seconds of media.
+- (double)wallRate
+{
+    float rate = _playbackRate;
+    return rate > 0.0f ? rate : 1.0;
+}
+
+- (double)wallElapsed
+{
+    return (monotonicSeconds() - _clockOrigin) * [self wallRate];
+}
+
+- (void)anchorClockAt:(double)mediaTime
+{
+    _clockOrigin = monotonicSeconds() - mediaTime / [self wallRate];
+}
+
 - (double)wallClockPosition
 {
-    double t = monotonicSeconds() - _clockOrigin;
+    double t = [self wallElapsed];
     if (t < 0.0) {
         t = 0.0;
     }
@@ -517,7 +541,7 @@ static int interruptCallback(void *opaque)
         }
 
         _decodeErrorCount = 0;
-        _clockOrigin = monotonicSeconds() - _position;
+        [self anchorClockAt:_position];
         atomic_store(&_isPlaying, YES);
         _connecting = NO;
         [self postToMain:@selector(mainDidStart:) object:nil generation:generation];
@@ -814,7 +838,7 @@ static int interruptCallback(void *opaque)
     if (atomic_load(&_isPlaying)) {
         if (_paused) {
             [_pauseCondition lock];
-            _clockOrigin = monotonicSeconds() - _position;
+            [self anchorClockAt:_position];
             _paused = NO;
             [_pauseCondition broadcast];
             [_pauseCondition unlock];
@@ -835,7 +859,7 @@ static int interruptCallback(void *opaque)
     _paused = NO;
     atomic_store(&_isPlaying, YES);
     _decodeErrorCount = 0;
-    _clockOrigin = monotonicSeconds() - _position;
+    [self anchorClockAt:_position];
 
     _playbackThread = [[NSThread alloc] initWithTarget:self
                                               selector:@selector(playbackLoop)
@@ -887,7 +911,7 @@ static int interruptCallback(void *opaque)
     if (threaded) {
         _seekTarget = seconds;
         _position = seconds;
-        _clockOrigin = monotonicSeconds() - seconds;
+        [self anchorClockAt:seconds];
     }
     [_seekLock unlock];
     if (threaded || !_formatCtx) {
@@ -895,7 +919,7 @@ static int interruptCallback(void *opaque)
     }
     seconds = [self clampedSeekTime:seconds];
     _position = seconds;
-    _clockOrigin = monotonicSeconds() - seconds;
+    [self anchorClockAt:seconds];
     [self performSeekTo:seconds];
 }
 
@@ -1135,7 +1159,7 @@ static int interruptCallback(void *opaque)
     [self performSeekTo:target];
     [_seekLock lock];
     if (_seekTarget < 0.0) {
-        _clockOrigin = monotonicSeconds() - target;
+        [self anchorClockAt:target];
     }
     [_seekLock unlock];
     return YES;
@@ -1171,7 +1195,7 @@ static int interruptCallback(void *opaque)
 // otherwise the wall clock.
 - (double)masterClock
 {
-    return _clockFromWall ? monotonicSeconds() - _clockOrigin : _position;
+    return _clockFromWall ? [self wallElapsed] : _position;
 }
 
 // Sleeps until the media clock reaches t (minus lead).  Returns early on
