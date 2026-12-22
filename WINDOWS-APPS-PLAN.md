@@ -1,0 +1,214 @@
+# Bottler: Windows programs as ordinary applications
+
+Plan, second version, 2026-12-22. Nothing is built yet. "(unverified)" marks what was read but not run; the spikes in section 9 settle it.
+
+## 1. Goal
+
+Pick a Windows program from a list, or open a `setup.exe`, and get an ordinary application with its own name and icon. It opens documents, has its own Dock icon, and goes away in the Trash.
+
+Decided:
+
+- The application is called **Bottler** and is modeled on **Build**: same windows, same command line, started by AppGarden the same way.
+- The program list is Microsoft's **winget** database, read live. We maintain no program database.
+- What a program needs is found out from the **names of the DLLs** it uses, and installed with **winetricks**.
+- What DLL names cannot show is covered by **general rules and settings from our own tests** (phase 1b). Bottler downloads no compatibility database.
+- Linux x86_64 first, then FreeBSD and NextBSD x86_64 through their Linux layer with the same Linux Wine build. No other BSDs for now.
+
+## 2. Build is the model
+
+| Build | Bottler |
+| --- | --- |
+| List of applications with filter, Open..., Build | List of Windows programs with filter, Open..., Install |
+| Opens a `GNUmakefile` | Opens `.exe`, `.msi`, `.zip` or a program folder |
+| Catalog fetched with `curl` and ETag, cached | winget index, the same way |
+| Clones the repository | Downloads the installer, checks its SHA-256 |
+| Preflight: missing headers, looked up in a database, packages offered | Missing DLLs, looked up in winetricks, parts offered |
+| Runs `gmake`, shows progress row and log | Runs the installer in Wine, same progress row and log |
+| "Install and Launch" / "Install" | the same |
+| `-catalogBuildName <name> -autoInstallLaunch` from AppGarden | `-catalogBottleName <id> -autoInstallLaunch` from AppGarden |
+
+**Command line**
+
+```
+Bottler [-openPath <file or folder>] [-catalogBottleName <winget id>] [-program <exe inside>]
+        [-noGui] [-autoInstallLaunch] [-installMissing] [-keepBottleDir] [-h]
+```
+
+- The winget id (`Notepad++.Notepad++`) is used because names are not unique.
+- `-noGui` prints progress, asks on the terminal like Build, and uses the silent switches from winget. Many installers need a display even then, so without `DISPLAY` it stops with an error saying so.
+- Exit status: 0 done, 1 failed, 2 canceled.
+
+**Shared code.** `BWProgressRow`, `BWProgressEstimate`, the log window (inside `BuildController.m`), the list cell and the ETag download (inside `CatalogController.m`) are needed twice. They move into a small library, `Libraries/CatalogTaskUI`, that both applications link; Build's tests must pass unchanged. `Build` is manual retain/release, so the library stays so too.
+
+## 3. What the person sees
+
+1. **List.** Name, and below it the description. Typing filters. Return or Install starts.
+2. **First time only:** "Install the software needed for Windows programs?" with the download size. Install / Cancel.
+3. **Progress row**: icon, "Installing Notepad++", bar, Stop. Stop leaves nothing behind. The installer's own windows appear as on Windows, so its license page is seen.
+4. **Missing parts**, only when something is missing: "Install required parts?" with plain names such as "Visual Basic 6 runtime". Install / Skip / Cancel, as in Build.
+5. **Which program**, only when the installer left several plausible ones: a pop-up menu, likely answer chosen.
+6. **Done.** "Notepad++ is ready." Install and Launch / Install / Cancel. The application goes to `~/Applications`.
+
+Opening a `setup.exe` starts at step 2 or 3; a portable program goes from its files straight to step 4. A file marked as downloaded gets one warning first, Cancel is the default.
+
+**When a program does not work:** Bottler opens an application it made in a small window, "Compatibility": behave like Windows 11, 10, 7, XP or 98; larger text; install a part; run another installer in this application; restore defaults; show log.
+
+**Wording rules:** no "Wine", "prefix", "bottle", versions or paths outside the log. One bold sentence, one helpful sentence, verbs on buttons. A native application is offered before the Windows one.
+
+## 4. Finding out what a program needs
+
+winget says where the installer is and how to run it. It rarely says what else is needed: of 14 well-known programs sampled, one (HandBrake) names a runtime. The rest comes from the program's own files.
+
+Order:
+
+1. **winget** `Dependencies`, when present, and Bottler's own **tested settings** for this winget id (below), when present.
+2. **After installing, read every `.exe` and `.dll`** in the program's folder: normal and delayed imports, 32 or 64 bit, .NET header.
+3. **Drop** what the program brings along, `api-ms-*`/`ext-ms-*` names, and what this Wine has for that architecture.
+4. **Match** the remaining names against winetricks' own data (below).
+5. **First launch:** Wine reports a DLL it could not load. The same matching runs on that name and offers the part. This catches what only shows at run time, in part (unverified, spike S5).
+
+**Matching, measured** against winetricks' current script and Wine 9.21 (to repeat with 11.0):
+
+| | DLL and OCX names |
+| --- | --- |
+| winetricks can supply, Wine has none | 119 |
+| - exactly one winetricks entry | 80, for example `msvbvm60.dll` -> `vb6run`, `comdlg32.ocx` -> `comdlg32ocx` |
+| - several entries | 39, for example `mfc140.dll` -> `mfc140`, `vcrun2015`, `vcrun2017`, `vcrun2019` |
+| winetricks can supply, Wine has its own | 158, for example `gdiplus`, `riched20`, `msxml3`, `d3dx9_43` |
+
+- **Several entries:** a short rule file decides, by family rather than by program ("Visual C++ 2015 and later: the newest"). About 20 rules.
+- **Wine has its own:** use Wine's. The original is offered only in Compatibility, because replacing it by default breaks as much as it fixes.
+- **No match:** say which file is missing, install anyway, and link to a web search.
+- The table is read from the winetricks script in use, never copied into our source, so it stays current.
+
+A trial of steps 2 and 3 on 15 Windows files (plug-ins, installers, tools) reported nothing missing. That shows no false alarms; it does not yet show a hit.
+
+**What DLL names cannot find out:** which Windows version to imitate, registry changes, DLL overrides. For that there are a few general rules and tested settings, from the tests below, and the Compatibility window for everything else. We cannot say beforehand what works, so the list says "Not tested" once, at the bottom.
+
+**Rules and tested settings (phase 1b).** Known facts are hints for our own tests, not a table to convert.
+
+1. **Look for patterns across programs**, and write them as general rules in our own words. Examples of questions: Which kinds of programs need the original `riched20` or `gdiplus` although Wine has its own? When does an older Windows version help? Which runtimes are regularly needed that DLL names do not show?
+2. **For about 50 well-known winget programs**, chosen by us: compare the hints with what DLL matching finds. Where they differ, install the program both ways and see which works.
+3. **Only what our own test confirms goes in**, as the smallest setting that was needed: a rule in the rule file, or an entry in `TestedPrograms.plist` with winget id, program version, Wine version and date of our test.
+
+The general rules may be worth more than the entries. DLL matching remains the main way, and Bottler works without either file.
+
+**.NET:** programs for the classic .NET Framework use Wine Mono. Programs with a `runtimeconfig.json` need the modern runtime from winget (`Microsoft.DotNet.DesktopRuntime.10` and the like), found by the version in that file. winget also has the Visual C++ runtimes 2005 to 2015+ with SHA-256; prefer them to winetricks where both exist. WPF does not work with Wine Mono; say so.
+
+## 5. The list
+
+| Source | Gives | Checked 2026-12-22 |
+| --- | --- | --- |
+| `cdn.winget.microsoft.com/cache/source2.msix` | names, ids, versions, tags | 4.3 MB, ETag, SQLite inside a zip, 17,530 programs |
+| `microsoft/winget-pkgs` (MIT) | per program: address, SHA-256, installer type, silent switches, description, license | YAML, fetched when a row is shown or chosen |
+| UniGetUI `screenshot-database-v2.json` (MIT repository, third-party images) | icons, screenshots | by our matching 2,455 programs with icon |
+
+- winget also lists drivers, command line tools, Store applications and components. Leave out what has only `msix`, `appx` or `msstore` installers, and drivers and runtimes by tag. Programs without an icon sort last; there is no popularity number in the data.
+- Installer types: `inno`, `nullsoft`, `wix`, `msi`, `burn`, `exe`, `zip`, `portable`. Choose x64, else x86, else neutral.
+- YAML: only the flat subset the manifests use is read, by a small parser with tests on real manifests. No new dependency.
+- Needs SQLite, zlib, `curl`, which the desktop already uses.
+- Downloads come from the address winget names. A wrong SHA-256 ends the installation.
+
+## 6. AppGarden
+
+AppGarden shows the programs, Bottler installs them, exactly as with Build.
+
+- `AGWindowsCatalog`, sibling of `AGBuildCatalog`, reads the list **Bottler cached**; one download, one parser. The parser is in Bottler's sources and compiled into both.
+- Get runs `Bottler -catalogBottleName <id> -autoInstallLaunch` and waits, the way `AGInstaller -runBuildForTask:` does. That method is made general instead of copied. Its remark about starting from the main thread applies too.
+- Shown only when Bottler is installed, with a "Windows" label, in search and in a category of their own, never among the featured applications. A program AppGarden has natively is not shown a second time.
+
+## 7. The application bundle
+
+```
+~/Applications/Notepad++.app/
+  Notepad++                      launcher
+  Resources/
+    Info.plist                   name, version, icon, document types, GSX11WindowClass, program path, Wine version
+    Notepad++.png                icon taken from the program
+    Windows/                     this program's own Windows side (Wine prefix)
+```
+
+- **One program, one bundle, everything inside.** Trash removes all of it. The bundle must be writable, therefore `~/Applications`, never `/Local` or `/System`.
+- **Wine is shared**, in `~/Library/Application Support/Bottler/Wine/<version>`, read-only. The bundle names its version; an update of Wine never changes an existing application by itself.
+- **Size.** 517 of 563 MB of a new prefix are copies of Wine's DLLs. After installing they are replaced by links, which leaves about 46 MB plus the program. Installers always run on real copies, otherwise one could write through a link into the shared Wine (spike S1).
+- **Built in a temporary folder** next to the destination and moved when complete.
+- **Shortcuts and document types:** Wine's menu builder writes into a private folder (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`), from which Bottler reads the main program, its icon and its types (spike S2). Only types the program registered are declared.
+- **Dock:** `GSX11WindowClass` is the exe name in lower case. The launcher stays the parent of the program's processes, because Workspace finds the owner of a window by process first (spike S3).
+- **Scaling** follows `GSScaleFactor` through `LogPixels`. The locale is UTF-8.
+
+## 8. Wine
+
+| System | Build | State |
+| --- | --- | --- |
+| Linux x86_64 | Kron4ek 11.0 amd64-wow64, 73,144,724 bytes, SHA-256 `39574efa1132c3ca0d5c77dd2eddbe4a49cca0d6cc2c290ff4924493a1c40314` | 32 and 64-bit programs, no 32-bit Linux libraries, glibc 2.27 |
+| FreeBSD, NextBSD x86_64 | the same, in the Linux layer | 64-bit should run; 32-bit needs a patch of three Wine files (unverified) |
+| aarch64 | Hangover 11.16 | later |
+
+- Many installers are 32-bit even for 64-bit programs, so the FreeBSD version needs that patch from the start. It matches the exact bytes of this Wine version and fails otherwise.
+- The Linux root on NextBSD comes from the existing `nextbsd-linux-bootstrap` / InstallDevuanRuntime. It needs root once; Wine itself does not.
+- Only when needed: Wine Mono 10.4.1, Gecko 2.47.4, DXVK 2.7.1 (only with a real Vulkan driver).
+- `winetricks` (LGPL-2.1) is run as a separate program, pinned by checksum. It needs `cabextract`, declared in a `Dependencies.plist` so the desktop offers the package.
+- Wine is not a sandbox. The first-open warning says that the program can read and change the person's files.
+
+## 9. Spikes, before feature code
+
+| | Question | Pass |
+| --- | --- | --- |
+| S1 | Prefix linked into a read-only Wine | starts, runs a runtime installer, survives moving and copying the bundle; the shared Wine is byte-identical afterwards |
+| S2 | Menu builder into a private folder | main program, icon and types of 10 installers found; nothing added to the desktop |
+| S3 | Dock icon, name, Quit | right for 10 programs, some with a second process |
+| S4 | When is an installer finished | 10 installers, some leaving a tray program running; otherwise a visible "The installer is finished" button |
+| S5 | DLL matching | 30 winget programs, among them VB6, MFC, Delphi, .NET, Qt: how many start without help, with matching, only after Compatibility |
+| S6 | FreeBSD x86_64 | 64-bit; 32-bit before and after the patch, 30 minutes of use |
+
+S5 decides whether the approach is good enough as it is. Report its numbers before phase 2.
+
+## 10. Phases
+
+| Phase | Result |
+| --- | --- |
+| 0 | S1 to S5, results written into this file |
+| 1 | Shared library out of Build. Bottler command line: `-openPath`, then `-catalogBottleName`, with `-noGui` |
+| 1b | Rules and settings from our own tests: general rules, `TestedPrograms.plist`; S5 repeated with them to show the gain |
+| 2 | Bottler's windows: list, progress, parts, done, log |
+| 3 | AppGarden |
+| 4 | Compatibility window, part offered after a failed launch |
+| 5 | FreeBSD and NextBSD x86_64 (S6) |
+| 6 | aarch64; export of an application that needs nothing installed |
+
+**Done for phase 2:** on a clean Linux system, without knowing Wine, somebody turns these into applications: Notepad++, 7-Zip, IrfanView, SumatraPDF (portable), KeePass (.NET), and a VB6 program that lacks its runtime. Each opens a document by double-click, has its own Dock icon, quits from the menu, survives a move, and leaves nothing behind.
+
+**Classes** in `Bottler/`: `BTCatalog`, `BTManifest` (winget), `BTProgramFile` (PE reader), `BTPartMatcher` (DLL to part), `BTTestedPrograms`, `BTWineInstaller`, `BTPrefix`, `BTInstallObserver`, `BTBundleWriter`, `BTController`, `BTCompatibilityController`, and the launcher tool.
+
+**Tests**, written first with ObjectTesting, headless: program file reader with small made-up and damaged files, matching, manifest and index parsing, main program choice, bundle writer, linking and repair. The network and Wine are not needed for them. New suites go into `Tests/run-unit.sh`. One `.uitest` per flow.
+
+## 11. Repositories
+
+| Repository | Branch | Access | Role |
+| --- | --- | --- | --- |
+| `gershwin-desktop/gershwin-components` | `dev` | public | **All work happens here**: `Bottler/` (new), `Libraries/CatalogTaskUI` (new), `Build/`, `AppGarden/`; read `appwrap/`, `PackageManager/`, `Assistants/InstallDevuanRuntime/` |
+| `gershwin-desktop/gershwin-developer` | `dev` | public | `Library/Scripts/cloud-setup.sh` prepares a cloud computer; checkout script, DriveUI |
+| `gershwin-desktop/gershwin-workspace` | `dev` | public | Read: `Workspace/GWWindowOwnership.h`. A change only if S3 fails |
+| `gershwin-desktop/gershwin-eau-theme` | `dev` | public | Read: `AppearanceMetrics.h` |
+| `microsoft/winget-pkgs` | `master` | public, MIT | Data only, single files. Never clone it |
+| `Devolutions/UniGetUI` | default | public, MIT | Data only: the icon list `WebBasedData/screenshot-database-v2.json` |
+| `Winetricks/winetricks` | pinned release | public, LGPL-2.1 | Run, not copied |
+| `Kron4ek/Wine-Builds` | release 11.0 | public | Download |
+
+**A cloud session** can do phases 0 to 4: it has Linux x86_64, about 16 GB of memory and 30 GB of disk, and tests on a private display inside the Gershwin system that `cloud-setup.sh` unpacks. It needs full network access, because installers come from the makers' own servers.
+
+It cannot test FreeBSD or NextBSD (phase 5), graphics acceleration, sound, or the feel on a real desktop.
+
+**Rules for the session:** commit to a feature branch from `dev`, never to `main`; push only when told to; install only to SYSTEM; no warnings; BSD-2-Clause header; plain hyphens and US English; braces around every body. No GPL code from other tools (Lutris, Bottles).
+
+## 12. Risks
+
+| Risk | Answer |
+| --- | --- |
+| DLL names are not enough for many programs | S5 measures it before any window is built |
+| An installer never ends | S4 and the button |
+| winget changes its format | clear error, the cached list stays, installed applications keep working |
+| Wine update breaks a program | version pinned per application |
+| Window gets the wrong Dock icon | S3 |
+| A rule or tested setting is wrong | both files can be corrected or removed, nothing depends on them |
+| Disk use | links; the size is shown before installing |
