@@ -349,7 +349,17 @@ static const int kRefreshTicks = 4;
 
 - (void)scanPath:(NSString *)path title:(NSString *)title
 {
+    [self scanPath:path title:title returnTo:nil];
+}
+
+/* Starts a scan; when it ends, the window goes to the folder with the
+ * names "folder" below the root, as far as it still exists.  The place
+ * belongs to this scan only: a small folder may be read completely
+ * before this returns. */
+- (void)scanPath:(NSString *)path title:(NSString *)title returnTo:(NSArray *)folder
+{
     [self stopTimer];
+    _pendingPath = nil;
     [_model stop];
     STScanModel *model = [[STScanModel alloc] initWithPath:path];
     if (model == nil || model.state == STScanFailed) {
@@ -378,6 +388,7 @@ static const int kRefreshTicks = 4;
     [_spinner startAnimation:nil];
     [self placeStatusAfterSpinner:YES];
     _ticks = 0;
+    _pendingPath = [folder copy];
     _timer = [NSTimer scheduledTimerWithTimeInterval:ST_PROGRESS_INTERVAL
                                               target:self
                                             selector:@selector(tick:)
@@ -447,9 +458,7 @@ static const int kRefreshTicks = 4;
     for (NSUInteger i = 1; i < [chain count]; i++) {
         [names addObject:[_model itemForNode:[chain[i] unsignedIntValue]].name];
     }
-    NSString *path = _model.path;
-    [self scanPath:path title:_title];
-    _pendingPath = names;
+    [self scanPath:_model.path title:_title returnTo:names];
 }
 
 /* Goes to the folder with these names below the root, as far as it
