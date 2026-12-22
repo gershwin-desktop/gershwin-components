@@ -5,10 +5,13 @@
  */
 
 #import "SLImageTextCell.h"
+#import "AppearanceMetrics.h"
 
 static const CGFloat kImageSide = 16.0;
 static const CGFloat kGap = 4.0;
 static const CGFloat kBadgeHeight = 14.0;
+// The badge's own room: from the cell's right edge, and around its number
+static const CGFloat kBadgeInset = 2.0;
 
 @implementation SLImageTextCell
 
@@ -27,7 +30,8 @@ static const CGFloat kBadgeHeight = 14.0;
 
 - (NSDictionary *)badgeAttributes
 {
-    return @{NSFontAttributeName: [NSFont boldSystemFontOfSize:10],
+    // The emphasized label font, where little room is left
+    return @{NSFontAttributeName: METRICS_FONT_LABEL_BOLD_10,
              NSForegroundColorAttributeName: [NSColor whiteColor]};
 }
 
@@ -36,7 +40,7 @@ static const CGFloat kBadgeHeight = 14.0;
     if ([_badge length] == 0) {
         return 0;
     }
-    return MAX(kBadgeHeight, ceil([_badge sizeWithAttributes:[self badgeAttributes]].width) + 2 * kGap + 2);
+    return MAX(kBadgeHeight, ceil([_badge sizeWithAttributes:[self badgeAttributes]].width) + 2 * kGap + kBadgeInset);
 }
 
 - (NSRect)textFrameFor:(NSRect)frame
@@ -56,7 +60,7 @@ static const CGFloat kBadgeHeight = 14.0;
 - (void)drawBadgeInFrame:(NSRect)frame
 {
     CGFloat width = [self badgeWidth];
-    NSRect pill = NSMakeRect(NSMaxX(frame) - width - 2, floor(NSMidY(frame) - kBadgeHeight / 2), width, kBadgeHeight);
+    NSRect pill = NSMakeRect(NSMaxX(frame) - width - kBadgeInset, floor(NSMidY(frame) - kBadgeHeight / 2), width, kBadgeHeight);
     NSBezierPath *path = [NSBezierPath bezierPath];
     [path appendBezierPathWithRoundedRect:pill xRadius:kBadgeHeight / 2 yRadius:kBadgeHeight / 2];
     // On a chosen row the pill turns white with the selection's blue text
