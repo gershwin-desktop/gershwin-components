@@ -1216,7 +1216,8 @@ static GNUStepMenuImporter *sSharedImporter = nil;
        have one, through a full focus change that grabs every shortcut
        again.  A window whose menu is already up was brought up to date
        above, and an application pushes its menu often while it is used. */
-    BOOL alreadyShown = widget && widget.currentWindowId == windowValue && widget.currentMenu;
+    BOOL alreadyShown = widget && widget.currentWindowId == windowValue
+                        && widget.barState.shows == MenuBarShowsWindowMenus;
     if (self.appMenuWidget && !alreadyShown) {
         NSDictionary *userInfo = @{@"windowId": windowId};
         [NSTimer scheduledTimerWithTimeInterval:0.15
