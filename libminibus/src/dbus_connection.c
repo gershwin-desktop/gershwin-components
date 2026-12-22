@@ -98,7 +98,7 @@ struct DBusConnection {
     pthread_mutex_t mu;
     pthread_cond_t cond;
     int fd;
-    bool connected, unix_fd_ok, io_busy, dispatching, exit_on_disconnect;
+    bool connected, unix_fd_ok, io_busy, dispatching, exit_on_disconnect, no_builtin_filters;
     int shared_slot;
     char *unique_name;
     uint32_t next_serial;
@@ -856,6 +856,11 @@ static void received_locked(DBusConnection *c, DBusMessage *m)
     }
     c->int_ = n;
     pthread_cond_broadcast(&c->cond);
+    /* A loop that dispatches from this call (wpa_supplicant) never sets a
+     * dispatch status function and would leave the message unanswered. */
+    if (c->wakeup) {
+        c->wakeup(c->wakeup_data);
+    }
 }
 
 static void parse_locked(DBusConnection *c)
@@ -1298,6 +1303,15 @@ dbus_bool_t dbus_connection_get_unix_fd(DBusConnection *c, int *fd)
     return ok;
 }
 
+/* dbus-monitor turns the built-in answers to org.freedesktop.DBus.Peer off so a
+ * monitor does not reply to the traffic it watches. */
+void dbus_connection_set_builtin_filters_enabled(DBusConnection *c, dbus_bool_t enabled)
+{
+    LOCK(c);
+    c->no_builtin_filters = !enabled;
+    UNLOCK(c);
+}
+
 void dbus_connection_set_exit_on_disconnect(DBusConnection *c, dbus_bool_t v)
 {
     LOCK(c);
@@ -1572,6 +1586,92 @@ dbus_bool_t dbus_connection_unregister_object_path(DBusConnection *c, const char
     return TRUE;
 }
 
+/* Programs that register several interfaces on one path (bluetoothd) keep
+ * their own table behind the path's user data and look it up again here. */
+dbus_bool_t dbus_connection_get_object_path_data(DBusConnection *c, const char *path, void **data_p)
+{
+    if (!c || !path || !data_p) {
+        return FALSE;
+    }
+    *data_p = NULL;
+    LOCK(c);
+    for (objpath *o = c->paths; o; o = o->next) {
+        if (strcmp(o->path, path) == 0) {
+            *data_p = o->data;
+            break;
+        }
+    }
+    UNLOCK(c);
+    /* TRUE with NULL data for a path nobody registered, as libdbus does:
+     * callers test the data, not the result. */
+    return TRUE;
+}
+
+/* The names of the paths registered directly below parent_path, for
+ * introspection. */
+dbus_bool_t dbus_connection_list_registered(DBusConnection *c, const char *parent_path,
+                                            char ***child_entries)
+{
+    size_t plen, n = 0, cap = 8;
+    char **out;
+
+    if (!c || !parent_path || !child_entries) {
+        return FALSE;
+    }
+    plen = strlen(parent_path);
+    if (plen == 1 && parent_path[0] == '/') {
+        plen = 0;
+    }
+    out = calloc(cap + 1, sizeof *out);
+    if (!out) {
+        return FALSE;
+    }
+    LOCK(c);
+    for (objpath *o = c->paths; o; o = o->next) {
+        const char *rest, *slash;
+        char *name;
+        size_t len;
+
+        if (strncmp(o->path, parent_path, plen) != 0 || o->path[plen] != '/') {
+            continue;
+        }
+        rest = o->path + plen + 1;
+        slash = strchr(rest, '/');
+        len = slash ? (size_t)(slash - rest) : strlen(rest);
+        if (len == 0) {
+            continue;
+        }
+        name = strndup(rest, len);
+        if (!name) {
+            continue;
+        }
+        for (size_t k = 0; k < n; k++) {
+            if (strcmp(out[k], name) == 0) {
+                free(name);
+                name = NULL;
+                break;
+            }
+        }
+        if (!name) {
+            continue;
+        }
+        if (n == cap) {
+            char **bigger = realloc(out, (cap * 2 + 1) * sizeof *out);
+            if (!bigger) {
+                free(name);
+                continue;
+            }
+            out = bigger;
+            cap *= 2;
+        }
+        out[n++] = name;
+    }
+    UNLOCK(c);
+    out[n] = NULL;
+    *child_entries = out;
+    return TRUE;
+}
+
 /* The handler for this exact path, else the closest fallback above it. */
 static bool find_path_handler(DBusConnection *c, const char *path, DBusObjectPathVTable *vt, void **data)
 {
@@ -1675,7 +1775,7 @@ static void dispatch_message(DBusConnection *c, DBusMessage *m)
         return;
     }
 
-    if (m->interface && strcmp(m->interface, DBUS_INTERFACE_PEER) == 0) {
+    if (!c->no_builtin_filters && m->interface && strcmp(m->interface, DBUS_INTERFACE_PEER) == 0) {
         if (handle_peer(c, m) == DBUS_HANDLER_RESULT_HANDLED) {
             return;
         }

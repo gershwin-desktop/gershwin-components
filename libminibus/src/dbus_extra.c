@@ -17,6 +17,75 @@
 #include <time.h>
 #include <unistd.h>
 
+/* ------------------------------------------------------- private helpers
+ *
+ * The tools of the D-Bus package (dbus-send, dbus-monitor, dbus-run-session)
+ * link these private functions of the real libdbus, with this ABI. */
+
+#include <errno.h>
+
+DBUS_EXPORT const char *_dbus_strerror(int error_number)
+{
+    return strerror(error_number);
+}
+
+DBUS_EXPORT void _dbus_fd_clear_close_on_exec(int fd)
+{
+    int flags = fcntl(fd, F_GETFD);
+
+    if (flags >= 0) {
+        fcntl(fd, F_SETFD, flags & ~FD_CLOEXEC);
+    }
+}
+
+DBUS_EXPORT void _dbus_fd_set_all_close_on_exec(void)
+{
+    long max = sysconf(_SC_OPEN_MAX);
+
+    if (max < 0 || max > 65536) {
+        max = 65536;
+    }
+    for (int fd = 3; fd < max; fd++) {
+        int flags = fcntl(fd, F_GETFD);
+
+        if (flags >= 0) {
+            fcntl(fd, F_SETFD, flags | FD_CLOEXEC);
+        }
+    }
+}
+
+/* flags: bit 0 forces stdin, bit 1 stdout, bit 2 stderr onto /dev/null. */
+DBUS_EXPORT dbus_bool_t _dbus_ensure_standard_fds(int flags, const char **error_str_p)
+{
+    for (int fd = 0; fd < 3; fd++) {
+        int open_flags = fd == 0 ? O_RDONLY : O_WRONLY;
+        int forced = flags & (1 << fd);
+        int null;
+
+        if (!forced && fcntl(fd, F_GETFD) >= 0) {
+            continue;
+        }
+        null = open("/dev/null", open_flags);
+        if (null < 0) {
+            if (error_str_p) {
+                *error_str_p = "Failed to open /dev/null";
+            }
+            return FALSE;
+        }
+        if (null != fd) {
+            if (dup2(null, fd) < 0) {
+                close(null);
+                if (error_str_p) {
+                    *error_str_p = "Failed to dup2 /dev/null";
+                }
+                return FALSE;
+            }
+            close(null);
+        }
+    }
+    return TRUE;
+}
+
 /* ---------------------------------------------------------------- memory */
 
 void *dbus_malloc(size_t bytes) { return malloc(bytes ? bytes : 1); }

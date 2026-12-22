@@ -186,6 +186,21 @@ dbus_bool_t dbus_type_is_basic(int typecode)
     return typecode != 0 && strchr("ybnqiuxtdsogh", typecode) != NULL;
 }
 
+dbus_bool_t dbus_type_is_container(int typecode)
+{
+    return typecode != 0 && strchr("arev", typecode) != NULL;
+}
+
+dbus_bool_t dbus_type_is_fixed(int typecode)
+{
+    return typecode != 0 && strchr("ybnqiuxtdh", typecode) != NULL;
+}
+
+dbus_bool_t dbus_type_is_valid(int typecode)
+{
+    return dbus_type_is_basic(typecode) || dbus_type_is_container(typecode);
+}
+
 /* ------------------------------------------------------------ signatures */
 
 int lmb_type_code(char c)

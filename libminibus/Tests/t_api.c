@@ -636,6 +636,51 @@ static void test_shared_connection_outlives_unref(void)
     }
 }
 
+static int g_wakeups;
+
+static void count_wakeup(void *data)
+{
+    (void)data;
+    g_wakeups++;
+}
+
+/* bluetoothd looks a path's data up again to add interfaces to it. */
+static void test_object_path_data(DBusConnection *a, DBusConnection *b)
+{
+    static int marker;
+    void *data = &g_wakeups;
+    char **kids = NULL;
+    DBusObjectPathVTable vt = { NULL, NULL, NULL, NULL, NULL, NULL };
+
+    CHECK(dbus_connection_register_object_path(a, "/tree/one/leaf", &vt, &marker), "register a leaf");
+    CHECK(dbus_connection_register_object_path(a, "/tree/two", &vt, NULL), "register a second child");
+    CHECK(dbus_connection_get_object_path_data(a, "/tree/one/leaf", &data) && data == &marker, "path data is returned");
+    CHECK(dbus_connection_get_object_path_data(a, "/tree/none", &data) && data == NULL, "no data for an unregistered path, result TRUE");
+    CHECK(dbus_connection_list_registered(a, "/tree", &kids) && kids && kids[0] && kids[1] && !kids[2], "two children below /tree");
+    CHECK(kids && ((!strcmp(kids[0], "one") && !strcmp(kids[1], "two")) || (!strcmp(kids[0], "two") && !strcmp(kids[1], "one"))), "children are one and two");
+    dbus_free_string_array(kids);
+    dbus_connection_unregister_object_path(a, "/tree/one/leaf");
+    dbus_connection_unregister_object_path(a, "/tree/two");
+
+    CHECK(dbus_type_is_container(DBUS_TYPE_ARRAY) && dbus_type_is_container(DBUS_TYPE_VARIANT) && !dbus_type_is_container(DBUS_TYPE_STRING), "container types");
+    CHECK(dbus_type_is_fixed(DBUS_TYPE_UINT32) && !dbus_type_is_fixed(DBUS_TYPE_STRING), "fixed types");
+    CHECK(dbus_type_is_valid(DBUS_TYPE_STRING) && dbus_type_is_valid(DBUS_TYPE_ARRAY) && !dbus_type_is_valid('z'), "valid types");
+
+    /* An event loop that never sets a dispatch status function is woken by the arrival. */
+    g_wakeups = 0;
+    dbus_connection_set_wakeup_main_function(a, count_wakeup, NULL, NULL);
+    DBusMessage *sig = dbus_message_new_signal("/wake", "io.test.Wake", "Up");
+    dbus_message_set_destination(sig, dbus_bus_get_unique_name(a));
+    dbus_connection_send(b, sig, NULL);
+    dbus_connection_flush(b);
+    dbus_message_unref(sig);
+    for (int i = 0; i < 50 && g_wakeups == 0; i++) {
+        dbus_connection_read_write(a, 100);
+    }
+    CHECK(g_wakeups > 0, "an arriving message wakes the main loop");
+    dbus_connection_set_wakeup_main_function(a, NULL, NULL, NULL);
+}
+
 int main(void)
 {
     service svc;
@@ -654,6 +699,7 @@ int main(void)
     test_validation();
     test_extras();
     test_shared_connection_outlives_unref();
+    test_object_path_data(a, b);
     dbus_connection_close(silent);
     dbus_connection_unref(silent);
     dbus_connection_close(b);
