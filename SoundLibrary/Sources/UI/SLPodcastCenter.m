@@ -92,7 +92,19 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
 
 - (NSString *)fileOfEpisode:(PodcastEpisode *)episode
 {
-    return [_downloads fileOfEpisode:[SLPodcastCenter identifierOfEpisode:episode]];
+    NSString *identifier = [SLPodcastCenter identifierOfEpisode:episode];
+    NSString *file = [_downloads fileOfEpisode:identifier];
+    NSString *legacy = [episode legacyIdentifier];
+    if (file == nil && legacy && identifier && ![legacy isEqualToString:identifier]) {
+        // Downloaded before episodes were known within their show
+        file = [_downloads fileOfEpisode:legacy];
+        if (file) {
+            [_downloads forgetEpisode:legacy];
+            [_downloads setFile:file ofEpisode:identifier];
+            [_downloads save];
+        }
+    }
+    return file;
 }
 
 - (double)progressOfEpisode:(PodcastEpisode *)episode
@@ -396,6 +408,11 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
     NSString *feed = [show feedURL];
     if (feed == nil) {
         return;
+    }
+    for (PodcastEpisode *e in episodes) {
+        if ([e feedURL] == nil) {
+            [e setFeedURL:feed];
+        }
     }
     if (![[PodcastManager sharedManager] isSubscribed:show]) {
         // Merged with what was read before, so an older copy of the feed

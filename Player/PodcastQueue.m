@@ -40,6 +40,9 @@
                 PodcastEpisode *e = [PodcastEpisode episodeWithPropertyList:[entry objectForKey:@"Episode"]];
                 id feed = [entry objectForKey:@"Feed"];
                 id show = [entry objectForKey:@"Show"];
+                if ([e feedURL] == nil && [feed isKindOfClass:[NSString class]]) {
+                    [e setFeedURL:feed];
+                }
                 if (e == nil || [self containsEpisode:e]) {
                     continue;
                 }
@@ -96,6 +99,9 @@
 - (void)addEpisode:(PodcastEpisode *)episode feedURL:(NSString *)feedURL showName:(NSString *)showName
               next:(BOOL)next
 {
+    if ([episode feedURL] == nil && feedURL) {
+        [episode setFeedURL:feedURL];
+    }
     if ([episode identifier] == nil) {
         return;
     }

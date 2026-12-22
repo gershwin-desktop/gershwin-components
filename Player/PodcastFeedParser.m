@@ -138,6 +138,9 @@ NSString *PodcastFeedAddress(NSString *typed)
             NSArray *episodes = nil;
             if (data && !connectionError) {
                 episodes = [[[PodcastFeedParser feedWithData:data baseURL:[response URL] ?: url] episodes] retain];
+                for (PodcastEpisode *e in episodes) {
+                    [e setFeedURL:feedURL];
+                }
             }
 
             PlayerRunOnMainThread(^{

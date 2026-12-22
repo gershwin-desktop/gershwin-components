@@ -24,6 +24,13 @@ static PodcastEpisode *episode(NSString *guid)
   return e;
 }
 
+/// An episode of the show at FEED, as the programs have them
+static PodcastEpisode *of(PodcastEpisode *e, NSString *feed)
+{
+  [e setFeedURL: feed];
+  return e;
+}
+
 static NSArray *queued(PodcastQueue *q)
 {
   NSMutableArray *ids = [NSMutableArray array];
@@ -51,7 +58,10 @@ int main()
     [q addEpisode: episode(@"b") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: YES];
     PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"b", @"c", @"a", nil]),
                "an episode queued again moves, it is not there twice");
-    PASS([q containsEpisode: episode(@"a")] && ![q containsEpisode: episode(@"z")], "what is queued");
+    PASS([q containsEpisode: of(episode(@"a"), @"https://example.com/feed")]
+         && ![q containsEpisode: of(episode(@"z"), @"https://example.com/feed")], "what is queued");
+    PASS(![q containsEpisode: of(episode(@"a"), @"https://example.com/other")],
+         "another show's episode of the same guid is not");
     [q moveItemAtIndex: 2 toIndex: 0];
     PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"a", @"b", @"c", nil]), "moved to the front");
     [q moveItemAtIndex: 0 toIndex: 9];
@@ -65,7 +75,7 @@ int main()
     PASS_EQUAL([next showName], @"Water Talk", "with its show");
     PASS_EQUAL([next feedURL], @"https://example.com/feed", "and its feed");
     PASS([again count] == 2, "and is no longer queued");
-    [again removeEpisode: episode(@"a")];
+    [again removeEpisode: of(episode(@"a"), @"https://example.com/feed")];
     PASS_EQUAL(queued(again), ([NSArray arrayWithObject: @"c"]), "removed");
     [again clear];
     PASS([again count] == 0, "cleared");

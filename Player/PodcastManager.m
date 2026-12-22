@@ -353,7 +353,23 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
 - (BOOL)isEpisodePlayed:(PodcastEpisode *)episode
 {
     NSString *identifier = [self identifierForEpisode:episode];
-    return identifier != nil && [_playedEpisodeIdentifiers containsObject:identifier];
+    if (identifier == nil) {
+        return NO;
+    }
+    if ([_playedEpisodeIdentifiers containsObject:identifier]) {
+        return YES;
+    }
+    // Marked before episodes were known within their show: the mark moves
+    // to the first show's episode asked about
+    NSString *legacy = [episode legacyIdentifier];
+    if (legacy && ![legacy isEqualToString:identifier] && [_playedEpisodeIdentifiers containsObject:legacy]) {
+        [_playedEpisodeIdentifiers removeObject:legacy];
+        [_playedEpisodeIdentifiers addObject:identifier];
+        [[NSUserDefaults standardUserDefaults] setObject:[_playedEpisodeIdentifiers allObjects]
+                                                  forKey:kPodcastPlayedEpisodesDefaultsKey];
+        return YES;
+    }
+    return NO;
 }
 
 - (void)markEpisodePlayed:(PodcastEpisode *)episode

@@ -638,6 +638,7 @@ static const NSInteger kShowUpNext = 3;
     }
     // It goes on where it was left, at the speed chosen for its show
     PlayerResumeStore *store = [PlayerResumeStore sharedStore];
+    PodcastMigrateResumeMemory(store, e);
     NSTimeInterval position = PodcastResumePosition(store, PodcastResumeKey(e), [e durationSeconds], [NSDate date]);
     float rate = [show feedURL] ? [store speedForKey:PodcastShowSpeedKey([show feedURL])] : 1;
     self.podcastNotedPosition = position;
@@ -928,6 +929,7 @@ static const NSInteger kShowUpNext = 3;
     // An episode begun and not heard to its end says how much is left
     NSString *resumeKey = PodcastResumeKey(e);
     PlayerResumeStore *store = [PlayerResumeStore sharedStore];
+    PodcastMigrateResumeMemory(store, e);
     NSTimeInterval duration = [e durationSeconds];
     if (resumeKey && duration > 0 && [store hasPositionForKey:resumeKey]) {
         NSTimeInterval position = [store positionForKey:resumeKey];
