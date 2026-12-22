@@ -19,6 +19,18 @@
 #include <errno.h>
 #include <signal.h>
 
+/* The signals the supervisor is sent, as the host records them; the
+   numbers differ between systems (USR1 is 10 on Linux, 30 on the BSDs). */
+static NSString *Paused(void)
+{
+    return [NSString stringWithFormat:@"%d 4242", SIGUSR1];
+}
+
+static NSString *Resumed(void)
+{
+    return [NSString stringWithFormat:@"%d 4242", SIGUSR2];
+}
+
 @interface StandIn : NSObject <MBSystemHost>
 {
 @public
@@ -301,7 +313,7 @@ int main(void)
     host = NewHost();
     commands = NewCommands(host);
     [commands beginPowerAction:MBPowerActionShutDown];
-    PASS([host->signals isEqual:[NSArray arrayWithObject:@"10 4242"]]
+    PASS([host->signals isEqual:[NSArray arrayWithObject:Paused()]]
          && [Joined([host->commands lastObject]) isEqual:@"/sbin/poweroff"],
          "restarts are paused (USR1) even with no program open, then the command runs");
     PASS(commands.powerActionRunning && [host->failures count] == 0,
@@ -313,7 +325,7 @@ int main(void)
     host->commandSucceeds = NO;
     commands = NewCommands(host);
     [commands beginPowerAction:MBPowerActionShutDown];
-    PASS(([host->signals isEqual:[NSArray arrayWithObjects:@"10 4242", @"12 4242", nil]]),
+    PASS(([host->signals isEqual:[NSArray arrayWithObjects:Paused(), Resumed(), nil]]),
          "a failing command resumes the restarts (USR2)");
     PASS([host->failures isEqual:[NSArray arrayWithObject:@"Failed to shut down the computer."]]
          && !commands.powerActionRunning, "and says so");
@@ -324,7 +336,7 @@ int main(void)
     [commands beginPowerAction:MBPowerActionRestart];
     PASS([host->commands count] == 0
          && [host->failures isEqual:[NSArray arrayWithObject:@"Failed to restart the computer."]]
-         && [[host->signals lastObject] isEqual:@"12 4242"],
+         && [[host->signals lastObject] isEqual:Resumed()],
          "no command for the system: resumed and reported");
 
     host = NewHost();
@@ -378,7 +390,7 @@ int main(void)
          && [[[host->killQuestions objectAtIndex:0] objectAtIndex:1]
                 isEqual:@"The following applications:\nTextEdit, Terminal\nrefuse to terminate."],
          "then the user is asked about the ones still running, by name");
-    PASS([host->commands count] == 0 && [[host->signals lastObject] isEqual:@"12 4242"]
+    PASS([host->commands count] == 0 && [[host->signals lastObject] isEqual:Resumed()]
          && !commands.powerActionRunning, "Cancel ends the action and resumes the restarts");
 
     host->killAnswer = YES;
@@ -387,7 +399,7 @@ int main(void)
     [commands beginPowerAction:MBPowerActionLogOut];
     while ([host->killQuestions count] == 0 && [host fireTimer]) {
     }
-    PASS(([host->signals isEqual:[NSArray arrayWithObjects:@"10 4242", @"15 101", @"15 104", nil]]),
+    PASS(([host->signals isEqual:[NSArray arrayWithObjects:Paused(), @"15 101", @"15 104", nil]]),
          "Kill sends TERM to each");
     PASS([host->commands count] == 0 && [host->timers count] == 1
          && [[host->delays objectAtIndex:0] doubleValue] == 2.0, "and waits 2 s");
