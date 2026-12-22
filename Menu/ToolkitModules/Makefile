@@ -28,6 +28,7 @@ XCB_CFLAGS := $(shell pkg-config --cflags xcb)
 XCB_LIBS := $(shell pkg-config --libs xcb)
 CORE_OBJS := $(OBJDIR)/core/node.o $(OBJDIR)/core/mainsync.o $(OBJDIR)/core/bridge.o
 POLLER_OBJS := $(OBJDIR)/core/poller.o
+PRELOAD_FLAGS := -std=gnu11 -Wall -Wextra -O2 -fPIC -fvisibility=hidden -shared -Icore
 
 # dlopen lives in libdl on Linux and in the C library on the BSDs
 DL_LIBS := $(if $(filter Linux,$(shell uname -s)),-ldl,)
@@ -63,19 +64,23 @@ $(QT_CORE): $(OBJDIR)/qt/qt.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
-$(OBJDIR)/egui/%.o: egui/%.m egui/menu.h core/gad.h
+$(OBJDIR)/core/xwindows.o: core/xwindows.c core/xwindows.h
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
+
+$(OBJDIR)/egui/%.o: egui/%.m egui/menu.h core/gad.h core/xwindows.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra $(XCB_CFLAGS) -Icore -c $< -o $@
 
-$(EGUI_CORE): $(OBJDIR)/egui/egui.o $(OBJDIR)/egui/menu.o $(POLLER_OBJS) $(CORE_OBJS)
+$(EGUI_CORE): $(OBJDIR)/egui/egui.o $(OBJDIR)/egui/menu.o $(OBJDIR)/core/xwindows.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread
 
-# Every program loads this one, so it exports no symbol that could take the
-# place of one of the program's own.
-$(EGUI_PRELOAD): egui/preload.c
+# Every program loads these, so they export no symbol that could take the place
+# of one of the program's own.
+$(EGUI_PRELOAD): egui/preload.c core/preload.c core/preload.h
 	mkdir -p $(dir $@)
-	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIC -fvisibility=hidden -shared -o $@ $< $(DL_LIBS) -lpthread
+	$(CC) $(PRELOAD_FLAGS) -o $@ egui/preload.c core/preload.c $(DL_LIBS) -lpthread
 
 # Qt finds the metadata of a plugin in an ELF note that has to come first, so
 # the linker must not put a build id note before it.
