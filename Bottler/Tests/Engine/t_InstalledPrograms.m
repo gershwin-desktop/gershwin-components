@@ -62,8 +62,17 @@ int main(void)
     found = look(tools, toolFiles, @[@{ @"displayname": @"Term release 0.85 (64-bit)", @"windowsinstaller": @1 }]);
     PASS([first(found) isEqual:@"C:\\T\\term.exe"] && [found needsAnswer], "several programs: ask, the likely one first");
     PASS_EQUAL([[[found choices] lastObject] program], @"C:\\T\\copy.exe", "command line programs come last");
+    PASS([found isFirstChoiceTheProduct], "no question when the product was asked for");
     found = look(tools, toolFiles, @[@{ @"displayname": @"Suite", @"displayicon": @"\"C:\\T\\keys.exe\",0" }]);
     PASS_EQUAL(first(found), @"C:\\T\\keys.exe", "the product's own icon tells more than names");
+    PASS(![found isFirstChoiceTheProduct], "but its name does not say so");
+    found = look(@{ inMenu(@"Fox.lnk"): shortcut(@"C:\\F\\fox.exe", nil),
+                    inMenu(@"Fox Private.lnk"): shortcut(@"C:\\F\\private.exe", nil) },
+                 @{ @"C:\\F\\fox.exe": @YES, @"C:\\F\\private.exe": @YES }, @[@{ @"displayname": @"Maker Fox (x64 en-US)" }]);
+    PASS([first(found) isEqual:@"C:\\F\\fox.exe"] && [found needsAnswer] && [found isFirstChoiceTheProduct],
+         "the name without its maker");
+    PASS([[BTInstalledPrograms plainNameOfProduct:@"Maker Fox (en-US)"] isEqual:@"Maker Fox"]
+         && [[BTInstalledPrograms plainNameOfProduct:@"(x64)"] isEqual:@"(x64)"], "the name of the application");
 
     NSArray *parts = @[@{ @"displayname": @"Suite Core", @"windowsinstaller": @1, @"a": @1, @"b": @1, @"c": @1 },
                        @{ @"displayname": @"Hidden", @"systemcomponent": @1, @"a": @1, @"b": @1, @"c": @1, @"d": @1 },

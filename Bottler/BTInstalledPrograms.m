@@ -53,6 +53,13 @@ static BOOL beginsWith(NSArray *words, NSArray *start)
         && [[words subarrayWithRange:NSMakeRange(0, [start count])] isEqual:start];
 }
 
+/* As "Firefox" for "Mozilla Firefox". */
+static BOOL endsWith(NSArray *words, NSArray *end)
+{
+    return [end count] > 0 && [end count] <= [words count]
+        && [[words subarrayWithRange:NSMakeRange([words count] - [end count], [end count])] isEqual:end];
+}
+
 static NSString *textValue(NSDictionary *entry, NSString *name)
 {
     id value = [entry objectForKey:name];
@@ -250,7 +257,8 @@ static NSString *uninstallProgram(NSDictionary *entry)
         }
         NSString *name = [[path lastPathComponent] stringByDeletingPathExtension];
         NSArray *words = wordsOfName(name);
-        int match = [words isEqual:product] ? 3 : beginsWith(product, words) ? 2 : beginsWith(words, product) ? 1 : 0;
+        int match = [words isEqual:product] ? 3 : beginsWith(product, words) || endsWith(product, words) ? 2
+            : beginsWith(words, product) ? 1 : 0;
         BOOL onDesktop = [[path lowercaseString] rangeOfString:@"/desktop/"].length > 0;
         NSString *key = [NSString stringWithFormat:@"%@\n%@", program, [shortcut arguments]];
         BTProgramChoice *choice = [found objectForKey:key];
@@ -327,6 +335,26 @@ static NSString *uninstallProgram(NSDictionary *entry)
     _needsAnswer = windows > 1 && [[choices objectAtIndex:0] nameMatch] < 3;
     _choices = [choices copy];
     return self;
+}
+
+- (BOOL)isFirstChoiceTheProduct
+{
+    BTProgramChoice *first = [_choices count] == 0 ? nil : [_choices objectAtIndex:0];
+    if ([first nameMatch] < 2) {
+        return NO;
+    }
+    for (BTProgramChoice *choice in _choices) {
+        if ([choice nameMatch] >= [first nameMatch] && ![[choice program] isEqual:[first program]]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
++ (NSString *)plainNameOfProduct:(NSString *)name
+{
+    NSString *plain = plainName(name);
+    return [plain length] > 0 ? plain : name;
 }
 
 - (NSString *)nameForChoice:(BTProgramChoice *)choice

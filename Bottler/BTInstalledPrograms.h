@@ -83,5 +83,12 @@
 - (NSString *)nameForChoice:(BTProgramChoice *)choice;
 /** YES when several could be meant and the person should be asked. */
 @property (nonatomic, readonly) BOOL needsAnswer;
+/**
+ * YES when the first choice has the name of the product and no other program
+ * comes as close.  Enough when the person asked for the product by its name.
+ */
+- (BOOL)isFirstChoiceTheProduct;
+/** A product's name without version, architecture and language. */
++ (NSString *)plainNameOfProduct:(NSString *)name;
 
 @end

@@ -299,7 +299,7 @@ static BOOL isCancellation(NSError *error)
     if ([[installer type] isEqual:@"zip"]) {
         [installation setPathInside:[[installer nestedPaths] firstObject]];
     }
-    [installation setName:[manifest name]];
+    [installation setName:[BTInstalledPrograms plainNameOfProduct:[manifest name]]];
     [installation setVersion:[manifest version]];
     [installation setCatalogIdentifier:[manifest identifier]];
     [installation setPackageDependencies:[installer packageDependencies]];

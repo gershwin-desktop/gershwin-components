@@ -687,7 +687,10 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         }
         [self tell:NSLocalizedString(@"Looking at what was installed...", @"Installation status")];
         BTInstalledPrograms *installed = [self programsAddedTo:prefix files:files entries:entries];
-        choice = [self choiceOf:[installed choices] needsAnswer:[installed needsAnswer] error:error];
+        /* The list has an entry for each product, so it was asked for by name. */
+        BOOL needsAnswer = [installed needsAnswer]
+            && !(_catalogIdentifier != nil && [installed isFirstChoiceTheProduct]);
+        choice = [self choiceOf:[installed choices] needsAnswer:needsAnswer error:error];
         if (choice == nil) {
             return NO;
         }
