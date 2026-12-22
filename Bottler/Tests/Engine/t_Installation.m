@@ -24,6 +24,7 @@ static NSString * const script =
     @"    cp system.reg user.reg\n"
     @"    exit 0\n"
     @"fi\n"
+    @"case \"$*\" in */silent) [ -f \"$TEST_ROOT/silent\" ] && exit $(cat \"$TEST_ROOT/silent\");; esac\n"
     @"cp -R \"$TEST_ROOT/brings/.\" drive_c/\n"
     @"cat \"$TEST_ROOT/registry\" >> system.reg\n"
     @"exit $(cat \"$TEST_ROOT/status\")\n";
@@ -124,6 +125,25 @@ int main(void)
     PASS([pad runWithError:&error] != nil, "unless the list calls it a success");
     [fm removeItemAtPath:path error:NULL];
     putFile(root, @"status", @"0");
+
+    putFile(root, @"calls", @"");
+    pad = installation(@"setup.exe");
+    [pad setSilentArguments:@"/silent"];
+    [pad setInstallerArguments:@"/custom"];
+    PASS([pad runWithError:&error] != nil && [readFile([root stringByAppendingPathComponent:@"calls"])
+         rangeOfString:@"/custom"].length == 0, "a silent installation needs no second one");
+    [fm removeItemAtPath:path error:NULL];
+    putFile(root, @"silent", @"2");
+    pad = installation(@"setup.exe");
+    [pad setSilentArguments:@"/silent"];
+    [pad setInstallerArguments:@"/custom"];
+    __block NSUInteger notes = 0;
+    [pad setStatus:^(NSString *text) {
+        notes += [text rangeOfString:@"window"].length > 0;
+    }];
+    PASS([pad runWithError:&error] != nil && [readFile([root stringByAppendingPathComponent:@"calls"])
+         rangeOfString:@"/custom"].length > 0 && notes == 1, "one that fails silently is shown, and the person told");
+    [fm removeItemAtPath:path error:NULL];
 
     pad = installation(@"setup.exe");
     [pad setWantedProgram:@"other.exe"];

@@ -43,8 +43,13 @@ typedef NS_ENUM(NSInteger, BTPartInstallerError) {
 /** BTPartMatch objects for BTMissingFile ones, each part once. */
 - (NSArray *)partsForMissingFiles:(NSArray *)files;
 - (BOOL)installPart:(BTPartMatch *)part inPrefix:(BTPrefix *)prefix error:(NSError **)error;
-/** The newest version of a package of the winget list, without windows. */
-- (BOOL)installPackage:(NSString *)identifier inPrefix:(BTPrefix *)prefix error:(NSError **)error;
+/** Asks the servers how much these BTPartMatch objects download from the winget list. */
+- (BOOL)findDownloadSizesOfParts:(NSArray *)parts error:(NSError **)error;
+/**
+ * The newest version of a package of the winget list, without windows; for
+ * programs of this kind when there are several.
+ */
+- (BOOL)installPackage:(NSString *)identifier architecture:(BTArchitecture)architecture inPrefix:(BTPrefix *)prefix error:(NSError **)error;
 /** From any thread. */
 - (void)cancel;
 

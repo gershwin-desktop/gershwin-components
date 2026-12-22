@@ -9,6 +9,7 @@
 #import "BTBundleWriter.h"
 #import "BTDocumentIcons.h"
 #import "BTDocumentTypes.h"
+#import "BTDotNetRuntime.h"
 #import "BTIconFile.h"
 #import "BTInstallerRun.h"
 #import "BTPrefix.h"
@@ -61,6 +62,8 @@ static void tellDesktop(void)
 @synthesize version = _version;
 @synthesize catalogIdentifier = _catalogIdentifier;
 @synthesize installerArguments = _installerArguments;
+@synthesize silentArguments = _silentArguments;
+@synthesize longestQuiet = _longestQuiet;
 @synthesize successCodes = _successCodes;
 @synthesize wantedProgram = _wantedProgram;
 @synthesize personalFolders = _personalFolders;
@@ -81,6 +84,7 @@ static void tellDesktop(void)
         _path = [path copy];
         _store = [store retain];
         _launcherPath = [launcherPath copy];
+        _longestQuiet = 60;
         _personalFolders = [[BTPrefix personalFolders] copy];
         _isInstaller = [BTInstallation isInstallerAtPath:path];
         _folder = [[NSHomeDirectory() stringByAppendingPathComponent:@"Applications"] copy];
@@ -98,6 +102,7 @@ static void tellDesktop(void)
     [_version release];
     [_catalogIdentifier release];
     [_installerArguments release];
+    [_silentArguments release];
     [_successCodes release];
     [_wantedProgram release];
     [_personalFolders release];
@@ -314,10 +319,18 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
 
 #pragma mark - Steps
 
-- (BOOL)runInstaller:(NSString *)path inPrefix:(BTPrefix *)prefix error:(NSError **)error
+/* What became of it, or nil when it could not be started. */
+- (BTInstallerRun *)runInstaller:(NSString *)path options:(NSString *)options longestQuiet:(NSTimeInterval)longestQuiet
+                        inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
-    NSArray *arguments = [BTInstallerRun argumentsForInstaller:path options:_installerArguments prefix:prefix];
+    NSArray *arguments = [BTInstallerRun argumentsForInstaller:path options:options prefix:prefix];
     BTInstallerRun *run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
+    [run setLongestQuiet:longestQuiet];
+    if (longestQuiet > 0) {
+        [run setQuestion:^{
+            [self tell:NSLocalizedString(@"The installer asks something in its window...", @"Installation status")];
+        }];
+    }
     @synchronized (self) {
         _run = [run retain];
         if (_isCanceled) {
@@ -329,12 +342,28 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
         [_run release];
         _run = nil;
     }
-    if (ok && ![run isEndRequested] && ![run succeededWithCodes:_successCodes]) {
+    return ok ? run : nil;
+}
+
+- (BOOL)runInstaller:(NSString *)path inPrefix:(BTPrefix *)prefix error:(NSError **)error
+{
+    BTInstallerRun *run = nil;
+    if (_silentArguments != nil) {
+        run = [self runInstaller:path options:_silentArguments longestQuiet:_longestQuiet inPrefix:prefix error:error];
+        if (run == nil || [run isEndRequested] || [run succeededWithCodes:_successCodes]) {
+            return run != nil;
+        }
+        [self tell:[run isStuck]
+            ? NSLocalizedString(@"The installer does not go on by itself. Please continue in its window...", @"Installation status")
+            : NSLocalizedString(@"The installer had a problem. Please continue in its window...", @"Installation status")];
+    }
+    run = [self runInstaller:path options:_installerArguments longestQuiet:0 inPrefix:prefix error:error];
+    if (run != nil && ![run isEndRequested] && ![run succeededWithCodes:_successCodes]) {
         return fail(error, BTInstallationErrorInstaller, [NSString stringWithFormat:
             NSLocalizedString(@"The installer was canceled or did not succeed (%d).", @"Error with a number"),
             [run exitStatus]]);
     }
-    return ok;
+    return run != nil;
 }
 
 - (BTProgramChoice *)choiceOf:(NSArray *)choices needsAnswer:(BOOL)needsAnswer error:(NSError **)error
@@ -535,8 +564,20 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
                 [tried addObject:[part partIdentifier]];
             }
         }
+        for (BTDotNetRuntime *runtime in [BTDotNetRuntime runtimesOfProgramAtPath:
+            [prefix pathForWindowsPath:[choice program]]]) {
+            if (![runtime isInstalledOnDrive:[[prefix directory] stringByAppendingPathComponent:@"drive_c"]]
+                && ![tried containsObject:[runtime wingetIdentifier]]) {
+                [tried addObject:[runtime wingetIdentifier]];
+                [parts addObject:[BTPartMatch matchWithTitle:[runtime title] winget:[runtime wingetIdentifier]
+                                                architecture:[runtime architecture]]];
+            }
+        }
         if ([parts count] == 0) {
             return YES;
+        }
+        if (![_partInstaller findDownloadSizesOfParts:parts error:error]) {
+            return NO;
         }
         BTPartsAnswer answer = _partsQuestion == nil ? BTPartsInstall : _partsQuestion(parts);
         if (answer == BTPartsCancel) {
@@ -547,7 +588,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         }
         for (BTPartMatch *part in parts) {
             [self tell:[NSString stringWithFormat:
-                NSLocalizedString(@"Installing the %@...", @"Installation status with a part"), [part title]]];
+                NSLocalizedString(@"Installing the %@...", @"Installation status with a part"), [part titleWithSize]]];
             if (![_partInstaller installPart:part inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
                 return NO;
             }
@@ -612,9 +653,13 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         return NO;
     }
     for (NSString *package in _partInstaller == nil ? nil : _packageDependencies) {
+        /* Wine has its own; what those lack shows in the files later. */
+        if ([package hasPrefix:@"Microsoft.VCRedist."]) {
+            continue;
+        }
         [self tell:[NSString stringWithFormat:
             NSLocalizedString(@"Installing the %@...", @"Installation status with a part"), package]];
-        if (![_partInstaller installPackage:package inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
+        if (![_partInstaller installPackage:package architecture:BTArchitectureX86_64 inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
             return NO;
         }
     }

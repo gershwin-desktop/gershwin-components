@@ -224,7 +224,8 @@ to the SYSTEM domain unless noted.
   `PlayerPodcastDirectoryURL`/`PlayerRadioDirectoryURL` defaults (file://), so
   no script needs the Internet.
 - `Bottler/Tests/Unit/` (program files, the winget list and manifests, the
-  matching of missing libraries) and `Bottler/Tests/Engine/` (shared Wine,
+  matching of missing libraries, the .NET runtime a program names) and
+  `Bottler/Tests/Engine/` (shared Wine,
   Windows folder, shortcuts, document types and icons, a whole installation
   with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.

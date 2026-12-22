@@ -241,8 +241,15 @@ It cannot test FreeBSD or NextBSD (phase 5), graphics acceleration, sound, or th
 - As planned, 23 of 30; two of them only when the installer is shown.
 - What matching reports is right: 2 libraries, both real, no false alarm for a main program. Wine has its own Visual C++ runtimes, so little is missing.
 - 5 of 30 silent installations failed or hung. That cost more programs than missing DLLs.
-- What would help, by gain: winget dependencies before the installer (built, without the Visual C++ runtimes Wine has), an own way out when an installer fails, `runtimeconfig.json` also inside the program file, the original DLL after a crash inside Wine's, .NET Framework 4.8 when Wine Mono fails. With all of it 26 of 30, but most of these ideas come from the same 30 programs.
-- Large parts need their size shown first: VB6 317 MB, `gdiplus` 1.4 GB, .NET Framework 4.8 adds 889 MB.
+- What would help, by gain: winget dependencies before the installer (without the Visual C++ runtimes Wine has), an own way out when an installer fails, `runtimeconfig.json` also inside the program file, the original DLL after a crash inside Wine's, .NET Framework 4.8 when Wine Mono fails. With all of it 26 of 30, but most of these ideas come from the same 30 programs.
+- Large parts need their size shown first: `gdiplus` 1.4 GB, .NET Framework 4.8 adds 889 MB. VB6 was 317 MB with a newer winetricks; ours loads a small file from `web.archive.org`, which this test computer cannot reach.
+- **Built since then:**
+  - Installers no longer see Wine's `powershell.exe`, which does nothing and reports success. Installers of Electron programs took that for "the program is running". draw.io, Joplin, MarkText and Bitwarden failed for this reason (exit 2), as Obsidian did; all five install now. The first four were started and work, Obsidian not started again.
+  - A silent installation that fails is started again with its windows (Bulk Rename Utility: "Ignore", then it works). One that shows no window, writes nothing and needs little of the processor for 60 s counts as hanging and gets the same; this case is only tested with a script.
+  - Karen's Replicator did not hang: it asks in a small window, which S5 had missed. Bottler now says that a window waits for an answer. Its VB6 runtime could not be loaded here, see above.
+  - The .NET runtime is found by `runtimeconfig.json`, beside the program or inside of it: HandBrake from a plain file gets .NET 10 without the list.
+  - The size of a part is shown from 10 MB on.
+  - Seven programs that installed before still do.
 - Only two VB6 programs could be tested, and none that needs MFC, OCX or DirectX parts.
 
 Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.

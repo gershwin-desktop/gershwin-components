@@ -49,6 +49,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
     NSString *_version;
     NSString *_catalogIdentifier;
     NSString *_installerArguments;
+    NSString *_silentArguments;
+    NSTimeInterval _longestQuiet;
     NSArray *_successCodes;
     BTPartInstaller *_partInstaller;
     BTPartsQuestion _partsQuestion;
@@ -90,8 +92,16 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *version;
 @property (nonatomic, copy) NSString *catalogIdentifier;
-/** As one text, such as "/S"; nil shows the installer's windows. */
+/** As one text; nil gives it none. */
 @property (nonatomic, copy) NSString *installerArguments;
+/**
+ * Set, such as "/S", to install without windows.  An installer that fails or
+ * hangs that way is started again with installerArguments, because its
+ * windows ask or say what is wrong.
+ */
+@property (nonatomic, copy) NSString *silentArguments;
+/** Seconds without a sign of work that count as hanging. */
+@property (nonatomic, assign) NSTimeInterval longestQuiet;
 /** Exit codes besides 0 that mean success. */
 @property (nonatomic, copy) NSArray *successCodes;
 /**

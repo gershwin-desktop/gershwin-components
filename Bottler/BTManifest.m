@@ -671,7 +671,13 @@ static NSUInteger LanguageRank(NSString *locale, NSString *language)
 
 - (BTInstaller *)bestInstallerForLanguage:(NSString *)language
 {
-    NSArray *architectures = [NSArray arrayWithObjects:@"x64", @"x86", @"neutral", nil];
+    return [self bestInstallerForLanguage:language preferring32Bit:NO];
+}
+
+- (BTInstaller *)bestInstallerForLanguage:(NSString *)language preferring32Bit:(BOOL)prefers32Bit
+{
+    NSArray *architectures = prefers32Bit ? [NSArray arrayWithObjects:@"x86", @"x64", @"neutral", nil]
+        : [NSArray arrayWithObjects:@"x64", @"x86", @"neutral", nil];
     BTInstaller *best = nil;
     NSUInteger bestRank = NSUIntegerMax;
     for (BTInstaller *installer in _installers)

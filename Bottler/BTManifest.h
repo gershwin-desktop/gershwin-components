@@ -110,6 +110,8 @@ extern NSString * const BTManifestErrorDomain;
  * then English, then none; of equals the first in the file.
  */
 - (BTInstaller *)bestInstallerForLanguage:(NSString *)language;
+/** The same, or x86 first, for a runtime of 32-bit programs. */
+- (BTInstaller *)bestInstallerForLanguage:(NSString *)language preferring32Bit:(BOOL)prefers32Bit;
 
 /** "manifests/n/Notepad++/Notepad++/8.9/", or nil for an impossible id. */
 + (NSString *)repositoryPathForIdentifier:(NSString *)identifier version:(NSString *)version;

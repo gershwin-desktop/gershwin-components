@@ -6,6 +6,7 @@
 
 #import "BTPartInstaller.h"
 #import "BTCatalogStore.h"
+#import "BTDownload.h"
 #import "BTFolderLock.h"
 #import "BTInstallerRun.h"
 #import "BTProgramFolder.h"
@@ -90,6 +91,7 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
                error:(NSError **)error
 {
     BTInstallerRun *run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
+    [run setLongestQuiet:60];
     @synchronized (self) {
         [_run release];
         _run = [run retain];
@@ -110,30 +112,71 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
     } error:error];
 }
 
-- (BOOL)installPackage:(NSString *)identifier inPrefix:(BTPrefix *)prefix error:(NSError **)error
+static BTCatalogStore *catalogStore(void)
 {
-    BTCatalogStore *list = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
+    return [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
+}
+
+- (BTManifest *)manifestOfPackage:(NSString *)identifier error:(NSError **)error
+{
+    BTCatalogStore *list = catalogStore();
     BTCatalog *catalog = [list refreshWithError:error] ? [list catalogWithError:error] : nil;
     if (catalog == nil) {
-        return NO;
+        return nil;
     }
     BTCatalogEntry *entry = [catalog entryWithIdentifier:identifier];
     if (entry == nil) {
-        return fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
+        fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
             NSLocalizedString(@"The required part \"%@\" is not in the list.", @"Error with an identifier"), identifier]);
+        return nil;
     }
-    BTManifest *manifest = [list manifestForEntry:entry error:error];
+    return [list manifestForEntry:entry error:error];
+}
+
+static BTInstaller *installerFor(BTManifest *manifest, BTArchitecture architecture)
+{
+    return [manifest bestInstallerForLanguage:@"en-US" preferring32Bit:architecture == BTArchitectureX86];
+}
+
+- (NSString *)cacheFolderFor:(BTInstaller *)installer
+{
+    return [_cacheDirectory stringByAppendingPathComponent:[installer sha256]];
+}
+
+- (BOOL)findDownloadSizesOfParts:(NSArray *)parts error:(NSError **)error
+{
+    for (BTPartMatch *part in parts) {
+        if ([part wingetIdentifier] == nil) {
+            continue;
+        }
+        BTManifest *manifest = [self manifestOfPackage:[part wingetIdentifier] error:error];
+        if (manifest == nil) {
+            return NO;
+        }
+        BTInstaller *installer = installerFor(manifest, [part architecture]);
+        BOOL isHere = [[NSFileManager defaultManager] fileExistsAtPath:[self cacheFolderFor:installer]];
+        [part setDownloadSize:isHere ? 0 : [BTDownload sizeOfURLString:[[installer URL] absoluteString]]];
+    }
+    return YES;
+}
+
+- (BOOL)installPackage:(NSString *)identifier
+          architecture:(BTArchitecture)architecture
+              inPrefix:(BTPrefix *)prefix
+                 error:(NSError **)error
+{
+    BTManifest *manifest = [self manifestOfPackage:identifier error:error];
     if (manifest == nil) {
         return NO;
     }
-    BTInstaller *installer = [manifest bestInstallerForLanguage:@"en-US"];
+    BTInstaller *installer = installerFor(manifest, architecture);
     NSString *silent = [installer silentArguments];
     if (silent == nil || [[installer type] isEqual:@"zip"] || [[installer type] isEqual:@"portable"]) {
         return fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
             NSLocalizedString(@"The required part \"%@\" cannot be installed here.", @"Error with a name"),
             [manifest name]]);
     }
-    NSString *folder = [_cacheDirectory stringByAppendingPathComponent:[installer sha256]];
+    NSString *folder = [self cacheFolderFor:installer];
     if (![[NSFileManager defaultManager] createDirectoryAtPath:folder withIntermediateDirectories:YES
                                                     attributes:nil error:error]) {
         return NO;
@@ -142,7 +185,7 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
     if (lock == nil) {
         return NO;
     }
-    NSString *path = [list downloadInstaller:installer intoFolder:folder progress:^BOOL (long long done, long long total) {
+    NSString *path = [catalogStore() downloadInstaller:installer intoFolder:folder progress:^BOOL (long long done, long long total) {
         (void)done;
         (void)total;
         return [self goesOnWithError:NULL];
@@ -197,7 +240,7 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
 
 - (BOOL)installPart:(BTPartMatch *)part inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
-    return [part wingetIdentifier] != nil ? [self installPackage:[part wingetIdentifier] inPrefix:prefix error:error]
+    return [part wingetIdentifier] != nil ? [self installPackage:[part wingetIdentifier] architecture:[part architecture] inPrefix:prefix error:error]
         : [self runScriptEntry:[part verb] title:[part title] inPrefix:prefix error:error];
 }
 

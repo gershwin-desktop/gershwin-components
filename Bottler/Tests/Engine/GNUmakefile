@@ -45,19 +45,20 @@ t_Shortcut_OBJC_FILES = t_Shortcut.m BTShortcut.m
 t_InstalledPrograms_OBJC_FILES = t_InstalledPrograms.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTRegistryText.m
 
-t_InstallerRun_OBJC_FILES = t_InstallerRun.m BTInstallerRun.m BTProcessList.m BTPrefix.m BTRegistryText.m \
-	BTShortcut.m
+t_InstallerRun_OBJC_FILES = t_InstallerRun.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTProcessList.m \
+	BTPrefix.m BTRegistryText.m BTShortcut.m
+t_InstallerRun_TOOL_LIBS += -lX11
 
-INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
+INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
 	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTFolderLock.m BTDownload.m BWToolPath.m \
 	BTPartInstaller.m BTPartMatcher.m BTPartScript.m BTCatalogStore.m BTCatalog.m BTManifest.m \
 	BTYAMLReader.m BWCachedDownload.m
 t_Installation_OBJC_FILES = t_Installation.m $(INSTALLATION_FILES)
-t_Installation_TOOL_LIBS += -lcrypto -lz -lsqlite3
+t_Installation_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
 t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m $(INSTALLATION_FILES)
-t_CommandLine_TOOL_LIBS += -lcrypto -lz -lsqlite3
+t_CommandLine_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
 t_ZipFile_OBJC_FILES = t_ZipFile.m BTZipFile.m
 t_ZipFile_TOOL_LIBS += -lz

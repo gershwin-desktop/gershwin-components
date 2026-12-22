@@ -55,7 +55,8 @@ static BOOL isCancellation(NSError *error)
            @"                            also inside a zip file or a folder\n"
            @"  -catalogBottleName <id>   A program from the winget list, such as Notepad++.Notepad++\n"
            @"  -program <name>           Which program to use when there are several, such as psftp.exe\n"
-           @"  -noGui                    Install without the installer's windows where it can do that\n"
+           @"  -noGui                    Install without the installer's windows; they appear only\n"
+           @"                            when it fails or hangs without them\n"
            @"  -autoInstallLaunch        Start the application when it is ready\n"
            @"  -installMissing           Install required parts of Windows without asking\n"
            @"  -keepBottleDir            Keep the unfinished application when something fails\n"
@@ -185,7 +186,7 @@ static BOOL isCancellation(NSError *error)
 {
     say(NSLocalizedString(@"The program needs parts of Windows that are missing:", @"Question, a list follows"));
     for (BTPartMatch *part in parts) {
-        say([NSString stringWithFormat:@"  %@", [part title]]);
+        say([NSString stringWithFormat:@"  %@", [part titleWithSize]]);
     }
     char line[32];
     while (![self isCanceled]) {
@@ -303,8 +304,8 @@ static BOOL isCancellation(NSError *error)
     [installation setCatalogIdentifier:[manifest identifier]];
     [installation setPackageDependencies:[installer packageDependencies]];
     [installation setSuccessCodes:[installer successCodes]];
-    NSString *silent = _isSilent ? [installer silentArguments] : nil;
-    [installation setInstallerArguments:silent ?: [installer customArguments]];
+    [installation setInstallerArguments:[installer customArguments]];
+    [installation setSilentArguments:_isSilent ? [installer silentArguments] : nil];
     return installation;
 }
 
@@ -327,7 +328,7 @@ static BOOL isCancellation(NSError *error)
         installation = [[[BTInstallation alloc] initWithPath:given store:store
                                                 launcherPath:launcher] autorelease];
         if (_isSilent) {
-            [installation setInstallerArguments:
+            [installation setSilentArguments:
                 [BTInstaller silentArgumentsForType:[BTInstallation installerTypeOfFileAtPath:given]]];
         }
     } else {

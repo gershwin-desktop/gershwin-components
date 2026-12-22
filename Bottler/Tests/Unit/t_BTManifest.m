@@ -174,6 +174,8 @@ int main(void)
         PASS_EQUAL(Choice(@"TheDocumentFoundation.LibreOffice"), @"x64 msi - machine", "msi");
         PASS_EQUAL(Choice(@"dotPDN.PaintDotNet"), @"x64 zip exe machine", "an installer in an archive");
 
+        PASS_EQUAL([[Real(@"7zip.7zip") bestInstallerForLanguage:nil preferring32Bit:YES] architecture], @"x86",
+                   "a runtime for 32-bit programs");
         BTInstaller *paint = [Real(@"dotPDN.PaintDotNet") bestInstallerForLanguage:nil];
         PASS([[paint nestedPaths] count] == 1 && [[[paint nestedPaths] objectAtIndex:0] hasSuffix:@".exe"],
              "the path inside the archive");

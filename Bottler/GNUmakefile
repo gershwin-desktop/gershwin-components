@@ -21,8 +21,10 @@ Bottler_OBJC_FILES = \
 	BTCommandLine.m \
 	BTDocumentIcons.m \
 	BTDocumentTypes.m \
+	BTDotNetRuntime.m \
 	BTDownload.m \
 	BTFolderLock.m \
+	BTHangWatch.m \
 	BTIconFile.m \
 	BTInstallation.m \
 	BTInstalledPrograms.m \
@@ -40,13 +42,14 @@ Bottler_OBJC_FILES = \
 	BTWineLinks.m \
 	BTWineStore.m \
 	BTYAMLReader.m \
-	BTZipFile.m
+	BTZipFile.m \
+	Launcher/BTWindowProcess.m
 
 # The build-tree directory comes first so an uninstalled build links the
 # library it was built with.
-ADDITIONAL_INCLUDE_DIRS += -I../Libraries/CatalogTaskUI
+ADDITIONAL_INCLUDE_DIRS += -ILauncher -I../Libraries/CatalogTaskUI
 ADDITIONAL_LIB_DIRS += -L../Libraries/CatalogTaskUI/obj
-ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3
+ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3 -lX11
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
 Bottler_RESOURCE_FILES = \

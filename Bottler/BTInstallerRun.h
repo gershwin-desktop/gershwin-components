@@ -18,6 +18,9 @@
     BTPrefix *_prefix;
     int _exitStatus;
     BOOL _endRequested;
+    NSTimeInterval _longestQuiet;
+    BOOL _isStuck;
+    void (^_question)(void);
 }
 
 - (id)initWithPrefix:(BTPrefix *)prefix;
@@ -34,6 +37,16 @@
  * exit code arrive here: 3010 is 194.
  */
 @property (nonatomic, readonly) int exitStatus;
+
+/**
+ * Seconds a silent installer may go on without a sign of work, see
+ * BTHangWatch; then it is ended.  0, as at first, waits forever.
+ */
+@property (nonatomic, assign) NSTimeInterval longestQuiet;
+/** Called once when a silent installer waits for an answer in a window. */
+@property (nonatomic, copy) void (^question)(void);
+/** YES when it was ended for that reason; it did not succeed then. */
+@property (nonatomic, readonly) BOOL isStuck;
 
 /** Whether that is a success; codes are those besides 0 (NSNumber). */
 - (BOOL)succeededWithCodes:(NSArray *)codes;

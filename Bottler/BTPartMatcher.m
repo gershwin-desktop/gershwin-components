@@ -29,6 +29,7 @@ static BOOL Matches(NSString *name, NSString *pattern)
 @synthesize wingetIdentifier = _wingetIdentifier;
 @synthesize title = _title;
 @synthesize family = _family;
+@synthesize downloadSize = _downloadSize;
 
 - (id)initWithFile:(NSString *)fileName architecture:(BTArchitecture)architecture
         candidates:(NSArray *)candidates verb:(NSString *)verb winget:(NSString *)winget
@@ -57,6 +58,23 @@ static BOOL Matches(NSString *name, NSString *pattern)
     [_title release];
     [_family release];
     [super dealloc];
+}
+
++ (instancetype)matchWithTitle:(NSString *)title winget:(NSString *)winget architecture:(BTArchitecture)architecture
+{
+    return [[[self alloc] initWithFile:nil architecture:architecture candidates:[NSArray array] verb:nil
+                                winget:winget title:title family:nil] autorelease];
+}
+
+- (NSString *)titleWithSize
+{
+    long long megabytes = (_downloadSize + 500000) / 1000000;
+    if (megabytes < 10)
+    {
+        return _title;
+    }
+    return [NSString stringWithFormat:NSLocalizedString(@"%@ (%lld MB)", @"Part with the size of its download"),
+                     _title, megabytes];
 }
 
 - (BOOL)isDecided
@@ -130,7 +148,7 @@ static NSString *Complaint(id rule)
     static NSSet *keys = nil;
     if (keys == nil)
     {
-        keys = [[NSSet alloc] initWithObjects:@"Family", @"Title", @"Files", @"Entries", @"Winget", nil];
+        keys = [[NSSet alloc] initWithObjects:@"Family", @"Title", @"Files", @"Entries", @"Winget", @"Megabytes", nil];
     }
     if (![rule isKindOfClass:[NSDictionary class]])
     {
@@ -256,10 +274,15 @@ static BTPartVerb *PreferredVerb(NSArray *verbs, NSArray *patterns)
         {
             continue;
         }
-        return [[[BTPartMatch alloc] initWithFile:name architecture:architecture candidates:names
-                                             verb:[verb name] winget:winget
-                                            title:[rule objectForKey:@"Title"]
-                                           family:[rule objectForKey:@"Family"]] autorelease];
+        BTPartMatch *match = [[[BTPartMatch alloc] initWithFile:name architecture:architecture candidates:names
+                                                           verb:[verb name] winget:winget
+                                                          title:[rule objectForKey:@"Title"]
+                                                         family:[rule objectForKey:@"Family"]] autorelease];
+        if (winget == nil)
+        {
+            [match setDownloadSize:[[rule objectForKey:@"Megabytes"] longLongValue] * 1000000];
+        }
+        return match;
     }
 
     BTPartVerb *chosen = [verbs count] == 1 ? [verbs objectAtIndex:0] : nil;
