@@ -8,6 +8,7 @@
  */
 
 #import "AppMenuWidget.h"
+#import "MenuBarItemsDrawing.h"
 #import "MenuInspector.h"
 #import "MenuQuitController.h"
 #import "MenuApplicationActivation.h"
@@ -138,11 +139,11 @@ NSString * const MenuShortcutDidChooseItemNotification = @"MenuShortcutDidChoose
     return [super hitTest:MenuBarPointOffTopEdge(point, NSMaxY([self frame]))];
 }
 
+/* Only the titles: the bar's background view (MenuGradientView) paints
+ * the one background for the whole bar (see MenuBarDrawItems). */
 - (void)drawRect:(NSRect)dirtyRect
 {
-    [[NSColor clearColor] set];
-    NSRectFill(dirtyRect);
-    [super drawRect:dirtyRect];
+    MenuBarDrawItems(self, dirtyRect);
 }
 
 - (BOOL)isOpaque

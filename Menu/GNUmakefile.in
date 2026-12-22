@@ -32,6 +32,7 @@ Menu_OBJC_FILES = \
 	MenuBarView.m \
 	CustomMenuPanel.m \
 	AppMenuWidget.m \
+	MenuBarItemsDrawing.m \
 	MenuProtocolManager.m \
 	CrashHandler.m \
 	GNUStepMenuImporter.m \
