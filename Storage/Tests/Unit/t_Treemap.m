@@ -263,14 +263,14 @@ int main(void)
     PASS(took < 1.0, "a folder 5000 deep is drawn in under a second (%.2f s)", took);
     long bottom = st_tiles_hit(&chainTiles, 400, 300);
     PASS(bottom >= 0 && chainTiles.tiles[bottom].kind == ST_KIND_PICTURES,
-         "the picture at the bottom is what the point finds, coloured as a picture");
+         "the picture at the bottom is what the point finds, colored as a picture");
     st_tiles_free(&chainTiles);
     st_scan_free(chain);
     st_remove_scratch(deep);
     free(deep);
 
     /* Thousands of small files in one folder: too small for tiles of
-     * their own, they are drawn together, and say how many they are. */
+     * their own, they are drawn together, colored by their kind. */
     char *many = st_make_scratch("t_TreemapMany");
     int mr = open(many, O_RDONLY | O_DIRECTORY);
     mkdirat(mr, "Photos", 0755);
@@ -304,6 +304,7 @@ int main(void)
     PASS(group >= 0 && manyTiles.tiles[group].count > 2900 && manyTiles.tiles[group].leaf,
          "the small files are one tile that says how many they are (%u)",
          group >= 0 ? manyTiles.tiles[group].count : 0);
+    PASS(group >= 0 && manyTiles.tiles[group].kind == ST_KIND_PICTURES, "colored as the pictures they are");
     PASS(group >= 0 && manyTiles.tiles[group].bytes > 2900ull * 4096, "and knows their size");
     long hitGroup = -1;
     if (group >= 0) {
@@ -311,6 +312,14 @@ int main(void)
         hitGroup = st_tiles_hit(&manyTiles, gr.x + gr.w / 2, gr.y + gr.h / 2);
     }
     PASS(hitGroup == group, "the pointer finds that tile");
+    int tunesMusic = 0;
+    for (i = 0; i < manyTiles.count; i++) {
+        st_node *tn = st_scan_node(manyScan, manyTiles.tiles[i].node);
+        if (manyTiles.tiles[i].count == 0 && tn->name_len == 5 && memcmp(tn->name, "Tunes", 5) == 0) {
+            tunesMusic = manyTiles.tiles[i].leaf && manyTiles.tiles[i].kind == ST_KIND_MUSIC;
+        }
+    }
+    PASS(tunesMusic, "a folder too small to divide is colored by what it holds");
     st_tiles_free(&manyTiles);
     st_scan_free(manyScan);
     st_remove_scratch(many);

@@ -161,6 +161,44 @@ static int has_size(st_scan *scan, const st_node *folder)
     return 0;
 }
 
+static st_kind kind_of(const st_node *n)
+{
+    return st_kind_for_name(n->name, n->name_len, n->type == ST_TYPE_DIR, (n->flags & ST_FLAG_EXEC) != 0);
+}
+
+/* The kind that takes the most space among files, so that a tile of small
+ * pictures looks like pictures, not like a grey folder.  Folders inside
+ * are not opened: their own tiles say what they hold when they are big
+ * enough to have tiles. */
+static void add_kind(uint64_t *bytes, const st_node *n)
+{
+    if (n->type != ST_TYPE_DIR) {
+        bytes[kind_of(n)] += n->alloc ? n->alloc : 1;
+    }
+}
+
+static st_kind most_bytes(const uint64_t *bytes)
+{
+    st_kind best = ST_KIND_OTHER;
+    int k;
+    for (k = 0; k < ST_KIND_COUNT; k++) {
+        if (bytes[k] > bytes[best]) {
+            best = (st_kind)k;
+        }
+    }
+    return best;
+}
+
+static st_kind folder_kind(st_scan *scan, const st_node *folder)
+{
+    uint64_t bytes[ST_KIND_COUNT] = { 0 };
+    uint32_t c;
+    for (c = folder->first_child; c != ST_NONE; c = st_scan_node(scan, c)->next_sibling) {
+        add_kind(bytes, st_scan_node(scan, c));
+    }
+    return most_bytes(bytes);
+}
+
 typedef struct {
     uint32_t node;
     uint32_t top;
@@ -211,10 +249,11 @@ int st_treemap_build(st_scan *scan, uint32_t index, st_rect bounds, double min_a
             && (root || (w.rect.w * w.rect.h >= min_area * 4 && w.rect.w >= 3 && w.rect.h >= 3));
         int in_app = w.in_app;
         if (!root) {
-            st_kind kind = st_kind_for_name(n->name, n->name_len, n->type == ST_TYPE_DIR,
-                                            (n->flags & ST_FLAG_EXEC) != 0);
+            st_kind kind = kind_of(n);
             if (kind == ST_KIND_APPS && n->type == ST_TYPE_DIR) {
                 in_app = 1;
+            } else if (!divide && n->type == ST_TYPE_DIR) {
+                kind = folder_kind(scan, n);
             }
             st_tile tile;
             memset(&tile, 0, sizeof tile);
@@ -292,7 +331,12 @@ int st_treemap_build(st_scan *scan, uint32_t index, st_rect bounds, double min_a
             tile.node = w.node;
             tile.top = root ? ST_NONE : w.top;
             tile.depth = (uint16_t)(root ? 0 : w.depth + 1);
-            tile.kind = ST_KIND_OTHER;
+            uint64_t bytes[ST_KIND_COUNT] = { 0 };
+            uint32_t j;
+            for (j = small; j < count; j++) {
+                add_kind(bytes, st_scan_node(scan, kids[j]));
+            }
+            tile.kind = (uint8_t)(in_app ? ST_KIND_APPS : most_bytes(bytes));
             tile.leaf = 1;
             tile.count = count - small;
             tile.bytes = (uint64_t)sizes[laid - 1];
