@@ -5,6 +5,7 @@
  */
 
 #import "Podcast.h"
+#import "PodcastFeedParser.h"
 
 @implementation Podcast
 
@@ -72,6 +73,25 @@
         return [_collectionId isEqualToString:[other collectionId]];
     }
     return _feedURL != nil && [_feedURL isEqualToString:[other feedURL]];
+}
+
+- (BOOL)takeDetailsOfFeed:(PodcastFeed *)feed
+{
+    BOOL changed = NO;
+    NSString *title = [[feed title] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([title length] > 0 && ![title isEqualToString:_name]) {
+        [self setName:title];
+        changed = YES;
+    }
+    if ([_artistName length] == 0 && [[feed author] length] > 0) {
+        [self setArtistName:[feed author]];
+        changed = YES;
+    }
+    if ([_artworkURL length] == 0 && [[feed imageURL] length] > 0) {
+        [self setArtworkURL:[feed imageURL]];
+        changed = YES;
+    }
+    return changed;
 }
 
 - (void)dealloc

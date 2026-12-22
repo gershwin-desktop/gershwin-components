@@ -16,6 +16,8 @@
  * Search API (a search result) or restored from a subscription saved in
  * the defaults.
  */
+@class PodcastFeed;
+
 @interface Podcast : NSObject
 {
 @private
@@ -48,6 +50,10 @@
 + (instancetype)podcastWithPropertyList:(NSDictionary *)plist;
 /// Same iTunes collection, or the same feed when there is no collection id.
 - (BOOL)isSamePodcastAs:(Podcast *)other;
+/// Takes the name the feed gives itself (an imported or typed one is a
+/// guess), and its author and picture when the show has none. YES if
+/// anything changed.
+- (BOOL)takeDetailsOfFeed:(PodcastFeed *)feed;
 
 @end
 

@@ -289,6 +289,10 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
             [self changed];
             return;
         }
+        if ([result feed]) {
+            // Imported subscriptions are named by the file, until read
+            [[PodcastManager sharedManager] takeDetailsOfFeed:[result feed] forShow:show];
+        }
         NSArray *fresh = [self->_library noteFetch:result ofFeed:feed atDate:[NSDate date]];
         [self downloadNewEpisodes:fresh ofShow:show];
         [self applySettingsOfShow:show];

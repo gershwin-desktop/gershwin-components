@@ -89,8 +89,10 @@ static NSString *attribute(NSDictionary *attributes, NSString *name)
     NSXMLParser *parser = [[NSXMLParser alloc] initWithData:data];
     PodcastOPMLReader *reader = [[PodcastOPMLReader alloc] init];
     [parser setDelegate:reader];
-    [parser parse];
-    NSArray *result = reader->isOPML ? [[reader->shows copy] autorelease] : nil;
+    // A file cut off would give the outlines up to where it breaks, named
+    // by whatever half an outline said
+    BOOL whole = [parser parse];
+    NSArray *result = reader->isOPML && whole ? [[reader->shows copy] autorelease] : nil;
     [parser release];
     [reader release];
     return result;

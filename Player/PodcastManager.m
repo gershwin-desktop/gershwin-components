@@ -107,6 +107,24 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
     return NO;
 }
 
+- (void)takeDetailsOfFeed:(PodcastFeed *)feed forShow:(Podcast *)podcast
+{
+    BOOL changed = NO;
+    for (Podcast *existing in _subscriptions) {
+        if ([existing isSamePodcastAs:podcast]) {
+            changed = [existing takeDetailsOfFeed:feed] || changed;
+        }
+    }
+    [podcast takeDetailsOfFeed:feed];
+    if (!changed) {
+        return;
+    }
+    [self saveSubscriptions];
+    if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateSubscriptions:)]) {
+        [_delegate podcastManagerDidUpdateSubscriptions:self];
+    }
+}
+
 - (void)subscribeToPodcast:(Podcast *)podcast
 {
     if (!podcast || [self isSubscribed:podcast]) {

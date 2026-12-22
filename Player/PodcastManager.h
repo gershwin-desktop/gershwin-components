@@ -12,6 +12,7 @@
 
 @class Podcast;
 @class PodcastEpisode;
+@class PodcastFeed;
 @class PodcastManager;
 
 @protocol PodcastManagerDelegate <NSObject>
@@ -70,6 +71,9 @@
 - (void)subscribeToPodcast:(Podcast *)podcast;
 - (void)unsubscribeFromPodcast:(Podcast *)podcast;
 - (BOOL)isSubscribed:(Podcast *)podcast;
+/// The subscription takes the name, author and picture of its feed as
+/// just read (-[Podcast takeDetailsOfFeed:]); kept if anything changed.
+- (void)takeDetailsOfFeed:(PodcastFeed *)feed forShow:(Podcast *)podcast;
 
 /// Read (and cache) the show's episode list from its feed.
 - (void)selectShow:(Podcast *)podcast;
