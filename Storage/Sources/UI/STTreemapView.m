@@ -13,13 +13,16 @@
     NSSize _laidOutSize;
     BOOL _dirty;
     long _hover;
+    /* the folder whose small items are selected, or ST_NONE */
+    uint32_t _selectedSmall;
     NSTrackingRectTag _tracking;
 }
 
 - (instancetype)initWithFrame:(NSRect)frame
 {
     if ((self = [super initWithFrame:frame])) {
-        _selectedTop = ST_NONE;
+        _selectedNode = ST_NONE;
+        _selectedSmall = ST_NONE;
         _hover = -1;
         _dirty = YES;
     }
@@ -40,13 +43,15 @@
 - (void)setFolder:(uint32_t)folder
 {
     _folder = folder;
-    _selectedTop = ST_NONE;
+    _selectedNode = ST_NONE;
+    _selectedSmall = ST_NONE;
     [self reload];
 }
 
-- (void)setSelectedTop:(uint32_t)top
+- (void)setSelectedNode:(uint32_t)node
 {
-    _selectedTop = top;
+    _selectedNode = node;
+    _selectedSmall = ST_NONE;
     [self setNeedsDisplay:YES];
 }
 
@@ -90,11 +95,15 @@
     [self resetTracking];
 }
 
-/* The tiles are laid out with y running down, as the pixels are. */
+/* The pixels a tile was painted on, in the view; the tiles are laid out
+ * with y running down, as the pixels are.  Outlines follow the painted
+ * pixels, not the exact layout, so they sit on the tile's visible edge. */
 - (NSRect)viewRectOfTile:(const st_tile *)t
 {
     CGFloat h = NSHeight([self bounds]);
-    return NSMakeRect(t->rect.x, h - t->rect.y - t->rect.h, t->rect.w, t->rect.h);
+    int x0, y0, x1, y1;
+    st_rect_pixels(t->rect, &x0, &y0, &x1, &y1);
+    return NSMakeRect(x0, h - y1, x1 - x0, y1 - y0);
 }
 
 - (void)layOut
@@ -142,23 +151,22 @@
     if (_picture != nil) {
         [_picture drawInRect:[self bounds]];
     }
-    /* the selected item: a white outline with a thin dark edge */
-    if (_selectedTop != ST_NONE) {
-        size_t i;
-        for (i = 0; i < _tiles.count; i++) {
-            if (_tiles.tiles[i].node == _selectedTop) {
-                NSRect r = NSInsetRect([self viewRectOfTile:&_tiles.tiles[i]], 1, 1);
-                [[NSColor whiteColor] set];
-                NSFrameRectWithWidth(r, 2);
-                [[NSColor colorWithCalibratedWhite:0.0 alpha:0.5] set];
-                NSFrameRectWithWidth(NSInsetRect(r, -1, -1), 1);
-                break;
-            }
-        }
+    /* The selected item's own tile, never that of a folder holding it:
+     * an item too small for a tile of its own is not outlined, since
+     * any tile around it would show something else as selected. */
+    long selected = -1;
+    if (_selectedSmall != ST_NONE) {
+        selected = st_tiles_find(&_tiles, _selectedSmall, 1);
+    } else if (_selectedNode != ST_NONE) {
+        selected = st_tiles_find(&_tiles, _selectedNode, 0);
+    }
+    if (selected >= 0) {
+        [[NSColor selectedControlColor] set];
+        NSFrameRectWithWidth([self viewRectOfTile:&_tiles.tiles[selected]], ST_TREEMAP_SELECTION_WIDTH);
     }
     if (_hover >= 0 && (size_t)_hover < _tiles.count) {
         [[NSColor colorWithCalibratedWhite:1.0 alpha:0.9] set];
-        NSFrameRectWithWidth([self viewRectOfTile:&_tiles.tiles[_hover]], 1);
+        NSFrameRectWithWidth([self viewRectOfTile:&_tiles.tiles[_hover]], ST_TREEMAP_HOVER_WIDTH);
     }
 }
 
@@ -198,15 +206,22 @@
     if (hit < 0) {
         return;
     }
-    uint32_t top = _tiles.tiles[hit].top;
-    /* the small items of the shown folder itself belong to no one item */
-    if (top == ST_NONE) {
+    /* The tile under the pointer is what is selected, however deep it
+     * lies: selecting the item of the shown folder that holds it would
+     * outline a whole folder around the thing clicked. */
+    const st_tile *t = &_tiles.tiles[hit];
+    uint32_t node = t->node;
+    if ([event clickCount] >= 2) {
+        [_delegate treemapView:self opensNode:node];
         return;
     }
-    if ([event clickCount] >= 2) {
-        [_delegate treemapView:self opensTop:top];
+    if (t->count > 0) {
+        [_delegate treemapView:self selectsSmallItemsInFolder:node];
+        _selectedNode = ST_NONE;
+        _selectedSmall = node;
+        [self setNeedsDisplay:YES];
     } else {
-        [_delegate treemapView:self selectsTop:top];
+        [_delegate treemapView:self selectsNode:node];
     }
 }
 

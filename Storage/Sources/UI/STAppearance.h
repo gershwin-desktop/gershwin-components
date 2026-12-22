@@ -55,6 +55,11 @@
 
 /* Treemap tiles smaller than this many square points are not divided. */
 #define ST_TREEMAP_MIN_AREA (METRICS_SPACE_8 * METRICS_SPACE_8)
+/* The selected tile is ringed in the selection color, as thick as the
+ * focus ring around a text field, so it reads as the one item chosen;
+ * the tile under the pointer gets only a hairline. */
+#define ST_TREEMAP_SELECTION_WIDTH (METRICS_TEXT_INPUT_FOCUS_RING_WIDTH_SIDES)
+#define ST_TREEMAP_HOVER_WIDTH (ST_DIVIDER_THICKNESS)
 
 /* How often the window looks at a running scan, in seconds. */
 #define ST_PROGRESS_INTERVAL 0.25

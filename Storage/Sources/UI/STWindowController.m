@@ -65,7 +65,10 @@ static const int kRefreshTicks = 4;
     STScanModel *_model;
     NSString *_title;
     uint32_t _folder;
+    /* the selected file or folder, at any depth below the shown folder;
+     * the list shows the row of the item that holds it */
     uint32_t _selected;
+    BOOL _selectingRow; /* the list's row follows _selected, not the reverse */
     NSArray *_items;
     NSArray *_largestItems;
     NSString *_statusText;
@@ -577,18 +580,38 @@ static const int kRefreshTicks = 4;
     [self updateButtons];
 }
 
+/* The item of the shown folder that holds "node" (or is it), or ST_NONE
+ * when the node is not below the shown folder. */
+- (uint32_t)rowNodeOfNode:(uint32_t)node
+{
+    if (node == ST_NONE || _model == nil) {
+        return ST_NONE;
+    }
+    NSArray *chain = [_model ancestorsOfNode:node];
+    NSUInteger i;
+    for (i = 0; i + 1 < [chain count]; i++) {
+        if ([chain[i] unsignedIntValue] == _folder) {
+            return [chain[i + 1] unsignedIntValue];
+        }
+    }
+    return ST_NONE;
+}
+
 - (void)selectInList:(uint32_t)node
 {
+    uint32_t rowNode = [self rowNodeOfNode:node];
     NSUInteger row = NSNotFound, i;
-    for (i = 0; i < [_items count]; i++) {
-        if (((STItem *)_items[i]).node == node) {
+    for (i = 0; i < [_items count] && rowNode != ST_NONE; i++) {
+        if (((STItem *)_items[i]).node == rowNode) {
             row = i;
             break;
         }
     }
     if (row == NSNotFound) {
+        _selectingRow = YES;
         [_list deselectAll:nil];
-        _treemap.selectedTop = ST_NONE;
+        _selectingRow = NO;
+        _treemap.selectedNode = ST_NONE;
         if (node != ST_NONE && _selected == node) {
             /* the selected item went away (it was in the trash) */
             _selected = ST_NONE;
@@ -596,9 +619,13 @@ static const int kRefreshTicks = 4;
         return;
     }
     _selected = node;
+    /* Selecting the row must not make the row's item the selection: a
+     * file deep inside it stays the one the buttons act on. */
+    _selectingRow = YES;
     [_list selectRowIndexes:[NSIndexSet indexSetWithIndex:row] byExtendingSelection:NO];
+    _selectingRow = NO;
     [_list scrollRowToVisible:(NSInteger)row];
-    _treemap.selectedTop = node;
+    _treemap.selectedNode = node;
 }
 
 - (void)pathClicked:(id)sender
@@ -910,15 +937,40 @@ static const int kRefreshTicks = 4;
     [_status setStringValue:[NSString stringWithFormat:@"%@   %@", what, STFormatSize(size)]];
 }
 
-- (void)treemapView:(STTreemapView *)view selectsTop:(uint32_t)top
+- (void)treemapView:(STTreemapView *)view selectsNode:(uint32_t)node
 {
-    [self selectInList:top];
+    [self selectInList:node];
     [self updateButtons];
 }
 
-- (void)treemapView:(STTreemapView *)view opensTop:(uint32_t)top
+- (void)treemapView:(STTreemapView *)view selectsSmallItemsInFolder:(uint32_t)folder
 {
-    [self openNode:top];
+    [self selectInList:ST_NONE];
+    _selected = ST_NONE;
+    [self updateButtons];
+}
+
+/* A folder opens; a file, or the small items of a folder, open the
+ * folder they are in, with the file selected, so it can be seen in its
+ * list. */
+- (void)treemapView:(STTreemapView *)view opensNode:(uint32_t)node
+{
+    /* the shown folder's own small items: it is open already */
+    if (node == _folder) {
+        return;
+    }
+    STItem *item = [_model itemForNode:node];
+    if (item.isFolder && !item.isTrash) {
+        [self openNode:node];
+        return;
+    }
+    NSArray *chain = [_model ancestorsOfNode:node];
+    if ([chain count] >= 2) {
+        uint32_t parent = [chain[[chain count] - 2] unsignedIntValue];
+        if (parent != _folder) {
+            [self goToFolder:parent select:node];
+        }
+    }
 }
 
 #pragma mark - Sidebar
@@ -985,12 +1037,15 @@ static const int kRefreshTicks = 4;
     NSTableView *table = [notification object];
     NSInteger row = [table selectedRow];
     if (table == _list) {
+        if (_selectingRow) {
+            return;
+        }
         if (row >= 0 && (NSUInteger)row < [_items count]) {
             _selected = ((STItem *)_items[(NSUInteger)row]).node;
-            _treemap.selectedTop = _selected;
+            _treemap.selectedNode = _selected;
         } else {
             _selected = ST_NONE;
-            _treemap.selectedTop = ST_NONE;
+            _treemap.selectedNode = ST_NONE;
         }
         [self updateButtons];
         return;

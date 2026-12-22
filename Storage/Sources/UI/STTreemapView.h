@@ -21,10 +21,13 @@
 - (void)treemapView:(STTreemapView *)view hoversOverSmallItems:(NSUInteger)count
                size:(uint64_t)size
            inFolder:(uint32_t)folder;
-/// A click selected the item of the shown folder that holds "node".
-- (void)treemapView:(STTreemapView *)view selectsTop:(uint32_t)top;
-/// A double click: open that item.
-- (void)treemapView:(STTreemapView *)view opensTop:(uint32_t)top;
+/// A click selected the file or folder under the pointer, at any depth.
+- (void)treemapView:(STTreemapView *)view selectsNode:(uint32_t)node;
+/// A click selected the small items of "folder", drawn together; they are
+/// no one item, so nothing is selected that could be acted on.
+- (void)treemapView:(STTreemapView *)view selectsSmallItemsInFolder:(uint32_t)folder;
+/// A double click on a file or folder, or on the small items of "node".
+- (void)treemapView:(STTreemapView *)view opensNode:(uint32_t)node;
 @end
 
 @interface STTreemapView : NSView
@@ -32,8 +35,9 @@
 @property (nonatomic, weak) id<STTreemapViewDelegate> delegate;
 @property (nonatomic, strong) STScanModel *model;
 @property (nonatomic) uint32_t folder;
-/// The item of the shown folder outlined as selected, or ST_NONE.
-@property (nonatomic) uint32_t selectedTop;
+/// The file or folder outlined as selected, at any depth, or ST_NONE.
+/// Setting it ends a selection of small items.
+@property (nonatomic) uint32_t selectedNode;
 
 /// Lays the picture out again (the tree changed).
 - (void)reload;
