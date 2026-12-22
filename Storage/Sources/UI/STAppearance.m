@@ -85,6 +85,16 @@ NSColor *STSidebarColor(void)
     return [NSColor colorWithCalibratedRed:0.91 green:0.93 blue:0.96 alpha:1.0];
 }
 
+NSColor *STCardColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:1.0 alpha:0.92];
+}
+
+NSColor *STCardEdgeColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:0.0 alpha:0.12];
+}
+
 NSColor *STDividerColor(void)
 {
     return [NSColor colorWithCalibratedWhite:0.78 alpha:1.0];

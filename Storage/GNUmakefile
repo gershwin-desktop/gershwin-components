@@ -48,6 +48,7 @@ ST_OBJC = \
 	Sources/UI/STPathBar.m \
 	Sources/UI/STKindsView.m \
 	Sources/UI/STTreemapView.m \
+	Sources/UI/STDisksLayout.m \
 	Sources/UI/STDisksView.m \
 	Sources/UI/STWorkspace.m \
 	Sources/UI/STWindowController.m \

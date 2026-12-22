@@ -30,8 +30,6 @@
 /* The sidebar is as wide as two and a half standard buttons. */
 #define ST_SIDEBAR_WIDTH (METRICS_BUTTON_MIN_WIDTH * 2.5f)
 
-/* A row of the disks page: a dialog-sized icon with room around it. */
-#define ST_DISK_ROW_HEIGHT (METRICS_ICON_SIDE + METRICS_SPACE_24)
 /* Disk capacity bars: a little slimmer than a small button, and a whole
  * number of points on the 2 px grid the spacing rules keep, so their
  * edges and the hairline around them fall on pixels. */
@@ -85,6 +83,10 @@ NSColor *STBarEdgeColor(void);
 
 /// A soft, friendly backdrop for the disks page and the sidebar.
 NSColor *STSidebarColor(void);
+/// The cards of the disks page: nearly white on the backdrop, with a
+/// faint outline.
+NSColor *STCardColor(void);
+NSColor *STCardEdgeColor(void);
 NSColor *STQuietTextColor(void);
 /// The hairline between panes.
 NSColor *STDividerColor(void);
