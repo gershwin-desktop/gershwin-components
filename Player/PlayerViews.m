@@ -5,6 +5,7 @@
  */
 
 #import "PlayerViews.h"
+#import "AppearanceMetrics.h"
 #import <GNUstepGUI/GSDisplayServer.h>
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -325,6 +326,22 @@ NSTextField *PlayerMakeLabel(NSFont *font)
     [[label cell] setWraps:NO];
     [[label cell] setLineBreakMode:NSLineBreakByTruncatingMiddle];
     return label;
+}
+
+void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
+                           CGFloat sliderWidth, CGFloat midX, CGFloat y)
+{
+    /* Each control as wide as its own words: German says Volume and Mute
+     * in longer words, which widths made for English cut short */
+    CGFloat labelWidth = ceil([[label cell] cellSize].width);
+    CGFloat muteWidth = ceil([[mute cell] cellSize].width);
+    CGFloat width = labelWidth + METRICS_SPACE_8 + sliderWidth + METRICS_SPACE_8 + muteWidth;
+    CGFloat x = floor(midX - width / 2.0);
+    [label setFrame:NSMakeRect(x, y + 3, labelWidth, 14)];
+    x += labelWidth + METRICS_SPACE_8;
+    [slider setFrame:NSMakeRect(x, y, sliderWidth, METRICS_BUTTON_HEIGHT)];
+    x += sliderWidth + METRICS_SPACE_8;
+    [mute setFrame:NSMakeRect(x, y + 1, muteWidth, 18)];
 }
 
 @implementation PlayerTimelineView
