@@ -5,9 +5,9 @@
  */
 
 /*
- * Space by kind: one bar split into the kinds' colours, and below it each
- * kind with its colour and size, largest first.  The legend of the
- * treemap, too.
+ * Space by kind: one bar split into the kinds' colors, and below it each
+ * kind that takes space with its color and size, always in the same
+ * order.  The legend of the treemap, too.
  */
 
 #import <AppKit/AppKit.h>
