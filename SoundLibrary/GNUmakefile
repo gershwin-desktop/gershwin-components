@@ -101,7 +101,9 @@ PLAYER_ENGINE = \
 	../Player/PodcastChapter.m \
 	../Player/PodcastSearch.m \
 	../Player/PodcastFeedParser.m \
-	../Player/PodcastManager.m
+	../Player/PodcastManager.m \
+	../Player/PodcastLibrary.m \
+	../Player/PodcastShowSettings.m
 
 SoundLibrary_OBJC_FILES = $(SL_MODEL) $(SL_UI) $(PLAYER_ENGINE)
 

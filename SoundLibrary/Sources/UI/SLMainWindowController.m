@@ -1578,8 +1578,9 @@ static NSString *SLSafeExportName(NSString *name)
         [item setState:[_miniWindow isVisible] ? NSOnState : NSOffState];
         return YES;
     }
-    if (action == @selector(updatePodcasts:)) {
-        return ![_podcastCenter isUpdating] && [[[PodcastManager sharedManager] subscriptions] count] > 0;
+    if (action == @selector(updatePodcasts:) || action == @selector(refreshAllPodcasts:)
+        || action == @selector(refreshPodcast:) || action == @selector(unsubscribeFromPodcast:)) {
+        return [self validatePodcastItem:item];
     }
     if (action == @selector(playPause:)) {
         [item setTitle:[_viewState playShowsPause] ? NSLocalizedString(@"Pause", nil) : NSLocalizedString(@"Play", nil)];

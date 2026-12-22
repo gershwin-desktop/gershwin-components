@@ -709,9 +709,6 @@
 /* ./Sources/UI/SLAppDelegate.m:186 */
 "Convert Selection" = "Convert Selection";
 
-/* ./Sources/UI/SLAppDelegate.m:188 */
-"Update Podcasts" = "Update Podcasts";
-
 /* ./Sources/UI/SLAppDelegate.m:190 */
 "Window" = "Window";
 
@@ -981,9 +978,6 @@
 
 /* ./Sources/UI/SLPreferencesWindow.m:82 */
 "Download new podcast episodes automatically" = "Download new podcast episodes automatically";
-
-/* ./Sources/UI/SLPreferencesWindow.m:85 */
-"Podcasts are checked for new episodes every hour." = "Podcasts are checked for new episodes every hour.";
 
 /* ./Sources/UI/SLPreferencesWindow.m:93 */
 "Fade in and out when pausing, stopping and switching" = "Fade in and out when pausing, stopping and switching";
@@ -1308,3 +1302,23 @@
 "The server answered with error %ld." = "The server answered with error %ld.";
 
 "This is not a podcast feed." = "This is not a podcast feed.";
+
+"Refresh Podcast" = "Refresh Podcast";
+
+"Refresh All Podcasts" = "Refresh All Podcasts";
+
+"Unsubscribe" = "Unsubscribe";
+
+"Checking..." = "Checking...";
+
+"Every hour" = "Every hour";
+
+"Every day" = "Every day";
+
+"Every week" = "Every week";
+
+"Manually" = "Manually";
+
+"Check for new episodes:" = "Check for new episodes:";
+
+"Each podcast can be set otherwise in its settings." = "Each podcast can be set otherwise in its settings.";

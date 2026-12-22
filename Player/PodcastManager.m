@@ -349,4 +349,26 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
     [[NSUserDefaults standardUserDefaults] synchronize];
 }
 
+- (void)markEpisodes:(NSArray *)episodes played:(BOOL)played
+{
+    BOOL changed = NO;
+    for (PodcastEpisode *episode in episodes) {
+        NSString *identifier = [self identifierForEpisode:episode];
+        if (identifier == nil || [_playedEpisodeIdentifiers containsObject:identifier] == played) {
+            continue;
+        }
+        if (played) {
+            [_playedEpisodeIdentifiers addObject:identifier];
+        } else {
+            [_playedEpisodeIdentifiers removeObject:identifier];
+        }
+        changed = YES;
+    }
+    if (changed) {
+        [[NSUserDefaults standardUserDefaults] setObject:[_playedEpisodeIdentifiers allObjects]
+                                                  forKey:kPodcastPlayedEpisodesDefaultsKey];
+        [[NSUserDefaults standardUserDefaults] synchronize];
+    }
+}
+
 @end

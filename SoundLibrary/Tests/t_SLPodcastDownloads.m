@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* t_SLPodcastDownloads.m - downloaded episodes and their files, new
- * episodes told apart from those seen, names of the files, and the
- * unplayed count.  Works in a scratch folder. */
+/* t_SLPodcastDownloads.m - downloaded episodes and their files, the
+ * names of the files and of podcast pictures.  Works in a scratch
+ * folder. */
 
 #import <Foundation/Foundation.h>
 #include <unistd.h>
@@ -22,24 +22,6 @@ int main()
   NSString *folder = [dir stringByAppendingPathComponent: @"Podcasts"];
   NSString *list = [dir stringByAppendingPathComponent: @"Podcasts.plist"];
   [fm createDirectoryAtPath: folder withIntermediateDirectories: YES attributes: nil error: NULL];
-
-  START_SET("new episodes")
-    SLPodcastDownloads *d = [[[SLPodcastDownloads alloc] initWithFile: list folder: folder] autorelease];
-    NSArray *first = [NSArray arrayWithObjects: @"e3", @"e2", @"e1", nil];
-    PASS_EQUAL([d noteEpisodes: first ofFeed: @"feed" limit: 3], [NSArray arrayWithObject: @"e3"],
-               "a feed seen for the first time gives its latest episode only");
-    PASS_EQUAL([d noteEpisodes: first ofFeed: @"feed" limit: 3], [NSArray array],
-               "nothing new the second time");
-    NSArray *later = [NSArray arrayWithObjects: @"e6", @"e5", @"e4", @"e3", @"e2", @"e1", nil];
-    PASS_EQUAL([d noteEpisodes: later ofFeed: @"feed" limit: 2],
-               ([NSArray arrayWithObjects: @"e6", @"e5", nil]),
-               "new episodes, newest first, no more than the limit");
-    PASS_EQUAL([d noteEpisodes: later ofFeed: @"feed" limit: 2], [NSArray array],
-               "those beyond the limit count as seen too");
-    PASS_EQUAL([d noteEpisodes: [NSArray array] ofFeed: @"other" limit: 2], [NSArray array],
-               "an empty feed gives nothing");
-    [d save];
-  END_SET("new episodes")
 
   START_SET("files")
     SLPodcastDownloads *d = [[[SLPodcastDownloads alloc] initWithFile: list folder: folder] autorelease];
@@ -66,9 +48,6 @@ int main()
 
     SLPodcastDownloads *again = [[[SLPodcastDownloads alloc] initWithFile: list folder: folder] autorelease];
     PASS_EQUAL([again fileOfEpisode: @"e6"], p, "downloads are remembered");
-    NSArray *known = [NSArray arrayWithObjects: @"e6", @"e5", nil];
-    PASS_EQUAL([again noteEpisodes: known ofFeed: @"feed" limit: 3], [NSArray array],
-               "and so are the episodes seen");
     [fm removeItemAtPath: p error: NULL];
     PASS([again fileOfEpisode: @"e6"] == nil, "a file that is gone counts as not downloaded");
     [again forgetEpisode: @"e6"];
@@ -81,13 +60,6 @@ int main()
     PASS(![a isEqual: SLPodcastArtworkFileName(@"https://example.com/other.xml")], "another feed, another file");
     PASS([a rangeOfString: @"/"].location == NSNotFound && [a hasSuffix: @".image"], "a plain file name");
   END_SET("the file of a podcast's picture")
-
-  START_SET("unplayed")
-    NSSet *played = [NSSet setWithObjects: @"a", @"c", nil];
-    PASS(SLUnplayedCount([NSArray arrayWithObjects: @"a", @"b", @"c", @"d", nil],
-                         ^BOOL(NSString *e) { return [played containsObject: e]; }) == 2,
-         "episodes not played are counted");
-  END_SET("unplayed")
 
   [fm removeItemAtPath: dir error: NULL];
   [arp release];

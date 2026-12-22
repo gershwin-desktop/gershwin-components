@@ -59,7 +59,7 @@
     self.showTable = [self streamTableWithColumns:@[@[@"name", NSLocalizedString(@"Podcast", nil), @300],
                                                     @[@"artist", NSLocalizedString(@"Author", nil), @200],
                                                     @[@"unplayed", NSLocalizedString(@"Unplayed", nil), @70],
-                                                    @[@"state", @"", @90]]];
+                                                    @[@"state", @"", @160]]];
     self.episodeTable = [self streamTableWithColumns:@[@[@"played", @"", @18],
                                                        @[@"title", NSLocalizedString(@"Episode", nil), @340],
                                                        @[@"date", NSLocalizedString(@"Released", nil), @110],
@@ -74,6 +74,15 @@
         [item setTarget:self];
     }
     [self.episodeTable setMenu:episodeMenu];
+    NSMenu *showMenu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Podcast", nil)];
+    [showMenu addItemWithTitle:NSLocalizedString(@"Refresh Podcast", nil) action:@selector(refreshPodcast:) keyEquivalent:@""];
+    [showMenu addItemWithTitle:NSLocalizedString(@"Refresh All Podcasts", nil) action:@selector(refreshAllPodcasts:) keyEquivalent:@""];
+    [showMenu addItem:[NSMenuItem separatorItem]];
+    [showMenu addItemWithTitle:NSLocalizedString(@"Unsubscribe", nil) action:@selector(unsubscribeFromPodcast:) keyEquivalent:@""];
+    for (NSMenuItem *item in [showMenu itemArray]) {
+        [item setTarget:self];
+    }
+    [self.showTable setMenu:showMenu];
     // The podcasts above the divider, the episodes of the one chosen below
     self.showScroll = [self scrollViewWithTable:self.showTable];
     self.episodeScroll = [self scrollViewWithTable:self.episodeTable];
@@ -86,20 +95,81 @@
     self.podcastEpisodes = @[];
 
     NSString *list = [[self.store directory] stringByAppendingPathComponent:@"Podcasts.plist"];
+    NSString *library = [[self.store directory] stringByAppendingPathComponent:@"Podcast Library.plist"];
     NSString *folder = [[self.store musicFolderPath] stringByAppendingPathComponent:@"Podcasts"];
-    self.podcastCenter = [[SLPodcastCenter alloc] initWithListFile:list folder:folder];
+    self.podcastCenter = [[SLPodcastCenter alloc] initWithListFile:list libraryFile:library folder:folder];
     [self.podcastCenter setDelegate:self];
     [self.podcastCenter setArtworkFolder:[[self.store directory] stringByAppendingPathComponent:@"Podcast Artwork"]];
-    // New episodes are looked for soon after launch and then every hour
-    [self performSelector:@selector(updatePodcasts:) withObject:nil afterDelay:5.0];
-    self.podcastTimer = [NSTimer scheduledTimerWithTimeInterval:3600 target:self
-                                                       selector:@selector(updatePodcasts:)
+    // Soon after launch, then whenever the schedule says a show is due:
+    // a timer finer than the shortest interval, so no show waits long
+    [self.podcastCenter performSelector:@selector(refreshAtLaunch) withObject:nil afterDelay:5.0];
+    self.podcastTimer = [NSTimer scheduledTimerWithTimeInterval:600 target:self.podcastCenter
+                                                       selector:@selector(refreshDue)
                                                        userInfo:nil repeats:YES];
 }
 
 - (IBAction)updatePodcasts:(id)sender
 {
-    [self.podcastCenter updateAll];
+    [self refreshAllPodcasts:sender];
+}
+
+- (IBAction)refreshAllPodcasts:(id)sender
+{
+    [self.podcastCenter refreshAll];
+}
+
+/// The podcast chosen in the list of podcasts, nil if none
+- (Podcast *)chosenShow
+{
+    NSInteger row = [self.showTable selectedRow];
+    if (self.selectedSource.kind != SLSourcePodcasts || row < 0 || (NSUInteger)row >= [self.podcastShows count]) {
+        return nil;
+    }
+    return self.podcastShows[row];
+}
+
+/// The podcast of the chosen episode, else the one chosen in the list
+- (Podcast *)showForCommand
+{
+    if ([self.window firstResponder] == self.episodeTable && [self chosenEpisode]) {
+        Podcast *show = [self showOfEpisodeAtRow:[self.episodeTable selectedRow]];
+        if (show) {
+            return show;
+        }
+    }
+    return [self chosenShow] ?: [[PodcastManager sharedManager] currentShow];
+}
+
+- (IBAction)refreshPodcast:(id)sender
+{
+    Podcast *show = [self showForCommand];
+    if (show && [[PodcastManager sharedManager] isSubscribed:show]) {
+        [self.podcastCenter refreshShow:show];
+    }
+}
+
+- (IBAction)unsubscribeFromPodcast:(id)sender
+{
+    Podcast *show = [self showForCommand];
+    if (show && [[PodcastManager sharedManager] isSubscribed:show]) {
+        [[PodcastManager sharedManager] unsubscribeFromPodcast:show];
+        [self.podcastCenter forgetShow:show];
+        [self reloadStreams];
+    }
+}
+
+- (BOOL)validatePodcastItem:(NSMenuItem *)item
+{
+    SEL action = [item action];
+    PodcastManager *podcasts = [PodcastManager sharedManager];
+    if (action == @selector(refreshAllPodcasts:) || action == @selector(updatePodcasts:)) {
+        return [[podcasts subscriptions] count] > 0;
+    }
+    Podcast *show = [self showForCommand];
+    if (action == @selector(refreshPodcast:)) {
+        return show && [podcasts isSubscribed:show] && ![self.podcastCenter isRefreshingShow:show];
+    }
+    return show && [podcasts isSubscribed:show];
 }
 
 - (PodcastEpisode *)episodeAtRow:(NSInteger)row
@@ -386,7 +456,7 @@
             NSInteger n = [self.podcastCenter unplayedCountOfShow:p];
             return n > 0 ? [NSString stringWithFormat:@"%ld", (long)n] : @"";
         }
-        return [[PodcastManager sharedManager] isSubscribed:p] ? NSLocalizedString(@"Subscribed", nil) : @"";
+        return [self stateOfShow:p];
     }
     PodcastEpisode *e = [self episodeAtRow:row];
     if (e == nil || [key isEqual:@"albumArtwork"]) {
@@ -416,6 +486,39 @@
         return e.pubDate ? [dates stringFromDate:e.pubDate] : e.pubDateString;
     }
     return [e formattedDuration];
+}
+
+/// What the state column says of a show: that it is being checked, why
+/// its last check failed, or in search results whether it is subscribed
+- (NSString *)stateOfShow:(Podcast *)show
+{
+    BOOL subscribed = [[PodcastManager sharedManager] isSubscribed:show];
+    if (subscribed && [self.podcastCenter isRefreshingShow:show]) {
+        return NSLocalizedString(@"Checking...", nil);
+    }
+    NSString *error = subscribed ? [self.podcastCenter errorOfShow:show] : nil;
+    if (error) {
+        return error;
+    }
+    return subscribed && [self searchingPodcasts] ? NSLocalizedString(@"Subscribed", nil) : @"";
+}
+
+- (void)streamTable:(NSTableView *)table willDisplayCell:(id)cell column:(NSTableColumn *)column row:(NSInteger)row
+{
+    if (![cell respondsToSelector:@selector(setTextColor:)]) {
+        return;
+    }
+    NSColor *color = [NSColor blackColor];
+    if (table == self.showTable && [[column identifier] isEqual:@"state"] && (NSUInteger)row < [self.podcastShows count]) {
+        Podcast *p = self.podcastShows[row];
+        if (![self.podcastCenter isRefreshingShow:p] && [self.podcastCenter errorOfShow:p]
+            && [[PodcastManager sharedManager] isSubscribed:p]) {
+            color = [NSColor colorWithCalibratedRed:0.7 green:0.1 blue:0.1 alpha:1];
+        } else if ([self.podcastCenter isRefreshingShow:p]) {
+            color = [NSColor grayColor];
+        }
+    }
+    [cell setTextColor:color];
 }
 
 - (void)streamTableSelectionDidChange:(NSTableView *)table
@@ -469,8 +572,10 @@
         Podcast *p = self.podcastShows[row];
         if ([podcasts isSubscribed:p]) {
             [podcasts unsubscribeFromPodcast:p];
+            [self.podcastCenter forgetShow:p];
         } else {
             [podcasts subscribeToPodcast:p];
+            [self.podcastCenter refreshShow:p];
         }
         [self reloadStreams];
         return;

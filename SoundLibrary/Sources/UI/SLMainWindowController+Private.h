@@ -305,6 +305,11 @@ extern NSString *const SLPlaylistsPboardType;
 /// Asks for the address of a feed and subscribes to it once it reads as one.
 - (IBAction)subscribeToPodcastFeed:(id)sender;
 - (IBAction)updatePodcasts:(id)sender;
+- (IBAction)refreshPodcast:(id)sender;
+- (IBAction)refreshAllPodcasts:(id)sender;
+- (IBAction)unsubscribeFromPodcast:(id)sender;
+- (BOOL)validatePodcastItem:(NSMenuItem *)item;
+- (void)streamTable:(NSTableView *)table willDisplayCell:(id)cell column:(NSTableColumn *)column row:(NSInteger)row;
 - (IBAction)downloadEpisode:(id)sender;
 - (IBAction)deleteEpisodeDownload:(id)sender;
 - (IBAction)markEpisodePlayed:(id)sender;

@@ -185,7 +185,8 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     NSMenu *advanced = addSubmenu(main, NSLocalizedString(@"Advanced", nil));
     addItem(advanced, NSLocalizedString(@"Convert Selection", nil), @selector(convertSelection:), nil);
     [advanced addItem:[NSMenuItem separatorItem]];
-    addItem(advanced, NSLocalizedString(@"Update Podcasts", nil), @selector(updatePodcasts:), nil);
+    addItem(advanced, NSLocalizedString(@"Refresh Podcast", nil), @selector(refreshPodcast:), nil);
+    addItem(advanced, NSLocalizedString(@"Refresh All Podcasts", nil), @selector(refreshAllPodcasts:), nil);
 
     NSMenu *window = addSubmenu(main, NSLocalizedString(@"Window", nil));
     addItem(window, NSLocalizedString(@"Minimize", nil), @selector(performMiniaturize:), @"m");

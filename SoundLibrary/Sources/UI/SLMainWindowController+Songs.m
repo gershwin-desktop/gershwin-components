@@ -863,6 +863,10 @@ static NSArray *defaultColumns(void)
         && [cell respondsToSelector:@selector(setFont:)]) {
         [cell setFont:row == 0 ? METRICS_FONT_SYSTEM_BOLD_11 : METRICS_FONT_SYSTEM_REGULAR_11];
     }
+    if ([self isStreamTable:table]) {
+        [self streamTable:table willDisplayCell:cell column:column row:row];
+        return;
+    }
     if (table == self.songTable && [cell respondsToSelector:@selector(setTextColor:)]) {
         id t = (NSUInteger)row < [self.songRows count] ? self.songRows[row] : nil;
         // A song whose file is gone reads as gray.  The mark the file

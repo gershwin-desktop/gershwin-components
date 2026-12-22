@@ -709,9 +709,6 @@
 /* ./Sources/UI/SLAppDelegate.m:186 */
 "Convert Selection" = "\U9078\U629E\U9805\U76EE\U3092\U5909\U63DB";
 
-/* ./Sources/UI/SLAppDelegate.m:188 */
-"Update Podcasts" = "Podcast\U3092\U66F4\U65B0";
-
 /* ./Sources/UI/SLAppDelegate.m:190 */
 "Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
 
@@ -981,9 +978,6 @@
 
 /* ./Sources/UI/SLPreferencesWindow.m:82 */
 "Download new podcast episodes automatically" = "\U65B0\U3057\U3044Podcast\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U81EA\U52D5\U7684\U306B\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
-
-/* ./Sources/UI/SLPreferencesWindow.m:85 */
-"Podcasts are checked for new episodes every hour." = "Podcast\U306E\U65B0\U3057\U3044\U30A8\U30D4\U30BD\U30FC\U30C9\U306F1\U6642\U9593\U3054\U3068\U306B\U78BA\U8A8D\U3055\U308C\U307E\U3059\U3002";
 
 /* ./Sources/UI/SLPreferencesWindow.m:93 */
 "Fade in and out when pausing, stopping and switching" = "\U4E00\U6642\U505C\U6B62\U3001\U505C\U6B62\U3001\U5207\U308A\U66FF\U3048\U306E\U3068\U304D\U306B\U30D5\U30A7\U30FC\U30C9\U30A4\U30F3\UFF0F\U30D5\U30A7\U30FC\U30C9\U30A2\U30A6\U30C8";
@@ -1308,3 +1302,23 @@
 "The server answered with error %ld." = "\U30B5\U30FC\U30D0\U304C\U30A8\U30E9\U30FC %ld \U3092\U8FD4\U3057\U307E\U3057\U305F\U3002";
 
 "This is not a podcast feed." = "\U3053\U308C\U306FPodcast\U306E\U30D5\U30A3\U30FC\U30C9\U3067\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+"Refresh Podcast" = "Podcast\U3092\U66F4\U65B0";
+
+"Refresh All Podcasts" = "\U3059\U3079\U3066\U306EPodcast\U3092\U66F4\U65B0";
+
+"Unsubscribe" = "\U767B\U9332\U89E3\U9664";
+
+"Checking..." = "\U78BA\U8A8D\U4E2D\U2026";
+
+"Every hour" = "1\U6642\U9593\U3054\U3068";
+
+"Every day" = "\U6BCE\U65E5";
+
+"Every week" = "\U6BCE\U9031";
+
+"Manually" = "\U624B\U52D5";
+
+"Check for new episodes:" = "\U65B0\U3057\U3044\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U78BA\U8A8D:";
+
+"Each podcast can be set otherwise in its settings." = "Podcast\U3054\U3068\U306B\U8A2D\U5B9A\U3067\U5909\U66F4\U3067\U304D\U307E\U3059\U3002";
