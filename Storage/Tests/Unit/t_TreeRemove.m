@@ -27,6 +27,27 @@ static uint32_t child_named(st_scan *scan, uint32_t parent, const char *name)
     return ST_NONE;
 }
 
+/* Whether a scan's sizes match a fresh scan of the same tree, as it is on
+ * disk now, for the root and the folder "name" in it. */
+static int same_as_fresh(st_scan *scan, const char *root, const char *name)
+{
+    st_scan *fresh = st_scan_start(root, NULL);
+    st_scan_wait(fresh);
+    int same = st_scan_node(scan, 0)->alloc == st_scan_node(fresh, 0)->alloc
+        && st_scan_node(scan, 0)->apparent == st_scan_node(fresh, 0)->apparent;
+    if (name != NULL) {
+        uint32_t a = child_named(scan, 0, name), b = child_named(fresh, 0, name);
+        same = same && a != ST_NONE && b != ST_NONE
+            && st_scan_node(scan, a)->alloc == st_scan_node(fresh, b)->alloc;
+    }
+    if (!same) {
+        fprintf(stderr, "kept %llu, fresh %llu\n", (unsigned long long)st_scan_node(scan, 0)->alloc,
+                (unsigned long long)st_scan_node(fresh, 0)->alloc);
+    }
+    st_scan_free(fresh);
+    return same;
+}
+
 int main(void)
 {
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
@@ -81,6 +102,74 @@ int main(void)
     uint32_t kids[4];
     PASS(st_scan_children(scan, projects, kids, 4) == 0, "the folder is empty now");
     st_scan_free(scan);
+
+
+    /* A file with three names, two in "hard" and one beside it: taking
+     * out names frees nothing until the last one goes, and the sizes stay
+     * those of the tree on disk whichever name the scan counted. */
+    char *links = st_make_scratch("t_TreeRemoveLinks");
+    int lr = open(links, O_RDONLY | O_DIRECTORY);
+    mkdirat(lr, "hard", 0755);
+    int hd = openat(lr, "hard", O_RDONLY | O_DIRECTORY);
+    st_make_file(hd, "orig.bin", 500000);
+    linkat(hd, "orig.bin", hd, "link1.bin", 0);
+    linkat(hd, "orig.bin", lr, "link2.bin", 0);
+    mkdirat(lr, "pair", 0755);
+    int pd = openat(lr, "pair", O_RDONLY | O_DIRECTORY);
+    st_make_file(pd, "p1.bin", 300000);
+    linkat(pd, "p1.bin", lr, "p2.bin", 0);
+    st_make_file(lr, "other.txt", 7000);
+    st_scan *ls = st_scan_start(links, NULL);
+    st_scan_wait(ls);
+    uint32_t hard = child_named(ls, 0, "hard");
+    uint32_t names[3] = { child_named(ls, hard, "orig.bin"), child_named(ls, hard, "link1.bin"),
+                          child_named(ls, 0, "link2.bin") };
+    int dirs[3] = { hd, hd, lr };
+    const char *files[3] = { "orig.bin", "link1.bin", "link2.bin" };
+    uint64_t fileAlloc = 0;
+    for (i = 0; i < 3; i++) {
+        fileAlloc += st_scan_node(ls, names[i])->alloc;
+    }
+    PASS(fileAlloc >= 500000, "the file is counted once (%llu)", (unsigned long long)fileAlloc);
+    int left;
+    for (left = 3; left > 0; left--) {
+        /* the name that carries the size goes first, the hard case */
+        int k = -1;
+        for (i = 0; i < 3; i++) {
+            if (names[i] != ST_NONE && (k < 0 || st_scan_node(ls, names[i])->alloc > 0)) {
+                k = (int)i;
+            }
+        }
+        uint64_t frees = st_scan_removal_frees(ls, names[k]);
+        PASS(frees == (left > 1 ? 0 : fileAlloc), "taking out %s with %d names left frees %llu", files[k],
+             left - 1, (unsigned long long)frees);
+        PASS(st_scan_remove(ls, names[k]) == 0 && unlinkat(dirs[k], files[k], 0) == 0, "%s is taken out",
+             files[k]);
+        PASS(same_as_fresh(ls, links, "hard"), "the sizes stay those on disk, the folder's too");
+        names[k] = ST_NONE;
+    }
+    close(hd);
+
+    /* a folder whose file keeps a name outside it */
+    uint32_t pair = child_named(ls, 0, "pair");
+    struct stat pst;
+    fstatat(lr, "pair", &pst, AT_SYMLINK_NOFOLLOW);
+    uint64_t own = (uint64_t)pst.st_blocks * 512u;
+    PASS(st_scan_removal_frees(ls, pair) == own, "a folder whose file has a name elsewhere frees only itself");
+    PASS(st_scan_remove(ls, pair) == 0, "the folder is taken out");
+    unlinkat(pd, "p1.bin", 0);
+    close(pd);
+    unlinkat(lr, "pair", AT_REMOVEDIR);
+    PASS(same_as_fresh(ls, links, NULL), "the sizes still match the disk");
+    uint32_t p2 = child_named(ls, 0, "p2.bin");
+    PASS(st_scan_node(ls, p2)->alloc > 0 && st_scan_removal_frees(ls, p2) == st_scan_node(ls, p2)->alloc,
+         "the name left now frees the file");
+    uint32_t other = child_named(ls, 0, "other.txt");
+    PASS(st_scan_removal_frees(ls, other) == st_scan_node(ls, other)->alloc, "a file of one name frees its size");
+    st_scan_free(ls);
+    close(lr);
+    st_remove_scratch(links);
+    free(links);
 
     /* the trash names */
     BOOL (^taken)(NSString *) = ^BOOL(NSString *name) {

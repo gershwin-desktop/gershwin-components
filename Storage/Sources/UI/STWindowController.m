@@ -697,10 +697,26 @@ static const int kRefreshTicks = 4;
     NSAlert *alert = [[NSAlert alloc] init];
     [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"Move \"%@\" to the Trash?", @"alert"),
                                                      item.name]];
-    NSString *info = item.isFolder
-        ? NSLocalizedString(@"It and everything in it use %@. You can take it out of the Trash later.", @"alert")
-        : NSLocalizedString(@"It uses %@. You can take it out of the Trash later.", @"alert");
-    [alert setInformativeText:[NSString stringWithFormat:info, STFormatSize(item.size)]];
+    /* Space is free only when every name of a file is gone; say so
+     * rather than promise space that hard links keep in use. */
+    uint64_t frees = [_model bytesFreedByRemovingNode:item.node];
+    NSString *info;
+    if (frees == 0 && item.size > 0 && !item.isFolder) {
+        info = NSLocalizedString(@"Other places still use this file, so this frees no space. You can take it out "
+                                 @"of the Trash later.", @"alert");
+    } else if (frees < item.size) {
+        info = [NSString stringWithFormat:NSLocalizedString(@"It and everything in it use %@, but other places "
+                                                            @"still use some of its files, so this frees %@. You "
+                                                            @"can take it out of the Trash later.", @"alert"),
+                                          STFormatSize(item.size), STFormatSize(frees)];
+    } else {
+        info = [NSString stringWithFormat:item.isFolder
+                    ? NSLocalizedString(@"It and everything in it use %@. You can take it out of the Trash later.",
+                                        @"alert")
+                    : NSLocalizedString(@"It uses %@. You can take it out of the Trash later.", @"alert"),
+                    STFormatSize(item.size)];
+    }
+    [alert setInformativeText:info];
     [alert addButtonWithTitle:NSLocalizedString(@"Move to Trash", @"button")];
     [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"button")];
     if ([alert runModal] != NSAlertFirstButtonReturn) {
@@ -722,9 +738,16 @@ static const int kRefreshTicks = 4;
     _shownGeneration = NSNotFound;
     [self refreshContents];
     [self updateButtons];
-    [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash. Empty the Trash to free "
-                                                                 @"its %@.", @"status after trashing"),
-                                               item.name, STFormatSize(item.size)]];
+    if (frees == 0 && item.size > 0) {
+        [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash. Other places still "
+                                                                     @"use it, so this frees no space.",
+                                                                     @"status after trashing a hard link"),
+                                                   item.name]];
+    } else {
+        [self setStatus:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash. Empty the Trash to "
+                                                                     @"free %@.", @"status after trashing"),
+                                                   item.name, STFormatSize(frees)]];
+    }
 }
 
 - (void)scanHomeFolder:(id)sender

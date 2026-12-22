@@ -5,6 +5,9 @@
  */
 
 #import "STScanModel.h"
+
+#include <limits.h>
+#include <sys/stat.h>
 #import "STFormat.h"
 
 #include <stdlib.h>
@@ -306,6 +309,30 @@
     }
     st_scan_unlock(_scan);
     return removed;
+}
+
+- (uint64_t)bytesFreedByRemovingNode:(uint32_t)node
+{
+    st_scan_lock(_scan);
+    uint64_t frees = st_scan_removal_frees(_scan, node);
+    st_node *n = st_scan_node(_scan, node);
+    BOOL file = n != NULL && n->type != ST_TYPE_DIR;
+    st_scan_unlock(_scan);
+    /* names outside the scanned folder are not in the tree; the file
+     * itself knows how many it has */
+    struct stat st;
+    NSData *path = [self pathBytesOfNode:node];
+    if (file && path != nil) {
+        char buffer[PATH_MAX];
+        if ([path length] < sizeof buffer) {
+            memcpy(buffer, [path bytes], [path length]);
+            buffer[[path length]] = 0;
+            if (lstat(buffer, &st) == 0 && !S_ISDIR(st.st_mode) && st.st_nlink > 1) {
+                frees = 0;
+            }
+        }
+    }
+    return frees;
 }
 
 - (BOOL)buildTiles:(st_tiles *)tiles folder:(uint32_t)node bounds:(st_rect)bounds minArea:(double)minArea

@@ -81,6 +81,11 @@ typedef struct st_arena_block {
     char data[];
 } st_arena_block;
 
+typedef struct st_link {
+    ino_t ino;
+    uint32_t node;
+} st_link;
+
 struct st_scan {
     pthread_mutex_t lock;
     pthread_cond_t wake;
@@ -102,8 +107,9 @@ struct st_scan {
     size_t stack_count;
     size_t stack_capacity;
 
-    /* inodes of files with several names, counted once */
-    ino_t *links;
+    /* files with several names, counted once: the inode and the node of
+     * the name that was counted */
+    st_link *links;
     size_t links_count;
     size_t links_capacity;
 
@@ -152,7 +158,7 @@ static uint32_t node_add(st_scan *s)
     }
     st_node *n = &s->nodes[s->count];
     memset(n, 0, sizeof *n);
-    n->parent = n->first_child = n->next_sibling = ST_NONE;
+    n->parent = n->first_child = n->next_sibling = n->link_next = ST_NONE;
     return s->count++;
 }
 
@@ -171,24 +177,26 @@ static int push(st_scan *s, st_item item)
     return 0;
 }
 
-/* Hash set of inodes with several names; open addressing. */
-static int link_seen_before(st_scan *s, ino_t ino)
+/* Hash map from inode to the first name found of a file with several
+ * names; open addressing.  Returns that node, or ST_NONE when "node" is
+ * the first name (it is then recorded). */
+static uint32_t link_first_name(st_scan *s, ino_t ino, uint32_t node)
 {
     if (s->links_count * 2 >= s->links_capacity) {
         size_t cap = s->links_capacity ? s->links_capacity * 2 : 1024;
-        ino_t *grown = calloc(cap, sizeof *grown);
+        st_link *grown = calloc(cap, sizeof *grown);
         if (grown == NULL) {
-            return 0;
+            return ST_NONE;
         }
         size_t i;
         for (i = 0; i < s->links_capacity; i++) {
-            ino_t v = s->links[i];
+            ino_t v = s->links[i].ino;
             if (v != 0) {
                 size_t h = (size_t)(v * 11400714819323198485ull) & (cap - 1);
-                while (grown[h] != 0) {
+                while (grown[h].ino != 0) {
                     h = (h + 1) & (cap - 1);
                 }
-                grown[h] = v;
+                grown[h] = s->links[i];
             }
         }
         free(s->links);
@@ -198,15 +206,16 @@ static int link_seen_before(st_scan *s, ino_t ino)
     /* inode 0 never names a file, so it marks a free slot */
     ino_t key = ino ? ino : (ino_t)-1;
     size_t h = (size_t)(key * 11400714819323198485ull) & (s->links_capacity - 1);
-    while (s->links[h] != 0) {
-        if (s->links[h] == key) {
-            return 1;
+    while (s->links[h].ino != 0) {
+        if (s->links[h].ino == key) {
+            return s->links[h].node;
         }
         h = (h + 1) & (s->links_capacity - 1);
     }
-    s->links[h] = key;
+    s->links[h].ino = key;
+    s->links[h].node = node;
     s->links_count++;
-    return 0;
+    return ST_NONE;
 }
 
 /* ---- handles ---------------------------------------------------------- */
@@ -470,10 +479,17 @@ static int append_folder(st_scan *s, uint32_t parent, st_buffer *buf, DIR *dir,
         if (e->exec) {
             n->flags |= ST_FLAG_EXEC;
         }
-        if (e->type != ST_TYPE_DIR && e->nlink > 1 && link_seen_before(s, e->ino)) {
-            n->alloc = 0;
-            n->apparent = 0;
-            n->flags |= ST_FLAG_LINK_SEEN;
+        if (e->type != ST_TYPE_DIR && e->nlink > 1) {
+            uint32_t first = link_first_name(s, e->ino, idx);
+            if (first != ST_NONE) {
+                /* counted at its first name; joins that name's ring */
+                st_node *f = &s->nodes[first];
+                n->alloc = 0;
+                n->apparent = 0;
+                n->flags |= ST_FLAG_LINK_SEEN;
+                n->link_next = f->link_next == ST_NONE ? first : f->link_next;
+                f->link_next = idx;
+            }
         }
         if (e->type == ST_TYPE_DIR) {
             folders++;
@@ -983,11 +999,108 @@ uint32_t st_scan_children(st_scan *s, uint32_t index, uint32_t *out, uint32_t ma
     return n;
 }
 
+/* Another name of file "f", in the tree and not below "gone", or ST_NONE. */
+static uint32_t name_outside(st_scan *s, uint32_t f, uint32_t gone)
+{
+    uint32_t m;
+    for (m = s->nodes[f].link_next; m != ST_NONE && m != f; m = s->nodes[m].link_next) {
+        if (!st_scan_is_below(s, m, gone)) {
+            return m;
+        }
+    }
+    return ST_NONE;
+}
+
+/* Calls "visit" for each file below and including "index" that has
+ * other names in the tree. */
+static void each_linked_file(st_scan *s, uint32_t index, void (*visit)(st_scan *, uint32_t, uint32_t, void *),
+                             void *context)
+{
+    if (s->links_count == 0) {
+        return;
+    }
+    size_t cap = 64, top = 0;
+    uint32_t *stack = malloc(cap * sizeof *stack);
+    if (stack == NULL) {
+        return;
+    }
+    stack[top++] = index;
+    while (top > 0) {
+        uint32_t i = stack[--top];
+        st_node *n = &s->nodes[i];
+        if (n->link_next != ST_NONE) {
+            visit(s, i, index, context);
+        }
+        uint32_t c;
+        for (c = n->first_child; c != ST_NONE; c = s->nodes[c].next_sibling) {
+            if (top == cap) {
+                uint32_t *grown = realloc(stack, cap * 2 * sizeof *grown);
+                if (grown == NULL) {
+                    free(stack);
+                    return;
+                }
+                stack = grown;
+                cap *= 2;
+            }
+            stack[top++] = c;
+        }
+    }
+    free(stack);
+}
+
+static void count_kept(st_scan *s, uint32_t f, uint32_t gone, void *context)
+{
+    if (!(s->nodes[f].flags & ST_FLAG_LINK_SEEN) && name_outside(s, f, gone) != ST_NONE) {
+        *(uint64_t *)context += s->nodes[f].alloc;
+    }
+}
+
+uint64_t st_scan_removal_frees(st_scan *s, uint32_t index)
+{
+    if (index >= s->count) {
+        return 0;
+    }
+    uint64_t kept = 0;
+    each_linked_file(s, index, count_kept, &kept);
+    uint64_t alloc = s->nodes[index].alloc;
+    return kept < alloc ? alloc - kept : 0;
+}
+
+/* A name of a file goes: when it carried the file's size and another
+ * name stays, that name carries it from now on; and it leaves the ring. */
+static void hand_over(st_scan *s, uint32_t f, uint32_t gone, void *context)
+{
+    (void)context;
+    st_node *n = &s->nodes[f];
+    uint32_t heir = name_outside(s, f, gone);
+    if (heir != ST_NONE && !(n->flags & ST_FLAG_LINK_SEEN)) {
+        st_node *h = &s->nodes[heir];
+        h->alloc = n->alloc;
+        h->apparent = n->apparent;
+        h->flags &= (uint8_t)~ST_FLAG_LINK_SEEN;
+        uint32_t a;
+        for (a = h->parent; a != ST_NONE; a = s->nodes[a].parent) {
+            s->nodes[a].alloc += n->alloc;
+            s->nodes[a].apparent += n->apparent;
+        }
+    }
+    uint32_t prev = f;
+    while (s->nodes[prev].link_next != f) {
+        prev = s->nodes[prev].link_next;
+    }
+    /* when only one name is left, it is a file of one name again */
+    s->nodes[prev].link_next = n->link_next == prev ? ST_NONE : n->link_next;
+    n->link_next = ST_NONE;
+}
+
 int st_scan_remove(st_scan *s, uint32_t index)
 {
     if (index == 0 || index >= s->count || (s->nodes[index].flags & ST_FLAG_REMOVED)) {
         return -1;
     }
+    /* first move the sizes of files that keep a name elsewhere, so that
+     * taking the node's size off below leaves them counted once */
+    each_linked_file(s, index, hand_over, NULL);
     st_node *n = &s->nodes[index];
     uint32_t parent = n->parent;
     /* unlink from the parent's list */

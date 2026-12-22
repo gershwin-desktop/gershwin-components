@@ -33,6 +33,7 @@
 "Hide Storage" = "Hide Storage";
 "Home Disk" = "Home Disk";
 "Home folder" = "Home folder";
+"It and everything in it use %@, but other places still use some of its files, so this frees %@. You can take it out of the Trash later." = "It and everything in it use %@, but other places still use some of its files, so this frees %@. You can take it out of the Trash later.";
 "It and everything in it use %@. You can take it out of the Trash later." = "It and everything in it use %@. You can take it out of the Trash later.";
 "It is no longer there." = "It is no longer there.";
 "It is on another disk and could not be copied to the Trash." = "It is on another disk and could not be copied to the Trash.";
@@ -49,6 +50,7 @@
 "OK" = "OK";
 "Open Folder" = "Open Folder";
 "Other" = "Other";
+"Other places still use this file, so this frees no space. You can take it out of the Trash later." = "Other places still use this file, so this frees no space. You can take it out of the Trash later.";
 "Paste" = "Paste";
 "Pictures" = "Pictures";
 "Quit Storage" = "Quit Storage";
@@ -81,6 +83,7 @@
 "\"%@\" could not be moved to the Trash." = "\"%@\" could not be moved to the Trash.";
 "\"%@\" could not be read." = "\"%@\" could not be read.";
 "\"%@\" could not be shown." = "\"%@\" could not be shown.";
-"\"%@\" is in the Trash. Empty the Trash to free its %@." = "\"%@\" is in the Trash. Empty the Trash to free its %@.";
+"\"%@\" is in the Trash. Empty the Trash to free %@." = "\"%@\" is in the Trash. Empty the Trash to free %@.";
+"\"%@\" is in the Trash. Other places still use it, so this frees no space." = "\"%@\" is in the Trash. Other places still use it, so this frees no space.";
 "byte" = "byte";
 "bytes" = "bytes";

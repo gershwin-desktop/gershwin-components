@@ -79,6 +79,11 @@ typedef NS_ENUM(NSInteger, STScanState) {
 /// Takes a node out after it went to the trash; YES when it was in.
 - (BOOL)removeNode:(uint32_t)node;
 
+/// The space moving the item to the Trash and emptying it would free:
+/// nothing for a file that other places still use (hard links), and for
+/// a folder its size less such files.
+- (uint64_t)bytesFreedByRemovingNode:(uint32_t)node;
+
 /// Lays out a folder's treemap, under the lock.
 - (BOOL)buildTiles:(st_tiles *)tiles folder:(uint32_t)node bounds:(st_rect)bounds minArea:(double)minArea;
 

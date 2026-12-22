@@ -33,6 +33,7 @@
 "Hide Storage" = "Storage ausblenden";
 "Home Disk" = "Benutzer-Festplatte";
 "Home folder" = "Benutzerordner";
+"It and everything in it use %@, but other places still use some of its files, so this frees %@. You can take it out of the Trash later." = "Der Ordner und sein Inhalt belegen %@, aber einige seiner Dateien werden noch an anderen Orten verwendet, daher werden nur %@ frei. Sie können ihn später wieder aus dem Papierkorb holen.";
 "It and everything in it use %@. You can take it out of the Trash later." = "Der Ordner und sein Inhalt belegen %@. Sie können ihn später wieder aus dem Papierkorb holen.";
 "It is no longer there." = "Es ist nicht mehr vorhanden.";
 "It is on another disk and could not be copied to the Trash." = "Es liegt auf einer anderen Festplatte und konnte nicht in den Papierkorb kopiert werden.";
@@ -49,6 +50,7 @@
 "OK" = "OK";
 "Open Folder" = "Ordner öffnen";
 "Other" = "Andere";
+"Other places still use this file, so this frees no space. You can take it out of the Trash later." = "Diese Datei wird noch an anderen Orten verwendet, daher wird kein Platz frei. Sie können sie später wieder aus dem Papierkorb holen.";
 "Paste" = "Einsetzen";
 "Pictures" = "Bilder";
 "Quit Storage" = "Storage beenden";
@@ -81,6 +83,7 @@
 "\"%@\" could not be moved to the Trash." = "\"%@\" konnte nicht in den Papierkorb gelegt werden.";
 "\"%@\" could not be read." = "\"%@\" konnte nicht gelesen werden.";
 "\"%@\" could not be shown." = "\"%@\" konnte nicht gezeigt werden.";
-"\"%@\" is in the Trash. Empty the Trash to free its %@." = "\"%@\" liegt im Papierkorb. Entleeren Sie den Papierkorb, um die %@ freizugeben.";
+"\"%@\" is in the Trash. Empty the Trash to free %@." = "\"%@\" liegt im Papierkorb. Entleeren Sie den Papierkorb, um %@ freizugeben.";
+"\"%@\" is in the Trash. Other places still use it, so this frees no space." = "\"%@\" liegt im Papierkorb. Die Datei wird noch an anderen Orten verwendet, daher wird kein Platz frei.";
 "byte" = "Byte";
 "bytes" = "Byte";
