@@ -89,6 +89,9 @@
 @property (nonatomic, readonly, copy) NSString *currentStreamURL;
 @property (nonatomic, assign) float volume;
 @property (nonatomic, assign) BOOL muted;
+/// The speed what plays goes at, at the same pitch (1 is normal); kept
+/// for the next item, so set it back to 1 for a live station.
+@property (nonatomic, assign) float playbackRate;
 /// How long stations fade in, out and into each other; 0 switches at once.
 @property (nonatomic, assign) NSTimeInterval fadeDuration;
 @property (nonatomic, readonly) NSArray *stations;

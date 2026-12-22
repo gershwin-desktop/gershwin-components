@@ -25,6 +25,9 @@
 - (void)playback:(SLPlaybackController *)playback trackDidStop:(SLTrack *)track
          outcome:(SLPlayOutcome)outcome bookmark:(NSInteger)bookmark;
 @optional
+/// A podcast episode played to its end by itself (not stopped).
+- (void)playbackEpisodeDidEnd:(SLPlaybackController *)playback;
+@optional
 /// Radio: the station list changed.
 - (void)playbackStationsDidChange:(SLPlaybackController *)playback;
 @optional
@@ -91,12 +94,22 @@
 - (void)playTracks:(NSArray *)tracks startingAt:(SLTrack *)track source:(id)source;
 - (void)playStation:(RadioStation *)station;
 - (void)playEpisodeURL:(NSString *)url title:(NSString *)title show:(NSString *)show;
+/// Plays an episode from POSITION at RATE (1 is normal speed).
+- (void)playEpisodeURL:(NSString *)url title:(NSString *)title show:(NSString *)show
+            startingAt:(NSTimeInterval)position rate:(float)rate;
+/// Whether a podcast episode plays (or is paused): Next and Previous
+/// then skip within it.
+- (BOOL)playingEpisode;
+/// The speed the episode plays at.
+@property (nonatomic, assign) float episodeRate;
 
 - (void)togglePlayPause;
 - (void)stop;
 - (void)next;
 - (void)previous;
 - (void)seekTo:(NSTimeInterval)seconds;
+/// Moves within the episode that plays by DELTA seconds.
+- (void)skipBy:(NSTimeInterval)delta;
 /// Something is chosen that Play would start or resume.
 - (BOOL)hasSomethingToPlay;
 

@@ -10,6 +10,7 @@
 #import "PlayerSession.h"
 #import "PlayerPlaylist.h"
 #import "StreamPlayer.h"
+#import "PodcastListening.h"
 #import "RadioManager.h"
 #import "RadioStation.h"
 #import "SLEqualizer.h"
@@ -410,19 +411,52 @@ static NSString *const kFadeEnabledKey = @"SoundLibraryFadeEnabled";
     _live = YES;
     _episodeTitle = nil;
     _episodeShow = nil;
+    // A live station cannot go faster than it is sent
+    [[RadioManager sharedManager] setPlaybackRate:1];
     [[RadioManager sharedManager] playStation:station];
     [self changed];
 }
 
 - (void)playEpisodeURL:(NSString *)url title:(NSString *)title show:(NSString *)show
 {
+    [self playEpisodeURL:url title:title show:show startingAt:0 rate:1];
+}
+
+- (void)playEpisodeURL:(NSString *)url title:(NSString *)title show:(NSString *)show
+            startingAt:(NSTimeInterval)position rate:(float)rate
+{
     [self stopMusic];
     _streaming = YES;
     _live = NO;
     _episodeTitle = [title copy];
     _episodeShow = [show copy];
-    [[RadioManager sharedManager] playURL:url displayName:title];
+    RadioManager *radio = [RadioManager sharedManager];
+    [radio setPlaybackRate:rate];
+    [radio playURL:url displayName:title startingAt:position];
     [self changed];
+}
+
+- (BOOL)playingEpisode
+{
+    return _streaming && !_live && [[RadioManager sharedManager] currentStreamURL] != nil;
+}
+
+- (float)episodeRate
+{
+    return [[RadioManager sharedManager] playbackRate];
+}
+
+- (void)setEpisodeRate:(float)rate
+{
+    [[RadioManager sharedManager] setPlaybackRate:rate];
+    [self changed];
+}
+
+- (void)skipBy:(NSTimeInterval)delta
+{
+    if ([self playingEpisode]) {
+        [self seekTo:PodcastSkipTarget([self position], delta, [self duration])];
+    }
 }
 
 - (void)togglePlayPause
@@ -452,6 +486,10 @@ static NSString *const kFadeEnabledKey = @"SoundLibraryFadeEnabled";
 
 - (void)next
 {
+    if ([self playingEpisode]) {
+        [self skipBy:PodcastSkipForwardSeconds];
+        return;
+    }
     if (!_streaming) {
         [self noteWatchedTrackEnded:YES];
         [_session next];
@@ -460,6 +498,10 @@ static NSString *const kFadeEnabledKey = @"SoundLibraryFadeEnabled";
 
 - (void)previous
 {
+    if ([self playingEpisode]) {
+        [self skipBy:-PodcastSkipBackSeconds];
+        return;
+    }
     if (!_streaming) {
         [self noteWatchedTrackEnded:YES];
         [_session previous];
@@ -557,12 +599,12 @@ static NSString *const kFadeEnabledKey = @"SoundLibraryFadeEnabled";
 
 - (BOOL)hasNext
 {
-    return !_streaming && [_session canGoNext];
+    return [self playingEpisode] || (!_streaming && [_session canGoNext]);
 }
 
 - (BOOL)hasPrevious
 {
-    return !_streaming && [_session canGoPrevious];
+    return [self playingEpisode] || (!_streaming && [_session canGoPrevious]);
 }
 
 - (NSString *)streamTitle
@@ -716,7 +758,12 @@ static NSString *const kFadeEnabledKey = @"SoundLibraryFadeEnabled";
 
 - (void)radioManagerDidStop:(RadioManager *)manager
 {
+    // Stopping forgets the address first; an episode that ran out keeps it
+    BOOL ended = _streaming && !_live && [manager currentStreamURL] != nil;
     [self changed];
+    if (ended && [_delegate respondsToSelector:@selector(playbackEpisodeDidEnd:)]) {
+        [_delegate playbackEpisodeDidEnd:self];
+    }
 }
 
 - (void)radioManager:(RadioManager *)manager didFailWithError:(NSString *)errorMessage

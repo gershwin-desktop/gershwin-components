@@ -200,3 +200,9 @@
 "Bookmark at %@, with a note (optional):" = "Bookmark at %@, with a note (optional):";
 "Add" = "Add";
 "Bookmark added at %@" = "Bookmark added at %@";
+
+"The feed could not be read." = "The feed could not be read.";
+
+"The server answered with error %ld." = "The server answered with error %ld.";
+
+"This is not a podcast feed." = "This is not a podcast feed.";

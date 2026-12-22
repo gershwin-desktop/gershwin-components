@@ -41,6 +41,7 @@ static const CGFloat kCrossfadeLabelWidth = 90;
     NSButton *_organizeCheck;
     NSButton *_writeTagsCheck;
     NSButton *_podcastCheck;
+    NSPopUpButton *_refreshPopUp;
     NSPopUpButton *_convertPopUp;
     NSPopUpButton *_bitRatePopUp;
 }
@@ -81,8 +82,13 @@ static const CGFloat kCrossfadeLabelWidth = 90;
     [v addSpace:METRICS_SPACE_20];
     _podcastCheck = [self check:NSLocalizedString(@"Download new podcast episodes automatically", nil)
                          action:@selector(podcastDownloadToggled:)];
+    _refreshPopUp = SLMakePopUp(@[NSLocalizedString(@"Every hour", nil), NSLocalizedString(@"Every day", nil),
+                                  NSLocalizedString(@"Every week", nil), NSLocalizedString(@"Manually", nil)],
+                                kShufflePopUpWidth, self, @selector(refreshIntervalChosen:));
+    [v addLabel:NSLocalizedString(@"Check for new episodes:", nil) controls:@[_refreshPopUp]];
+    [v addSpace:METRICS_SPACE_8];
     [v addView:_podcastCheck x:0];
-    [v addNote:NSLocalizedString(@"Podcasts are checked for new episodes every hour.", nil) x:METRICS_CHECKBOX_TITLE_INDENT];
+    [v addNote:NSLocalizedString(@"Each podcast can be set otherwise in its settings.", nil) x:METRICS_CHECKBOX_TITLE_INDENT];
     [v finish];
     return v;
 }
@@ -242,6 +248,7 @@ static const CGFloat kCrossfadeLabelWidth = 90;
     [_organizeCheck setState:[defaults boolForKey:@"SoundLibraryKeepOrganized"] ? NSOnState : NSOffState];
     [_writeTagsCheck setState:SLWritesTagsIntoFiles() ? NSOnState : NSOffState];
     [_podcastCheck setState:[SLPodcastCenter downloadsAutomatically] ? NSOnState : NSOffState];
+    [_refreshPopUp selectItemAtIndex:[self refreshIndexOf:[SLPodcastCenter refreshInterval]]];
     SLAudioFormat format = [SLConverter preferredFormat];
     [_convertPopUp selectItemWithTag:format];
     [_bitRatePopUp selectItemWithTag:[SLConverter preferredBitRate]];
@@ -343,6 +350,18 @@ static const CGFloat kCrossfadeLabelWidth = 90;
     [defaults setInteger:[[_convertPopUp selectedItem] tag] forKey:@"SoundLibraryConvertFormat"];
     [defaults setInteger:[[_bitRatePopUp selectedItem] tag] forKey:@"SoundLibraryConvertBitRate"];
     [_bitRatePopUp setEnabled:[SLConverter formatIsLossy:[SLConverter preferredFormat]]];
+}
+
+// The menu lists the intervals from the shortest, Manually last
+- (NSInteger)refreshIndexOf:(PodcastRefreshInterval)interval
+{
+    return interval == PodcastRefreshManually ? 3 : (NSInteger)interval - 1;
+}
+
+- (void)refreshIntervalChosen:(id)sender
+{
+    NSInteger i = [_refreshPopUp indexOfSelectedItem];
+    [SLPodcastCenter setRefreshInterval:i == 3 ? PodcastRefreshManually : (PodcastRefreshInterval)(i + 1)];
 }
 
 - (void)podcastDownloadToggled:(id)sender

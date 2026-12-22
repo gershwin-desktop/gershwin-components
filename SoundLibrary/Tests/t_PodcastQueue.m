@@ -1,0 +1,77 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+/* t_PodcastQueue.m - Up Next, Player's shared queue of episodes: Play
+ * Next and Play Later, an episode queued once, taking the next one out,
+ * moving and removing, and the queue kept between launches.  Works in a
+ * scratch folder. */
+
+#import <Foundation/Foundation.h>
+#include <unistd.h>
+#import "Testing.h"
+#import "PodcastQueue.h"
+#import "PodcastEpisode.h"
+
+static PodcastEpisode *episode(NSString *guid)
+{
+  PodcastEpisode *e = [[[PodcastEpisode alloc] init] autorelease];
+  [e setGuid: guid];
+  [e setTitle: [@"Episode " stringByAppendingString: guid]];
+  [e setStreamURL: [NSString stringWithFormat: @"https://example.com/%@.mp3", guid]];
+  return e;
+}
+
+static NSArray *queued(PodcastQueue *q)
+{
+  NSMutableArray *ids = [NSMutableArray array];
+  for (PodcastQueueItem *item in [q items]) {
+    [ids addObject: [[item episode] guid]];
+  }
+  return ids;
+}
+
+int main()
+{
+  NSAutoreleasePool *arp = [NSAutoreleasePool new];
+  NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:
+    [NSString stringWithFormat: @"t_PodcastQueue-%d", (int)getpid()]];
+  NSString *file = [dir stringByAppendingPathComponent: @"Podcast Up Next.plist"];
+
+  START_SET("up next")
+    PodcastQueue *q = [[[PodcastQueue alloc] initWithFile: file] autorelease];
+    PASS([q count] == 0 && [q popNext] == nil, "empty at first");
+    [q addEpisode: episode(@"a") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: NO];
+    [q addEpisode: episode(@"b") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: NO];
+    [q addEpisode: episode(@"c") feedURL: @"https://example.com/other" showName: @"Star Hour" next: YES];
+    PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"c", @"a", @"b", nil]),
+               "Play Later goes to the end, Play Next to the front");
+    [q addEpisode: episode(@"b") feedURL: @"https://example.com/feed" showName: @"Water Talk" next: YES];
+    PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"b", @"c", @"a", nil]),
+               "an episode queued again moves, it is not there twice");
+    PASS([q containsEpisode: episode(@"a")] && ![q containsEpisode: episode(@"z")], "what is queued");
+    [q moveItemAtIndex: 2 toIndex: 0];
+    PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"a", @"b", @"c", nil]), "moved to the front");
+    [q moveItemAtIndex: 0 toIndex: 9];
+    PASS_EQUAL(queued(q), ([NSArray arrayWithObjects: @"b", @"c", @"a", nil]), "moved past the end: last");
+    PASS([q save], "saved");
+
+    PodcastQueue *again = [[[PodcastQueue alloc] initWithFile: file] autorelease];
+    PASS_EQUAL(queued(again), ([NSArray arrayWithObjects: @"b", @"c", @"a", nil]), "kept between launches");
+    PodcastQueueItem *next = [again popNext];
+    PASS_EQUAL([[next episode] title], @"Episode b", "the next episode comes out");
+    PASS_EQUAL([next showName], @"Water Talk", "with its show");
+    PASS_EQUAL([next feedURL], @"https://example.com/feed", "and its feed");
+    PASS([again count] == 2, "and is no longer queued");
+    [again removeEpisode: episode(@"a")];
+    PASS_EQUAL(queued(again), ([NSArray arrayWithObject: @"c"]), "removed");
+    [again clear];
+    PASS([again count] == 0, "cleared");
+  END_SET("up next")
+
+  [[NSFileManager defaultManager] removeItemAtPath: dir error: NULL];
+  [arp release];
+  return 0;
+}

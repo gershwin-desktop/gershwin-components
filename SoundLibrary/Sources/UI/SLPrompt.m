@@ -59,6 +59,20 @@ static NSPanel *makePanel(NSString *title, CGFloat height)
     return panel;
 }
 
+CGFloat SLDialogButtonRowHeight(void)
+{
+    return buttonRowHeight();
+}
+
+BOOL SLRunDialog(NSPanel *panel, NSWindow *over, NSString *okTitle)
+{
+    SLPromptButtons *target = [[SLPromptButtons alloc] init];
+    addButtons([panel contentView], target, okTitle);
+    NSInteger answer = runPanel(panel, over);
+    (void)target;
+    return answer == NSModalResponseOK;
+}
+
 BOOL SLAskForChoices(NSWindow *over, NSString *title, NSString *message,
                      NSArray *choices, NSMutableArray *checked, NSString *okTitle)
 {

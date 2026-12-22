@@ -18,8 +18,95 @@
     NSString *_currentElement;
     BOOL _inItem;
     NSMutableArray *_currentChapters;   // Podlove Simple Chapters for _currentEpisode
+    NSInteger _notesRank;               // how rich _currentEpisode's notes are
+    NSString *_rootElement;
+    BOOL _inChannelImage;
+    PodcastFeed *_feed;                 // the channel's own details
+    NSString *_imageElementURL;         // <image><url>, if no itunes:image
 }
 @end
+
+@implementation PodcastFeed
+
+@synthesize title = _title;
+@synthesize author = _author;
+@synthesize imageURL = _imageURL;
+@synthesize summary = _summary;
+@synthesize link = _link;
+@synthesize episodes = _episodes;
+
+- (void)dealloc
+{
+    [_title release];
+    [_author release];
+    [_imageURL release];
+    [_summary release];
+    [_link release];
+    [_episodes release];
+    [super dealloc];
+}
+
+@end
+
+@implementation PodcastFeedFetch
+
+@synthesize outcome = _outcome;
+@synthesize feed = _feed;
+@synthesize etag = _etag;
+@synthesize lastModified = _lastModified;
+@synthesize errorText = _errorText;
+
+- (void)dealloc
+{
+    [_feed release];
+    [_etag release];
+    [_lastModified release];
+    [_errorText release];
+    [super dealloc];
+}
+
+@end
+
+NSString *PodcastFeedAddress(NSString *typed)
+{
+    NSString *s = [typed stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([s length] == 0) {
+        return nil;
+    }
+    // Subscribe links on web pages name the feed with schemes of their own
+    NSString *lower = [s lowercaseString];
+    NSArray *prefixes = [NSArray arrayWithObjects:@"feed:", @"itpc:", @"pcast:", @"podcast:", nil];
+    for (NSString *prefix in prefixes) {
+        if ([lower hasPrefix:prefix]) {
+            NSString *rest = [s substringFromIndex:[prefix length]];
+            NSString *restLower = [rest lowercaseString];
+            if ([restLower hasPrefix:@"http://"] || [restLower hasPrefix:@"https://"]) {
+                s = rest;
+            } else if ([rest hasPrefix:@"//"]) {
+                s = [@"http:" stringByAppendingString:rest];
+            } else {
+                s = [@"http://" stringByAppendingString:rest];
+            }
+            lower = [s lowercaseString];
+            break;
+        }
+    }
+    if ([s rangeOfString:@"://"].location == NSNotFound) {
+        s = [@"https://" stringByAppendingString:s];
+        lower = [s lowercaseString];
+    }
+    NSURL *url = [NSURL URLWithString:s];
+    if (url == nil || [s rangeOfString:@" "].location != NSNotFound) {
+        return nil;
+    }
+    if ([lower hasPrefix:@"file:"]) {
+        return [[url path] length] > 0 ? s : nil;
+    }
+    if (![lower hasPrefix:@"http://"] && ![lower hasPrefix:@"https://"]) {
+        return nil;
+    }
+    return [[url host] length] > 0 ? s : nil;
+}
 
 @implementation PodcastFeedParser
 
@@ -65,8 +152,131 @@
     });
 }
 
++ (PodcastFeed *)feedWithData:(NSData *)data
+{
+    if ([data length] == 0) {
+        return nil;
+    }
+    PodcastFeedParser *parser = [[PodcastFeedParser alloc] init];
+    NSArray *episodes = [parser parseFeedData:data];
+    PodcastFeed *feed = nil;
+    NSString *root = parser->_rootElement;
+    // A web page or an error page parses as XML at times; only RSS is a feed
+    if ([root isEqualToString:@"rss"] || [root hasSuffix:@"RDF"]) {
+        feed = [[parser->_feed retain] autorelease];
+        if ([feed imageURL] == nil) {
+            [feed setImageURL:parser->_imageElementURL];
+        }
+        [feed setEpisodes:episodes];
+    }
+    [parser release];
+    return feed;
+}
+
++ (NSURLRequest *)requestForFeedURL:(NSString *)feedURL etag:(NSString *)etag
+                       lastModified:(NSString *)lastModified
+{
+    NSURL *url = [NSURL URLWithString:feedURL ?: @""];
+    if (url == nil) {
+        return nil;
+    }
+    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url
+                                                           cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
+                                                       timeoutInterval:30.0];
+    if ([etag length] > 0) {
+        [request setValue:etag forHTTPHeaderField:@"If-None-Match"];
+    }
+    if ([lastModified length] > 0) {
+        [request setValue:lastModified forHTTPHeaderField:@"If-Modified-Since"];
+    }
+    return request;
+}
+
+static NSString *headerNamed(NSDictionary *headers, NSString *name)
+{
+    // Servers do not agree on the case of header names
+    for (NSString *key in headers) {
+        if ([key caseInsensitiveCompare:name] == NSOrderedSame) {
+            id value = [headers objectForKey:key];
+            return [value isKindOfClass:[NSString class]] && [value length] > 0 ? value : nil;
+        }
+    }
+    return nil;
+}
+
++ (PodcastFeedFetch *)fetchResultWithData:(NSData *)data response:(NSURLResponse *)response
+                                    error:(NSError *)error
+{
+    PodcastFeedFetch *result = [[[PodcastFeedFetch alloc] init] autorelease];
+    NSInteger status = 0;
+    if ([response isKindOfClass:[NSHTTPURLResponse class]]) {
+        NSHTTPURLResponse *http = (NSHTTPURLResponse *)response;
+        status = [http statusCode];
+        [result setEtag:headerNamed([http allHeaderFields], @"ETag")];
+        [result setLastModified:headerNamed([http allHeaderFields], @"Last-Modified")];
+    }
+    if (status == 304) {
+        [result setOutcome:PodcastFetchUnchanged];
+        return result;
+    }
+    if (status >= 400) {
+        [result setOutcome:PodcastFetchFailed];
+        [result setErrorText:[NSString stringWithFormat:NSLocalizedString(@"The server answered with error %ld.", @""),
+                                                        (long)status]];
+        return result;
+    }
+    if ([data length] == 0) {
+        [result setOutcome:PodcastFetchFailed];
+        [result setErrorText:[error localizedDescription] ?: NSLocalizedString(@"The feed could not be read.", @"")];
+        return result;
+    }
+    PodcastFeed *feed = [self feedWithData:data];
+    if (feed == nil) {
+        [result setOutcome:PodcastFetchFailed];
+        [result setErrorText:NSLocalizedString(@"This is not a podcast feed.", @"")];
+        return result;
+    }
+    [result setOutcome:PodcastFetchRead];
+    [result setFeed:feed];
+    return result;
+}
+
++ (void)fetchFeedURL:(NSString *)feedURL etag:(NSString *)etag lastModified:(NSString *)lastModified
+          completion:(void(^)(PodcastFeedFetch *result))completion
+{
+    NSURLRequest *request = [[self requestForFeedURL:feedURL etag:etag lastModified:lastModified] retain];
+    __block void(^savedCompletion)(PodcastFeedFetch *) = [completion copy];
+    PlayerRunInBackground(^{
+        @autoreleasepool {
+            PodcastFeedFetch *result = nil;
+            if (request == nil) {
+                result = [[PodcastFeedFetch alloc] init];
+                [result setErrorText:NSLocalizedString(@"This is not a podcast feed.", @"")];
+            } else {
+                NSURLResponse *response = nil;
+                NSError *error = nil;
+                NSData *data = [NSURLConnection sendSynchronousRequest:request returningResponse:&response
+                                                                 error:&error];
+                result = [[PodcastFeedParser fetchResultWithData:data response:response error:error] retain];
+            }
+            [request release];
+            PlayerRunOnMainThread(^{
+                if (savedCompletion) {
+                    savedCompletion(result);
+                    [savedCompletion release];
+                    savedCompletion = nil;
+                }
+                [result release];
+            });
+        }
+    });
+}
+
 - (void)dealloc
 {
+    [_rootElement release];
+    [_feed release];
+    [_imageElementURL release];
     [_episodes release];
     [_currentEpisode release];
     [_currentText release];
@@ -77,7 +287,10 @@
 
 - (NSArray *)parseFeedData:(NSData *)data
 {
+    [_episodes release];
     _episodes = [[NSMutableArray alloc] init];
+    [_feed release];
+    _feed = [[PodcastFeed alloc] init];
     NSXMLParser *parser = [[NSXMLParser alloc] initWithData:data];
     [parser setDelegate:self];
     [parser parse];
@@ -91,8 +304,14 @@
   namespaceURI:(NSString *)namespaceURI qualifiedName:(NSString *)qualifiedName
      attributes:(NSDictionary *)attributeDict
 {
+    if (_rootElement == nil) {
+        _rootElement = [elementName copy];
+    }
     if ([elementName isEqualToString:@"item"]) {
         _inItem = YES;
+        _notesRank = 0;
+        [_currentText release];
+        _currentText = nil;
         [_currentEpisode release];
         _currentEpisode = [[PodcastEpisode alloc] init];
         [_currentChapters release];
@@ -100,11 +319,27 @@
         return;
     }
     if (!_inItem) {
+        // The channel's own details, outside every item
+        if ([elementName isEqualToString:@"itunes:image"]) {
+            NSString *href = [attributeDict objectForKey:@"href"];
+            if ([_feed imageURL] == nil && [href length] > 0) {
+                [_feed setImageURL:href];
+            }
+            return;
+        }
+        if ([elementName isEqualToString:@"image"]) {
+            _inChannelImage = YES;
+        }
+        [_currentElement release];
+        _currentElement = [elementName copy];
+        [_currentText release];
+        _currentText = [[NSMutableString alloc] init];
         return;
     }
     if ([elementName isEqualToString:@"enclosure"]) {
         [_currentEpisode setStreamURL:[attributeDict objectForKey:@"url"]];
         [_currentEpisode setMimeType:[attributeDict objectForKey:@"type"]];
+        [_currentEpisode setEnclosureLength:[[attributeDict objectForKey:@"length"] longLongValue]];
         return;
     }
     // Podlove Simple Chapters: inline, one self-closing element per chapter
@@ -132,7 +367,7 @@
 
 - (void)parser:(NSXMLParser *)parser foundCharacters:(NSString *)string
 {
-    if (_inItem && _currentText) {
+    if (_currentText) {
         [_currentText appendString:string];
     }
 }
@@ -142,7 +377,7 @@
 // -foundCharacters:, as raw bytes, not through -foundCharacters: at all.
 - (void)parser:(NSXMLParser *)parser foundCDATA:(NSData *)CDATABlock
 {
-    if (!_inItem || !_currentText) {
+    if (!_currentText) {
         return;
     }
     NSString *text = [[NSString alloc] initWithData:CDATABlock encoding:NSUTF8StringEncoding];
@@ -168,6 +403,9 @@
         }
         [_currentChapters release];
         _currentChapters = nil;
+        if ([_currentEpisode notesHTML] == nil) {
+            [_currentEpisode setNotesHTML:[_currentEpisode summary]];
+        }
         if ([_currentEpisode streamURL] != nil) {
             [_episodes addObject:_currentEpisode];
         }
@@ -176,7 +414,11 @@
         _inItem = NO;
         return;
     }
-    if (!_inItem || _currentText == nil) {
+    if (!_inItem) {
+        [self endChannelElement:elementName];
+        return;
+    }
+    if (_currentText == nil) {
         return;
     }
 
@@ -194,10 +436,62 @@
         [_currentEpisode setDurationString:text];
     } else if ([elementName isEqualToString:@"itunes:summary"]) {
         [_currentEpisode setSummary:text];
-    } else if ([elementName isEqualToString:@"description"] && [[_currentEpisode summary] length] == 0) {
-        [_currentEpisode setSummary:text];
+        [self noteNotes:text rank:1];
+    } else if ([elementName isEqualToString:@"description"]) {
+        if ([[_currentEpisode summary] length] == 0) {
+            [_currentEpisode setSummary:text];
+        }
+        [self noteNotes:text rank:2];
+    } else if ([elementName isEqualToString:@"content:encoded"]) {
+        [self noteNotes:text rank:3];
+    } else if ([elementName isEqualToString:@"link"] && [text length] > 0) {
+        [_currentEpisode setLink:text];
     }
 
+    [_currentElement release];
+    _currentElement = nil;
+    [_currentText release];
+    _currentText = nil;
+}
+
+// Feeds write the same notes up to three times, plain and rich; the
+// richest wins whatever order they come in
+- (void)noteNotes:(NSString *)text rank:(NSInteger)rank
+{
+    if ([text length] > 0 && rank > _notesRank) {
+        _notesRank = rank;
+        [_currentEpisode setNotesHTML:text];
+    }
+}
+
+- (void)endChannelElement:(NSString *)elementName
+{
+    if ([elementName isEqualToString:@"image"]) {
+        _inChannelImage = NO;
+    }
+    if (_currentText == nil) {
+        return;
+    }
+    NSString *text = [_currentText stringByTrimmingCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    if ([text length] > 0) {
+        if (_inChannelImage) {
+            // The image's own title and link are not the show's
+            if ([elementName isEqualToString:@"url"] && _imageElementURL == nil) {
+                _imageElementURL = [text copy];
+            }
+        } else if ([elementName isEqualToString:@"title"] && [_feed title] == nil) {
+            [_feed setTitle:text];
+        } else if (([elementName isEqualToString:@"itunes:author"]
+                    || ([elementName isEqualToString:@"author"] && [_feed author] == nil))) {
+            [_feed setAuthor:text];
+        } else if ([elementName isEqualToString:@"description"]
+                   || ([elementName isEqualToString:@"itunes:summary"] && [_feed summary] == nil)) {
+            [_feed setSummary:text];
+        } else if ([elementName isEqualToString:@"link"] && [_feed link] == nil) {
+            [_feed setLink:text];
+        }
+    }
     [_currentElement release];
     _currentElement = nil;
     [_currentText release];

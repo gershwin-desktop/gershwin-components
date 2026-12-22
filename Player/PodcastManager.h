@@ -87,6 +87,9 @@
 /// Records that playback of this episode has started, persisted across
 /// launches - the "oldest unplayed" auto-play preference reads this.
 - (void)markEpisodePlayed:(PodcastEpisode *)episode;
+/// Marks the episodes played (YES) or not played yet (NO), with one
+/// write of the defaults.
+- (void)markEpisodes:(NSArray *)episodes played:(BOOL)played;
 
 @end
 

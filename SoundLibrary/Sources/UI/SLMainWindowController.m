@@ -59,6 +59,7 @@ static const CGFloat kViewSegmentWidth = 30.0;
 // The switcher's frame around its segments
 static const CGFloat kViewModeWidth = 126.0;
 static const CGFloat kExportPopUpWidth = 220.0;
+static const CGFloat kEpisodeFilterWidth = 120.0;
 static const NSTimeInterval kSubtitleInterval = 3.0;
 
 @implementation SLSourceItem
@@ -467,8 +468,18 @@ static NSString *SLSafeExportName(NSString *name)
     // Show All Songs stands left of the browser button
     CGFloat pushY = floor((kBottomBarHeight - METRICS_BUTTON_HEIGHT) / 2);
     _subscribeButton = SLMakePushButton(NSLocalizedString(@"Subscribe", nil), self, @selector(subscribeToPodcast:));
-    [_subscribeButton setFrameOrigin:NSMakePoint(NSMaxX([_browserButton frame]) - NSWidth([_subscribeButton frame]),
-                                                 pushY)];
+    [_subscribeButton setFrameOrigin:NSMakePoint(NSMinX([_fullScreenButton frame]) - METRICS_SPACE_12
+                                                 - NSWidth([_subscribeButton frame]), pushY)];
+    _episodeFilterPopUp = SLMakePopUp(@[NSLocalizedString(@"All Episodes", nil), NSLocalizedString(@"Unplayed", nil),
+                                        NSLocalizedString(@"Downloaded", nil), NSLocalizedString(@"Up Next", nil)],
+                                      kEpisodeFilterWidth, self, @selector(episodeFilterChosen:));
+    [_episodeFilterPopUp setFrameOrigin:NSMakePoint(NSMinX([_subscribeButton frame]) - METRICS_SPACE_8
+                                                    - kEpisodeFilterWidth,
+                                                    floor((kBottomBarHeight - NSHeight([_episodeFilterPopUp frame])) / 2))];
+    [_episodeFilterPopUp setAutoresizingMask:NSViewMinXMargin];
+    [_episodeFilterPopUp setHidden:YES];
+    [_episodeFilterPopUp selectItemAtIndex:[[NSUserDefaults standardUserDefaults] integerForKey:@"SoundLibraryPodcastFilter"]];
+    [bar addSubview:_episodeFilterPopUp];
     _showAllButton = SLMakePushButton(NSLocalizedString(@"Show All Songs", nil), self, @selector(toggleDuplicates:));
     [_showAllButton setFrameOrigin:NSMakePoint(NSMinX([_fullScreenButton frame]) - METRICS_SPACE_12
                                                - NSWidth([_showAllButton frame]), pushY)];
@@ -707,6 +718,9 @@ static NSString *SLSafeExportName(NSString *name)
     if (streams) {
         in.rowCount = (NSUInteger)[self streamRowCount];
         in.sourceCount = in.rowCount;
+        if (_selectedSource.kind == SLSourcePodcasts && ![self searchingPodcasts]) {
+            in.shownBytes = [self.podcastCenter downloadSize];
+        }
     } else {
         in.rowCount = [_displayedTracks count];
         in.sourceCount = [_sourceTracks count];
@@ -739,6 +753,10 @@ static NSString *SLSafeExportName(NSString *name)
     [_playButton setEnabled:s.playEnabled];
     [_nextButton setEnabled:s.nextEnabled];
     [_previousButton setEnabled:s.previousEnabled];
+    // While an episode plays the buttons skip within it
+    BOOL episode = [_playback playingEpisode];
+    [_previousButton setToolTip:episode ? NSLocalizedString(@"Skip back 15 seconds", nil) : NSLocalizedString(@"Previous song", nil)];
+    [_nextButton setToolTip:episode ? NSLocalizedString(@"Skip forward 30 seconds", nil) : NSLocalizedString(@"Next song", nil)];
 
     [_display setTitle:s.displayTitle];
     [_display setSubtitle:s.displaySubtitle];
@@ -779,6 +797,7 @@ static NSString *SLSafeExportName(NSString *name)
     [_repeatButton setToolTip:s.repeatToolTip];
     BOOL podcasts = _selectedSource.kind == SLSourcePodcasts;
     [_subscribeButton setHidden:!podcasts];
+    [_episodeFilterPopUp setHidden:!podcasts];
     [_showAllButton setHidden:!self.showingDuplicates];
     [_browserButton setHidden:podcasts];
 
@@ -821,6 +840,7 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (void)playbackDidChange
 {
+    [self notePodcastProgress];
     // What is coming up moves on with every song
     if (_selectedSource.kind == SLSourceComingUp
         && ![[_playback upcomingTracks] isEqualToArray:_sourceTracks]) {
@@ -1412,6 +1432,10 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (IBAction)getInfo:(id)sender
 {
+    if (_selectedSource.kind == SLSourcePodcasts) {
+        [self showEpisodeInfo];
+        return;
+    }
     NSArray *tracks = [self selectedTracks];
     if ([tracks count] == 0) {
         return;
@@ -1564,7 +1588,9 @@ static NSString *SLSafeExportName(NSString *name)
     BOOL songs = _selectedSource.kind != SLSourceRadio && _selectedSource.kind != SLSourcePodcasts;
     SLPlaylist *playlist = [self selectedPlaylist];
     if (action == @selector(downloadEpisode:) || action == @selector(deleteEpisodeDownload:)
-        || action == @selector(markEpisodePlayed:)) {
+        || action == @selector(markEpisodePlayed:) || action == @selector(markEpisodeUnplayed:)
+        || action == @selector(playEpisodeNext:) || action == @selector(playEpisodeLater:)
+        || action == @selector(removeFromUpNext:)) {
         return [self validateEpisodeItem:item];
     }
     if (action == @selector(printSongList:)) {
@@ -1578,8 +1604,12 @@ static NSString *SLSafeExportName(NSString *name)
         [item setState:[_miniWindow isVisible] ? NSOnState : NSOffState];
         return YES;
     }
-    if (action == @selector(updatePodcasts:)) {
-        return ![_podcastCenter isUpdating] && [[[PodcastManager sharedManager] subscriptions] count] > 0;
+    if (action == @selector(updatePodcasts:) || action == @selector(refreshAllPodcasts:)
+        || action == @selector(refreshPodcast:) || action == @selector(unsubscribeFromPodcast:)
+        || action == @selector(removePodcastDownloads:)
+        || action == @selector(podcastSettings:)
+        || action == @selector(markAllEpisodesPlayed:) || action == @selector(setEpisodeFilterFromMenu:)) {
+        return [self validatePodcastItem:item];
     }
     if (action == @selector(playPause:)) {
         [item setTitle:[_viewState playShowsPause] ? NSLocalizedString(@"Pause", nil) : NSLocalizedString(@"Play", nil)];
@@ -1601,6 +1631,21 @@ static NSString *SLSafeExportName(NSString *name)
             : action == @selector(setRepeatAll:) ? SLRepeatAll : SLRepeatOne;
         [item setState:[_playback repeatMode] == mode ? NSOnState : NSOffState];
         return YES;
+    }
+    if (action == @selector(skipBack:) || action == @selector(skipForward:)
+        || action == @selector(previousChapter:) || action == @selector(nextChapter:)
+        || action == @selector(setEpisodeSpeedFromMenu:)) {
+        return [self validateListeningItem:item];
+    }
+    if (action == @selector(exportPodcasts:)) {
+        return [[[PodcastManager sharedManager] subscriptions] count] > 0;
+    }
+    if (action == @selector(getInfo:) && _selectedSource.kind == SLSourcePodcasts) {
+        return [self chosenEpisode] != nil;
+    }
+    if ((action == @selector(playNext:) || action == @selector(addToComingUp:))
+        && _selectedSource.kind == SLSourcePodcasts) {
+        return [[self chosenEpisodes] count] > 0;
     }
     if (action == @selector(getInfo:) || action == @selector(newPlaylistFromSelection:)
         || action == @selector(playNext:) || action == @selector(addToComingUp:)) {

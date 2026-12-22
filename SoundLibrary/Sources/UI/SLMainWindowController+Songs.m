@@ -723,11 +723,19 @@ static NSArray *defaultColumns(void)
 
 - (IBAction)playNext:(id)sender
 {
+    if (self.selectedSource.kind == SLSourcePodcasts) {
+        [self playEpisodeNext:sender];
+        return;
+    }
     [self.playback queueTracks:[self selectedTracks] next:YES];
 }
 
 - (IBAction)addToComingUp:(id)sender
 {
+    if (self.selectedSource.kind == SLSourcePodcasts) {
+        [self playEpisodeLater:sender];
+        return;
+    }
     [self.playback queueTracks:[self selectedTracks] next:NO];
 }
 
@@ -862,6 +870,10 @@ static NSArray *defaultColumns(void)
     if ([self.browserTables indexOfObjectIdenticalTo:table] != NSNotFound
         && [cell respondsToSelector:@selector(setFont:)]) {
         [cell setFont:row == 0 ? METRICS_FONT_SYSTEM_BOLD_11 : METRICS_FONT_SYSTEM_REGULAR_11];
+    }
+    if ([self isStreamTable:table]) {
+        [self streamTable:table willDisplayCell:cell column:column row:row];
+        return;
     }
     if (table == self.songTable && [cell respondsToSelector:@selector(setTextColor:)]) {
         id t = (NSUInteger)row < [self.songRows count] ? self.songRows[row] : nil;

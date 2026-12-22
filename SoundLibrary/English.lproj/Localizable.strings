@@ -709,9 +709,6 @@
 /* ./Sources/UI/SLAppDelegate.m:186 */
 "Convert Selection" = "Convert Selection";
 
-/* ./Sources/UI/SLAppDelegate.m:188 */
-"Update Podcasts" = "Update Podcasts";
-
 /* ./Sources/UI/SLAppDelegate.m:190 */
 "Window" = "Window";
 
@@ -982,9 +979,6 @@
 /* ./Sources/UI/SLPreferencesWindow.m:82 */
 "Download new podcast episodes automatically" = "Download new podcast episodes automatically";
 
-/* ./Sources/UI/SLPreferencesWindow.m:85 */
-"Podcasts are checked for new episodes every hour." = "Podcasts are checked for new episodes every hour.";
-
 /* ./Sources/UI/SLPreferencesWindow.m:93 */
 "Fade in and out when pausing, stopping and switching" = "Fade in and out when pausing, stopping and switching";
 
@@ -1081,9 +1075,6 @@
 /* ./Sources/UI/SLMainWindowController+Streams.m:69 */
 "Download Episode" = "Download Episode";
 
-/* ./Sources/UI/SLMainWindowController+Streams.m:70 */
-"Delete Download" = "Delete Download";
-
 /* ./Sources/UI/SLMainWindowController+Streams.m:71 */
 "Mark as Played" = "Mark as Played";
 
@@ -1098,9 +1089,6 @@
 
 /* ./Sources/UI/SLMainWindowController+Streams.m:478 */
 "Address of the podcast's feed:" = "Address of the podcast's feed:";
-
-/* ./Sources/UI/SLMainWindowController+Streams.m:489 */
-"Subscribing..." = "Subscribing...";
 
 /* ./Sources/UI/SLMainWindowController+Streams.m:577 */
 "The episodes could not be loaded: %@" = "The episodes could not be loaded: %@";
@@ -1297,3 +1285,151 @@
 /* ./Sources/Import/SLTagWriter.m:287 */
 "The file could not be replaced." = "The file could not be replaced.";
 
+
+"This is not the address of a podcast feed" = "This is not the address of a podcast feed";
+
+"Type the address of the feed, as in https://example.com/feed.xml." = "Type the address of the feed, as in https://example.com/feed.xml.";
+
+"Checking the feed..." = "Checking the feed...";
+
+"The podcast could not be subscribed to" = "The podcast could not be subscribed to";
+
+"The feed could not be read." = "The feed could not be read.";
+
+"The server answered with error %ld." = "The server answered with error %ld.";
+
+"This is not a podcast feed." = "This is not a podcast feed.";
+
+"Refresh Podcast" = "Refresh Podcast";
+
+"Refresh All Podcasts" = "Refresh All Podcasts";
+
+"Unsubscribe" = "Unsubscribe";
+
+"Checking..." = "Checking...";
+
+"Every hour" = "Every hour";
+
+"Every day" = "Every day";
+
+"Every week" = "Every week";
+
+"Manually" = "Manually";
+
+"Check for new episodes:" = "Check for new episodes:";
+
+"Each podcast can be set otherwise in its settings." = "Each podcast can be set otherwise in its settings.";
+
+"All Episodes" = "All Episodes";
+
+"Downloaded" = "Downloaded";
+
+"Show All Episodes" = "Show All Episodes";
+
+"Show Unplayed Episodes" = "Show Unplayed Episodes";
+
+"Show Downloaded Episodes" = "Show Downloaded Episodes";
+
+"Mark as Unplayed" = "Mark as Unplayed";
+
+"Mark All as Played" = "Mark All as Played";
+
+"New" = "New";
+
+"Every episode of this podcast was played." = "Every episode of this podcast was played.";
+
+"No episode of this podcast is downloaded." = "No episode of this podcast is downloaded.";
+
+"Podcast Settings..." = "Podcast Settings...";
+
+"As in Preferences" = "As in Preferences";
+
+"Most Recent" = "Most Recent";
+
+"All New Episodes" = "All New Episodes";
+
+"Download:" = "Download:";
+
+"Unplayed Episodes" = "Unplayed Episodes";
+
+"Keep:" = "Keep:";
+
+"Most Recent keeps the downloads of that many of the newest episodes." = "Most Recent keeps the downloads of that many of the newest episodes.";
+
+"After a Day" = "After a Day";
+
+"After a Week" = "After a Week";
+
+"After a Month" = "After a Month";
+
+"Delete played episodes:" = "Delete played episodes:";
+
+"Settings for %@" = "Settings for %@";
+
+"Up Next" = "Up Next";
+
+"Show Up Next" = "Show Up Next";
+
+"Play Later" = "Play Later";
+
+"Remove from Up Next" = "Remove from Up Next";
+
+"Nothing is up next. Choose Play Next or Play Later for episodes to play one after the other." = "Nothing is up next. Choose Play Next or Play Later for episodes to play one after the other.";
+
+"Episode Info" = "Episode Info";
+
+"No Episode Chosen" = "No Episode Chosen";
+
+"This episode has no notes." = "This episode has no notes.";
+
+"Import Podcasts..." = "Import Podcasts...";
+
+"Export Podcasts..." = "Export Podcasts...";
+
+"Import Podcasts" = "Import Podcasts";
+
+"Export Podcasts" = "Export Podcasts";
+
+"The podcasts could not be imported" = "The podcasts could not be imported";
+
+"The podcasts could not be exported" = "The podcasts could not be exported";
+
+"%@ is not an OPML file." = "%@ is not an OPML file.";
+
+"That file lists no podcasts." = "That file lists no podcasts.";
+
+"You are subscribed to all of these podcasts already." = "You are subscribed to all of these podcasts already.";
+
+"Subscribed to 1 podcast." = "Subscribed to 1 podcast.";
+
+"Subscribed to %lu podcasts." = "Subscribed to %lu podcasts.";
+
+"Downloads" = "Downloads";
+
+"Remove Download" = "Remove Download";
+
+"Remove Downloads" = "Remove Downloads";
+
+"Skip Back 15 Seconds" = "Skip Back 15 Seconds";
+
+"Skip Forward 30 Seconds" = "Skip Forward 30 Seconds";
+
+"Previous Chapter" = "Previous Chapter";
+
+"Next Chapter" = "Next Chapter";
+
+"Chapters" = "Chapters";
+
+"No Chapters" = "No Chapters";
+
+"Chapter" = "Chapter";
+
+"Speed" = "Speed";
+
+"%@x" = "%@x";
+
+"%@ left" = "%@ left";
+
+"Skip back 15 seconds" = "Skip back 15 seconds";
+
+"Skip forward 30 seconds" = "Skip forward 30 seconds";

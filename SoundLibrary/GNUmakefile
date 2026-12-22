@@ -71,6 +71,8 @@ SL_UI = \
 	Sources/UI/SLMainWindowController+NowPlaying.m \
 	Sources/UI/SLPlaybackController.m \
 	Sources/UI/SLPodcastCenter.m \
+	Sources/UI/SLPodcastSettingsPanel.m \
+	Sources/UI/SLEpisodeNotesPanel.m \
 	Sources/UI/SLPreferencesWindow.m \
 	Sources/UI/SLPrompt.m \
 	Sources/UI/SLSmartPlaylistEditor.m \
@@ -101,7 +103,14 @@ PLAYER_ENGINE = \
 	../Player/PodcastChapter.m \
 	../Player/PodcastSearch.m \
 	../Player/PodcastFeedParser.m \
-	../Player/PodcastManager.m
+	../Player/PodcastManager.m \
+	../Player/PodcastLibrary.m \
+	../Player/PodcastShowSettings.m \
+	../Player/PodcastQueue.m \
+	../Player/PodcastShowNotes.m \
+	../Player/PodcastOPML.m \
+	../Player/PodcastListening.m \
+	../Player/PlayerResumeStore.m
 
 SoundLibrary_OBJC_FILES = $(SL_MODEL) $(SL_UI) $(PLAYER_ENGINE)
 

@@ -24,4 +24,12 @@ NSString *SLAskForText(NSWindow *over, NSString *title, NSString *prompt,
 BOOL SLAskForChoices(NSWindow *over, NSString *title, NSString *message,
                      NSArray *choices, NSMutableArray *checked, NSString *okTitle);
 
+/**
+ * Runs PANEL as a modal window over the window given, with Cancel and
+ * OKTITLE at the lower right of its content (which leaves room for them
+ * below its controls: SLDialogButtonRowHeight()).  YES for OK.
+ */
+BOOL SLRunDialog(NSPanel *panel, NSWindow *over, NSString *okTitle);
+CGFloat SLDialogButtonRowHeight(void);
+
 #endif /* SLPrompt_h */
