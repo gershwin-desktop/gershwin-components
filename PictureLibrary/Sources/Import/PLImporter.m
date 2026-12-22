@@ -88,13 +88,9 @@
         NSString *target = [_folder.path stringByAppendingPathComponent:relative];
         [fm createDirectoryAtPath:[target stringByDeletingLastPathComponent] withIntermediateDirectories:YES
                        attributes:nil error:NULL];
-        if (![fm copyItemAtPath:path toPath:target error:NULL]) {
-            return nil;
-        }
-        if (verifies && ![PLCopyCheck copyAtPath:target matchesOriginal:path]) {
-            // Only the bad copy goes; the original is never touched
-            [fm removeItemAtPath:target error:NULL];
-            *unverified = YES;
+        PLCopyOutcome outcome = [PLCopyCheck copyFileAtPath:path toPath:target verify:verifies];
+        if (outcome != PLCopyDone) {
+            *unverified = outcome == PLCopyDidNotMatch;
             return nil;
         }
         photo.path = relative;

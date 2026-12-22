@@ -100,10 +100,39 @@ int main(void)
     PASS_EQUAL([found[0] device], @"/dev/sdb1", "the device comes from the mount table");
     PASS([found[1] device] == nil, "a folder not in the table has none");
 
+    /* Another card in the same reader, mounted at the same place, before
+     * the window looked again */
+    PLCameraCard *before = found[0];
+    [fm removeItemAtPath: [media stringByAppendingPathComponent: @"EOS DIGITAL"] error: NULL];
+    makeFolder([media stringByAppendingPathComponent: @"EOS DIGITAL/DCIM/100CANON"]);
+    found = [PLCardDetector cardsFromMounts: mounts roots: roots];
+    PASS([found count] == 3 && ![found[0] isEqual: before],
+         "a card put in where another was is another card, not the one shown before");
+    PASS([[PLCardDetector cardsFromMounts: mounts roots: roots][0] isEqual: found[0]],
+         "the same card looked at again is the same");
+
     [fm removeItemAtPath: [media stringByAppendingPathComponent: @"EOS DIGITAL"] error: NULL];
     found = [PLCardDetector cardsFromMounts: mounts roots: roots];
     PASS_EQUAL(names(found), (@[@"mnt", @"NIKON D50"]), "a card taken out is gone");
   END_SET("cards")
+
+  START_SET("cards of the same name")
+    PLCameraCard *a = [[[PLCameraCard alloc] initWithMountPoint: @"/media/kim/NO NAME" device: @"/dev/sdb1"
+                                                           dcim: @"/media/kim/NO NAME/DCIM"] autorelease];
+    PLCameraCard *b = [[[PLCameraCard alloc] initWithMountPoint: @"/run/media/kim/NO NAME" device: @"/dev/sdc1"
+                                                           dcim: @"/run/media/kim/NO NAME/DCIM"] autorelease];
+    PLCameraCard *c = [[[PLCameraCard alloc] initWithMountPoint: @"/media/kim/EOS" device: @"/dev/sdd1"
+                                                           dcim: @"/media/kim/EOS/DCIM"] autorelease];
+    PLCameraCard *d = [[[PLCameraCard alloc] initWithMountPoint: @"/mnt/one/CARD" device: nil
+                                                           dcim: @"/mnt/one/CARD/DCIM"] autorelease];
+    PLCameraCard *e = [[[PLCameraCard alloc] initWithMountPoint: @"/mnt/two/CARD" device: nil
+                                                           dcim: @"/mnt/two/CARD/DCIM"] autorelease];
+    PASS_EQUAL([PLCardDetector titlesForCards: (@[c])], (@[@"EOS"]), "a card alone is called by its name");
+    PASS_EQUAL([PLCardDetector titlesForCards: (@[a, b, c])], (@[@"NO NAME (sdb1)", @"NO NAME (sdc1)", @"EOS"]),
+               "two of the same name are told apart by their devices");
+    PASS_EQUAL([PLCardDetector titlesForCards: (@[d, e])], (@[@"CARD", @"CARD 2"]),
+               "without devices they are numbered");
+  END_SET("cards of the same name")
 
   START_SET("eject")
     NSString *bin = [dir stringByAppendingPathComponent: @"bin"];
@@ -124,6 +153,19 @@ int main(void)
     card = [[[PLCameraCard alloc] initWithMountPoint: @"/mnt/cam" device: @"gphotofs" dcim: @"/mnt/cam/DCIM"]
              autorelease];
     PASS([PLCardDetector ejectArgumentsForCard: card] == nil, "nor when it is no block device");
+    NSArray *unmount = @[@"unmount", @"-b", @"/dev/sdb1"];
+    NSString *busy = [PLCardDetector ejectFailureMessageForTool: @"/usr/bin/udisksctl" arguments: unmount status: 1
+      output: @"Error unmounting /dev/sdb1: GDBus.Error:org.freedesktop.UDisks2.Error.DeviceBusy: Error unmounting /dev/sdb1: target is busy\n"];
+    PASS_EQUAL(busy, @"A program may still be using the card. Close it and try again.",
+               "a busy card is one a program still uses");
+    NSString *bus = [PLCardDetector ejectFailureMessageForTool: @"/usr/bin/udisksctl" arguments: unmount status: 1
+      output: @"\nError connecting to the udisks daemon: Could not connect: No such file or directory\n"];
+    PASS_EQUAL(bus, @"udisksctl unmount failed: Error connecting to the udisks daemon: Could not connect: No such file or directory",
+               "any other failure is said as the tool said it");
+    PASS_EQUAL([PLCardDetector ejectFailureMessageForTool: @"/usr/bin/udisksctl" arguments: unmount status: 3 output: @""],
+               @"udisksctl unmount failed with status 3.", "a failure without words gives its status");
+    PASS_EQUAL([PLCardDetector ejectFailureMessageForTool: @"/usr/bin/udisksctl" arguments: unmount status: -1 output: nil],
+               @"udisksctl could not be started.", "and a tool that does not start says so");
   END_SET("eject")
 
   [fm removeItemAtPath: dir error: NULL];

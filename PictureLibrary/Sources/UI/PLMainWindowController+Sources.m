@@ -114,6 +114,7 @@ static void collectItems(PLSourceItem *item, NSMutableDictionary *into)
 {
     PLSourceItem *devices = self.devicesGroup;
     NSMutableArray *children = [NSMutableArray array];
+    NSArray *titles = [PLCardDetector titlesForCards:cards];
     for (PLCameraCard *card in cards) {
         // The same item for the same card, so the selection survives
         PLSourceItem *item = nil;
@@ -127,6 +128,8 @@ static void collectItems(PLSourceItem *item, NSMutableDictionary *into)
             item = [self itemWithKind:PLSourceDevice title:card.name];
             item.card = card;
         }
+        // A card of the same name coming or going changes the others' titles
+        item.title = titles[[children count]];
         [children addObject:item];
     }
     [devices.children setArray:children];
@@ -145,6 +148,9 @@ static void collectItems(PLSourceItem *item, NSMutableDictionary *into)
         // The card shown was taken out
         [self selectSourceKind:PLSourceEvents];
         return;
+    }
+    if (selected.kind == PLSourceDevice) {
+        self.cardPane.title = selected.title;
     }
     NSInteger row = [self.sourceList rowForItem:selected];
     if (row >= 0 && [self.sourceList selectedRow] != row) {
@@ -254,6 +260,7 @@ static PLSourceItem *findItem(PLSourceItem *item, int64_t albumID)
     if (item.kind == PLSourceDevice) {
         self.cardPane.ejectEnabled = [self canEjectCard:item.card];
         [self.cardPane showCard:item.card known:[self knownPhotoKeys]];
+        self.cardPane.title = item.title;
     }
     [self reloadPhotos];
     [self layoutContent];
@@ -280,6 +287,18 @@ static PLSourceItem *findItem(PLSourceItem *item, int64_t albumID)
     [menu addItem:[NSMenuItem separatorItem]];
     [menu addItemWithTitle:NSLocalizedString(@"Empty Trash...", nil) action:@selector(emptyTrash:) keyEquivalent:@""];
     return menu;
+}
+
+- (void)sourceClicked:(id)sender
+{
+    // The row clicked may already count as chosen to the list (a card
+    // that took the row of one taken out), so no change is announced; what
+    // is shown follows the item clicked, not the row
+    NSInteger row = [self.sourceList clickedRow];
+    PLSourceItem *item = row >= 0 ? [self.sourceList itemAtRow:row] : nil;
+    if (item && !item.group && item != self.selectedSource) {
+        [self selectSourceItem:item];
+    }
 }
 
 - (void)sourceDoubleClicked:(id)sender

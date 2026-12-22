@@ -25,6 +25,20 @@ static NSString *writeFile(NSString *path, NSString *text, NSDate *date)
   return path;
 }
 
+/* A file a picture reader takes for a JPEG: the start and end markers,
+ * then TEXT. */
+static NSString *writeJPEG(NSString *path, NSString *text, NSDate *date)
+{
+  static const uint8_t markers[4] = {0xFF, 0xD8, 0xFF, 0xD9};
+  NSMutableData *d = [NSMutableData dataWithBytes: markers length: 4];
+  [d appendData: [text dataUsingEncoding: NSUTF8StringEncoding]];
+  [[NSFileManager defaultManager] createDirectoryAtPath: [path stringByDeletingLastPathComponent]
+                            withIntermediateDirectories: YES attributes: nil error: NULL];
+  [d writeToFile: path atomically: NO];
+  [[NSFileManager defaultManager] setAttributes: @{NSFileModificationDate: date} ofItemAtPath: path error: NULL];
+  return path;
+}
+
 static NSArray *namesOf(NSArray *items)
 {
   NSMutableArray *n = [NSMutableArray array];
@@ -49,9 +63,9 @@ int main(void)
     PASS([PLCardContents isVideoFile: @"/x/MVI_0001.MOV"] && [PLCardContents isVideoFile: @"a.mp4"]
          && [PLCardContents isVideoFile: @"00001.MTS"], "camera videos are known");
     PASS(![PLCardContents isVideoFile: @"IMG_0001.JPG"], "a photo is no video");
-    writeFile([dcim stringByAppendingPathComponent: @"101CANON/IMG_0010.JPG"], @"ten", day);
-    writeFile([dcim stringByAppendingPathComponent: @"100CANON/IMG_0002.JPG"], @"two photo", day);
-    writeFile([dcim stringByAppendingPathComponent: @"100CANON/IMG_0001.JPG"], @"one", day);
+    writeJPEG([dcim stringByAppendingPathComponent: @"101CANON/IMG_0010.JPG"], @"ten", day);
+    writeJPEG([dcim stringByAppendingPathComponent: @"100CANON/IMG_0002.JPG"], @"two photo", day);
+    writeJPEG([dcim stringByAppendingPathComponent: @"100CANON/IMG_0001.JPG"], @"one", day);
     writeFile([dcim stringByAppendingPathComponent: @"100CANON/MVI_0003.MOV"], @"a video", day);
     writeFile([dcim stringByAppendingPathComponent: @"100CANON/IMG_0001.CR2"], @"raw", day);
     writeFile([dcim stringByAppendingPathComponent: @"100CANON/._IMG_0001.JPG"], @"hidden", day);
@@ -61,14 +75,14 @@ int main(void)
                "photos and videos folder by folder, hidden files and pictures the library cannot read left out");
     PLCardItem *video = [items count] == 4 ? items[2] : nil;
     PASS(video.video && ![video isNew], "a video is not imported");
-    PASS([items count] == 4 && [items[1] fileSize] == 9, "the size of a file is known");
+    PASS([items count] == 4 && [items[1] fileSize] == 13, "the size of a file is known");
     PASS([[PLCardContents itemsInFolder: [dir stringByAppendingPathComponent: @"none"]] count] == 0,
          "a card that went has nothing");
 
     /* The library has IMG_0002.JPG as an import of it would have made it */
     PLPhoto *had = [[PLPhoto new] autorelease];
     had.originalName = @"IMG_0002.JPG";
-    had.fileSize = 9;
+    had.fileSize = 13;
     had.dateTaken = day;
     PLPhoto *other = [[PLPhoto new] autorelease];
     other.originalName = @"IMG_0010.JPG";
@@ -87,11 +101,34 @@ int main(void)
     PASS_EQUAL(namesOf([PLCardContents itemsInFolder: dcim]), namesOf(items), "reading again gives the same");
     NSArray *paths = [PLCardContents pathsOfItems: items atIndexes: all];
     PASS([paths count] == 3 && ![paths containsObject: [video path]], "the importer gets photos only");
+    PASS([PLCardContents videosLeftOfItems: items atIndexes: all] == 1, "a video chosen stays on the card");
+    PASS([PLCardContents videosLeftOfItems: items atIndexes: chosen] == 0, "one not chosen is not counted");
+    PASS([PLCardContents videosLeftOfItems: items atIndexes: nil] == 1,
+         "Import All New counts every video on the card, none of which it takes");
     PASS_EQUAL([PLCardContents statusLineForItems: items selected: 2], @"4 items, 2 new, 2 selected",
                "the bar counts what is on the card");
     PASS_EQUAL([PLCardContents statusLineForItems: @[items[0]] selected: 0], @"1 item, 1 new",
                "one of each");
+    PASS_EQUAL([PLCardContents eventNameAfterImport: @"Beach Day" imported: 3], @"",
+               "the event name is cleared once photos came in, so the next import makes its own event");
+    PASS_EQUAL([PLCardContents eventNameAfterImport: @"Beach Day" imported: 0], @"Beach Day",
+               "and kept when nothing came in, to try again");
   END_SET("what is on a card")
+
+  START_SET("photos that cannot be read")
+    NSString *bad = [dir stringByAppendingPathComponent: @"BAD/DCIM/100CANON"];
+    writeJPEG([bad stringByAppendingPathComponent: @"IMG_0001.JPG"], @"fine", day);
+    writeFile([bad stringByAppendingPathComponent: @"IMG_0002.JPG"], @"", day);
+    writeFile([bad stringByAppendingPathComponent: @"IMG_0003.JPG"], @"not a picture at all", day);
+    NSArray *items = [PLCardContents itemsInFolder: [bad stringByDeletingLastPathComponent]];
+    [PLCardContents markItems: items known: [NSSet set]];
+    PASS([items count] == 3 && ![items[0] unreadable] && [items[1] unreadable] && [items[2] unreadable],
+         "an empty file and one that is no picture cannot be read");
+    PASS_EQUAL([PLCardContents newIndexesOfItems: items], [NSIndexSet indexSetWithIndex: 0],
+               "they are neither new nor chosen, so Import All New does not fail on them again");
+    PASS_EQUAL([PLCardContents statusLineForItems: items selected: 0], @"3 items, 1 new",
+               "nor counted as new");
+  END_SET("photos that cannot be read")
 
   START_SET("checking copies")
     uint64_t sum = 0;
@@ -124,6 +161,34 @@ int main(void)
     PASS([[NSData dataWithContentsOfFile: original] length] == [[big dataUsingEncoding: NSUTF8StringEncoding] length],
          "the original is left as it was");
   END_SET("checking copies")
+
+  START_SET("copying from a card")
+    NSString *from = writeFile([dir stringByAppendingPathComponent: @"card/P150.JPG"], @"photo data", day);
+    NSString *to = [dir stringByAppendingPathComponent: @"lib/P150.JPG"];
+    [fm createDirectoryAtPath: [to stringByDeletingLastPathComponent] withIntermediateDirectories: YES
+                   attributes: nil error: NULL];
+    PASS([PLCopyCheck copyFileAtPath: from toPath: to verify: YES] == PLCopyDone, "a photo is copied and checked");
+    PASS([PLCopyCheck copyAtPath: to matchesOriginal: from], "the copy is the same");
+    PASS_EQUAL([[fm attributesOfItemAtPath: to error: NULL] fileModificationDate], day, "and keeps its date");
+
+    NSString *existing = writeFile([dir stringByAppendingPathComponent: @"lib/Other.JPG"], @"someone's", day);
+    PASS([PLCopyCheck copyFileAtPath: from toPath: existing verify: YES] == PLCopyFailed,
+         "a file already there is not written over");
+    PASS_EQUAL([NSString stringWithContentsOfFile: existing encoding: NSUTF8StringEncoding error: NULL],
+               @"someone's", "and is left as it was");
+
+    /* A folder opens but cannot be read, as a card taken out halfway */
+    NSString *broken = [dir stringByAppendingPathComponent: @"card/Gone.JPG"];
+    [fm createDirectoryAtPath: broken withIntermediateDirectories: YES attributes: nil error: NULL];
+    NSString *partial = [dir stringByAppendingPathComponent: @"lib/Gone.JPG"];
+    PASS([PLCopyCheck copyFileAtPath: broken toPath: partial verify: YES] == PLCopyFailed,
+         "a read that fails halfway fails the copy");
+    PASS(![fm fileExistsAtPath: partial], "and leaves nothing behind");
+    NSString *missing = [dir stringByAppendingPathComponent: @"lib/Missing.JPG"];
+    PASS([PLCopyCheck copyFileAtPath: [dir stringByAppendingPathComponent: @"card/none.JPG"] toPath: missing
+                              verify: NO] == PLCopyFailed && ![fm fileExistsAtPath: missing],
+         "an original that went leaves nothing either");
+  END_SET("copying from a card")
 
   START_SET("the notice")
     PLCardImportResult *r = [[PLCardImportResult new] autorelease];

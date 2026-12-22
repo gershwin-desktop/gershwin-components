@@ -238,6 +238,7 @@ static NSColor *gridColor(void)
     [_sourceList setDataSource:(id)self];
     [_sourceList setDelegate:(id)self];
     [_sourceList setTarget:self];
+    [_sourceList setAction:@selector(sourceClicked:)];
     [_sourceList setDoubleAction:@selector(sourceDoubleClicked:)];
     [_sourceList setMenu:[self sourceListMenu]];
     [_sourceList registerForDraggedTypes:@[PLPhotoIDsPboardType, NSFilenamesPboardType]];
@@ -1024,7 +1025,7 @@ static BOOL textHas(NSString *text, NSString *word)
 {
     _cardImport = NO;
     _importer.verifiesCopies = NO;
-    _cardPane.importing = NO;
+    [_cardPane importDidFinishWithCount:[photos count]];
     if ([photos count] > 0) {
         BOOL named = [_cardEventName length] > 0;
         // A name the person gave makes the import one event
@@ -1046,15 +1047,36 @@ static BOOL textHas(NSString *text, NSString *word)
     result.failed = unread;
     result.unverified = unverified;
     result.videos = _cardVideos;
-    // The marks follow what is in the library now
+    // The notice waits until the marks and the count follow what is in
+    // the library now and the cards are looked at again: while it is
+    // open nothing else is shown
     PLCameraCard *card = _cardPane.card;
+    __block NSUInteger waiting = 2;
+    __weak PLMainWindowController *weakSelf = self;
+    void (^ready)(void) = ^{
+        if (--waiting == 0) {
+            [weakSelf showCardImportNotice:result card:card];
+        }
+    };
     if (card) {
-        [_cardPane showCard:card known:[self knownPhotoKeys]];
+        [_cardPane showCard:card known:[self knownPhotoKeys] then:ready];
+    } else {
+        ready();
     }
+    [_cardWatcher lookNowThen:ready];
     [self updateView];
-    BOOL eject = card != nil && [self canEjectCard:card];
+}
+
+- (void)showCardImportNotice:(PLCardImportResult *)result card:(PLCameraCard *)card
+{
+    [self updateView];
+    // A card taken out meanwhile cannot be ejected
+    BOOL eject = card != nil && [[_cardWatcher cards] containsObject:card] && [self canEjectCard:card];
     NSInteger answer = NSRunAlertPanel([result title], @"%@", NSLocalizedString(@"OK", nil),
                                        eject ? NSLocalizedString(@"Eject", nil) : nil, nil, [result message]);
+    // The window takes the keys again, so the first click on it after the
+    // notice is a click, not only a return to the window
+    [_window makeKeyAndOrderFront:nil];
     if (eject && answer == NSAlertAlternateReturn) {
         [self ejectCard:card];
     }
@@ -1088,23 +1110,35 @@ static BOOL textHas(NSString *text, NSString *word)
 {
     @autoreleasepool {
         BOOL unmounted = NO;
+        NSString *failure = nil;
         NSUInteger step = 0;
         for (NSArray *arguments in job[@"steps"]) {
             NSTask *task = [[NSTask alloc] init];
+            NSPipe *pipe = [NSPipe pipe];
             [task setLaunchPath:job[@"tool"]];
             [task setArguments:arguments];
-            [task setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
-            [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
-            BOOL ok = NO;
+            [task setStandardOutput:pipe];
+            [task setStandardError:pipe];
+            int status = -1;
+            NSString *output = nil;
             @try {
                 [task launch];
+                // Read before waiting, so a tool that says much never
+                // blocks on a full pipe
+                NSData *said = [[pipe fileHandleForReading] readDataToEndOfFile];
                 [task waitUntilExit];
-                ok = [task terminationStatus] == 0;
+                status = [task terminationStatus];
+                output = [[NSString alloc] initWithData:said encoding:NSUTF8StringEncoding];
             } @catch (NSException *e) {
-                ok = NO;
+                status = -1;
             }
+            BOOL ok = status == 0;
             if (step == 0) {
                 unmounted = ok;
+                if (!ok) {
+                    failure = [PLCardDetector ejectFailureMessageForTool:job[@"tool"] arguments:arguments
+                                                                  status:status output:output];
+                }
             }
             // Powering off is only worth it once the card is let go; a
             // reader that cannot be powered off is still safe to unplug
@@ -1121,7 +1155,7 @@ static BOOL textHas(NSString *text, NSString *word)
             if (!unmounted) {
                 NSRunAlertPanel([NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be ejected", nil), name],
                                 @"%@", NSLocalizedString(@"OK", nil), nil, nil,
-                                NSLocalizedString(@"A program may still be using the card. Close it and try again.", nil));
+                                failure ?: @"");
             }
         });
     }

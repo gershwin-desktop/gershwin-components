@@ -9,6 +9,11 @@
 #import "PLImageInfo.h"
 #import "PLPhoto.h"
 #import "PLFormat.h"
+#include <errno.h>
+#include <fcntl.h>
+#include <unistd.h>
+#include <sys/stat.h>
+#include <sys/time.h>
 
 @implementation PLCardItem
 
@@ -28,7 +33,7 @@
 
 - (BOOL)isNew
 {
-    return !_video && !_inLibrary;
+    return !_video && !_inLibrary && !_unreadable;
 }
 
 @end
@@ -100,7 +105,11 @@
             PLPhoto *photo = [[PLPhoto alloc] init];
             photo.originalName = [item name];
             photo.fileSize = item.fileSize;
-            [photo takeInfo:[PLImageInfo infoWithContentsOfFile:item.path]];
+            PLImageInfo *info = [PLImageInfo infoWithContentsOfFile:item.path];
+            // The importer refuses what is no picture; it is marked here so
+            // it is not offered again and again
+            item.unreadable = info.format == nil;
+            [photo takeInfo:info];
             photo.dateTaken = photo.dateTaken ?: item.date;
             item.date = photo.dateTaken;
             item.width = photo.width;
@@ -131,6 +140,24 @@
         }
     }];
     return paths;
+}
+
++ (NSUInteger)videosLeftOfItems:(NSArray *)items atIndexes:(NSIndexSet *)chosen
+{
+    NSUInteger videos = 0;
+    NSUInteger i = 0;
+    for (PLCardItem *item in items) {
+        if (item.video && (chosen == nil || [chosen containsIndex:i])) {
+            videos++;
+        }
+        i++;
+    }
+    return videos;
+}
+
++ (NSString *)eventNameAfterImport:(NSString *)name imported:(NSUInteger)imported
+{
+    return imported > 0 ? @"" : (name ?: @"");
 }
 
 + (NSString *)statusLineForItems:(NSArray *)items selected:(NSUInteger)selected
@@ -174,6 +201,77 @@
     [file closeFile];
     *sum = hash;
     return YES;
+}
+
+/// Writes all of LENGTH bytes, through short writes and interruptions.
+static BOOL writeAll(int fd, const uint8_t *bytes, ssize_t length)
+{
+    while (length > 0) {
+        ssize_t n = write(fd, bytes, (size_t)length);
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+        if (n <= 0) {
+            return NO;
+        }
+        bytes += n;
+        length -= n;
+    }
+    return YES;
+}
+
++ (PLCopyOutcome)copyFileAtPath:(NSString *)source toPath:(NSString *)target verify:(BOOL)verify
+{
+    int in = open([source fileSystemRepresentation], O_RDONLY);
+    if (in < 0) {
+        return PLCopyFailed;
+    }
+    // O_EXCL: a file someone else has there is never written over, nor
+    // removed below
+    int out = open([target fileSystemRepresentation], O_WRONLY | O_CREAT | O_EXCL, 0644);
+    if (out < 0) {
+        close(in);
+        return PLCopyFailed;
+    }
+    BOOL ok = YES;
+    uint8_t buffer[1 << 16];
+    for (;;) {
+        ssize_t n = read(in, buffer, sizeof(buffer));
+        if (n < 0 && errno == EINTR) {
+            continue;
+        }
+        if (n == 0) {
+            break;
+        }
+        if (n < 0 || !writeAll(out, buffer, n)) {
+            ok = NO;
+            break;
+        }
+    }
+    struct stat st;
+    if (ok && fstat(in, &st) == 0) {
+        // The copy keeps the time it was taken at, as the original has it
+        struct timeval times[2];
+        times[0].tv_sec = st.st_atime;
+        times[0].tv_usec = 0;
+        times[1].tv_sec = st.st_mtime;
+        times[1].tv_usec = 0;
+        futimes(out, times);
+    }
+    close(in);
+    if (close(out) != 0) {
+        ok = NO;
+    }
+    if (!ok) {
+        unlink([target fileSystemRepresentation]);
+        return PLCopyFailed;
+    }
+    if (verify && ![self copyAtPath:target matchesOriginal:source]) {
+        // Only the bad copy goes; the original is never touched
+        unlink([target fileSystemRepresentation]);
+        return PLCopyDidNotMatch;
+    }
+    return PLCopyDone;
 }
 
 + (BOOL)copyAtPath:(NSString *)copy matchesOriginal:(NSString *)original

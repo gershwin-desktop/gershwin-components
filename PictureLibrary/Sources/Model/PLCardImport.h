@@ -24,6 +24,9 @@
 @property (nonatomic, assign) NSInteger height;
 @property (nonatomic, assign) NSInteger orientation;
 - (NSString *)name;
+/// The photo's header could not be read (an empty or damaged file), so
+/// it would only fail to import.
+@property (nonatomic, assign) BOOL unreadable;
 /// A photo not in the library yet.
 - (BOOL)isNew;
 @end
@@ -52,11 +55,29 @@
 /// The files the importer is given for the items at CHOSEN: photos only.
 + (NSArray *)pathsOfItems:(NSArray *)items atIndexes:(NSIndexSet *)chosen;
 
+/// The videos an import leaves on the card, for the notice: those at
+/// CHOSEN, or with nil (Import All New) every video on the card.
++ (NSUInteger)videosLeftOfItems:(NSArray *)items atIndexes:(NSIndexSet *)chosen;
+
+/// What the event name field holds after an import of IMPORTED photos
+/// named NAME: empty once photos came in, so the next import does not
+/// make a second event of the same name; kept when nothing came in, to
+/// try again.
++ (NSString *)eventNameAfterImport:(NSString *)name imported:(NSUInteger)imported;
+
 /// The bottom bar's line for a card: how much is on it, how much is new
 /// and how much is chosen.
 + (NSString *)statusLineForItems:(NSArray *)items selected:(NSUInteger)selected;
 
 @end
+
+typedef NS_ENUM(NSInteger, PLCopyOutcome) {
+    PLCopyDone,
+    /// The original could not be read or the copy not written.
+    PLCopyFailed,
+    /// The copy read back differs from the original.
+    PLCopyDidNotMatch
+};
 
 /**
  * Checks a copy against its original, read back from the disk: the same
@@ -66,6 +87,10 @@
 /// NO when the file cannot be read.
 + (BOOL)checksumOfFile:(NSString *)path into:(uint64_t *)sum;
 + (BOOL)copyAtPath:(NSString *)copy matchesOriginal:(NSString *)original;
+/// Copies SOURCE to TARGET, a file that must not exist yet, keeping its
+/// date, and with VERIFY reads the copy back.  On any failure nothing is
+/// left at TARGET, so a card taken out halfway leaves no partial file.
++ (PLCopyOutcome)copyFileAtPath:(NSString *)source toPath:(NSString *)target verify:(BOOL)verify;
 @end
 
 /// What an import from a card came to, said in a notice.

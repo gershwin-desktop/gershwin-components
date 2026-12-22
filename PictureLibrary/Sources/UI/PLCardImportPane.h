@@ -35,15 +35,22 @@
 @property (nonatomic, weak) id<PLCardImportPaneDelegate> delegate;
 @property (nonatomic, readonly) NSView *view;
 @property (nonatomic, readonly) PLCameraCard *card;
+/// Above the photos: the card's title in the source list.
+@property (nonatomic, copy) NSString *title;
 @property (nonatomic, assign) CGFloat thumbnailSize;
 /// Eject is offered (the card can be ejected on this computer).
 @property (nonatomic, assign) BOOL ejectEnabled;
 /// An import runs: the buttons wait.
 @property (nonatomic, assign) BOOL importing;
 
+/// An import of IMPORTED photos ended: the buttons are back and the
+/// event name is cleared for the next import.
+- (void)importDidFinishWithCount:(NSUInteger)imported;
 /// Shows CARD, read again; KNOWN holds the duplicate keys of the
 /// library's photos.  The same card read again keeps its pictures.
 - (void)showCard:(PLCameraCard *)card known:(NSSet *)known;
+/// The same, running DONE once the card is read and shown.
+- (void)showCard:(PLCameraCard *)card known:(NSSet *)known then:(void (^)(void))done;
 - (NSUInteger)itemCount;
 - (NSUInteger)selectionCount;
 - (NSString *)statusLine;

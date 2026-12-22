@@ -16,6 +16,11 @@ static const NSTimeInterval kInterval = 2.0;
 {
     NSTimer *_timer;
     BOOL _looking;
+    /// Asked for while a look ran, which may have read the mounts before
+    /// the change the asker knows of.
+    BOOL _lookAgain;
+    /// Run after the next look that began after they were asked for.
+    NSMutableArray *_waiting;
 }
 
 - (instancetype)init
@@ -23,6 +28,7 @@ static const NSTimeInterval kInterval = 2.0;
     self = [super init];
     if (self) {
         _cards = @[];
+        _waiting = [NSMutableArray array];
     }
     return self;
 }
@@ -51,16 +57,32 @@ static const NSTimeInterval kInterval = 2.0;
 - (void)lookNow
 {
     if (_looking) {
+        _lookAgain = YES;
         return;
     }
     _looking = YES;
-    [NSThread detachNewThreadSelector:@selector(look) toTarget:self withObject:nil];
+    _lookAgain = NO;
+    // The blocks asked for so far are run after this look
+    NSArray *then = [_waiting copy];
+    [_waiting removeAllObjects];
+    [NSThread detachNewThreadSelector:@selector(look:) toTarget:self withObject:then];
 }
 
-- (void)look
+- (void)lookNowThen:(void (^)(void))done
+{
+    [_waiting addObject:[done copy]];
+    if (_looking) {
+        _lookAgain = YES;
+        return;
+    }
+    [self lookNow];
+}
+
+- (void)look:(NSArray *)then
 {
     @autoreleasepool {
-        NSArray *found = [PLCardDetector currentCards];
+        NSArray *(^finder)(void) = self.finder;
+        NSArray *found = finder ? finder() : [PLCardDetector currentCards];
         __weak PLCardWatcher *weakSelf = self;
         PLOnMainThread(^{
             PLCardWatcher *watcher = weakSelf;
@@ -68,12 +90,17 @@ static const NSTimeInterval kInterval = 2.0;
                 return;
             }
             watcher->_looking = NO;
-            if ([found isEqual:watcher->_cards]) {
-                return;
+            if (![found isEqual:watcher->_cards]) {
+                watcher->_cards = [found copy];
+                [[NSNotificationCenter defaultCenter] postNotificationName:PLCardsDidChangeNotification
+                                                                    object:watcher];
             }
-            watcher->_cards = [found copy];
-            [[NSNotificationCenter defaultCenter] postNotificationName:PLCardsDidChangeNotification
-                                                                object:watcher];
+            for (void (^done)(void) in then) {
+                done();
+            }
+            if (watcher->_lookAgain) {
+                [watcher lookNow];
+            }
         });
     }
 }

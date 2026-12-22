@@ -58,10 +58,12 @@ static const NSUInteger kCachedPictures = 400;
     NSCache *_pictures;
     /// Pictures being made, and those that could not be.
     NSMutableSet *_requested;
-    NSMutableSet *_unreadable;
+    NSMutableSet *_unmadePictures;
     /// Counts the cards shown, so a slow read of an earlier one is dropped.
     NSUInteger _generation;
     BOOL _reading;
+    /// Run when the card being read is shown.
+    NSMutableArray *_whenRead;
 }
 
 - (instancetype)initWithThumbnails:(PLThumbnailCache *)thumbnails
@@ -74,7 +76,8 @@ static const NSUInteger kCachedPictures = 400;
         _pictures = [[NSCache alloc] init];
         [_pictures setCountLimit:kCachedPictures];
         _requested = [NSMutableSet set];
-        _unreadable = [NSMutableSet set];
+        _whenRead = [NSMutableArray array];
+        _unmadePictures = [NSMutableSet set];
         [self buildViews];
     }
     return self;
@@ -199,21 +202,38 @@ static const NSUInteger kCachedPictures = 400;
 
 - (void)showCard:(PLCameraCard *)card known:(NSSet *)known
 {
+    [self showCard:card known:known then:nil];
+}
+
+- (void)runWhenRead
+{
+    NSArray *blocks = [_whenRead copy];
+    [_whenRead removeAllObjects];
+    for (void (^done)(void) in blocks) {
+        done();
+    }
+}
+
+- (void)showCard:(PLCameraCard *)card known:(NSSet *)known then:(void (^)(void))done
+{
+    if (done) {
+        [_whenRead addObject:[done copy]];
+    }
     BOOL same = [card isEqual:_card];
     _card = card;
     _generation++;
-    [_titleLabel setStringValue:card.name ?: @""];
     if (!same) {
         _items = @[];
         [_indexOfPath removeAllObjects];
         [_pictures removeAllObjects];
         [_requested removeAllObjects];
-        [_unreadable removeAllObjects];
+        [_unmadePictures removeAllObjects];
         [_eventField setStringValue:@""];
         [_grid selectIndexes:[NSIndexSet indexSet]];
         [_grid reloadData];
     }
     if (card == nil) {
+        [self runWhenRead];
         return;
     }
     _reading = YES;
@@ -252,6 +272,7 @@ static const NSUInteger kCachedPictures = 400;
     [_grid selectIndexes:[PLCardContents newIndexesOfItems:items]];
     [self updateControls];
     [_delegate cardPaneDidChange:self];
+    [self runWhenRead];
 }
 
 - (NSUInteger)itemCount
@@ -272,6 +293,12 @@ static const NSUInteger kCachedPictures = 400;
     return [PLCardContents statusLineForItems:_items selected:[self selectionCount]];
 }
 
+- (void)setTitle:(NSString *)title
+{
+    _title = [title copy];
+    [_titleLabel setStringValue:title ?: @""];
+}
+
 - (void)setEjectEnabled:(BOOL)enabled
 {
     _ejectEnabled = enabled;
@@ -282,6 +309,12 @@ static const NSUInteger kCachedPictures = 400;
 {
     _importing = importing;
     [self updateControls];
+}
+
+- (void)importDidFinishWithCount:(NSUInteger)imported
+{
+    [_eventField setStringValue:[PLCardContents eventNameAfterImport:[self eventName] imported:imported]];
+    self.importing = NO;
 }
 
 - (void)updateControls
@@ -308,32 +341,29 @@ static const NSUInteger kCachedPictures = 400;
             [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
-- (void)importIndexes:(NSIndexSet *)indexes
+/// VIDEOINDEXES are the items whose videos the notice counts; nil for
+/// all of them.
+- (void)importIndexes:(NSIndexSet *)indexes videosOf:(NSIndexSet *)videoIndexes
 {
     NSArray *paths = [PLCardContents pathsOfItems:_items atIndexes:indexes];
     if ([paths count] == 0 || _importing) {
         NSBeep();
         return;
     }
-    __block NSUInteger videos = 0;
-    [indexes enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) {
-        if (i < [self->_items count] && [self->_items[i] video]) {
-            videos++;
-        }
-    }];
+    NSUInteger videos = [PLCardContents videosLeftOfItems:_items atIndexes:videoIndexes];
     [_delegate cardPane:self importPaths:paths videos:videos eventName:[self eventName]];
 }
 
 - (void)importSelected:(id)sender
 {
-    [self importIndexes:[_grid selectedIndexes]];
+    [self importIndexes:[_grid selectedIndexes] videosOf:[_grid selectedIndexes]];
 }
 
 - (void)importAllNew:(id)sender
 {
     NSIndexSet *fresh = [PLCardContents newIndexesOfItems:_items];
     [_grid selectIndexes:fresh];
-    [self importIndexes:fresh];
+    [self importIndexes:fresh videosOf:nil];
 }
 
 - (void)eject:(id)sender
@@ -377,7 +407,7 @@ static const NSUInteger kCachedPictures = 400;
         return [self videoPicture];
     }
     NSImage *picture = [_pictures objectForKey:item.path];
-    if (picture || [_requested containsObject:item.path] || [_unreadable containsObject:item.path]) {
+    if (picture || [_requested containsObject:item.path] || [_unmadePictures containsObject:item.path]) {
         return picture;
     }
     [_requested addObject:item.path];
@@ -404,7 +434,7 @@ static const NSUInteger kCachedPictures = 400;
     [_requested removeObject:path];
     // One that could not be made is not tried again for this card
     if (image == nil) {
-        [_unreadable addObject:path];
+        [_unmadePictures addObject:path];
         return;
     }
     [_pictures setObject:image forKey:path];
@@ -444,6 +474,9 @@ static const NSUInteger kCachedPictures = 400;
     PLCardItem *item = _items[index];
     if (item.video) {
         return NSLocalizedString(@"Video", nil);
+    }
+    if (item.unreadable) {
+        return NSLocalizedString(@"Unreadable", nil);
     }
     return item.inLibrary ? NSLocalizedString(@"Imported", nil) : nil;
 }

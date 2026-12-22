@@ -7,6 +7,7 @@
 #import "PLCameraCard.h"
 #include <stdio.h>
 #include <unistd.h>
+#include <sys/stat.h>
 #if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
 #include <sys/param.h>
 #include <sys/ucred.h>
@@ -38,7 +39,8 @@
     }
     PLCameraCard *card = other;
     return [_mountPoint isEqual:card.mountPoint] && [_dcimPath isEqual:card.dcimPath]
-        && (_device == card.device || [_device isEqual:card.device]);
+        && (_device == card.device || [_device isEqual:card.device])
+        && (_stamp == card.stamp || [_stamp isEqual:card.stamp]);
 }
 
 - (NSUInteger)hash
@@ -191,7 +193,14 @@ static NSString *dcimFolderIn(NSString *path)
         if (dcim == nil) {
             continue;
         }
-        [cards addObject:[[PLCameraCard alloc] initWithMountPoint:point device:deviceOf[point] dcim:dcim]];
+        PLCameraCard *card = [[PLCameraCard alloc] initWithMountPoint:point device:deviceOf[point] dcim:dcim];
+        struct stat st;
+        if (stat([dcim fileSystemRepresentation], &st) == 0) {
+            card.stamp = [NSString stringWithFormat:@"%llu:%llu:%lld.%09ld", (unsigned long long)st.st_dev,
+                                                    (unsigned long long)st.st_ino, (long long)st.st_ctim.tv_sec,
+                                                    (long)st.st_ctim.tv_nsec];
+        }
+        [cards addObject:card];
     }
     [cards sortUsingComparator:^NSComparisonResult(PLCameraCard *a, PLCameraCard *b) {
         // Lowercased first: the numeric search ignores the case flag
@@ -199,6 +208,35 @@ static NSString *dcimFolderIn(NSString *path)
         return r != NSOrderedSame ? r : [a.mountPoint compare:b.mountPoint];
     }];
     return cards;
+}
+
++ (NSArray *)titlesForCards:(NSArray *)cards
+{
+    NSCountedSet *names = [[NSCountedSet alloc] init];
+    for (PLCameraCard *card in cards) {
+        [names addObject:card.name ?: @""];
+    }
+    NSMutableArray *titles = [NSMutableArray array];
+    NSMutableDictionary *seen = [NSMutableDictionary dictionary];
+    for (PLCameraCard *card in cards) {
+        NSString *name = card.name ?: @"";
+        if ([names countForObject:name] < 2) {
+            [titles addObject:name];
+            continue;
+        }
+        NSUInteger n = [seen[name] unsignedIntegerValue] + 1;
+        seen[name] = @(n);
+        // The device is what the person can find again (in Disk Utility,
+        // in the system's messages); a number when the system gave none
+        if ([card.device hasPrefix:@"/dev/"]) {
+            [titles addObject:[NSString stringWithFormat:@"%@ (%@)", name, [card.device lastPathComponent]]];
+        } else if (n == 1) {
+            [titles addObject:name];
+        } else {
+            [titles addObject:[NSString stringWithFormat:@"%@ %lu", name, (unsigned long)n]];
+        }
+    }
+    return titles;
 }
 
 + (NSArray *)systemMounts
@@ -257,6 +295,28 @@ static NSString *dcimFolderIn(NSString *path)
         }
     }
     return nil;
+}
+
++ (NSString *)ejectFailureMessageForTool:(NSString *)tool arguments:(NSArray *)arguments status:(int)status
+                                  output:(NSString *)output
+{
+    NSString *name = [tool lastPathComponent];
+    if (status < 0) {
+        return [NSString stringWithFormat:NSLocalizedString(@"%@ could not be started.", nil), name];
+    }
+    if ([output rangeOfString:@"busy" options:NSCaseInsensitiveSearch].location != NSNotFound) {
+        return NSLocalizedString(@"A program may still be using the card. Close it and try again.", nil);
+    }
+    NSString *step = [arguments count] > 0 ? [NSString stringWithFormat:@"%@ %@", name, arguments[0]] : name;
+    // The first line that says something; the tool's later lines repeat it
+    NSCharacterSet *space = [NSCharacterSet whitespaceAndNewlineCharacterSet];
+    for (NSString *line in [output componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]]) {
+        NSString *said = [line stringByTrimmingCharactersInSet:space];
+        if ([said length] > 0) {
+            return [NSString stringWithFormat:NSLocalizedString(@"%@ failed: %@", nil), step, said];
+        }
+    }
+    return [NSString stringWithFormat:NSLocalizedString(@"%@ failed with status %d.", nil), step, status];
 }
 
 + (NSArray *)ejectArgumentsForCard:(PLCameraCard *)card

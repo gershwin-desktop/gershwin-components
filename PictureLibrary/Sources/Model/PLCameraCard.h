@@ -27,6 +27,10 @@
 /// The block device, when the mount table names one.
 @property (nonatomic, readonly, copy) NSString *device;
 @property (nonatomic, readonly, copy) NSString *dcimPath;
+/// Which file system the DCIM folder is on and when it was made, so a
+/// card put in where another was, under the same name and device, is
+/// not taken for the one before.
+@property (nonatomic, copy) NSString *stamp;
 
 - (instancetype)initWithMountPoint:(NSString *)mountPoint device:(NSString *)device dcim:(NSString *)dcim;
 @end
@@ -51,6 +55,11 @@
 /// by name, each once.
 + (NSArray *)cardsFromMounts:(NSArray *)mounts roots:(NSArray *)roots;
 
+/// What the source list calls each of CARDS: its name, and when two
+/// have the same name, its device after it ("NO NAME (sdb1)"), or a
+/// number when there is no device to tell them apart.
++ (NSArray *)titlesForCards:(NSArray *)cards;
+
 /// This computer's mount table.
 + (NSArray *)systemMounts;
 
@@ -63,6 +72,13 @@
 /// The udisksctl argument lists that eject CARD (unmount, then power
 /// off), or nil when its device is not known.
 + (NSArray *)ejectArgumentsForCard:(PLCameraCard *)card;
+
+/// What to tell the person when the eject step ARGUMENTS of TOOL ended
+/// with STATUS (-1 when it could not be started) and wrote OUTPUT: a
+/// busy card is one a program still uses; anything else is said as the
+/// tool said it.
++ (NSString *)ejectFailureMessageForTool:(NSString *)tool arguments:(NSArray *)arguments status:(int)status
+                                  output:(NSString *)output;
 
 @end
 
