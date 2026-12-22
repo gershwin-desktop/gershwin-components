@@ -1,0 +1,197 @@
+/* t_Treemap.m - the squarified layout: rectangles tile the area exactly,
+ * never overlap, stay close to squares, and cope with tiny and empty
+ * items; the tiles of a scanned folder; the shading.  Headless.
+ *
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+#import <Foundation/Foundation.h>
+#import "Testing.h"
+#include "STTreemap.h"
+#include "STKind.h"
+#include "STTestTree.h"
+
+#include <math.h>
+
+static NSString * const kToolDescription = @"Squarified treemap layout";
+
+static int inside(st_rect r, st_rect b)
+{
+    double e = 1e-9;
+    return r.w >= 0 && r.h >= 0 && r.x >= b.x - e && r.y >= b.y - e
+        && r.x + r.w <= b.x + b.w + e && r.y + r.h <= b.y + b.h + e;
+}
+
+static double overlap(st_rect a, st_rect b)
+{
+    double w = fmin(a.x + a.w, b.x + b.w) - fmax(a.x, b.x);
+    double h = fmin(a.y + a.h, b.y + b.h) - fmax(a.y, b.y);
+    return (w > 0 && h > 0) ? w * h : 0;
+}
+
+static double aspect(st_rect r)
+{
+    if (r.w <= 0 || r.h <= 0) {
+        return 1;
+    }
+    return r.w > r.h ? r.w / r.h : r.h / r.w;
+}
+
+/* Checks a layout; returns the worst aspect ratio, or -1 when broken. */
+static double check(const double *sizes, size_t n, st_rect b, const char *what)
+{
+    st_rect *out = calloc(n, sizeof *out);
+    st_squarify(sizes, n, b, out);
+    double total = 0, area = 0, worst = 1, overlaps = 0;
+    int allInside = 1, proportional = 1, finite = 1;
+    size_t i, j;
+    for (i = 0; i < n; i++) {
+        total += sizes[i];
+    }
+    for (i = 0; i < n; i++) {
+        double a = out[i].w * out[i].h;
+        finite &= isfinite(out[i].x) && isfinite(out[i].y) && isfinite(out[i].w) && isfinite(out[i].h);
+        allInside &= inside(out[i], b);
+        area += a;
+        double want = total > 0 ? sizes[i] / total * b.w * b.h : 0;
+        if (fabs(a - want) > 1e-6 * b.w * b.h + 1e-9) {
+            proportional = 0;
+        }
+        if (sizes[i] > 0 && sizes[i] / total > 1e-4) {
+            worst = fmax(worst, aspect(out[i]));
+        }
+        for (j = i + 1; j < n; j++) {
+            overlaps += overlap(out[i], out[j]);
+        }
+    }
+    free(out);
+    PASS(finite, "%s: all numbers are finite", what);
+    PASS(allInside, "%s: every rectangle lies inside", what);
+    PASS(proportional, "%s: each area matches its size", what);
+    if (total > 0) {
+        PASS(fabs(area - b.w * b.h) < 1e-6 * b.w * b.h, "%s: together they cover the area exactly", what);
+    }
+    PASS(overlaps < 1e-6 * b.w * b.h, "%s: no two overlap", what);
+    return worst;
+}
+
+int main(void)
+{
+    NSAutoreleasePool *arp = [NSAutoreleasePool new];
+    printf("# %s\n", [kToolDescription UTF8String]);
+
+    /* the example of the paper: 6 6 4 3 2 2 1 in a 6 by 4 rectangle */
+    double paper[] = { 6, 6, 4, 3, 2, 2, 1 };
+    st_rect b = { 0, 0, 6, 4 };
+    double worst = check(paper, 7, b, "the paper's example");
+    PASS(worst <= 3.0, "its tiles are close to square (worst %.2f)", worst);
+
+    /* many random sizes in a wide area */
+    double *random = malloc(1000 * sizeof *random);
+    size_t i;
+    srand(42);
+    for (i = 0; i < 1000; i++) {
+        random[i] = (double)(rand() % 100000 + 1);
+    }
+    for (i = 0; i < 1000; i++) {
+        size_t k;
+        for (k = i + 1; k < 1000; k++) {
+            if (random[k] > random[i]) {
+                double t = random[i];
+                random[i] = random[k];
+                random[k] = t;
+            }
+        }
+    }
+    st_rect wide = { 10, 20, 1200, 300 };
+    worst = check(random, 1000, wide, "1000 random sizes");
+    PASS(worst < 6.0, "they stay reasonably square (worst %.2f)", worst);
+
+    /* one huge item and many tiny ones */
+    double tiny[200];
+    tiny[0] = 1e12;
+    for (i = 1; i < 200; i++) {
+        tiny[i] = 1;
+    }
+    check(tiny, 200, (st_rect){ 0, 0, 800, 600 }, "tiny items next to a huge one");
+
+    /* empty items and nothing at all */
+    double zeros[] = { 5, 3, 0, 0 };
+    st_rect out[4];
+    st_squarify(zeros, 4, (st_rect){ 0, 0, 100, 100 }, out);
+    PASS(out[2].w * out[2].h == 0 && out[3].w * out[3].h == 0, "empty items get no area");
+    double none[] = { 0, 0 };
+    st_squarify(none, 2, (st_rect){ 0, 0, 100, 100 }, out);
+    PASS(out[0].w * out[0].h == 0 && isfinite(out[0].x), "all-empty sizes give empty tiles");
+    double single[] = { 7 };
+    st_squarify(single, 1, (st_rect){ 3, 4, 50, 20 }, out);
+    PASS(out[0].x == 3 && out[0].y == 4 && out[0].w == 50 && out[0].h == 20, "a single item fills it all");
+
+    /* the tiles of a scanned folder */
+    char *root = st_make_scratch("t_Treemap");
+    int r = open(root, O_RDONLY | O_DIRECTORY);
+    mkdirat(r, "Music", 0755);
+    int m = openat(r, "Music", O_RDONLY | O_DIRECTORY);
+    char name[32];
+    for (i = 0; i < 30; i++) {
+        snprintf(name, sizeof name, "song%zu.mp3", i);
+        st_make_file(m, name, 40000 + i * 1000);
+    }
+    close(m);
+    st_make_file(r, "photo.jpg", 300000);
+    st_make_file(r, "film.mkv", 600000);
+    close(r);
+    st_scan *scan = st_scan_start(root, NULL);
+    st_scan_wait(scan);
+
+    st_tiles tiles = { 0 };
+    st_rect area = { 0, 0, 400, 300 };
+    PASS(st_treemap_build(scan, 0, area, 4.0, &tiles) == 0, "a folder's treemap is built");
+    double topArea = 0;
+    int songs = 0, kindsRight = 1;
+    for (i = 0; i < tiles.count; i++) {
+        st_tile *t = &tiles.tiles[i];
+        if (t->depth == 0) {
+            topArea += t->rect.w * t->rect.h;
+        }
+        if (t->depth == 1 && t->leaf) {
+            songs++;
+            kindsRight &= t->kind == ST_KIND_MUSIC;
+        }
+    }
+    PASS(fabs(topArea - 400 * 300) < 1e-6, "its top tiles cover the view");
+    PASS(songs == 30 && kindsRight, "the songs inside the folder are tiles of their own, as music");
+
+    long hit = st_tiles_hit(&tiles, 200, 150);
+    PASS(hit >= 0 && tiles.tiles[hit].leaf, "a point finds the innermost tile under it");
+    st_rect hr = tiles.tiles[hit].rect;
+    PASS(200 >= hr.x && 200 <= hr.x + hr.w && 150 >= hr.y && 150 <= hr.y + hr.h, "which contains the point");
+    PASS(st_tiles_hit(&tiles, 500, 500) == -1, "outside the view nothing is hit");
+
+    uint8_t *pixels = calloc(400 * 300, 4);
+    double colors[ST_KIND_COUNT][3];
+    for (i = 0; i < ST_KIND_COUNT; i++) {
+        colors[i][0] = 0.4;
+        colors[i][1] = 0.6;
+        colors[i][2] = 0.8;
+    }
+    st_treemap_render(&tiles, pixels, 400, 300, 400 * 4, (const double (*)[3])colors);
+    int painted = 1, varies = 0;
+    uint8_t first = pixels[0];
+    for (i = 0; i < 400 * 300; i++) {
+        painted &= pixels[i * 4 + 3] == 255;
+        varies |= pixels[i * 4] != first;
+    }
+    PASS(painted, "every pixel is painted");
+    PASS(varies, "the cushions are shaded");
+    free(pixels);
+
+    st_tiles_free(&tiles);
+    st_scan_free(scan);
+    st_remove_scratch(root);
+    free(root);
+    free(random);
+    [arp release];
+    return 0;
+}
