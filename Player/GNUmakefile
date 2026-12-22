@@ -48,6 +48,7 @@ Player_HEADER_FILES = \
 	PlayerToolbar.h \
 	PlayerAsync.h \
 	PlayerMediaInfo.h \
+	PlayerResumeStore.h \
 	RadioStation.h \
 	RadioBrowser.h \
 	StreamPlayer.h \
@@ -75,6 +76,7 @@ Player_OBJC_FILES = \
 	PlayerToolbar.m \
 	PlayerAsync.m \
 	PlayerMediaInfo.m \
+	PlayerResumeStore.m \
 	RadioStation.m \
 	RadioBrowser.m \
 	StreamPlayer.m \
