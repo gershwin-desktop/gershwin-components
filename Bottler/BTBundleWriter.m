@@ -104,6 +104,15 @@ static BOOL fail(NSError **error, NSString *text)
                                                            error:error];
 }
 
+/* Foundation says only that writing failed, not why. */
+- (BOOL)writeResource:(NSData *)data name:(NSString *)name error:(NSError **)error
+{
+    NSString *path = [[self resources] stringByAppendingPathComponent:name];
+    return [data writeToFile:path options:NSDataWritingAtomic error:NULL]
+        || fail(error, [NSString stringWithFormat:
+            NSLocalizedString(@"\"%@\" cannot be written.", @"Error with a path"), path]);
+}
+
 - (BOOL)writeInfo:(NSDictionary *)info
           iconPNG:(NSData *)icon
          launcher:(NSString *)launcherPath
@@ -119,9 +128,7 @@ static BOOL fail(NSError **error, NSString *text)
     [all setObject:[program lowercaseString] forKey:@"GSX11WindowClass"];
     if (icon != nil) {
         NSString *iconName = [_name stringByAppendingPathExtension:@"png"];
-        if (![icon writeToFile:[[self resources] stringByAppendingPathComponent:iconName]
-                       options:NSDataWritingAtomic
-                         error:error]) {
+        if (![self writeResource:icon name:iconName error:error]) {
             return NO;
         }
         [all setObject:iconName forKey:@"NSIcon"];
@@ -130,10 +137,7 @@ static BOOL fail(NSError **error, NSString *text)
                                                               format:NSPropertyListXMLFormat_v1_0
                                                              options:0
                                                                error:error];
-    if (data == nil
-        || ![data writeToFile:[[self resources] stringByAppendingPathComponent:@"Info.plist"]
-                      options:NSDataWritingAtomic
-                        error:error]) {
+    if (data == nil || ![self writeResource:data name:@"Info.plist" error:error]) {
         return NO;
     }
     NSString *launcher = [_work stringByAppendingPathComponent:_name];

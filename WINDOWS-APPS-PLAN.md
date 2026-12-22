@@ -179,6 +179,8 @@ S5 decides whether the approach is good enough as it is. Report its numbers befo
 | 4 | Compatibility window, part offered after a failed launch |
 | 5 | FreeBSD and NextBSD x86_64 (S6) |
 | 6 | aarch64; export of an application that needs nothing installed |
+| 1 | Menus of Windows programs with classic menus in the global menu bar (section 13); a switch per program |
+| Later | Programs that exist only as an MSIX package, unpacked and started directly (section 13) |
 | Later | Tray icons of Windows programs go into MenuNext.app, on the `rewrite` branch of `gershwin-developer` |
 
 **Done for phase 2:** on a clean Linux system, without knowing Wine, somebody turns these into applications: Notepad++, 7-Zip, IrfanView, SumatraPDF (portable), KeePass (.NET), and a VB6 program that lacks its runtime. Each opens a document by double-click, has its own Dock icon, quits from the menu, survives a move, and leaves nothing behind.
@@ -248,6 +250,35 @@ Tried with Notepad++, 7-Zip, SumatraPDF, PuTTY, KeePass, HeidiSQL, VLC, WinMerge
 - **Second processes:** with a plain launcher a detached one ends up without an owner. With the subreaper it stays with its application.
 - **Quit from the menu bar:** 7-Zip, Notepad++, VSCodium and Firefox close their windows in 0.3 to 0.4 s. The Dock's dot stays another 3.5 to 5 s, until Wine's own services end. WinMerge hangs when quitting, also in Wine without Gershwin. Not measured for the other five.
 - **Needs a change in `gershwin-windowmanager`:** when a Windows program loses the focus, Wine asks the window manager to activate the root window. It obeys, no window is active, and the menu bar shows the wrong program. Ignoring such requests made 9 of 9 activations right.
-- **Documents:** the first one opens with the program. When the program runs already, Workspace only brings it to the front and the document is not opened, as with every program that is not one of the desktop's own. The launcher has to answer such requests itself; to be done with phase 2.
+- **Documents** open in the running program too: the launcher answers Workspace's requests itself (0.3 to 0.45 s with SumatraPDF and Notepad++). "Quit" in the menu bar and a click in the Dock work.
+- **Document icons and types** measured: SumatraPDF 30 types with 3 icons of its own, VLC 121, 7-Zip 40 with 27 icons once its associations are turned on, Notepad++ none. The desktop's own applications stay the default for their types.
+- Left to do: several files opened at once lose the second one, because Workspace asks only once, before the program can answer (`openFile:` in `gershwin-workspace`). A new application shows its types only after `make_services`, which Bottler has to run. VLC opens a second window per document unless the arguments of its registered open command are passed. Types that a program registers later (7-Zip) need a second look at the registry when it ends.
 - **Exit status:** Workspace shows every status but 0 as an "Application Error". Windows programs end with any number, so the launcher reports only a Wine that did not start.
 - **Open:** a tray icon (KeePass) appears as a small stray window until there is a tray. Windows programs believe that they run as administrator; some put that into their title or warn about it.
+
+### Menus in the global menu bar - possible for classic Windows menus
+
+Tried with a prototype and 18 programs. Notepad++'s menus appeared in the menu bar, a click there made a new document, a shortcut worked, and dimmed items were right when a menu opened.
+
+| Result | Programs |
+| --- | --- |
+| Menu read completely, the bar in the window hidden (9) | Notepad++, 7-Zip, IrfanView, AkelPad, Double Commander, MPC-HC, WinDirStat, Code::Blocks, HeidiSQL |
+| Partly readable, bar cannot be hidden (3) | VLC, KeePass, WinSCP |
+| Nothing usable (6) | SumatraPDF, foobar2000, Audacity 4, GIMP, Firefox, VSCodium |
+
+- Wine lets no other process read the contents of a menu, so a small DLL has to run inside the program, in a 32 and a 64-bit version. Reading a menu takes 4 to 75 ms.
+- Design: a helper for each kind of program reads menus and starts commands; the launcher passes them to Menu through its Distributed Objects interface, for which Menu needs no change and no D-Bus is needed. A program without a readable menu keeps its own bar.
+- To solve: a menu announced late showed only after the window got the focus again; new states have to be sent on every press of the menu bar; commands have to be held back while a dialog is open; the hidden menu still opens with Alt; a helper that ends has to take its hooks along. Stability over hours was not tested, and every program needs a switch to turn it off.
+- Programs with the newer XAML menus: Wine 11.0 has almost nothing of `windows.ui.xaml`, so the older kind does not run at all. The newer kind (WinUI 3) was not tested.
+
+### Programs from the Store - partly possible, small gain
+
+- 240 of the 17,530 listed programs (1.4 %) exist only as MSIX or APPX. 166 of these are real programs (0.95 %), the rest are components, extensions and Linux systems. How many exist only in the Store itself is unknown, because the list does not contain it.
+- Bottler does not download from the Store: the official way needs a Microsoft work account, and the standard license covers use on Windows devices and consoles only.
+- MSIX packages whose address winget gives were unpacked and started, 8 programs: ImageMagick and Charles work; MyMoney.Net, ImageGlass and Firefox fail on gaps in Wine that have nothing to do with the packaging; Windows Terminal, WinGet Studio and Screenbox need parts of Windows that Wine does not have (XAML, `icu.dll`).
+- WinUI 3 and UWP programs do not run, also not on the development version of Wine (12.0-rc3).
+- Bottles and winetricks closed such requests as not planned. Nothing was found in the descriptions of Lutris, Heroic, PlayOnLinux, Proton and umu-launcher. Two young projects that change Wine claim support for UWP; neither was tried.
+
+Steps: first say why a program is not offered, and look for the maker's classic installer (about a day). Later ordinary programs without XAML, up to about 80, of which perhaps half would work (one to two weeks). WinUI 3 is tried again with each Wine version. UWP is not planned. Effort and gain are guesses.
+
+Text for a program that cannot run: "Windows Terminal cannot be used here. It needs parts of Windows that are not available yet."

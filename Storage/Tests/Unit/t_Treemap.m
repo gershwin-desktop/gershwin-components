@@ -77,31 +77,9 @@ static void make_chain(const char *root, int depth)
 {
     int fd = open(root, O_RDONLY | O_DIRECTORY);
     mkdirat(fd, "chain", 0755);
-    int cur = openat(fd, "chain", O_RDONLY | O_DIRECTORY);
+    int top = openat(fd, "chain", O_RDONLY | O_DIRECTORY);
     close(fd);
-    int i;
-    for (i = 0; i < depth && cur >= 0; i++) {
-        int next = -1;
-        if (mkdirat(cur, "d", 0755) == 0) {
-            next = openat(cur, "d", O_RDONLY | O_DIRECTORY);
-            if (next < 0) {
-                unlinkat(cur, "d", AT_REMOVEDIR);
-            }
-        }
-        if (next < 0) {
-            /* Some container file systems refuse to go on a few
-               thousand levels down; the chain ends where it could be
-               opened, with the picture at its bottom all the same. */
-            fprintf(stderr, "chain stopped at %d\n", i);
-            break;
-        }
-        close(cur);
-        cur = next;
-    }
-    if (cur >= 0) {
-        st_make_file(cur, "bottom.jpg", 100000);
-        close(cur);
-    }
+    st_make_chain(top, (size_t)depth, "bottom.jpg", 100000);
 }
 
 static double aspect(st_rect r)

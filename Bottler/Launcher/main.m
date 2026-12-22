@@ -10,14 +10,17 @@
 
 #import <Foundation/Foundation.h>
 #import "BTBundleKeys.h"
+#import "BTDesktopRequests.h"
 #import "BTLaunchArguments.h"
 #import "BTPrefix.h"
 #import "BTWineLinks.h"
 #import "BTWineStore.h"
 
 #include <errno.h>
+#include <fcntl.h>
 #include <math.h>
 #include <signal.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -29,15 +32,39 @@
 #include <sys/procctl.h>
 #endif
 
-static volatile sig_atomic_t endRequested = 0;
-
 /* What the child ends with when Wine cannot be started. */
 static const int noWineStatus = 127;
 
-static void requestEnd(int number)
+/* A signal handler may do little more than write, and what it writes wakes
+   the run loop, which also waits for the desktop's requests. */
+static int signalPipe[2];
+
+static void noteSignal(int number)
 {
-    (void)number;
-    endRequested = 1;
+    int before = errno;
+    char mark = number == SIGCHLD ? 'c' : 'e';
+    ssize_t written = write(signalPipe[1], &mark, 1);
+    (void)written;
+    errno = before;
+}
+
+static BOOL watchSignals(void)
+{
+    struct sigaction action;
+    memset(&action, 0, sizeof(action));
+    action.sa_handler = noteSignal;
+    action.sa_flags = SA_RESTART;
+    if (pipe(signalPipe) != 0) {
+        return NO;
+    }
+    for (int i = 0; i < 2; i++) {
+        /* A full pipe already holds enough to wake the run loop. */
+        if (fcntl(signalPipe[i], F_SETFL, O_NONBLOCK) != 0) {
+            return NO;
+        }
+    }
+    return sigaction(SIGCHLD, &action, NULL) == 0 && sigaction(SIGTERM, &action, NULL) == 0
+        && sigaction(SIGINT, &action, NULL) == 0 && sigaction(SIGHUP, &action, NULL) == 0;
 }
 
 /* Wine detaches the second processes of a program.  They come back to this
@@ -73,16 +100,159 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
     const char *directory = [folder fileSystemRepresentation];
     pid_t child = fork();
     if (child == 0) {
+        /* Wine's processes must not hold on to the application's name. */
+        closefrom(3);
         if (directory == NULL || chdir(directory) == 0) {
             execve(arguments[0], arguments, environment);
         }
         fprintf(stderr, "%s: %s\n", arguments[0], strerror(errno));
         _exit(noWineStatus);
     }
+    for (char **argument = arguments; *argument != NULL; argument++) {
+        free(*argument);
+    }
+    free(arguments);
     return child;
 }
 
-static int run(void)
+/* The program while it runs, with all processes that came from it. */
+@interface BTRunningProgram : NSObject <BTDesktopRequestHandler, RunLoopEvents>
+{
+    BTPrefix *_prefix;
+    NSArray *_command;
+    NSString *_folder;
+    char **_environment;
+    BTDesktopRequests *_requests;
+    pid_t _first;
+    int _result;
+    BOOL _ending;
+    BOOL _ended;
+}
+
+- (id)initWithPrefix:(BTPrefix *)prefix command:(NSArray *)command folder:(NSString *)folder;
+/* Returns the launcher's exit status once the last process has ended. */
+- (int)runWithArguments:(NSArray *)arguments requests:(BTDesktopRequests *)requests;
+
+@end
+
+@implementation BTRunningProgram
+
+- (id)initWithPrefix:(BTPrefix *)prefix command:(NSArray *)command folder:(NSString *)folder
+{
+    self = [super init];
+    if (self != nil) {
+        _prefix = [prefix retain];
+        _command = [command copy];
+        _folder = [folder copy];
+        NSMutableArray *variables = [NSMutableArray array];
+        NSDictionary *environment = [prefix environmentWithBase:[[NSProcessInfo processInfo] environment]];
+        for (NSString *name in environment) {
+            [variables addObject:[NSString stringWithFormat:@"%@=%@", name, [environment objectForKey:name]]];
+        }
+        _environment = cStrings(variables);
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    for (char **variable = _environment; *variable != NULL; variable++) {
+        free(*variable);
+    }
+    free(_environment);
+    [_prefix release];
+    [_command release];
+    [_folder release];
+    [super dealloc];
+}
+
+- (pid_t)startWithArguments:(NSArray *)arguments
+{
+    return start([_command arrayByAddingObjectsFromArray:BTLaunchArguments(arguments, _prefix)],
+                 _environment, _folder);
+}
+
+/* A program that has one window for everything passes the document on to the
+   one that runs already, as in Windows; any other opens a second window. */
+- (BOOL)openArguments:(NSArray *)arguments
+{
+    return !_ending && [self startWithArguments:arguments] > 0;
+}
+
+- (void)bringForward
+{
+    [_requests raiseWindows];
+}
+
+/* Without force, this closes the windows, and the program may ask what to do
+   with unsaved documents. */
+- (void)askToQuit
+{
+    NSString *program = [[[_command objectAtIndex:1] componentsSeparatedByString:@"\\"] lastObject];
+    start(@[[_prefix winePath], @"taskkill.exe", @"/im", program], _environment, nil);
+}
+
+- (void)collectEndedProcesses
+{
+    for (;;) {
+        int status = 0;
+        pid_t ended = waitpid(-1, &status, WNOHANG);
+        if (ended < 0 && errno == EINTR) {
+            continue;
+        }
+        if (ended <= 0) {
+            _ended = ended < 0;
+            return;
+        }
+        /* Workspace reports every status but 0 as an error of the application.
+           Windows programs end with any number after normal use, and Wine
+           shows a crash itself, so only a Wine that did not start counts. */
+        if (ended == _first && WIFEXITED(status) && WEXITSTATUS(status) == noWineStatus) {
+            _result = 1;
+        }
+    }
+}
+
+- (void)receivedEvent:(void *)data type:(RunLoopEventType)type extra:(void *)extra forMode:(NSString *)mode
+{
+    (void)data;
+    (void)type;
+    (void)extra;
+    (void)mode;
+    char marks[64];
+    ssize_t count;
+    BOOL end = NO;
+    while ((count = read(signalPipe[0], marks, sizeof(marks))) > 0) {
+        end = end || memchr(marks, 'e', (size_t)count) != NULL;
+    }
+    if (end && !_ending) {
+        _ending = YES;
+        start(@[[_prefix wineServerPath], @"-k"], _environment, nil);
+    }
+    [self collectEndedProcesses];
+}
+
+- (int)runWithArguments:(NSArray *)arguments requests:(BTDesktopRequests *)requests
+{
+    _requests = requests;
+    _first = [self startWithArguments:arguments];
+    if (_first < 0) {
+        return fail([NSString stringWithUTF8String:strerror(errno)]);
+    }
+    NSRunLoop *loop = [NSRunLoop currentRunLoop];
+    [loop addEvent:(void *)(intptr_t)signalPipe[0] type:ET_RDESC watcher:self forMode:NSDefaultRunLoopMode];
+    while (!_ended) {
+        NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+        [loop runMode:NSDefaultRunLoopMode beforeDate:[NSDate distantFuture]];
+        [pool release];
+    }
+    [loop removeEvent:(void *)(intptr_t)signalPipe[0] type:ET_RDESC forMode:NSDefaultRunLoopMode all:YES];
+    return _result;
+}
+
+@end
+
+static int run(BTDesktopRequests *requests)
 {
     NSBundle *bundle = [NSBundle mainBundle];
     NSDictionary *info = [bundle infoDictionary];
@@ -113,17 +283,8 @@ static int run(void)
         }
     }
 
-    NSArray *arguments = [[NSProcessInfo processInfo] arguments];
     NSMutableArray *command = [NSMutableArray arrayWithObjects:[prefix winePath], program, nil];
     [command addObjectsFromArray:[info objectForKey:BTArgumentsKey] ?: @[]];
-    [command addObjectsFromArray:
-        BTLaunchArguments([arguments subarrayWithRange:NSMakeRange(1, [arguments count] - 1)], prefix)];
-    NSMutableArray *variables = [NSMutableArray array];
-    NSDictionary *environment = [prefix environmentWithBase:[[NSProcessInfo processInfo] environment]];
-    for (NSString *name in environment) {
-        [variables addObject:[NSString stringWithFormat:@"%@=%@", name, [environment objectForKey:name]]];
-    }
-    char **cEnvironment = cStrings(variables);
     NSString *folder = [prefix pathForWindowsPath:[info objectForKey:BTWorkingFolderKey]];
     if (folder == nil) {
         folder = [[prefix pathForWindowsPath:program] stringByDeletingLastPathComponent];
@@ -133,42 +294,31 @@ static int run(void)
             NSLocalizedString(@"The program \"%@\" is missing.", @"Error with a Windows path"), program]);
     }
 
-    struct sigaction action;
-    memset(&action, 0, sizeof(action));
-    action.sa_handler = requestEnd;
-    if (!keepDescendants() || sigaction(SIGTERM, &action, NULL) != 0 || sigaction(SIGINT, &action, NULL) != 0
-        || sigaction(SIGHUP, &action, NULL) != 0) {
+    if (!keepDescendants() || !watchSignals()) {
         return fail([NSString stringWithUTF8String:strerror(errno)]);
     }
-    pid_t child = start(command, cEnvironment, folder);
-    if (child < 0) {
-        return fail([NSString stringWithUTF8String:strerror(errno)]);
-    }
-    int result = 0;
-    BOOL ending = NO;
-    for (;;) {
-        int status = 0;
-        pid_t ended = waitpid(-1, &status, 0);
-        if (ended < 0 && errno == ECHILD) {
-            return result;
-        }
-        /* Workspace reports every status but 0 as an error of the application.
-           Windows programs end with any number after normal use, and Wine
-           shows a crash itself, so only a Wine that did not start counts. */
-        if (ended == child && WIFEXITED(status) && WEXITSTATUS(status) == noWineStatus) {
-            result = 1;
-        }
-        if (endRequested && !ending) {
-            ending = YES;
-            start(@[[prefix wineServerPath], @"-k"], cEnvironment, nil);
-        }
-    }
+    BTRunningProgram *running = [[[BTRunningProgram alloc] initWithPrefix:prefix command:command
+                                                                   folder:folder] autorelease];
+    [requests setHandler:running];
+    NSArray *arguments = [[NSProcessInfo processInfo] arguments];
+    return [running runWithArguments:[arguments subarrayWithRange:NSMakeRange(1, [arguments count] - 1)]
+                            requests:requests];
 }
 
 int main(void)
 {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
-    int result = run();
+    BTDesktopRequests *requests = [[BTDesktopRequests alloc]
+        initWithApplicationPath:[[NSBundle mainBundle] bundlePath]];
+    /* First of all, because Workspace asks for the second of several
+       documents a moment after it has started the application with the first.
+       What it asks waits for the run loop.  A second copy of the same
+       application runs without the name, and the desktop goes on talking to
+       the first. */
+    [requests start];
+    int result = run(requests);
+    [requests stop];
+    [requests release];
     [pool release];
     return result;
 }

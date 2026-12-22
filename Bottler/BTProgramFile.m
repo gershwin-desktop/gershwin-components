@@ -292,7 +292,8 @@ static BOOL ResourceFolder(const BTImage *image, uint64_t folder, uint32_t *name
     return YES;
 }
 
-/* identifier < 0 takes the first entry, whatever its name. */
+/* identifier < 0 takes an entry by its place, whatever its name: -1 is the
+   first, -2 the second. */
 static BOOL ResourceEntry(const BTImage *image, uint64_t folder, int64_t identifier, uint32_t *value)
 {
     uint32_t named;
@@ -301,7 +302,12 @@ static BOOL ResourceEntry(const BTImage *image, uint64_t folder, int64_t identif
     {
         return NO;
     }
-    for (uint32_t i = identifier < 0 ? 0 : named; i < total; i++)
+    uint64_t place = identifier < 0 ? (uint64_t)-(identifier + 1) : named;
+    if (place >= total)
+    {
+        return NO;
+    }
+    for (uint32_t i = (uint32_t)place; i < total; i++)
     {
         uint64_t entry = folder + 16 + (uint64_t)i * 8;
         if (!InFile(image, entry, 8))
@@ -722,7 +728,7 @@ static NSData *PNGWithBitmap(const uint8_t *p, uint32_t length)
 typedef struct {
     uint32_t side;
     uint32_t bits;
-    uint32_t identifier;
+    uint64_t entry;
 } BTIconImage;
 
 static int CompareIconImages(const void *a, const void *b)
@@ -740,17 +746,20 @@ static int CompareIconImages(const void *a, const void *b)
     return 0;
 }
 
-static NSData *ReadIcon(const BTImage *image)
+NSData *BTLargestIconPNG(const uint8_t *directory, uint64_t length, uint32_t entrySize, BTIconPictureFinder find)
 {
-    BTRange group;
-    if (!FindResource(image, kResourceIconGroup, -1, &group) || group.size < 6)
+    BTImage list;
+    memset(&list, 0, sizeof(list));
+    list.bytes = directory;
+    list.length = length;
+    if (length < 6)
     {
         return nil;
     }
-    uint32_t count = Read16(image, group.offset + 4);
-    if (count > (group.size - 6) / 14)
+    uint32_t count = Read16(&list, 4);
+    if (count > (length - 6) / entrySize)
     {
-        count = (group.size - 6) / 14;
+        count = (uint32_t)((length - 6) / entrySize);
     }
     if (count > kMaxIconImages)
     {
@@ -759,35 +768,55 @@ static NSData *ReadIcon(const BTImage *image)
     BTIconImage images[64];
     for (uint32_t i = 0; i < count; i++)
     {
-        uint64_t entry = group.offset + 6 + (uint64_t)i * 14;
-        uint32_t side = image->bytes[entry];
-        uint32_t colors = image->bytes[entry + 2];
+        uint64_t entry = 6 + (uint64_t)i * entrySize;
+        uint32_t side = directory[entry];
+        uint32_t colors = directory[entry + 2];
         images[i].side = side == 0 ? 256 : side;
-        images[i].bits = Read16(image, entry + 6);
+        images[i].bits = Read16(&list, entry + 6);
         if (images[i].bits == 0)
         {
             /* Old icons give the number of colors instead. */
             images[i].bits = colors == 2 ? 1 : (colors == 16 ? 4 : 8);
         }
-        images[i].identifier = Read16(image, entry + 12);
+        images[i].entry = entry;
     }
     qsort(images, count, sizeof(images[0]), CompareIconImages);
     for (uint32_t i = 0; i < count; i++)
     {
-        BTRange range;
-        if (!FindResource(image, kResourceIcon, images[i].identifier, &range) || range.size < 8)
+        const uint8_t *p = NULL;
+        uint32_t size = 0;
+        if (!find(directory + images[i].entry, &p, &size) || size < 8)
         {
             continue;
         }
-        const uint8_t *p = image->bytes + range.offset;
-        NSData *png = memcmp(p, kPNGSignature, 8) == 0 ? CheckedPNG(p, range.size)
-                                                       : PNGWithBitmap(p, range.size);
+        NSData *png = memcmp(p, kPNGSignature, 8) == 0 ? CheckedPNG(p, size) : PNGWithBitmap(p, size);
         if (png != nil)
         {
             return png;
         }
     }
     return nil;
+}
+
+static NSData *ReadIcon(const BTImage *image, int index)
+{
+    BTRange group;
+    int64_t name = index < 0 ? -(int64_t)index : -(int64_t)index - 1;
+    if (!FindResource(image, kResourceIconGroup, name, &group))
+    {
+        return nil;
+    }
+    return BTLargestIconPNG(image->bytes + group.offset, group.size, 14,
+                            ^BOOL(const uint8_t *entry, const uint8_t **bytes, uint32_t *size) {
+        BTRange range;
+        if (!FindResource(image, kResourceIcon, entry[12] | (entry[13] << 8), &range))
+        {
+            return NO;
+        }
+        *bytes = image->bytes + range.offset;
+        *size = range.size;
+        return YES;
+    });
 }
 
 #pragma mark Headers
@@ -1098,13 +1127,18 @@ static BOOL WithMappedFile(NSString *path, NSError **error, BOOL (^body)(const u
 
 - (NSData *)iconPNGData
 {
+    return [self iconPNGDataAtIndex:0];
+}
+
+- (NSData *)iconPNGDataAtIndex:(int)index
+{
     __block NSData *png = nil;
     BOOL (^read)(const uint8_t *, uint64_t) = ^BOOL(const uint8_t *bytes, uint64_t length) {
         BTImage image;
         uint64_t header;
         if (OpenImage(&image, bytes, length, &header, NULL))
         {
-            png = ReadIcon(&image);
+            png = ReadIcon(&image, index);
         }
         return png != nil;
     };

@@ -5,6 +5,7 @@
  */
 
 #import <Foundation/Foundation.h>
+#include <stdint.h>
 
 extern NSString * const BTProgramFileErrorDomain;
 
@@ -35,6 +36,15 @@ typedef NS_ENUM(NSInteger, BTProgramKind) {
 
 /** "x86", "x86_64", "arm64" or "unknown". */
 NSString *BTArchitectureName(BTArchitecture architecture);
+
+/** Finds the picture that an entry of an icon's directory names. */
+typedef BOOL (^BTIconPictureFinder)(const uint8_t *entry, const uint8_t **bytes, uint32_t *size);
+/**
+ * The largest readable picture of one icon as PNG, or nil.  The directory
+ * lists its pictures, in a program (entries of 14 bytes) as in an .ico file
+ * (16 bytes).
+ */
+NSData *BTLargestIconPNG(const uint8_t *directory, uint64_t length, uint32_t entrySize, BTIconPictureFinder find);
 
 /**
  * What the headers of a Windows program file (.exe, .dll, .ocx) say.
@@ -103,5 +113,7 @@ NSString *BTArchitectureName(BTArchitecture architecture);
  * each call, because most callers never need it.
  */
 - (NSData *)iconPNGData;
+/** The same for any icon: its place, or below zero its resource number. */
+- (NSData *)iconPNGDataAtIndex:(int)index;
 
 @end
