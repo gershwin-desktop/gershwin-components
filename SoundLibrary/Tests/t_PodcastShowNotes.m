@@ -65,6 +65,26 @@ int main()
     PASS_EQUAL(linked(n, 0), @"https://example.com/", "its place after a paragraph");
   END_SET("links")
 
+  START_SET("emphasis")
+    PodcastShowNotes *n = [PodcastShowNotes notesWithHTML:
+      @"<p>This has <b>bold notes</b>, <strong>strong ones</strong> and <em>a stress</em> <i>or two </i>.</p>"];
+    PASS_EQUAL([n text], @"This has bold notes, strong ones and a stress or two .", "the text of emphasis");
+    NSArray *bold = [n boldRanges];
+    PASS([bold count] == 2, "two bold places");
+    PASS_EQUAL([[n text] substringWithRange: [[bold objectAtIndex: 0] rangeValue]], @"bold notes", "b is bold");
+    PASS_EQUAL([[n text] substringWithRange: [[bold objectAtIndex: 1] rangeValue]], @"strong ones", "strong is bold");
+    NSArray *italic = [n italicRanges];
+    PASS([italic count] == 2, "two slanted places");
+    PASS_EQUAL([[n text] substringWithRange: [[italic objectAtIndex: 0] rangeValue]], @"a stress", "em slants");
+    PASS_EQUAL([[n text] substringWithRange: [[italic objectAtIndex: 1] rangeValue]], @"or two", "i slants, without the space after");
+    n = [PodcastShowNotes notesWithHTML: @"<b>never closed"];
+    PASS([[n boldRanges] count] == 1
+         && [[[n text] substringWithRange: [[[n boldRanges] objectAtIndex: 0] rangeValue]] isEqual: @"never closed"],
+         "an emphasis not closed lasts to the end");
+    n = [PodcastShowNotes notesWithHTML: @"a</b> <b></b>b"];
+    PASS([[n boldRanges] count] == 0, "stray and empty emphasis is none");
+  END_SET("emphasis")
+
   [arp release];
   return 0;
 }

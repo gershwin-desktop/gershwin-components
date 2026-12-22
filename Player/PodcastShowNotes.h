@@ -35,6 +35,8 @@
 @private
     NSString *_text;
     NSArray *_links;
+    NSArray *_boldRanges;
+    NSArray *_italicRanges;
 }
 
 + (instancetype)notesWithHTML:(NSString *)html;
@@ -42,6 +44,10 @@
 @property (nonatomic, readonly, copy) NSString *text;
 /// PodcastNoteLink objects in the order they appear.
 @property (nonatomic, readonly, copy) NSArray *links;
+/// Where the notes are bold (b, strong) and slanted (i, em), as NSValue
+/// ranges of the text in order, so emphasis reads as written.
+@property (nonatomic, readonly, copy) NSArray *boldRanges;
+@property (nonatomic, readonly, copy) NSArray *italicRanges;
 
 @end
 
