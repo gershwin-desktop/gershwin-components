@@ -202,10 +202,10 @@ st_mount *st_volumes_read(size_t *count)
 #else
     struct statfs *fs = NULL;
     int n = getmntinfo(&fs, MNT_NOWAIT);
-    int i;
-    for (i = 0; i < n; i++) {
-        if (add_mount(&list, count, &cap, fs[i].f_mntfromname, fs[i].f_mntonname,
-                      fs[i].f_fstypename) != 0) {
+    int m;
+    for (m = 0; m < n; m++) {
+        if (add_mount(&list, count, &cap, fs[m].f_mntfromname, fs[m].f_mntonname,
+                      fs[m].f_fstypename) != 0) {
             break;
         }
     }
