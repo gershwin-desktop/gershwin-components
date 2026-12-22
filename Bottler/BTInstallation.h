@@ -10,14 +10,16 @@
 
 extern NSString * const BTInstallationErrorDomain;
 
+@class BTInstallerRun;
+
 typedef NS_ENUM(NSInteger, BTInstallationError) {
     /** The file is no Windows program or installer. */
     BTInstallationErrorFile = 1,
-    /** The installer was canceled or failed. */
+    /** The installer ended with an error or was canceled in its window. */
     BTInstallationErrorInstaller,
-    /** It ended, but there is no program to start. */
-    BTInstallationErrorNoProgram,
-    BTInstallationErrorSystem
+    BTInstallationErrorCanceled,
+    /** It ended, but there is no program to start, or not the wanted one. */
+    BTInstallationErrorNoProgram
 };
 
 /** Picks one of several BTProgramChoice objects; nil cancels. */
@@ -45,7 +47,10 @@ typedef void (^BTInstallationStatus)(NSString *text);
     BOOL _isInstaller;
     BOOL _keepsUnfinished;
     NSArray *_missingFiles;
-    id _run;
+    NSString *_wantedProgram;
+    NSDictionary *_personalFolders;
+    BTInstallerRun *_run;
+    BOOL _isCanceled;
 }
 
 /**
@@ -61,6 +66,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
  * unless set; the list knows better.
  */
 @property (nonatomic, assign) BOOL isInstaller;
+/** Windows folder name -> path; the person's own unless set. */
+@property (nonatomic, copy) NSDictionary *personalFolders;
 /** What the list calls the program; else the installer's own name is used. */
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *version;
@@ -69,6 +76,11 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, copy) NSString *installerArguments;
 /** Exit codes besides 0 that mean success. */
 @property (nonatomic, copy) NSArray *successCodes;
+/**
+ * The one to start, instead of asking: a file name such as "psftp.exe" or
+ * the name of a shortcut.
+ */
+@property (nonatomic, copy) NSString *wantedProgram;
 /** Asked only when several programs could be meant; without it, the first is taken. */
 @property (nonatomic, copy) BTProgramChooser chooser;
 @property (nonatomic, copy) BTInstallationStatus status;
@@ -79,10 +91,16 @@ typedef void (^BTInstallationStatus)(NSString *text);
 - (NSString *)runWithError:(NSError **)error;
 /** From any thread: the person says that the installer is finished. */
 - (void)finishInstaller;
+/** From any thread: ends the installer; nothing is left behind. */
+- (void)cancel;
 
 /** BTMissingFile objects: libraries the new program needs and nobody has. */
 @property (nonatomic, readonly) NSArray *missingFiles;
 
+/** Whether this is a file that can be opened at all. */
++ (BOOL)checkFileAtPath:(NSString *)path error:(NSError **)error;
+/** "msi", "nullsoft", "inno" or "burn", as winget calls them, or nil. */
++ (NSString *)installerTypeOfFileAtPath:(NSString *)path;
 /** YES for a file that installs a program, NO for the program itself. */
 + (BOOL)isInstallerAtPath:(NSString *)path;
 

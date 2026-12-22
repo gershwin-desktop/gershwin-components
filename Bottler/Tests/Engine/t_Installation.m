@@ -1,0 +1,149 @@
+/* t_Installation.m - an installer turned into an application, with a script
+   in the place of Wine.
+
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+#import "BTTestFolder.h"
+#import "BTTestIcons.h"
+#import "BTTestShortcut.h"
+#import "Testing.h"
+#import "BTInstallation.h"
+#import "BTProgramFolder.h"
+
+/* Prepares a Windows folder, and installs by copying what is in "brings". */
+static NSString * const script =
+    @"#!/bin/sh\n"
+    @"cd \"$WINEPREFIX\" || exit 9\n"
+    @"echo \"$@\" >> \"$TEST_ROOT/calls\"\n"
+    @"if [ \"$1\" = wineboot ]; then\n"
+    @"    mkdir -p drive_c/windows/system32 \"drive_c/users/$TEST_USER/Desktop\" \"drive_c/users/$TEST_USER/Documents\"\n"
+    @"    printf 'WINE REGISTRY Version 2\\n' > system.reg\n"
+    @"    cp system.reg user.reg\n"
+    @"    exit 0\n"
+    @"fi\n"
+    @"cp -R \"$TEST_ROOT/brings/.\" drive_c/\n"
+    @"cat \"$TEST_ROOT/registry\" >> system.reg\n"
+    @"exit $(cat \"$TEST_ROOT/status\")\n";
+
+static NSString *root;
+static BTWineStore *store;
+
+static BTInstallation *installation(NSString *file)
+{
+    BTInstallation *made = [[[BTInstallation alloc] initWithPath:[root stringByAppendingPathComponent:file] store:store
+        launcherPath:[root stringByAppendingPathComponent:@"launcher"]] autorelease];
+    [made setPersonalFolders:@{ @"Documents": [root stringByAppendingPathComponent:@"Documents"] }];
+    [made setFolder:[root stringByAppendingPathComponent:@"Applications"]];
+    return made;
+}
+
+static NSArray *applications(void)
+{
+    return [[[NSFileManager defaultManager] contentsOfDirectoryAtPath:[root stringByAppendingPathComponent:@"Applications"]
+                                                                error:NULL] sortedArrayUsingSelector:@selector(compare:)];
+}
+
+static void putData(NSString *name, NSData *data)
+{
+    putFile(root, name, @"");
+    [data writeToFile:[root stringByAppendingPathComponent:name] atomically:YES];
+}
+
+int main(void)
+{
+    NSAutoreleasePool *pool = [NSAutoreleasePool new];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSError *error = nil;
+    root = newTestFolder();
+    NSString *text = [script stringByReplacingOccurrencesOfString:@"$TEST_ROOT" withString:root];
+    text = [text stringByReplacingOccurrencesOfString:@"$TEST_USER" withString:NSUserName()];
+
+    store = [[BTWineStore alloc] initWithDirectory:[root stringByAppendingPathComponent:@"Support"] version:@"1"];
+    putWine([store wineDirectory]);
+    NSString *wine = putFile([store wineDirectory], @"bin/wine", text);
+    NSString *server = putFile([store wineDirectory], @"bin/wineserver", @"#!/bin/sh\nexit 0\n");
+    chmod([wine fileSystemRepresentation], 0755);
+    chmod([server fileSystemRepresentation], 0755);
+    putFile(root, @"launcher", @"launcher");
+    putFile(root, @"status", @"0");
+    putData(@"setup.exe", BTTestPE(@{}));
+    putData(@"brings/Program Files/Pad/pad.exe", testProgramWithIcons(@[@1, @2]));
+    putData(@"brings/Program Files/Pad/help.exe", BTTestPE(@{ @"imports": @[@"nobody.dll"] }));
+    putData(@"brings/ProgramData/Microsoft/Windows/Start Menu/Programs/Pad.lnk",
+            makeShortcut(@"C:\\Program Files\\Pad\\pad.exe", @"C:\\Program Files\\Pad", @"--one \"t w o\"", nil, 0, YES));
+    putFile(root, @"registry", @"\n[Software\\\\Microsoft\\\\Windows\\\\CurrentVersion\\\\Uninstall\\\\Pad] 1\n"
+            @"\"DisplayName\"=\"Pad 2.5 (x64)\"\n\"DisplayVersion\"=\"2.5\"\n"
+            @"\n[Software\\\\Classes\\\\.pad] 1\n@=\"Pad.File\"\n"
+            @"\n[Software\\\\Classes\\\\Pad.File\\\\shell\\\\open\\\\command] 1\n"
+            @"@=\"\\\"C:\\\\Program Files\\\\Pad\\\\pad.exe\\\" \\\"%1\\\"\"\n");
+
+    PASS([BTInstallation isInstallerAtPath:[root stringByAppendingPathComponent:@"setup.exe"]]
+         && ![BTInstallation isInstallerAtPath:[root stringByAppendingPathComponent:@"brings/Program Files/Pad/pad.exe"]],
+         "an installer is told from a program");
+    PASS(![BTInstallation checkFileAtPath:[root stringByAppendingPathComponent:@"registry"] error:&error]
+         && [[error localizedDescription] length] > 0, "a text is neither");
+
+    BTInstallation *pad = installation(@"setup.exe");
+    [pad setInstallerArguments:@"/S /D=\"a b\""];
+    [pad setCatalogIdentifier:@"Some.Pad"];
+    NSString *path = [pad runWithError:&error];
+    PASS_EQUAL([path lastPathComponent], @"Pad.app", "the application has the name of the product");
+    PASS([readFile([root stringByAppendingPathComponent:@"calls"]) rangeOfString:@"setup.exe /S /D=a b"].length > 0,
+         "the installer got its arguments");
+    NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[path stringByAppendingPathComponent:@"Resources/Info.plist"]];
+    NSDictionary *expected = @{ @"BottlerProgram": @"C:\\Program Files\\Pad\\pad.exe", @"NSApplicationVersion": @"2.5",
+                                @"BottlerArguments": @[@"--one", @"t w o"], @"BottlerCatalogIdentifier": @"Some.Pad",
+                                @"BottlerWorkingFolder": @"C:\\Program Files\\Pad", @"BottlerWineVersion": @"1",
+                                @"NSIcon": @"Pad.png" };
+    for (NSString *key in expected) {
+        PASS_EQUAL([info objectForKey:key], [expected objectForKey:key], "%s", [key UTF8String]);
+    }
+    PASS_EQUAL([[[info objectForKey:@"NSTypes"] lastObject] objectForKey:@"NSUnixExtensions"], @[@"pad"],
+               "the documents it opens");
+    PASS_EQUAL(readFile([path stringByAppendingPathComponent:@"Pad"]), @"launcher", "the launcher is inside");
+    PASS([[pad missingFiles] count] == 1
+         && [[[[pad missingFiles] lastObject] fileName] isEqual:@"nobody.dll"], "a missing library is reported");
+    PASS(linkAt([path stringByAppendingPathComponent:@"Resources/Windows/dosdevices"]) != nil,
+         "no file named like a drive is inside");
+
+    PASS([installation(@"setup.exe") runWithError:&error] == nil && [applications() count] == 1,
+         "an application that exists is not replaced");
+    [fm removeItemAtPath:path error:NULL];
+    putFile(root, @"status", @"194");
+    PASS([installation(@"setup.exe") runWithError:&error] != nil, "a wish to restart Windows is a success");
+    [fm removeItemAtPath:path error:NULL];
+    putFile(root, @"status", @"5");
+    PASS([installation(@"setup.exe") runWithError:&error] == nil
+         && [error code] == BTInstallationErrorInstaller && [applications() count] == 0, "a failure leaves nothing");
+    pad = installation(@"setup.exe");
+    [pad setSuccessCodes:@[@261]];
+    PASS([pad runWithError:&error] != nil, "unless the list calls it a success");
+    [fm removeItemAtPath:path error:NULL];
+    putFile(root, @"status", @"0");
+
+    pad = installation(@"setup.exe");
+    [pad setWantedProgram:@"other.exe"];
+    PASS([pad runWithError:&error] == nil && [error code] == BTInstallationErrorNoProgram
+         && [[error localizedDescription] rangeOfString:@"pad.exe"].length > 0, "an unknown program: names those there are");
+    pad = installation(@"setup.exe");
+    [pad cancel];
+    PASS([pad runWithError:&error] == nil && [error code] == BTInstallationErrorCanceled && [applications() count] == 0,
+         "canceled, and nothing is left");
+    pad = installation(@"setup.exe");
+    [pad setKeepsUnfinished:YES];
+    [pad cancel];
+    PASS([pad runWithError:&error] == nil && [applications() count] == 1, "unless it is to be kept");
+    [fm removeItemAtPath:[root stringByAppendingPathComponent:@"Applications"] error:NULL];
+
+    path = [installation(@"brings/Program Files/Pad/pad.exe") runWithError:&error];
+    PASS_EQUAL([path lastPathComponent], @"pad.app", "a program without an installer");
+    PASS([fm fileExistsAtPath:[path stringByAppendingPathComponent:@"Resources/Windows/drive_c/Program Files/pad/pad.exe"]],
+         "has a folder like an installed one");
+
+    [fm removeItemAtPath:root error:NULL];
+    [store release];
+    [pool release];
+    return 0;
+}

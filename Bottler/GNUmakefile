@@ -1,0 +1,59 @@
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
+include $(GNUSTEP_MAKEFILES)/common.make
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+
+APP_NAME = Bottler
+
+Bottler_OBJC_FILES = \
+	main.m \
+	BTBundleWriter.m \
+	BTCatalog.m \
+	BTCatalogStore.m \
+	BTCommandLine.m \
+	BTDocumentIcons.m \
+	BTDocumentTypes.m \
+	BTDownload.m \
+	BTIconFile.m \
+	BTInstallation.m \
+	BTInstalledPrograms.m \
+	BTInstallerRun.m \
+	BTManifest.m \
+	BTPrefix.m \
+	BTProcessList.m \
+	BTProgramFile.m \
+	BTProgramFolder.m \
+	BTRegistryText.m \
+	BTShortcut.m \
+	BTWineLinks.m \
+	BTWineStore.m \
+	BTYAMLReader.m
+
+# The build-tree directory comes first so an uninstalled build links the
+# library it was built with.
+ADDITIONAL_INCLUDE_DIRS += -I../Libraries/CatalogTaskUI
+ADDITIONAL_LIB_DIRS += -L../Libraries/CatalogTaskUI/obj
+ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra
+
+Bottler_RESOURCE_FILES = \
+	Resources/PartRules.plist \
+	Resources/Wine.plist \
+	Launcher/obj/BottlerLauncher
+
+include $(GNUSTEP_MAKEFILES)/application.make
+
+# Every application Bottler makes gets a copy of this program.
+before-all::
+	$(MAKE) -C Launcher
+
+after-clean::
+	$(MAKE) -C Launcher clean

@@ -27,6 +27,11 @@ SUBDIRS := $(sort $(shell for d in *; do \
 	( [ -f "$${d}/GNUmakefile" ] || [ -f "$${d}/Makefile" ] || [ -f "$${d}/Makefile.in" ] || [ -x "$${d}/configure" ] || [ -f "$${d}/configure" ] ) && echo "$${d}"; \
 	done))
 
+# There is no Wine for OpenBSD.
+ifeq ($(shell uname -s),OpenBSD)
+SUBDIRS := $(filter-out Bottler,$(SUBDIRS))
+endif
+
 .PHONY: all build clean install distclean help
 
 all: build
@@ -38,7 +43,7 @@ all: build
 # Build, DisplayConfig and Scanner link the PackageManager framework and thus
 # have the same constraint.
 ifneq ($(filter Libraries,$(SUBDIRS)),)
-LIBRARY_CONSUMERS := $(filter AppGarden Bluetooth Menu MIDI Network Sound Whisper Build Energy Mouse Keyboard Color SettingsApply networkmidid DisplayConfig Scanner,$(SUBDIRS))
+LIBRARY_CONSUMERS := $(filter AppGarden Bluetooth Bottler Menu MIDI Network Sound Whisper Build Energy Mouse Keyboard Color SettingsApply networkmidid DisplayConfig Scanner,$(SUBDIRS))
 else
 LIBRARY_CONSUMERS :=
 endif

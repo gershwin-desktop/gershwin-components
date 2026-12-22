@@ -38,8 +38,14 @@ static BOOL fail(NSError **error, BTInstallationError code, NSString *text)
    by the documents it opens. */
 static void tellDesktop(void)
 {
+    NSString *tool = [NSTask launchPathForTool:@"make_services"];
+    if (tool == nil) {
+        /* The application is there and works, so this is no failure. */
+        NSLog(@"make_services is not installed; the desktop learns of the new application later.");
+        return;
+    }
     NSTask *task = [[[NSTask alloc] init] autorelease];
-    [task setLaunchPath:[NSTask launchPathForTool:@"make_services"]];
+    [task setLaunchPath:tool];
     /* It lists every application it finds. */
     [task setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
     [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
@@ -55,6 +61,8 @@ static void tellDesktop(void)
 @synthesize catalogIdentifier = _catalogIdentifier;
 @synthesize installerArguments = _installerArguments;
 @synthesize successCodes = _successCodes;
+@synthesize wantedProgram = _wantedProgram;
+@synthesize personalFolders = _personalFolders;
 @synthesize chooser = _chooser;
 @synthesize status = _status;
 @synthesize isInstaller = _isInstaller;
@@ -68,6 +76,7 @@ static void tellDesktop(void)
         _path = [path copy];
         _store = [store retain];
         _launcherPath = [launcherPath copy];
+        _personalFolders = [[BTPrefix personalFolders] copy];
         _isInstaller = [BTInstallation isInstallerAtPath:path];
         _folder = [[NSHomeDirectory() stringByAppendingPathComponent:@"Applications"] copy];
     }
@@ -85,6 +94,8 @@ static void tellDesktop(void)
     [_catalogIdentifier release];
     [_installerArguments release];
     [_successCodes release];
+    [_wantedProgram release];
+    [_personalFolders release];
     [_chooser release];
     [_status release];
     [_missingFiles release];
@@ -106,14 +117,71 @@ static void tellDesktop(void)
     }
 }
 
+- (void)cancel
+{
+    @synchronized (self) {
+        _isCanceled = YES;
+        [_run finish];
+    }
+}
+
+- (BOOL)goesOnWithError:(NSError **)error
+{
+    @synchronized (self) {
+        return !_isCanceled || fail(error, BTInstallationErrorCanceled, NSLocalizedString(@"Canceled.", @"Error"));
+    }
+}
+
 static BOOL isPackage(NSString *path)
 {
     return [[[path pathExtension] lowercaseString] isEqual:@"msi"];
 }
 
-+ (BOOL)isInstallerAtPath:(NSString *)path
++ (BOOL)checkFileAtPath:(NSString *)path error:(NSError **)error
 {
     if (isPackage(path)) {
+        NSFileHandle *file = [NSFileHandle fileHandleForReadingAtPath:path];
+        /* An installer package is a compound document. */
+        if ([[file readDataOfLength:8] isEqual:[NSData dataWithBytes:"\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1" length:8]]) {
+            return YES;
+        }
+        return fail(error, BTInstallationErrorFile, [NSString stringWithFormat:
+            NSLocalizedString(@"\"%@\" is not a Windows installer.", @"Error with a file name"),
+            [path lastPathComponent]]);
+    }
+    BTProgramFile *file = [BTProgramFile programFileWithPath:path error:error];
+    if (file == nil) {
+        return NO;
+    }
+    if ([file kind] != BTProgramKindWindowed && [file kind] != BTProgramKindConsole) {
+        return fail(error, BTInstallationErrorFile, [NSString stringWithFormat:
+            NSLocalizedString(@"\"%@\" is not a Windows program.", @"Error with a file name"),
+            [path lastPathComponent]]);
+    }
+    return YES;
+}
+
++ (NSString *)installerTypeOfFileAtPath:(NSString *)path
+{
+    if (isPackage(path)) {
+        return @"msi";
+    }
+    /* What the common makers of installers leave in every one. */
+    NSDictionary *marks = @{ @"Nullsoft.NSIS.exehead": @"nullsoft", @"JR.Inno.Setup": @"inno", @".wixburn": @"burn" };
+    NSData *data = [NSData dataWithContentsOfMappedFile:path];
+    for (NSString *mark in marks) {
+        if ([data rangeOfData:[mark dataUsingEncoding:NSASCIIStringEncoding]
+                      options:0
+                        range:NSMakeRange(0, [data length])].length > 0) {
+            return [marks objectForKey:mark];
+        }
+    }
+    return nil;
+}
+
++ (BOOL)isInstallerAtPath:(NSString *)path
+{
+    if ([self installerTypeOfFileAtPath:path] != nil) {
         return YES;
     }
     BTProgramFile *file = [BTProgramFile programFileWithPath:path error:NULL];
@@ -126,15 +194,6 @@ static BOOL isPackage(NSString *path)
             if ([text rangeOfString:word options:NSCaseInsensitiveSearch].length > 0) {
                 return YES;
             }
-        }
-    }
-    /* What the common makers of installers leave in every one. */
-    NSData *data = [NSData dataWithContentsOfMappedFile:path];
-    for (NSString *mark in @[@"Nullsoft.NSIS.exehead", @"JR.Inno.Setup", @".wixburn"]) {
-        if ([data rangeOfData:[mark dataUsingEncoding:NSASCIIStringEncoding]
-                      options:0
-                        range:NSMakeRange(0, [data length])].length > 0) {
-            return YES;
         }
     }
     return NO;
@@ -252,6 +311,9 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
     BTInstallerRun *run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
     @synchronized (self) {
         _run = [run retain];
+        if (_isCanceled) {
+            [_run finish];
+        }
     }
     BOOL ok = [run runWithArguments:arguments folder:[_path stringByDeletingLastPathComponent] error:error];
     @synchronized (self) {
@@ -264,6 +326,35 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
             [run exitStatus]]);
     }
     return ok;
+}
+
+- (BTProgramChoice *)choiceOf:(NSArray *)choices needsAnswer:(BOOL)needsAnswer error:(NSError **)error
+{
+    if ([choices count] == 0) {
+        fail(error, BTInstallationErrorNoProgram,
+            NSLocalizedString(@"The installer has ended, but no program was found that could be started.", @"Error"));
+        return nil;
+    }
+    if (_wantedProgram != nil) {
+        NSMutableArray *names = [NSMutableArray array];
+        for (BTProgramChoice *choice in choices) {
+            NSString *file = [[[choice program] componentsSeparatedByString:@"\\"] lastObject];
+            if ([file caseInsensitiveCompare:_wantedProgram] == NSOrderedSame
+                || [[choice name] caseInsensitiveCompare:_wantedProgram] == NSOrderedSame) {
+                return choice;
+            }
+            [names addObject:[NSString stringWithFormat:@"%@ (%@)", [choice name], file]];
+        }
+        fail(error, BTInstallationErrorNoProgram, [NSString stringWithFormat:
+            NSLocalizedString(@"There is no program \"%@\", only: %@.", @"Error with a name and a list"),
+            _wantedProgram, [names componentsJoinedByString:@", "]]);
+        return nil;
+    }
+    BTProgramChoice *choice = needsAnswer && _chooser != nil ? _chooser(choices) : [choices objectAtIndex:0];
+    if (choice == nil) {
+        fail(error, BTInstallationErrorCanceled, NSLocalizedString(@"Canceled.", @"Error"));
+    }
+    return choice;
 }
 
 /* A program that needs no installer gets a folder like an installed one. */
@@ -350,7 +441,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     BTPrefix *prefix = [[[BTPrefix alloc] initWithDirectory:[writer windowsDirectory]
                                               wineDirectory:[_store wineDirectory]] autorelease];
     [self tell:NSLocalizedString(@"Preparing Windows...", @"Installation status")];
-    if (![prefix createWithError:error]) {
+    if (![prefix createWithError:error] || ![self goesOnWithError:error]) {
         return NO;
     }
     BTProgramChoice *choice = nil;
@@ -360,23 +451,14 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         NSSet *files = filesInPrefix(prefix);
         NSDictionary *entries = uninstallEntries(prefix);
         [self tell:NSLocalizedString(@"Installing the program...", @"Installation status")];
-        if (![self runInstallerIn:prefix error:error]) {
+        if (![self runInstallerIn:prefix error:error] || ![self goesOnWithError:error]) {
             return NO;
         }
         [self tell:NSLocalizedString(@"Looking at what was installed...", @"Installation status")];
         BTInstalledPrograms *installed = [self programsAddedTo:prefix files:files entries:entries];
-        NSArray *choices = [installed choices];
-        if ([choices count] == 0) {
-            return fail(error, BTInstallationErrorNoProgram,
-                NSLocalizedString(@"The installer has ended, but no program was found that could be started.",
-                                  @"Error"));
-        }
-        choice = [choices objectAtIndex:0];
-        if ([installed needsAnswer] && _chooser != nil) {
-            choice = _chooser(choices);
-        }
+        choice = [self choiceOf:[installed choices] needsAnswer:[installed needsAnswer] error:error];
         if (choice == nil) {
-            return fail(error, BTInstallationErrorInstaller, NSLocalizedString(@"Canceled.", @"Error"));
+            return NO;
         }
         if ([name length] == 0) {
             name = [installed nameForChoice:choice];
@@ -408,18 +490,14 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     NSData *icon = iconFile == nil ? nil : [BTIconFile PNGDataOfIcon:[choice iconIndex] inFile:iconFile];
     return info != nil
         && [BTWineLinks linkPrefix:[prefix directory] toWine:[_store wineDirectory] error:error]
-        && [prefix linkPersonalFolders:[BTPrefix personalFolders] error:error]
+        && [prefix linkPersonalFolders:_personalFolders error:error]
         && [writer writeInfo:info iconPNG:icon launcher:_launcherPath error:error]
         && [writer finishWithError:error];
 }
 
 - (NSString *)runWithError:(NSError **)error
 {
-    if (![[NSFileManager defaultManager] isReadableFileAtPath:_path]
-        || (!isPackage(_path) && [BTProgramFile programFileWithPath:_path error:NULL] == nil)) {
-        fail(error, BTInstallationErrorFile, [NSString stringWithFormat:
-            NSLocalizedString(@"\"%@\" is not a Windows program.", @"Error with a file name"),
-            [_path lastPathComponent]]);
+    if (![BTInstallation checkFileAtPath:_path error:error]) {
         return nil;
     }
     /* Until the program has told its name, the file has to do. */
