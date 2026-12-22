@@ -44,12 +44,10 @@
 /**
  * Reads the text of system.reg and user.reg.  Only what is opened by the
  * given program (a Windows path) counts, because Wine registers types of its
- * own.  further has extensions known from elsewhere, such as the winget
- * manifest, for programs that register nothing.
+ * own.  Empty for a program that registers nothing.
  */
 + (NSArray *)typesForProgram:(NSString *)program
-              registryTexts:(NSArray *)texts
-          furtherExtensions:(NSArray *)further;
+              registryTexts:(NSArray *)texts;
 
 /** The program a Windows command line starts. */
 + (NSString *)programOfCommandLine:(NSString *)commandLine;

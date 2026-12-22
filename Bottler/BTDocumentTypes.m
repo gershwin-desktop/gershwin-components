@@ -110,7 +110,6 @@ static NSString *extensionOfKey(NSString *key)
 
 + (NSArray *)typesForProgram:(NSString *)program
               registryTexts:(NSArray *)texts
-          furtherExtensions:(NSArray *)further
 {
     /* The person's own settings come last and win, as on Windows. */
     NSMutableDictionary *keys = [NSMutableDictionary dictionary];
@@ -158,11 +157,6 @@ static NSString *extensionOfKey(NSString *key)
                     [unnamed addObject:supported];
                 }
             }
-        }
-    }
-    for (NSString *extension in further) {
-        if (isDocumentExtension([extension lowercaseString])) {
-            [unnamed addObject:[extension lowercaseString]];
         }
     }
 

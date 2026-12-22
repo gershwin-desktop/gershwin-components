@@ -49,8 +49,7 @@ int main(void)
         key(@"reader\\shell\\open\\command", open)
     ] componentsJoinedByString:@""];
     NSString *person = [key(@"Reader.epub", @"@=\"My book\"") stringByAppendingString:key(@".own", @"@=\"Reader.epub\"")];
-    NSArray *types = [BTDocumentTypes typesForProgram:program registryTexts:@[machine, person]
-                                    furtherExtensions:@[@"DJVU", @"epub", @"exe", @"a/b"]];
+    NSArray *types = [BTDocumentTypes typesForProgram:program registryTexts:@[machine, person]];
 
     BTDocumentType *epub = typeFor(types, @"epub");
     PASS([[epub name] isEqual:@"My book"] && [[epub extensions] isEqual:(@[@"epub", @"own"])],
@@ -60,10 +59,9 @@ int main(void)
     PASS([[pdf extensions] isEqual:(@[@"pdf", @"pdfa"])], "types the program is only offered for count too");
     PASS([[pdf name] isEqual:@"pdf"], "a type without a name is called by its extension");
     PASS([pdf iconPath] == nil, "the program's own picture is no document picture");
-    PASS(typeFor(types, @"cbz") != nil && typeFor(types, @"djvu") != nil,
-         "supported types and those known from elsewhere are added");
+    PASS(typeFor(types, @"cbz") != nil, "types the program only says it supports are added");
     PASS(typeFor(types, @"gif") == nil, "types of other programs are left out");
-    PASS(typeFor(types, @"exe") == nil && typeFor(types, @"dll") == nil && [types count] == 4,
+    PASS(typeFor(types, @"exe") == nil && typeFor(types, @"dll") == nil && [types count] == 3,
          "programs and patterns are no documents");
 
     NSDictionary *info = [epub infoWithIconName:@"epub.png"];
@@ -76,7 +74,7 @@ int main(void)
                "a command line without quotes");
     PASS([BTDocumentTypes programOfCommandLine:@"\""] != nil && [BTDocumentTypes programOfCommandLine:@""] != nil,
          "a damaged command line does no harm");
-    PASS([[BTDocumentTypes typesForProgram:program registryTexts:@[@""] furtherExtensions:nil] count] == 0,
+    PASS([[BTDocumentTypes typesForProgram:program registryTexts:@[@""]] count] == 0,
          "an empty registry has no types");
     [pool release];
     return 0;
