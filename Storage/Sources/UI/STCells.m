@@ -112,7 +112,7 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
     NSRect bar = NSInsetRect(frame, METRICS_SPACE_8 / 2, 0);
     bar.origin.y = NSMidY(frame) - ST_SHARE_BAR_HEIGHT / 2;
     bar.size.height = ST_SHARE_BAR_HEIGHT;
-    /* folders hold all kinds, so they get a colour of their own */
+    /* folders hold all kinds, so they get a color of their own */
     STDrawCapacityBar(bar, fraction, kind < 0 ? STFolderColor() : STKindColor((st_kind)kind));
 }
 

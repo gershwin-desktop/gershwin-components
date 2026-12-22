@@ -167,7 +167,7 @@ static st_kind kind_of(const st_node *n)
 }
 
 /* The kind that takes the most space among files, so that a tile of small
- * pictures looks like pictures, not like a grey folder.  Folders inside
+ * pictures looks like pictures, not like a gray folder.  Folders inside
  * are not opened: their own tiles say what they hold when they are big
  * enough to have tiles. */
 static void add_kind(uint64_t *bytes, const st_node *n)
@@ -406,7 +406,7 @@ long st_tiles_hit(const st_tiles *tiles, double x, double y)
 
 /* ---- shading ---------------------------------------------------------- */
 
-/* Mostly ambient light so the colours stay calm, with a soft highlight
+/* Mostly ambient light so the colors stay calm, with a soft highlight
  * from the upper left. */
 #define ST_AMBIENT 0.70
 #define ST_DIFFUSE 0.36

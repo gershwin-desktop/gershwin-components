@@ -6,7 +6,7 @@
 
 /*
  * The picture of a folder: every file a soft tile, as big as the space
- * it takes, coloured by its kind.
+ * it takes, colored by its kind.
  */
 
 #import <AppKit/AppKit.h>

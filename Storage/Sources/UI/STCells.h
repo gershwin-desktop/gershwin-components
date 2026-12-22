@@ -16,7 +16,7 @@
 @end
 
 /// Shows an NSArray of @[fraction, kind] as a soft bar in the kind's
-/// colour; kind -1 is a folder.
+/// color; kind -1 is a folder.
 @interface STShareCell : NSCell
 @end
 

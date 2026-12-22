@@ -5,7 +5,7 @@
  */
 
 /*
- * Storage's own measures, colours and icons.  Every measure is built
+ * Storage's own measures, colors and icons.  Every measure is built
  * from the desktop's AppearanceMetrics.h so that Storage lines up with
  * the other applications; the few that are Storage's own (the size of
  * the window, the sidebar, a disk's row) are named here once.
@@ -61,11 +61,11 @@
 /* How many files the "Largest Files" list shows. */
 #define ST_LARGEST_COUNT 50
 
-/// The calm colour of a kind, as red, green, blue in 0..1.
+/// The calm color of a kind, as red, green, blue in 0..1.
 void STKindRGB(st_kind kind, double rgb[3]);
 NSColor *STKindColor(st_kind kind);
 NSString *STKindName(st_kind kind);
-/// The colour of folders in the share bars and of disks' used space.
+/// The color of folders in the share bars and of disks' used space.
 NSColor *STFolderColor(void);
 
 /// A soft, friendly backdrop for the disks page and the sidebar.
