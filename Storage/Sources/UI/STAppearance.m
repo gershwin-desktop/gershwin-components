@@ -59,6 +59,27 @@ NSColor *STFolderColor(void)
     return [NSColor colorWithCalibratedRed:0.38 green:0.56 blue:0.82 alpha:1.0];
 }
 
+NSColor *STFreeColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:0.98 alpha:1.0];
+}
+
+NSColor *STRestColor(void)
+{
+    /* darker than the gray of Other, so the two read apart side by side */
+    return [NSColor colorWithCalibratedWhite:0.58 alpha:1.0];
+}
+
+NSColor *STBarTrackColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:0.88 alpha:1.0];
+}
+
+NSColor *STBarEdgeColor(void)
+{
+    return [NSColor colorWithCalibratedWhite:0.0 alpha:0.15];
+}
+
 NSColor *STSidebarColor(void)
 {
     return [NSColor colorWithCalibratedRed:0.91 green:0.93 blue:0.96 alpha:1.0];

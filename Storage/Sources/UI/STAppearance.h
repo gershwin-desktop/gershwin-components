@@ -32,8 +32,10 @@
 
 /* A row of the disks page: a dialog-sized icon with room around it. */
 #define ST_DISK_ROW_HEIGHT (METRICS_ICON_SIDE + METRICS_SPACE_24)
-/* Disk capacity bars: as thick as a small button, a page wide at most. */
-#define ST_CAPACITY_BAR_HEIGHT (METRICS_BUTTON_SMALL_HEIGHT * 0.7f)
+/* Disk capacity bars: a little slimmer than a small button, and a whole
+ * number of points on the 2 px grid the spacing rules keep, so their
+ * edges and the hairline around them fall on pixels. */
+#define ST_CAPACITY_BAR_HEIGHT (METRICS_SPACE_12)
 #define ST_DISKS_WIDTH (METRICS_WIN_MIN_WIDTH * 1.3f)
 
 /* List rows hold a small file icon and one line of the system font. */
@@ -72,6 +74,14 @@ NSColor *STKindColor(st_kind kind);
 NSString *STKindName(st_kind kind);
 /// The color of folders in the share bars and of disks' used space.
 NSColor *STFolderColor(void);
+/// Free space in a capacity bar: nearly white, set apart only by the
+/// bar's outline, as on the classic disk usage bars.
+NSColor *STFreeColor(void);
+/// Used space that no part of a bar accounts for.
+NSColor *STRestColor(void);
+/// The empty track behind a share bar, and the outline of every bar.
+NSColor *STBarTrackColor(void);
+NSColor *STBarEdgeColor(void);
 
 /// A soft, friendly backdrop for the disks page and the sidebar.
 NSColor *STSidebarColor(void);
