@@ -1,0 +1,11 @@
+# The model and view state are Foundation only, so they are tested headless
+# against the sources of the pane. Test tools stay MRC; the units under test
+# are ARC.
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+USERS_UNITS = ../UGDirectory.m ../UGAccountRules.m ../UGPaneViewState.m
+
+$(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(USERS_UNITS)))
+$(foreach u,$(USERS_UNITS),$(eval $(u)_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions))
+
+ADDITIONAL_INCLUDE_DIRS += -I..

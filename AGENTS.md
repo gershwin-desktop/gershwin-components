@@ -44,6 +44,13 @@ to the SYSTEM domain unless noted.
   and a simulation backend. `defaults write
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
+- `Users/` is the Users pane, built in code; everything it shows
+  comes from `UGPaneViewState` (Foundation only). It reads `Users.plist`
+  and `Groups.plist` as the user (`hasPassword` and `noPassword` say
+  whether an account needs a password) and makes every
+  change by running `dscli` through `sudo -A` with SudoAskPass; the lock
+  is sudo's credential cache (`sudo -v` / `sudo -k`). It compiles in
+  LoginWindow's `LWAutoLogin.m` for the Login Options.
 - `MIDI/` is the MIDI pane (Network category), built in code; everything it
   shows comes from `MIDIPaneViewState` (Foundation only) and one `-render`.
 - `PackageManager/` builds the `PackageManager.framework` (cross-distro package
@@ -308,6 +315,10 @@ to the SYSTEM domain unless noted.
   application reports, the widget under a point, the watch loop's change
   events, which X windows count as application windows): `gmake`, then
   `./obj/t_UITree`, headless.
+- `Users/Tests/`: `t_UGAccountRules` (reading the Directory Services
+  records, the names and passwords the pane accepts, the dscli arguments
+  of every change) and `t_UGPaneViewState` (rows, selection, lock, what
+  can change): `gnustep-tests --sequential .` there, headless.
 - `Phone/Tests/Unit/`: `t_PhoneSettings` (the baresip account line, the URI
   of a call, the local address for a server, avahi-browse output; Foundation
   only, so no libre or baresip): `gmake`, then `./obj/t_PhoneSettings`,

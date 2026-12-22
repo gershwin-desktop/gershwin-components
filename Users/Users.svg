@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="back" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9aa6b4"/>
+      <stop offset="1" stop-color="#5d6b7c"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#6fa8e8"/>
+      <stop offset="1" stop-color="#2f6cc0"/>
+    </linearGradient>
+  </defs>
+  <!-- the second person, behind -->
+  <circle cx="84" cy="38" r="17" fill="url(#back)"/>
+  <path d="M54 96 C54 70 66 60 84 60 C102 60 114 70 114 96 Z" fill="url(#back)"/>
+  <!-- the first person, in front -->
+  <circle cx="50" cy="48" r="21" stroke="#ffffff" stroke-width="3" fill="url(#front)"/>
+  <path d="M12 114 C12 84 28 74 50 74 C72 74 88 84 88 114 Z" stroke="#ffffff" stroke-width="3" fill="url(#front)"/>
+</svg>
