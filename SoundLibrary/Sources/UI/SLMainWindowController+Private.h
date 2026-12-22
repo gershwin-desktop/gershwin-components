@@ -220,6 +220,9 @@ extern NSString *const SLPlaylistsPboardType;
 /// The episode that plays (or played last) and its show
 @property (nonatomic, strong) PodcastEpisode *playingEpisode;
 @property (nonatomic, strong) Podcast *playingShow;
+/// The place in the episode last noted, and when the places were written
+@property (nonatomic, assign) NSTimeInterval podcastNotedPosition;
+@property (nonatomic, strong) NSDate *podcastPositionsSaved;
 /// Episode Info, made when first asked for
 @property (nonatomic, strong) SLEpisodeNotesPanel *episodeNotesPanel;
 @property (nonatomic, assign) BOOL stationsRequested;
@@ -332,6 +335,9 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)removeFromUpNext:(id)sender;
 /// Get Info in the podcast pane: the notes of the chosen episode
 - (void)showEpisodeInfo;
+/// Notes the place in the episode that plays, as playback goes on
+- (void)notePodcastProgress;
+- (BOOL)validateListeningItem:(NSMenuItem *)item;
 - (BOOL)validatePodcastItem:(NSMenuItem *)item;
 - (void)streamTable:(NSTableView *)table willDisplayCell:(id)cell column:(NSTableColumn *)column row:(NSInteger)row;
 - (IBAction)downloadEpisode:(id)sender;

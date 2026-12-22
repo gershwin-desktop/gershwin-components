@@ -41,6 +41,7 @@
     PlayerMediaRemote *_mediaRemote;
     NSConnection *_mediaRemoteConnection;
     NSArray *_pendingFiles;
+    NSMenu *_chaptersMenu;
     BOOL _launched;
     BOOL _checkingFiles;
     // Old paths of missing songs already searched for, so becoming active
@@ -171,6 +172,23 @@ static NSMenu *addSubmenu(NSMenu *main, NSString *title)
     addItem(controls, NSLocalizedString(@"Next Song", nil), @selector(nextTrack:), right);
     addItem(controls, NSLocalizedString(@"Previous Song", nil), @selector(previousTrack:), left);
     addItem(controls, NSLocalizedString(@"Go to Current Song", nil), @selector(goToCurrentSong:), @"l");
+    [controls addItem:[NSMenuItem separatorItem]];
+    item = addItem(controls, NSLocalizedString(@"Skip Back 15 Seconds", nil), @selector(skipBack:), left);
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    item = addItem(controls, NSLocalizedString(@"Skip Forward 30 Seconds", nil), @selector(skipForward:), right);
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    addItem(controls, NSLocalizedString(@"Previous Chapter", nil), @selector(previousChapter:), nil);
+    addItem(controls, NSLocalizedString(@"Next Chapter", nil), @selector(nextChapter:), nil);
+    NSMenu *chapters = addSubmenu(controls, NSLocalizedString(@"Chapters", nil));
+    [chapters setDelegate:(id)self];
+    _chaptersMenu = chapters;
+    NSMenu *speed = addSubmenu(controls, NSLocalizedString(@"Speed", nil));
+    for (NSNumber *tag in [SLMainWindowController episodeSpeedTags]) {
+        NSString *title = [NSString stringWithFormat:NSLocalizedString(@"%@x", nil),
+                           [NSString stringWithFormat:@"%g", [tag doubleValue] / 100.0]];
+        item = addItem(speed, title, @selector(setEpisodeSpeedFromMenu:), nil);
+        [item setTag:[tag integerValue]];
+    }
     [controls addItem:[NSMenuItem separatorItem]];
     addItem(controls, NSLocalizedString(@"Play Next", nil), @selector(playNext:), nil);
     addItem(controls, NSLocalizedString(@"Add to Coming Up", nil), @selector(addToComingUp:), nil);
@@ -497,6 +515,7 @@ static const NSUInteger kMovedFileScanDepth = 8;
 
 - (void)applicationWillTerminate:(NSNotification *)notification
 {
+    [_mainWindow notePodcastPositionBeforeQuitting];
     [_loudness stop];
     [_playback stop];
     [_store pruneArtwork];
@@ -895,6 +914,13 @@ static BOOL fileExists(NSString *path)
     [_mediaRemote notePlaybackChanged];
     if (was) {
         [_mediaRemote playbackStateDidChange:was];
+    }
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu
+{
+    if (menu == _chaptersMenu) {
+        [_mainWindow fillChaptersMenu:menu];
     }
 }
 

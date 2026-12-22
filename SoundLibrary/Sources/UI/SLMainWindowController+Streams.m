@@ -19,6 +19,16 @@
 #import "PodcastQueue.h"
 #import "SLEpisodeNotesPanel.h"
 #import "PodcastOPML.h"
+#import "PodcastListening.h"
+#import "PodcastChapter.h"
+#import "PlayerResumeStore.h"
+
+/// How often, in seconds of listening, the place in an episode is noted
+static const NSTimeInterval kNotePositionEvery = 10;
+/// How often the noted places are written while an episode plays
+static const NSTimeInterval kSavePositionsEvery = 30;
+/// The speeds offered, in hundredths
+static const NSInteger kSpeeds[] = {50, 75, 100, 125, 150, 175, 200, 250, 300};
 
 /// The fourth choice of the episode filter: Up Next, in its own order
 static const NSInteger kShowUpNext = 3;
@@ -407,6 +417,12 @@ static const NSInteger kShowUpNext = 3;
 - (void)podcastEpisodeDidEnd
 {
     if (self.playingEpisode) {
+        // Heard to its end: played again it starts over
+        NSString *key = PodcastResumeKey(self.playingEpisode);
+        if (key) {
+            [[PlayerResumeStore sharedStore] forgetKey:key];
+            [[PlayerResumeStore sharedStore] save];
+        }
         [self.podcastCenter markEpisodes:@[self.playingEpisode] played:YES];
     }
     [self playNextQueuedEpisode];
@@ -604,11 +620,185 @@ static const NSInteger kShowUpNext = 3;
         [self.podcastQueue save];
         [self reloadEpisodeRows];
     }
-    [self.podcastCenter markEpisodes:@[e] played:YES];
+    // It goes on where it was left, at the speed chosen for its show
+    PlayerResumeStore *store = [PlayerResumeStore sharedStore];
+    NSTimeInterval position = PodcastResumePosition(store, PodcastResumeKey(e), [e durationSeconds], [NSDate date]);
+    float rate = [show feedURL] ? [store speedForKey:PodcastShowSpeedKey([show feedURL])] : 1;
+    self.podcastNotedPosition = position;
     // From the file when it was downloaded, so it plays without the network
     NSString *file = [self.podcastCenter fileOfEpisode:e];
-    [self.playback playEpisodeURL:file ?: e.streamURL title:e.title show:show.name];
+    [self.playback playEpisodeURL:file ?: e.streamURL title:e.title show:show.name startingAt:position rate:rate];
+    if (e.chapters == nil && [e.chaptersURL length] > 0) {
+        [PodcastChapter fetchChaptersFromURL:e.chaptersURL completion:^(NSArray *chapters, NSError *error) {
+            if (chapters && e.chapters == nil) {
+                e.chapters = chapters;
+            }
+        }];
+    }
     [self.podcastCenter playedEpisodesDidChange];
+}
+
+#pragma mark - Listening
+
+- (void)notePodcastProgress
+{
+    PodcastEpisode *e = self.playingEpisode;
+    NSString *key = PodcastResumeKey(e);
+    if (key == nil || ![self.playback playingEpisode]) {
+        return;
+    }
+    PlayerResumeStore *store = [PlayerResumeStore sharedStore];
+    PlayerPlaybackState state = [self.playback state];
+    BOOL playing = state == PlayerPlaybackPlaying;
+    BOOL paused = state == PlayerPlaybackPaused;
+    NSTimeInterval position = [self.playback position];
+    // While it opens or after it stopped the position means nothing
+    if ((!playing && !paused) || position <= 0) {
+        if (!playing && !paused && [store isDirty]) {
+            [store save];
+        }
+        return;
+    }
+    if (playing && fabs(position - self.podcastNotedPosition) < kNotePositionEvery) {
+        return;
+    }
+    if (paused && position == self.podcastNotedPosition && ![store isDirty]) {
+        return;
+    }
+    self.podcastNotedPosition = position;
+    [store setPosition:position forKey:key];
+    NSTimeInterval duration = [self.playback duration] > 0 ? [self.playback duration] : [e durationSeconds];
+    if (PodcastPositionCountsAsPlayed(position, duration) && ![self.podcastCenter isEpisodePlayed:e]) {
+        [self.podcastCenter markEpisodes:@[e] played:YES];
+    }
+    if (paused || self.podcastPositionsSaved == nil
+        || -[self.podcastPositionsSaved timeIntervalSinceNow] > kSavePositionsEvery) {
+        [store save];
+        self.podcastPositionsSaved = [NSDate date];
+    }
+    [self.episodeTable setNeedsDisplay:YES];
+}
+
+- (void)notePodcastPositionBeforeQuitting
+{
+    PodcastEpisode *e = self.playingEpisode;
+    NSString *key = PodcastResumeKey(e);
+    PlayerPlaybackState state = [self.playback state];
+    if (key && [self.playback playingEpisode]
+        && (state == PlayerPlaybackPlaying || state == PlayerPlaybackPaused) && [self.playback position] > 0) {
+        [[PlayerResumeStore sharedStore] setPosition:[self.playback position] forKey:key];
+    }
+    [[PlayerResumeStore sharedStore] save];
+}
+
+- (IBAction)skipBack:(id)sender
+{
+    [self.playback skipBy:-PodcastSkipBackSeconds];
+}
+
+- (IBAction)skipForward:(id)sender
+{
+    [self.playback skipBy:PodcastSkipForwardSeconds];
+}
+
+- (IBAction)previousChapter:(id)sender
+{
+    NSTimeInterval start = PodcastPreviousChapterStart(self.playingEpisode.chapters, [self.playback position]);
+    if (start >= 0) {
+        [self.playback seekTo:start];
+    }
+}
+
+- (IBAction)nextChapter:(id)sender
+{
+    NSTimeInterval start = PodcastNextChapterStart(self.playingEpisode.chapters, [self.playback position]);
+    if (start >= 0) {
+        [self.playback seekTo:start];
+    }
+}
+
+- (IBAction)goToChapter:(id)sender
+{
+    NSArray *chapters = self.playingEpisode.chapters;
+    NSInteger i = [sender tag];
+    if (i >= 0 && (NSUInteger)i < [chapters count]) {
+        [self.playback seekTo:[chapters[i] startTime]];
+    }
+}
+
+- (void)fillChaptersMenu:(NSMenu *)menu
+{
+    // Changing the menu updates it, which asks for its items again
+    static BOOL filling = NO;
+    if (filling) {
+        return;
+    }
+    filling = YES;
+    [self fillChaptersMenuItems:menu];
+    filling = NO;
+}
+
+- (void)fillChaptersMenuItems:(NSMenu *)menu
+{
+    while ([menu numberOfItems] > 0) {
+        [menu removeItemAtIndex:0];
+    }
+    NSArray *chapters = [self.playback playingEpisode] ? self.playingEpisode.chapters : nil;
+    if ([chapters count] == 0) {
+        NSMenuItem *none = (NSMenuItem *)[menu addItemWithTitle:NSLocalizedString(@"No Chapters", nil) action:NULL keyEquivalent:@""];
+        [none setEnabled:NO];
+        return;
+    }
+    NSArray *sorted = [chapters sortedArrayUsingComparator:^NSComparisonResult(PodcastChapter *a, PodcastChapter *b) {
+        return [a startTime] < [b startTime] ? NSOrderedAscending
+            : [a startTime] > [b startTime] ? NSOrderedDescending : NSOrderedSame;
+    }];
+    NSUInteger current = PodcastChapterIndexAtTime(chapters, [self.playback position]);
+    for (PodcastChapter *c in sorted) {
+        NSString *title = [NSString stringWithFormat:@"%@  %@", SLFormatTime([c startTime]),
+                                    [[c title] length] > 0 ? [c title] : NSLocalizedString(@"Chapter", nil)];
+        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:title action:@selector(goToChapter:) keyEquivalent:@""];
+        NSUInteger index = [chapters indexOfObjectIdenticalTo:c];
+        [item setTag:(NSInteger)index];
+        [item setTarget:self];
+        [item setState:index == current ? NSOnState : NSOffState];
+    }
+}
+
+- (IBAction)setEpisodeSpeedFromMenu:(id)sender
+{
+    float rate = [PlayerResumeStore clampedSpeed:(float)[sender tag] / 100.0f];
+    [self.playback setEpisodeRate:rate];
+    NSString *feed = [self.playingShow feedURL];
+    if (feed) {
+        PlayerResumeStore *store = [PlayerResumeStore sharedStore];
+        [store setSpeed:rate forKey:PodcastShowSpeedKey(feed)];
+        [store save];
+    }
+}
+
++ (NSArray *)episodeSpeedTags
+{
+    NSMutableArray *tags = [NSMutableArray array];
+    for (NSUInteger i = 0; i < sizeof(kSpeeds) / sizeof(kSpeeds[0]); i++) {
+        [tags addObject:@(kSpeeds[i])];
+    }
+    return tags;
+}
+
+- (BOOL)validateListeningItem:(NSMenuItem *)item
+{
+    SEL action = [item action];
+    BOOL episode = [self.playback playingEpisode];
+    if (action == @selector(setEpisodeSpeedFromMenu:)) {
+        float rate = [self.playback episodeRate];
+        [item setState:episode && fabsf(rate - (float)[item tag] / 100.0f) < 0.01f ? NSOnState : NSOffState];
+        return episode;
+    }
+    if (action == @selector(previousChapter:) || action == @selector(nextChapter:)) {
+        return episode && [self.playingEpisode.chapters count] > 0;
+    }
+    return episode;
 }
 
 - (void)searchStreams:(NSString *)text
@@ -718,6 +908,16 @@ static const NSInteger kShowUpNext = 3;
             [dates setDateFormat:@"M/d/yy"];
         }
         return e.pubDate ? [dates stringFromDate:e.pubDate] : e.pubDateString;
+    }
+    // An episode begun and not heard to its end says how much is left
+    NSString *resumeKey = PodcastResumeKey(e);
+    PlayerResumeStore *store = [PlayerResumeStore sharedStore];
+    NSTimeInterval duration = [e durationSeconds];
+    if (resumeKey && duration > 0 && [store hasPositionForKey:resumeKey]) {
+        NSTimeInterval position = [store positionForKey:resumeKey];
+        if (position > 0 && !PodcastPositionCountsAsPlayed(position, duration)) {
+            return [NSString stringWithFormat:NSLocalizedString(@"%@ left", nil), SLFormatTime(duration - position)];
+        }
     }
     return [e formattedDuration];
 }

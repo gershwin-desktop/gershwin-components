@@ -1409,3 +1409,27 @@
 "Remove Download" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3092\U524A\U9664";
 
 "Remove Downloads" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3092\U3059\U3079\U3066\U524A\U9664";
+
+"Skip Back 15 Seconds" = "15\U79D2\U623B\U308B";
+
+"Skip Forward 30 Seconds" = "30\U79D2\U9032\U3080";
+
+"Previous Chapter" = "\U524D\U306E\U30C1\U30E3\U30D7\U30BF\U30FC";
+
+"Next Chapter" = "\U6B21\U306E\U30C1\U30E3\U30D7\U30BF\U30FC";
+
+"Chapters" = "\U30C1\U30E3\U30D7\U30BF\U30FC";
+
+"No Chapters" = "\U30C1\U30E3\U30D7\U30BF\U30FC\U306A\U3057";
+
+"Chapter" = "\U30C1\U30E3\U30D7\U30BF\U30FC";
+
+"Speed" = "\U901F\U5EA6";
+
+"%@x" = "%@\U500D";
+
+"%@ left" = "\U6B8B\U308A%@";
+
+"Skip back 15 seconds" = "15\U79D2\U623B\U308B";
+
+"Skip forward 30 seconds" = "30\U79D2\U9032\U3080";

@@ -753,6 +753,10 @@ static NSString *SLSafeExportName(NSString *name)
     [_playButton setEnabled:s.playEnabled];
     [_nextButton setEnabled:s.nextEnabled];
     [_previousButton setEnabled:s.previousEnabled];
+    // While an episode plays the buttons skip within it
+    BOOL episode = [_playback playingEpisode];
+    [_previousButton setToolTip:episode ? NSLocalizedString(@"Skip back 15 seconds", nil) : NSLocalizedString(@"Previous song", nil)];
+    [_nextButton setToolTip:episode ? NSLocalizedString(@"Skip forward 30 seconds", nil) : NSLocalizedString(@"Next song", nil)];
 
     [_display setTitle:s.displayTitle];
     [_display setSubtitle:s.displaySubtitle];
@@ -836,6 +840,7 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (void)playbackDidChange
 {
+    [self notePodcastProgress];
     // What is coming up moves on with every song
     if (_selectedSource.kind == SLSourceComingUp
         && ![[_playback upcomingTracks] isEqualToArray:_sourceTracks]) {
@@ -1626,6 +1631,11 @@ static NSString *SLSafeExportName(NSString *name)
             : action == @selector(setRepeatAll:) ? SLRepeatAll : SLRepeatOne;
         [item setState:[_playback repeatMode] == mode ? NSOnState : NSOffState];
         return YES;
+    }
+    if (action == @selector(skipBack:) || action == @selector(skipForward:)
+        || action == @selector(previousChapter:) || action == @selector(nextChapter:)
+        || action == @selector(setEpisodeSpeedFromMenu:)) {
+        return [self validateListeningItem:item];
     }
     if (action == @selector(exportPodcasts:)) {
         return [[[PodcastManager sharedManager] subscriptions] count] > 0;

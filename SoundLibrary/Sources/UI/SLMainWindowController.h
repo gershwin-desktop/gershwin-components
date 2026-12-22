@@ -106,6 +106,17 @@
 @interface SLMainWindowController (Podcasts)
 /// The podcast episode that played ran out: Up Next goes on.
 - (void)podcastEpisodeDidEnd;
+/// Keeps the place in the episode that plays before the program ends.
+- (void)notePodcastPositionBeforeQuitting;
+/// The chapters of the episode that plays, to jump to.
+- (void)fillChaptersMenu:(NSMenu *)menu;
+/// The speeds the Speed menu offers, in hundredths.
++ (NSArray *)episodeSpeedTags;
+- (IBAction)skipBack:(id)sender;
+- (IBAction)skipForward:(id)sender;
+- (IBAction)previousChapter:(id)sender;
+- (IBAction)nextChapter:(id)sender;
+- (IBAction)setEpisodeSpeedFromMenu:(id)sender;
 @end
 
 #endif /* SLMainWindowController_h */

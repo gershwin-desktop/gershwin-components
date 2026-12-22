@@ -329,6 +329,16 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
     [_session togglePlayPause];
 }
 
+- (float)playbackRate
+{
+    return [_session playbackRate];
+}
+
+- (void)setPlaybackRate:(float)rate
+{
+    [_session setPlaybackRate:rate];
+}
+
 - (void)seekToTime:(NSTimeInterval)seconds
 {
     [_session seekToTime:seconds];
