@@ -55,6 +55,10 @@
 /// The files the importer is given for the items at CHOSEN: photos only.
 + (NSArray *)pathsOfItems:(NSArray *)items atIndexes:(NSIndexSet *)chosen;
 
+/// The videos an import leaves on the card, for the notice: those at
+/// CHOSEN, or with nil (Import All New) every video on the card.
++ (NSUInteger)videosLeftOfItems:(NSArray *)items atIndexes:(NSIndexSet *)chosen;
+
 /// The bottom bar's line for a card: how much is on it, how much is new
 /// and how much is chosen.
 + (NSString *)statusLineForItems:(NSArray *)items selected:(NSUInteger)selected;

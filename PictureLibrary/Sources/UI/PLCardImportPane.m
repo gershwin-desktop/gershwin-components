@@ -308,32 +308,29 @@ static const NSUInteger kCachedPictures = 400;
             [NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
-- (void)importIndexes:(NSIndexSet *)indexes
+/// VIDEOINDEXES are the items whose videos the notice counts; nil for
+/// all of them.
+- (void)importIndexes:(NSIndexSet *)indexes videosOf:(NSIndexSet *)videoIndexes
 {
     NSArray *paths = [PLCardContents pathsOfItems:_items atIndexes:indexes];
     if ([paths count] == 0 || _importing) {
         NSBeep();
         return;
     }
-    __block NSUInteger videos = 0;
-    [indexes enumerateIndexesUsingBlock:^(NSUInteger i, BOOL *stop) {
-        if (i < [self->_items count] && [self->_items[i] video]) {
-            videos++;
-        }
-    }];
+    NSUInteger videos = [PLCardContents videosLeftOfItems:_items atIndexes:videoIndexes];
     [_delegate cardPane:self importPaths:paths videos:videos eventName:[self eventName]];
 }
 
 - (void)importSelected:(id)sender
 {
-    [self importIndexes:[_grid selectedIndexes]];
+    [self importIndexes:[_grid selectedIndexes] videosOf:[_grid selectedIndexes]];
 }
 
 - (void)importAllNew:(id)sender
 {
     NSIndexSet *fresh = [PLCardContents newIndexesOfItems:_items];
     [_grid selectIndexes:fresh];
-    [self importIndexes:fresh];
+    [self importIndexes:fresh videosOf:nil];
 }
 
 - (void)eject:(id)sender

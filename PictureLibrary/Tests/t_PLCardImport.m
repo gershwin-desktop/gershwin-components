@@ -101,6 +101,10 @@ int main(void)
     PASS_EQUAL(namesOf([PLCardContents itemsInFolder: dcim]), namesOf(items), "reading again gives the same");
     NSArray *paths = [PLCardContents pathsOfItems: items atIndexes: all];
     PASS([paths count] == 3 && ![paths containsObject: [video path]], "the importer gets photos only");
+    PASS([PLCardContents videosLeftOfItems: items atIndexes: all] == 1, "a video chosen stays on the card");
+    PASS([PLCardContents videosLeftOfItems: items atIndexes: chosen] == 0, "one not chosen is not counted");
+    PASS([PLCardContents videosLeftOfItems: items atIndexes: nil] == 1,
+         "Import All New counts every video on the card, none of which it takes");
     PASS_EQUAL([PLCardContents statusLineForItems: items selected: 2], @"4 items, 2 new, 2 selected",
                "the bar counts what is on the card");
     PASS_EQUAL([PLCardContents statusLineForItems: @[items[0]] selected: 0], @"1 item, 1 new",

@@ -142,6 +142,19 @@
     return paths;
 }
 
++ (NSUInteger)videosLeftOfItems:(NSArray *)items atIndexes:(NSIndexSet *)chosen
+{
+    NSUInteger videos = 0;
+    NSUInteger i = 0;
+    for (PLCardItem *item in items) {
+        if (item.video && (chosen == nil || [chosen containsIndex:i])) {
+            videos++;
+        }
+        i++;
+    }
+    return videos;
+}
+
 + (NSString *)statusLineForItems:(NSArray *)items selected:(NSUInteger)selected
 {
     NSUInteger fresh = [[self newIndexesOfItems:items] count];
