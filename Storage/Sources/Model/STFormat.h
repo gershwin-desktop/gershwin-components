@@ -44,3 +44,11 @@ NSString *STSingleLine(NSString *name);
 /// The text shortened in the middle with "..." until "measure" says it is
 /// no wider than "width", keeping its start and its end (the extension).
 NSString *STTruncateMiddle(NSString *text, CGFloat width, CGFloat (^measure)(NSString *text));
+
+/// A folder named on the command line as a full path without "." or
+/// "..", relative names taken from "current".
+NSString *STAbsolutePath(NSString *path, NSString *current);
+
+/// What a folder is called in titles: its name, and for the top folders
+/// of disks the disk ("System Disk", "Home Disk").
+NSString *STTitleForFolder(NSString *path);

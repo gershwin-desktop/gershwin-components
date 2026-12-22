@@ -141,3 +141,39 @@ NSString *STTruncateMiddle(NSString *text, CGFloat width, CGFloat (^measure)(NSS
     }
     return middleCut(text, low);
 }
+
+NSString *STAbsolutePath(NSString *path, NSString *current)
+{
+    if ([path hasPrefix:@"~"]) {
+        path = [path stringByExpandingTildeInPath];
+    }
+    if (![path hasPrefix:@"/"]) {
+        path = [NSString stringWithFormat:@"%@/%@", current ?: @"/", path];
+    }
+    /* by the names alone, as the shell does, so a link's own name stays */
+    NSMutableArray *parts = [NSMutableArray array];
+    for (NSString *part in [path componentsSeparatedByString:@"/"]) {
+        if ([part length] == 0 || [part isEqual:@"."]) {
+            continue;
+        }
+        if ([part isEqual:@".."]) {
+            if ([parts count] > 0) {
+                [parts removeLastObject];
+            }
+            continue;
+        }
+        [parts addObject:part];
+    }
+    return [@"/" stringByAppendingString:[parts componentsJoinedByString:@"/"]];
+}
+
+NSString *STTitleForFolder(NSString *path)
+{
+    if ([path isEqual:@"/"]) {
+        return NSLocalizedString(@"System Disk", @"the disk mounted at /");
+    }
+    if ([path isEqual:@"/home"] || [path isEqual:@"/usr/home"]) {
+        return NSLocalizedString(@"Home Disk", @"the disk mounted at /home");
+    }
+    return [path lastPathComponent];
+}

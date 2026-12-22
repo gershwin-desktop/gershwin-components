@@ -71,6 +71,15 @@ int main(void)
     PASS(kind("weird.", 0, 0) == ST_KIND_OTHER, "a name ending in a dot");
     PASS(kind("", 0, 0) == ST_KIND_OTHER, "an empty name");
 
+    /* folders named on the command line */
+    PASS_EQUAL(STAbsolutePath(@".", @"/home/ann/Music"), @"/home/ann/Music", "\".\" is the folder it is run in");
+    PASS_EQUAL(STAbsolutePath(@"Pictures/", @"/home/ann"), @"/home/ann/Pictures", "a relative name is below it");
+    PASS_EQUAL(STAbsolutePath(@"a/../b", @"/x"), @"/x/b", "\"..\" goes up");
+    PASS_EQUAL(STAbsolutePath(@"/srv/data/", @"/x"), @"/srv/data", "a full path is taken as it is");
+    PASS_EQUAL(STTitleForFolder(@"/home/ann/Music"), @"Music", "a folder is titled by its name");
+    PASS_EQUAL(STTitleForFolder(@"/"), @"System Disk", "the top folder by its disk");
+    PASS_EQUAL(STTitleForFolder(@"/home"), @"Home Disk", "as is /home");
+
     /* names on one line, shortened in the middle */
     PASS_EQUAL(STSingleLine(@"new\nline.txt"), @"new line.txt", "a line break in a name shows as a space");
     PASS_EQUAL(STSingleLine(@"a\r\n\tb"), @"a   b", "so do returns and tabs");

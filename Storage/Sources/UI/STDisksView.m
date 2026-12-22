@@ -55,13 +55,7 @@
 
 + (NSString *)titleForMountPath:(NSString *)path
 {
-    if ([path isEqual:@"/"]) {
-        return NSLocalizedString(@"System Disk", @"the disk mounted at /");
-    }
-    if ([path isEqual:@"/home"] || [path isEqual:@"/usr/home"]) {
-        return NSLocalizedString(@"Home Disk", @"the disk mounted at /home");
-    }
-    return [path lastPathComponent];
+    return STTitleForFolder(path);
 }
 
 /* Builds one card at "y" of the page; returns its height. */
