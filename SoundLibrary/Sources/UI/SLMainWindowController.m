@@ -1424,6 +1424,10 @@ static NSString *SLSafeExportName(NSString *name)
 
 - (IBAction)getInfo:(id)sender
 {
+    if (_selectedSource.kind == SLSourcePodcasts) {
+        [self showEpisodeInfo];
+        return;
+    }
     NSArray *tracks = [self selectedTracks];
     if ([tracks count] == 0) {
         return;
@@ -1618,6 +1622,9 @@ static NSString *SLSafeExportName(NSString *name)
             : action == @selector(setRepeatAll:) ? SLRepeatAll : SLRepeatOne;
         [item setState:[_playback repeatMode] == mode ? NSOnState : NSOffState];
         return YES;
+    }
+    if (action == @selector(getInfo:) && _selectedSource.kind == SLSourcePodcasts) {
+        return [self chosenEpisode] != nil;
     }
     if ((action == @selector(playNext:) || action == @selector(addToComingUp:))
         && _selectedSource.kind == SLSourcePodcasts) {

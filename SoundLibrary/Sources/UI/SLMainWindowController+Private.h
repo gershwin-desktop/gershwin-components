@@ -60,6 +60,7 @@
 @class PodcastEpisode;
 @class Podcast;
 @class PodcastQueue;
+@class SLEpisodeNotesPanel;
 @class RadioStation;
 @class SLPlaylist;
 
@@ -219,6 +220,8 @@ extern NSString *const SLPlaylistsPboardType;
 /// The episode that plays (or played last) and its show
 @property (nonatomic, strong) PodcastEpisode *playingEpisode;
 @property (nonatomic, strong) Podcast *playingShow;
+/// Episode Info, made when first asked for
+@property (nonatomic, strong) SLEpisodeNotesPanel *episodeNotesPanel;
 @property (nonatomic, assign) BOOL stationsRequested;
 @property (nonatomic, assign) SLSearchScope searchScope;
 @property (nonatomic, assign) BOOL browserShowsComposer;
@@ -320,6 +323,8 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)playEpisodeNext:(id)sender;
 - (IBAction)playEpisodeLater:(id)sender;
 - (IBAction)removeFromUpNext:(id)sender;
+/// Get Info in the podcast pane: the notes of the chosen episode
+- (void)showEpisodeInfo;
 - (BOOL)validatePodcastItem:(NSMenuItem *)item;
 - (void)streamTable:(NSTableView *)table willDisplayCell:(id)cell column:(NSTableColumn *)column row:(NSInteger)row;
 - (IBAction)downloadEpisode:(id)sender;

@@ -17,6 +17,7 @@
 #import "PodcastLibrary.h"
 #import "SLPodcastSettingsPanel.h"
 #import "PodcastQueue.h"
+#import "SLEpisodeNotesPanel.h"
 
 /// The fourth choice of the episode filter: Up Next, in its own order
 static const NSInteger kShowUpNext = 3;
@@ -76,6 +77,8 @@ static const NSInteger kShowUpNext = 3;
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Play Next", nil) action:@selector(playEpisodeNext:) keyEquivalent:@""];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Play Later", nil) action:@selector(playEpisodeLater:) keyEquivalent:@""];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Remove from Up Next", nil) action:@selector(removeFromUpNext:) keyEquivalent:@""];
+    [episodeMenu addItem:[NSMenuItem separatorItem]];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Episode Info", nil) action:@selector(getInfo:) keyEquivalent:@""];
     [episodeMenu addItem:[NSMenuItem separatorItem]];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Download Episode", nil) action:@selector(downloadEpisode:) keyEquivalent:@""];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Delete Download", nil) action:@selector(deleteEpisodeDownload:) keyEquivalent:@""];
@@ -359,6 +362,19 @@ static const NSInteger kShowUpNext = 3;
 - (IBAction)playEpisodeLater:(id)sender
 {
     [self queueChosenEpisodesNext:NO];
+}
+
+- (void)showEpisodeInfo
+{
+    if (self.episodeNotesPanel == nil) {
+        self.episodeNotesPanel = [[SLEpisodeNotesPanel alloc] init];
+    }
+    PodcastEpisode *e = [self chosenEpisode];
+    Podcast *show = e ? [self showOfEpisodeAtRow:[self.episodeTable selectedRow]] : nil;
+    NSString *file = e ? [self.podcastCenter fileOfEpisode:e] : nil;
+    long long size = file ? (long long)[[[NSFileManager defaultManager] attributesOfItemAtPath:file error:NULL] fileSize]
+                          : e.enclosureLength;
+    [self.episodeNotesPanel showEpisode:e showName:[show name] size:size];
 }
 
 - (IBAction)removeFromUpNext:(id)sender
@@ -741,6 +757,12 @@ static const NSInteger kShowUpNext = 3;
 
 - (void)streamTableSelectionDidChange:(NSTableView *)table
 {
+    if (table == self.episodeTable) {
+        if ([self.episodeNotesPanel isVisible]) {
+            [self showEpisodeInfo];
+        }
+        return;
+    }
     if (table == self.stationTable) {
         NSInteger row = [table selectedRow];
         NSArray *stations = [[RadioManager sharedManager] stations];
