@@ -16,6 +16,7 @@
    for the toolkit (DISPLAY, else a private Xvfb) and dbus-daemon; without
    them they say SKIP. */
 
+#import "MBTestBus.h"
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "MBTrayModel.h"
@@ -319,7 +320,7 @@ static void Stop(Client *client)
 
 static pid_t StartBus(void)
 {
-    FILE *out = popen("dbus-daemon --session --fork --print-address=1 --print-pid=1 2>/dev/null",
+    FILE *out = popen(MB_TEST_BUS_COMMAND " 2>/dev/null",
                       "r");
     char address[512] = "";
     char pidText[32] = "";

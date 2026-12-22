@@ -15,6 +15,7 @@
    The server's rules themselves are tested in Menu/Tests/Unit
    (t_Notification*), whose files the bundle compiles unchanged. */
 
+#import "MBTestBus.h"
 #import <AppKit/AppKit.h>
 #import <GNUstepGUI/GSTheme.h>
 #import "Testing.h"
@@ -40,7 +41,7 @@ static BOOL Wait(BOOL (^condition)(void), NSTimeInterval seconds)
 
 static pid_t StartBus(void)
 {
-    FILE *out = popen("dbus-daemon --session --fork --print-address=1 --print-pid=1", "r");
+    FILE *out = popen(MB_TEST_BUS_COMMAND, "r");
     char address[512] = "", pid[32] = "";
     BOOL read = out != NULL && fgets(address, sizeof(address), out) != NULL
                 && fgets(pid, sizeof(pid), out) != NULL;

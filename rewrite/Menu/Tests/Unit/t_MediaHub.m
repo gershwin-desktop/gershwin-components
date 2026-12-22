@@ -18,6 +18,7 @@
    Every name carries the test's pid, so nothing of a running Menu is
    touched; no sound is made. */
 
+#import "MBTestBus.h"
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "MBDBus.h"
@@ -125,7 +126,7 @@ static void Stop(Client *client)
 
 static pid_t StartBus(void)
 {
-    FILE *out = popen("dbus-daemon --session --fork --print-address=1 --print-pid=1", "r");
+    FILE *out = popen(MB_TEST_BUS_COMMAND, "r");
     char address[512] = "";
     char pidText[32] = "";
     if (out == NULL || fgets(address, sizeof(address), out) == NULL
