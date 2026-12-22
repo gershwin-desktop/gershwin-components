@@ -13,6 +13,26 @@
 #import "PlayerViews.h"
 #import "GSTestPlainTheme.h"
 
+/* Five rows of text for a table */
+@interface FiveRows : NSObject
+@end
+
+@implementation FiveRows
+- (NSInteger)numberOfRowsInTableView:(NSTableView *)t { return 5; }
+- (id)tableView:(NSTableView *)t objectValueForTableColumn:(NSTableColumn *)c row:(NSInteger)row
+{
+  return [NSString stringWithFormat: @"Row %ld", (long)row];
+}
+@end
+
+static NSEvent *rightClickAt(NSView *view, NSPoint point)
+{
+  NSPoint inWindow = [view convertPoint: point toView: nil];
+  return [NSEvent mouseEventWithType: NSRightMouseDown location: inWindow modifierFlags: 0
+                           timestamp: 0 windowNumber: [[view window] windowNumber]
+                             context: nil eventNumber: 0 clickCount: 1 pressure: 1];
+}
+
 int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
@@ -56,6 +76,39 @@ int main(void)
          "a quarter circle up to the left side");
     PASS(v[55] == 3, "and closed");
   END_SET("window with a curved bottom")
+
+  START_SET("a table's context menu acts on the row clicked")
+    NSWindow *window = [[NSWindow alloc] initWithContentRect: NSMakeRect(0, 0, 300, 200)
+                                                   styleMask: NSTitledWindowMask
+                                                     backing: NSBackingStoreBuffered defer: YES];
+    PlayerContextTableView *table = [[[PlayerContextTableView alloc]
+      initWithFrame: NSMakeRect(0, 0, 300, 200)] autorelease];
+    NSTableColumn *column = [[[NSTableColumn alloc] initWithIdentifier: @"text"] autorelease];
+    [column setWidth: 280];
+    [table addTableColumn: column];
+    FiveRows *rows = [[FiveRows new] autorelease];
+    [table setDataSource: rows];
+    [table setRowHeight: 20];
+    NSMenu *menu = [[[NSMenu alloc] initWithTitle: @""] autorelease];
+    [menu addItemWithTitle: @"Remove Bookmark" action: NULL keyEquivalent: @""];
+    [table setMenu: menu];
+    [[window contentView] addSubview: table];
+    [table reloadData];
+    [table selectRowIndexes: [NSIndexSet indexSetWithIndex: 0] byExtendingSelection: NO];
+
+    NSRect third = [table rectOfRow: 2];
+    NSMenu *shown = [table menuForEvent: rightClickAt(table, NSMakePoint(NSMidX(third), NSMidY(third)))];
+    PASS(shown == menu && [table menuRow] == 2, "a right-click on a row is on that row");
+    PASS([table selectedRow] == 2, "which is chosen, so it is seen what the menu acts on");
+    [table deselectAll: nil];
+    NSRect fifth = [table rectOfRow: 4];
+    shown = [table menuForEvent: rightClickAt(table, NSMakePoint(NSMidX(fifth), NSMidY(fifth)))];
+    PASS(shown == menu && [table menuRow] == 4, "also with nothing chosen before");
+    NSPoint below = NSMakePoint(10, [table isFlipped] ? NSMaxY(fifth) + 30 : NSMinY(fifth) - 30);
+    shown = [table menuForEvent: rightClickAt(table, below)];
+    PASS(shown == nil && [table menuRow] == -1, "below the rows there is no menu");
+    [window release];
+  END_SET("a table's context menu acts on the row clicked")
 
 
   [arp release];

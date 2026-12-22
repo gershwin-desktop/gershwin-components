@@ -72,7 +72,7 @@ static const float kSpeedStep = 0.25f;
 
 - (NSTableView *)tableWithColumns:(NSArray *)columns doubleAction:(SEL)action
 {
-    NSTableView *table = [[[NSTableView alloc] initWithFrame:NSZeroRect] autorelease];
+    NSTableView *table = [[[PlayerContextTableView alloc] initWithFrame:NSZeroRect] autorelease];
     [table setUsesAlternatingRowBackgroundColors:YES];
     for (NSArray *spec in columns) {
         NSTableColumn *column = [[[NSTableColumn alloc] initWithIdentifier:[spec objectAtIndex:0]] autorelease];
@@ -808,12 +808,11 @@ static const float kSpeedStep = 0.25f;
                           PlayerFormatTime(time)]];
 }
 
+// Only the bookmarks' context menu has this; it acts on the row it was
+// opened on
 - (void)removeBookmark:(id)sender
 {
-    NSInteger row = [bookmarkTableView clickedRow];
-    if (row < 0) {
-        row = [bookmarkTableView selectedRow];
-    }
+    NSInteger row = [(PlayerContextTableView *)bookmarkTableView menuRow];
     NSArray *marks = [self shownBookmarks];
     if (row >= 0 && (NSUInteger)row < [marks count]) {
         [[[self library] store] removeBookmark:[marks objectAtIndex:(NSUInteger)row]

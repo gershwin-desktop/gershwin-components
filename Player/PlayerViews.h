@@ -79,6 +79,16 @@ NSTextField *PlayerMakeLabel(NSFont *font);
 - (void)setChapterTimes:(NSArray *)times titles:(NSArray *)titles;
 @end
 
+/// A table whose context menu acts on the row right-clicked: that row is
+/// chosen and kept in -menuRow; no menu shows below the rows.
+@interface PlayerContextTableView : NSTableView
+{
+    NSInteger _menuRow;
+}
+/// The row of the last context menu, -1 if none.
+@property (nonatomic, readonly) NSInteger menuRow;
+@end
+
 /// Asks the window manager to show the window full screen (above the menu
 /// bar and the Dock, without titlebar) or to bring it back; the window
 /// manager restores the previous frame itself.

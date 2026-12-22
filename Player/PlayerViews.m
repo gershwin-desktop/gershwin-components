@@ -522,3 +522,31 @@ NSTextField *PlayerMakeLabel(NSFont *font)
 
 @end
 
+@implementation PlayerContextTableView
+
+@synthesize menuRow = _menuRow;
+
+- (instancetype)initWithFrame:(NSRect)frame
+{
+    self = [super initWithFrame:frame];
+    if (self) {
+        _menuRow = -1;
+    }
+    return self;
+}
+
+// NSTableView leaves -clickedRow alone on a right-click, so the menu
+// would act on whatever was clicked or chosen before
+- (NSMenu *)menuForEvent:(NSEvent *)event
+{
+    NSPoint point = [self convertPoint:[event locationInWindow] fromView:nil];
+    NSInteger row = [self rowAtPoint:point];
+    _menuRow = row >= 0 && row < [self numberOfRows] ? row : -1;
+    if (_menuRow < 0 || [self menu] == nil) {
+        return nil;
+    }
+    [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)_menuRow] byExtendingSelection:NO];
+    return [super menuForEvent:event];
+}
+
+@end
