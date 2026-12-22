@@ -50,10 +50,11 @@
 
     episodeTableView = [[[NSTableView alloc] initWithFrame:NSZeroRect] autorelease];
     [episodeTableView setUsesAlternatingRowBackgroundColors:YES];
-    // A dot for what was not heard yet, as SoundLibrary shows it
+    // A dot for what was not heard yet, as SoundLibrary shows it, in a
+    // column as wide as a checkbox: it holds one mark of that size
     NSTableColumn *playedColumn = [[[NSTableColumn alloc] initWithIdentifier:@"played"] autorelease];
     [[playedColumn headerCell] setStringValue:@""];
-    [playedColumn setWidth:18];
+    [playedColumn setWidth:METRICS_RADIO_BUTTON_SIZE];
     [episodeTableView addTableColumn:playedColumn];
     NSTableColumn *titleColumn = [[[NSTableColumn alloc] initWithIdentifier:@"title"] autorelease];
     [[titleColumn headerCell] setStringValue:NSLocalizedString(@"Title", @"")];

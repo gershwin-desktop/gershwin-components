@@ -382,11 +382,15 @@ void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
     CGFloat muteWidth = ceil([[mute cell] cellSize].width);
     CGFloat width = labelWidth + METRICS_SPACE_8 + sliderWidth + METRICS_SPACE_8 + muteWidth;
     CGFloat x = floor(midX - width / 2.0);
-    [label setFrame:NSMakeRect(x, y + 3, labelWidth, 14)];
+    // The label and the checkbox centered on the slider's line
+    CGFloat labelHeight = ceil([[label cell] cellSize].height);
+    [label setFrame:NSMakeRect(x, y + floor((METRICS_BUTTON_HEIGHT - labelHeight) / 2.0),
+                               labelWidth, labelHeight)];
     x += labelWidth + METRICS_SPACE_8;
     [slider setFrame:NSMakeRect(x, y, sliderWidth, METRICS_BUTTON_HEIGHT)];
     x += sliderWidth + METRICS_SPACE_8;
-    [mute setFrame:NSMakeRect(x, y + 1, muteWidth, 18)];
+    [mute setFrame:NSMakeRect(x, y + floor((METRICS_BUTTON_HEIGHT - METRICS_RADIO_BUTTON_SIZE) / 2.0),
+                              muteWidth, METRICS_RADIO_BUTTON_SIZE)];
 }
 
 @implementation PlayerTimelineView
@@ -666,21 +670,33 @@ void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
 @synthesize progress = _progress;
 @synthesize onSelection = _onSelection;
 
+// A line of small text with the bar METRICS_NOTE_GAP under it, the two
+// centered in the row together
+static const CGFloat kProgressBarHeight = 4.0;
+
+static CGFloat progressGroupHeight(void)
+{
+    return METRICS_SMALL_ROW_HEIGHT + METRICS_NOTE_GAP + kProgressBarHeight;
+}
+
 - (NSRect)textRectForFrame:(NSRect)frame flipped:(BOOL)flipped
 {
     NSRect text = frame;
-    text.size.height = MIN(NSHeight(frame), 17.0);
-    text.origin.y = flipped ? NSMinY(frame) + floor((NSHeight(frame) - 24.0) / 2.0)
-                            : NSMaxY(frame) - floor((NSHeight(frame) - 24.0) / 2.0) - 17.0;
+    CGFloat inset = floor((NSHeight(frame) - progressGroupHeight()) / 2.0);
+    text.size.height = MIN(NSHeight(frame), METRICS_SMALL_ROW_HEIGHT);
+    text.origin.y = flipped ? NSMinY(frame) + inset
+                            : NSMaxY(frame) - inset - METRICS_SMALL_ROW_HEIGHT;
     return text;
 }
 
 - (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped
 {
     NSRect text = [self textRectForFrame:frame flipped:flipped];
-    NSRect bar = NSInsetRect(frame, 3.0, 0);
-    bar.size.height = 3.0;
-    bar.origin.y = flipped ? NSMinY(text) + 19.0 : NSMinY(text) - 5.0;
+    // In line with the text, which the cell draws a little inside its frame
+    NSRect bar = NSInsetRect(frame, METRICS_NOTE_GAP, 0);
+    bar.size.height = kProgressBarHeight;
+    bar.origin.y = flipped ? NSMaxY(text) + METRICS_NOTE_GAP
+                           : NSMinY(text) - METRICS_NOTE_GAP - kProgressBarHeight;
     return bar;
 }
 
