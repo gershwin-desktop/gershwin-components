@@ -10,6 +10,7 @@
 #import "STDisksView.h"
 #import "STFormat.h"
 #import "STKindsView.h"
+#import "STMainWindow.h"
 #import "STPathBar.h"
 #import "STScanModel.h"
 #import "STTrash.h"
@@ -108,18 +109,9 @@ static const int kRefreshTicks = 4;
 
 - (void)buildWindow
 {
-    NSRect frame = NSMakeRect(0, 0, ST_WINDOW_WIDTH, ST_WINDOW_HEIGHT);
-    _window = [[NSWindow alloc] initWithContentRect:frame
-                                          styleMask:NSTitledWindowMask | NSClosableWindowMask
-                                                    | NSMiniaturizableWindowMask | NSResizableWindowMask
-                                            backing:NSBackingStoreBuffered
-                                              defer:NO];
+    _window = STNewMainWindow();
     [_window setTitle:@"Storage"];
-    [_window setMinSize:NSMakeSize(ST_WINDOW_MIN_WIDTH, ST_WINDOW_MIN_HEIGHT)];
     [_window setDelegate:self];
-    [_window setReleasedWhenClosed:NO];
-    [_window setFrameAutosaveName:@"StorageWindow"];
-    [_window center];
 
     NSView *content = [_window contentView];
     _disksScroll = [[NSScrollView alloc] initWithFrame:[content bounds]];

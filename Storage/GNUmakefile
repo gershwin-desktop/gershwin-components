@@ -52,6 +52,7 @@ ST_OBJC = \
 	Sources/UI/STDisksLayout.m \
 	Sources/UI/STDisksView.m \
 	Sources/UI/STWorkspace.m \
+	Sources/UI/STMainWindow.m \
 	Sources/UI/STWindowController.m \
 	Sources/UI/STAppDelegate.m \
 	Sources/UI/main.m

@@ -15,17 +15,23 @@
 #import "AppearanceMetrics.h"
 #include "STKind.h"
 
+/* Storage's windows are sized from a width of five standard buttons, the
+ * classic width of a small document window.  METRICS_WIN_MIN_WIDTH does
+ * not give one: it is only a few points, so that a user can shrink any
+ * window, and leaves the initial sizes and minima to each application. */
+#define ST_WINDOW_UNIT (METRICS_BUTTON_MIN_WIDTH * 5.0f)
+
 /* The window opens at a size that shows list, treemap and sidebar side
- * by side, scaled from the classic minimum window width. */
-#define ST_WINDOW_WIDTH (METRICS_WIN_MIN_WIDTH * 2.0f)
-#define ST_WINDOW_HEIGHT (METRICS_WIN_MIN_WIDTH * 1.32f)
+ * by side. */
+#define ST_WINDOW_WIDTH (ST_WINDOW_UNIT * 2.0f)
+#define ST_WINDOW_HEIGHT (ST_WINDOW_UNIT * 1.32f)
 /* At its smallest the window still shows the sidebar and every column
  * of the list whole, with room for names. */
 #define ST_NAME_COLUMN_MIN_WIDTH (METRICS_BUTTON_MIN_WIDTH * 1.5f)
 #define ST_WINDOW_MIN_WIDTH                                                                                      \
     (ST_SIDEBAR_WIDTH + ST_NAME_COLUMN_MIN_WIDTH + ST_SIZE_COLUMN_WIDTH + ST_SHARE_COLUMN_WIDTH              \
      + ST_DATE_COLUMN_WIDTH + METRICS_SCROLLBAR_WIDTH + METRICS_SPACE_24)
-#define ST_WINDOW_MIN_HEIGHT (METRICS_WIN_MIN_WIDTH)
+#define ST_WINDOW_MIN_HEIGHT (ST_WINDOW_UNIT)
 
 /* The sidebar is as wide as two and a half standard buttons. */
 #define ST_SIDEBAR_WIDTH (METRICS_BUTTON_MIN_WIDTH * 2.5f)
@@ -43,7 +49,7 @@
  * number of points on the 2 px grid the spacing rules keep, so their
  * edges and the hairline around them fall on pixels. */
 #define ST_CAPACITY_BAR_HEIGHT (METRICS_SPACE_12)
-#define ST_DISKS_WIDTH (METRICS_WIN_MIN_WIDTH * 1.3f)
+#define ST_DISKS_WIDTH (ST_WINDOW_UNIT * 1.3f)
 
 /* List rows hold a small file icon and one line of the system font. */
 #define ST_ROW_HEIGHT (METRICS_BUTTON_HEIGHT)

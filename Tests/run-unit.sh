@@ -100,6 +100,7 @@ SoundLibrary/Tests x
 StartupDisk/Tests
 Stickies/Tests/Unit x
 Storage/Tests/Unit
+Storage/Tests/Window x
 SudoAskPass/Tests
 SystemProfiler/Tests/Unit
 Todo/Tests/Model
