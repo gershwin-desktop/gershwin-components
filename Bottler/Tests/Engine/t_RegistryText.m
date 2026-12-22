@@ -40,7 +40,7 @@ int main(void)
     PASS_EQUAL([one objectForKey:@"size"], @10, "a number");
     PASS_EQUAL([one objectForKey:@"place"], @"%ProgramFiles%\\One", "a string with a variable");
     PASS_EQUAL([one objectForKey:@""], @"standard", "the default value");
-    PASS([one objectForKey:@"data"] == nil, "other kinds are left out");
+    PASS([one objectForKey:@"data"] == [NSNull null], "another kind is only noted");
     PASS_EQUAL([[keys objectForKey:@"Two\\Inner"] objectForKey:@"displayname"], @"Two",
                "a malformed line does not end the reading");
     [pool release];

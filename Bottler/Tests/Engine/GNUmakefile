@@ -6,7 +6,7 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_WineLinks t_WineStore t_RegistryText t_Prefix t_BundleWriter
+TEST_TOOL_NAME = t_WineLinks t_WineStore t_RegistryText t_Prefix t_BundleWriter t_DocumentTypes
 
 # As a system folder, because its header compares signed with unsigned numbers.
 ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
@@ -26,6 +26,8 @@ t_WineStore_TOOL_LIBS += -lcrypto
 t_RegistryText_OBJC_FILES = t_RegistryText.m BTRegistryText.m
 
 t_Prefix_OBJC_FILES = t_Prefix.m BTPrefix.m BTRegistryText.m BTLaunchArguments.m
+
+t_DocumentTypes_OBJC_FILES = t_DocumentTypes.m BTDocumentTypes.m BTRegistryText.m
 
 t_BundleWriter_OBJC_FILES = t_BundleWriter.m BTBundleWriter.m
 

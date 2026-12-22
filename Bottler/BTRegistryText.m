@@ -150,9 +150,7 @@ static BOOL sameName(NSString *one, NSString *other)
             rest = colon.location == NSNotFound ? @"" : [rest substringFromIndex:NSMaxRange(colon)];
         }
         NSString *value = quotedText(rest, 0, &end);
-        if (value != nil) {
-            [values setObject:value forKey:[name lowercaseString]];
-        }
+        [values setObject:value ?: (id)[NSNull null] forKey:[name lowercaseString]];
     }
     return keys;
 }

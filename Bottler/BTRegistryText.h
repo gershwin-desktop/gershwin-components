@@ -25,7 +25,7 @@
 /**
  * Strings and numbers of every key that begins with the prefix, by the rest
  * of the key's name, then by value name in lower case; "" is the default
- * value.  Other kinds of values are left out.
+ * value.  A value of another kind is NSNull: that it is there can matter.
  */
 + (NSDictionary *)valuesInText:(NSString *)text belowKey:(NSString *)prefix;
 
