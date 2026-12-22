@@ -1,0 +1,69 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+
+/** One way to start something an installer brought. */
+@interface BTProgramChoice : NSObject
+{
+    NSString *_name;
+    NSString *_program;
+    NSArray *_arguments;
+    NSString *_workingFolder;
+    NSString *_iconPath;
+    int _iconIndex;
+    BOOL _isWindowProgram;
+    BOOL _isShownIcon;
+    BOOL _isOnDesktop;
+    int _nameMatch;
+}
+
+/** For the person: the name of the shortcut or of the product. */
+@property (nonatomic, readonly) NSString *name;
+/** A Windows path. */
+@property (nonatomic, readonly) NSString *program;
+@property (nonatomic, readonly) NSArray *arguments;
+/** A Windows path, or nil for the folder of the program. */
+@property (nonatomic, readonly) NSString *workingFolder;
+/** The file with its icon, a Windows path. */
+@property (nonatomic, readonly) NSString *iconPath;
+@property (nonatomic, readonly) int iconIndex;
+
+@end
+
+/**
+ * Finds the main program among what an installer added.  No single source
+ * names it for every installer: some write no shortcut, some register no
+ * icon, some add shortcuts for help and settings.
+ */
+@interface BTInstalledPrograms : NSObject
+{
+    NSString *_displayName;
+    NSString *_version;
+    NSArray *_choices;
+    BOOL _needsAnswer;
+}
+
+/**
+ * shortcuts: BTShortcut by path below the Windows folder.
+ * programs: every added program file by its Windows path, with YES for a
+ * program with windows and NO for one of the command line.
+ * uninstallEntries: the added keys below CurrentVersion\Uninstall, as
+ * BTRegistryText gives their values.
+ */
+- (id)initWithShortcuts:(NSDictionary *)shortcuts
+               programs:(NSDictionary *)programs
+       uninstallEntries:(NSArray *)entries;
+
+/** The product as it calls itself, or nil. */
+@property (nonatomic, readonly) NSString *displayName;
+@property (nonatomic, readonly) NSString *version;
+/** BTProgramChoice, the most likely one first; may be empty. */
+@property (nonatomic, readonly) NSArray *choices;
+/** YES when several could be meant and the person should be asked. */
+@property (nonatomic, readonly) BOOL needsAnswer;
+
+@end

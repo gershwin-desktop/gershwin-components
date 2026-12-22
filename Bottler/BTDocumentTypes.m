@@ -118,12 +118,16 @@ static NSArray *mimeTypesOf(NSArray *extensions, NSDictionary *keys)
     }
 }
 
-/* "C:\P\p.exe",2 */
 + (void)readIcon:(NSString *)text path:(NSString **)path index:(int *)number
 {
     NSRange comma = [text rangeOfString:@"," options:NSBackwardsSearch];
-    NSString *file = comma.location == NSNotFound ? text : [text substringToIndex:comma.location];
-    *number = comma.location == NSNotFound ? 0 : [[text substringFromIndex:NSMaxRange(comma)] intValue];
+    NSString *last = comma.location == NSNotFound ? @"" : [text substringFromIndex:NSMaxRange(comma)];
+    NSScanner *scanner = [NSScanner scannerWithString:last ?: @""];
+    int value = 0;
+    /* A folder may have a comma in its name. */
+    BOOL hasNumber = [scanner scanInt:&value] && [scanner isAtEnd];
+    NSString *file = hasNumber ? [text substringToIndex:comma.location] : text;
+    *number = hasNumber ? value : 0;
     file = [file stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"\" "]];
     *path = [file length] > 0 ? file : nil;
 }

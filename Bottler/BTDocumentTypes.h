@@ -55,5 +55,7 @@
 
 /** The program a Windows command line starts. */
 + (NSString *)programOfCommandLine:(NSString *)commandLine;
+/** Takes "C:\Folder\file.exe",2 apart, the way the registry names icons. */
++ (void)readIcon:(NSString *)text path:(NSString **)path index:(int *)index;
 
 @end

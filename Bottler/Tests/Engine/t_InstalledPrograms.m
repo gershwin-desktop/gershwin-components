@@ -1,0 +1,88 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+#import "ObjectTesting.h"
+#import "BTInstalledPrograms.h"
+#import "BTShortcut.h"
+#import "BTTestShortcut.h"
+
+static BTShortcut *shortcut(NSString *target, NSString *arguments)
+{
+    return [BTShortcut shortcutWithData:makeShortcut(target, nil, arguments, nil, 0, YES)];
+}
+
+static BTInstalledPrograms *look(NSDictionary *shortcuts, NSDictionary *programs, NSArray *entries)
+{
+    return [[[BTInstalledPrograms alloc] initWithShortcuts:shortcuts programs:programs
+                                          uninstallEntries:entries] autorelease];
+}
+
+static NSString *first(BTInstalledPrograms *found)
+{
+    return [[found choices] count] == 0 ? nil : [[[found choices] objectAtIndex:0] program];
+}
+
+int main(void)
+{
+    NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+    NSString *menu = @"drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs/";
+    NSString *(^inMenu)(NSString *) = ^NSString *(NSString *name) {
+        return [menu stringByAppendingString:name];
+    };
+
+    BTInstalledPrograms *found = look(
+        @{ inMenu(@"Editor.lnk"): shortcut(@"c:\\program files\\Editor\\EDITOR.exe", nil),
+           inMenu(@"Editor Help.lnk"): shortcut(@"C:\\Program Files\\Editor\\help.chm", nil),
+           inMenu(@"Notepad.lnk"): shortcut(@"C:\\windows\\notepad.exe", nil),
+           inMenu(@"Uninstall Editor.lnk"): shortcut(@"C:\\Program Files\\Editor\\remove.exe", nil) },
+        @{ @"C:\\Program Files\\Editor\\editor.exe": @YES, @"C:\\Program Files\\Editor\\remove.exe": @YES },
+        @[@{ @"displayname": @"Editor (64-bit x64)", @"displayversion": @"8.9",
+             @"uninstallstring": @"\"C:\\Program Files\\Editor\\remove.exe\"" }]);
+    PASS_EQUAL(first(found), @"C:\\Program Files\\Editor\\editor.exe",
+               "the program, not help, uninstaller or what Wine has itself");
+    PASS([[found choices] count] == 1 && ![found needsAnswer], "without a question");
+    PASS([[found displayName] isEqual:@"Editor (64-bit x64)"] && [[found version] isEqual:@"8.9"], "name and version");
+
+    found = look(@{ inMenu(@"Player/Player.lnk"): shortcut(@"C:\\P\\player.exe", nil),
+                    inMenu(@"Player/Player - reset settings.lnk"): shortcut(@"C:\\P\\player.exe", @"--reset"),
+                    @"drive_c/users/Public/Desktop/Player.lnk": shortcut(@"C:\\P\\player.exe", nil) },
+                 @{ @"C:\\P\\player.exe": @YES }, @[@{ @"displayname": @"Player 3.0.24" }]);
+    PASS([[found choices] count] == 2 && [[[[found choices] objectAtIndex:0] arguments] count] == 0
+         && ![found needsAnswer], "one program with and without arguments");
+    PASS_EQUAL([[[found choices] objectAtIndex:1] arguments], @[@"--reset"], "the other one keeps its arguments");
+
+    NSDictionary *tools = @{ inMenu(@"Term.lnk"): shortcut(@"C:\\T\\term.exe", nil),
+                             inMenu(@"TermKeys.lnk"): shortcut(@"C:\\T\\keys.exe", nil),
+                             inMenu(@"Term Copy.lnk"): shortcut(@"C:\\T\\copy.exe", nil) };
+    NSDictionary *toolFiles = @{ @"C:\\T\\term.exe": @YES, @"C:\\T\\keys.exe": @YES, @"C:\\T\\copy.exe": @NO };
+    found = look(tools, toolFiles, @[@{ @"displayname": @"Term release 0.85 (64-bit)", @"windowsinstaller": @1 }]);
+    PASS([first(found) isEqual:@"C:\\T\\term.exe"] && [found needsAnswer], "several programs: ask, the likely one first");
+    PASS_EQUAL([[[found choices] lastObject] program], @"C:\\T\\copy.exe", "command line programs come last");
+    found = look(tools, toolFiles, @[@{ @"displayname": @"Suite", @"displayicon": @"\"C:\\T\\keys.exe\",0" }]);
+    PASS_EQUAL(first(found), @"C:\\T\\keys.exe", "the product's own icon tells more than names");
+
+    NSArray *parts = @[@{ @"displayname": @"Suite Core", @"windowsinstaller": @1, @"a": @1, @"b": @1, @"c": @1 },
+                       @{ @"displayname": @"Hidden", @"systemcomponent": @1, @"a": @1, @"b": @1, @"c": @1, @"d": @1 },
+                       @{ @"displayname": @"Update", @"parentkeyname": @"x", @"a": @1, @"b": @1, @"c": @1, @"d": @1 },
+                       @{ @"displayname": @"Suite 3.1" }, @{ @"a": @1 }];
+    PASS_EQUAL([look(@{}, @{}, parts) displayName], @"Suite 3.1", "the product, not its parts");
+
+    found = look(@{}, @{ @"C:\\Users\\p\\Hub\\HubDesktop.exe": @YES, @"C:\\Users\\p\\Hub\\update.exe": @YES },
+                 @[@{ @"displayname": @"Hub Desktop", @"installlocation": @"C:\\users\\p\\Hub\\",
+                      @"displayicon": @"C:\\Users\\p\\Hub\\app.ico" }]);
+    PASS([first(found) isEqual:@"C:\\Users\\p\\Hub\\HubDesktop.exe"]
+         && [[[[found choices] lastObject] iconPath] hasSuffix:@"app.ico"], "without shortcuts, by folder and name");
+    found = look(@{}, @{ @"C:\\S\\s.exe": @YES }, @[@{ @"displayname": @"S", @"displayicon": @"C:\\S\\s.exe,0" }]);
+    PASS_EQUAL(first(found), @"C:\\S\\s.exe", "or by its icon");
+    found = look(@{}, @{ @"C:\\ProgramData\\Package Cache\\{1}\\setup.exe": @YES },
+                 @[@{ @"displayname": @"Py", @"displayicon": @"C:\\ProgramData\\Package Cache\\{1}\\setup.exe,0" }]);
+    PASS([[found choices] count] == 0 && ![found needsAnswer], "never the installer that keeps itself");
+    found = look(@{}, @{}, @[]);
+    PASS([[found choices] count] == 0 && [found displayName] == nil, "nothing installed");
+    [pool release];
+    return 0;
+}

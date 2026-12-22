@@ -1,0 +1,316 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "BTInstalledPrograms.h"
+#import "BTDocumentTypes.h"
+#import "BTShortcut.h"
+
+static NSString *replaced(NSString *text, NSString *pattern)
+{
+    return [text stringByReplacingOccurrencesOfString:pattern withString:@" "
+                                              options:NSRegularExpressionSearch | NSCaseInsensitiveSearch
+                                                range:NSMakeRange(0, [text length])];
+}
+
+/* What stays the same when a product names itself with and without version,
+   architecture or scope: "Notepad++ (64-bit x64)" and "Notepad++". */
+static NSArray *wordsOfName(NSString *name)
+{
+    NSString *text = replaced([name lowercaseString] ?: @"", @"\\([^)]*\\)");
+    text = replaced(text, @"\\b(v?[0-9]+(\\.[0-9]+)+|x64|x86|64-bit|32-bit|version|release|user|machine)\\b");
+    NSCharacterSet *letters = [NSCharacterSet alphanumericCharacterSet];
+    NSMutableArray *words = [NSMutableArray array];
+    NSScanner *scanner = [NSScanner scannerWithString:text];
+    [scanner setCharactersToBeSkipped:nil];
+    while (![scanner isAtEnd]) {
+        NSString *word = nil;
+        [scanner scanUpToCharactersFromSet:letters intoString:NULL];
+        if ([scanner scanCharactersFromSet:letters intoString:&word]) {
+            if ([scanner scanString:@"++" intoString:NULL]) {
+                word = [word stringByAppendingString:@"++"];
+            }
+            [words addObject:word];
+        }
+    }
+    return words;
+}
+
+static BOOL beginsWith(NSArray *words, NSArray *start)
+{
+    return [start count] > 0 && [start count] <= [words count]
+        && [[words subarrayWithRange:NSMakeRange(0, [start count])] isEqual:start];
+}
+
+static NSString *textValue(NSDictionary *entry, NSString *name)
+{
+    id value = [entry objectForKey:name];
+    return [value isKindOfClass:[NSString class]] && [value length] > 0 ? value : nil;
+}
+
+static BOOL isOne(NSDictionary *entry, NSString *name)
+{
+    id value = [entry objectForKey:name];
+    return [value isKindOfClass:[NSNumber class]] && [value intValue] == 1;
+}
+
+static NSString *fileNameOf(NSString *windowsPath)
+{
+    return [[windowsPath componentsSeparatedByString:@"\\"] lastObject];
+}
+
+static NSString *folderOf(NSString *windowsPath)
+{
+    NSRange last = [windowsPath rangeOfString:@"\\" options:NSBackwardsSearch];
+    return last.location == NSNotFound ? @"" : [windowsPath substringToIndex:last.location];
+}
+
+/* What the choice between them needs. */
+@interface BTProgramChoice ()
+
+@property (nonatomic, assign) BOOL isWindowProgram;
+@property (nonatomic, assign) BOOL isShownIcon;
+@property (nonatomic, assign) BOOL isOnDesktop;
+@property (nonatomic, assign) int nameMatch;
+
+@end
+
+@implementation BTProgramChoice
+
+@synthesize name = _name;
+@synthesize program = _program;
+@synthesize arguments = _arguments;
+@synthesize workingFolder = _workingFolder;
+@synthesize iconPath = _iconPath;
+@synthesize iconIndex = _iconIndex;
+@synthesize isWindowProgram = _isWindowProgram;
+@synthesize isShownIcon = _isShownIcon;
+@synthesize isOnDesktop = _isOnDesktop;
+@synthesize nameMatch = _nameMatch;
+
+- (id)initWithName:(NSString *)name program:(NSString *)program isWindowProgram:(BOOL)isWindowProgram
+{
+    self = [super init];
+    if (self != nil) {
+        _name = [name copy];
+        _program = [program copy];
+        _arguments = [[NSArray alloc] init];
+        _iconPath = [program copy];
+        _isWindowProgram = isWindowProgram;
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_name release];
+    [_program release];
+    [_arguments release];
+    [_workingFolder release];
+    [_iconPath release];
+    [super dealloc];
+}
+
+- (void)takeFromShortcut:(BTShortcut *)shortcut
+{
+    [_arguments release];
+    _arguments = [[BTShortcut argumentsInText:[shortcut arguments]] copy];
+    [_workingFolder release];
+    _workingFolder = [[shortcut workingFolder] copy];
+    if ([shortcut iconPath] != nil) {
+        [self setIconPath:[shortcut iconPath] index:[shortcut iconIndex]];
+    }
+}
+
+- (void)setIconPath:(NSString *)path index:(int)index
+{
+    [_iconPath autorelease];
+    _iconPath = [path copy];
+    _iconIndex = index;
+}
+
+/* What decides before the length of the name does. */
+- (NSArray *)rank
+{
+    return @[@(_isWindowProgram), @(_isShownIcon), @(_nameMatch), @([_arguments count] == 0), @(_isOnDesktop)];
+}
+
+- (NSComparisonResult)compareLikelihood:(BTProgramChoice *)other
+{
+    NSArray *mine = [self rank];
+    NSArray *others = [other rank];
+    for (NSUInteger i = 0; i < [mine count]; i++) {
+        NSComparisonResult result = [[others objectAtIndex:i] compare:[mine objectAtIndex:i]];
+        if (result != NSOrderedSame) {
+            return result;
+        }
+    }
+    if ([_name length] != [other->_name length]) {
+        return [_name length] < [other->_name length] ? NSOrderedAscending : NSOrderedDescending;
+    }
+    return [_name compare:other->_name];
+}
+
+@end
+
+@implementation BTInstalledPrograms
+
+@synthesize displayName = _displayName;
+@synthesize version = _version;
+@synthesize choices = _choices;
+@synthesize needsAnswer = _needsAnswer;
+
+- (void)dealloc
+{
+    [_displayName release];
+    [_version release];
+    [_choices release];
+    [super dealloc];
+}
+
+/* The entry of the product itself.  Some installers register their parts
+   too: those are hidden, belong to another entry or were installed by the
+   Windows installer on behalf of a larger one. */
+static NSDictionary *mainEntry(NSArray *entries)
+{
+    NSDictionary *best = nil;
+    for (NSDictionary *entry in entries) {
+        if (textValue(entry, @"displayname") == nil || isOne(entry, @"systemcomponent")
+            || [entry objectForKey:@"parentkeyname"] != nil) {
+            continue;
+        }
+        BOOL isPart = isOne(entry, @"windowsinstaller");
+        BOOL bestIsPart = isOne(best, @"windowsinstaller");
+        if (best == nil || (bestIsPart && !isPart) || (bestIsPart == isPart && [entry count] > [best count])) {
+            best = entry;
+        }
+    }
+    return best;
+}
+
+static BOOL isUninstaller(NSString *program, NSString *registered)
+{
+    NSString *name = [fileNameOf(program) lowercaseString];
+    return (registered != nil && [program caseInsensitiveCompare:registered] == NSOrderedSame)
+        || [name hasPrefix:@"unins"];
+}
+
+/* The program that removes the product.  With arguments it is often the
+   program itself, which can remove itself too. */
+static NSString *uninstallProgram(NSDictionary *entry)
+{
+    NSString *line = [textValue(entry, @"uninstallstring")
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    NSString *program = [BTDocumentTypes programOfCommandLine:line];
+    NSString *plain = [line stringByReplacingOccurrencesOfString:@"\"" withString:@""];
+    return program != nil && [plain length] == [program length] ? program : nil;
+}
+
+- (id)initWithShortcuts:(NSDictionary *)shortcuts
+               programs:(NSDictionary *)programs
+       uninstallEntries:(NSArray *)entries
+{
+    self = [super init];
+    if (self == nil) {
+        return nil;
+    }
+    NSDictionary *entry = mainEntry(entries);
+    _displayName = [textValue(entry, @"displayname") copy];
+    _version = [textValue(entry, @"displayversion") copy];
+    NSMutableDictionary *known = [NSMutableDictionary dictionary];
+    for (NSString *path in programs) {
+        [known setObject:path forKey:[path lowercaseString]];
+    }
+    int iconIndex = 0;
+    NSString *icon = nil;
+    [BTDocumentTypes readIcon:textValue(entry, @"displayicon") path:&icon index:&iconIndex];
+    NSString *uninstaller = uninstallProgram(entry);
+    NSArray *product = wordsOfName(_displayName);
+
+    NSMutableDictionary *found = [NSMutableDictionary dictionary];
+    for (NSString *path in [[shortcuts allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
+        BTShortcut *shortcut = [shortcuts objectForKey:path];
+        NSString *program = [known objectForKey:[[shortcut target] lowercaseString] ?: @""];
+        if (program == nil || isUninstaller(program, uninstaller)) {
+            continue;
+        }
+        NSString *name = [[path lastPathComponent] stringByDeletingPathExtension];
+        NSArray *words = wordsOfName(name);
+        int match = [words isEqual:product] ? 3 : beginsWith(product, words) ? 2 : beginsWith(words, product) ? 1 : 0;
+        BOOL onDesktop = [[path lowercaseString] rangeOfString:@"/desktop/"].length > 0;
+        NSString *key = [NSString stringWithFormat:@"%@\n%@", program, [shortcut arguments]];
+        BTProgramChoice *choice = [found objectForKey:key];
+        if (choice == nil) {
+            choice = [[[BTProgramChoice alloc] initWithName:name program:program
+                isWindowProgram:[[programs objectForKey:program] boolValue]] autorelease];
+            [choice takeFromShortcut:shortcut];
+            [choice setIsShownIcon:icon != nil && [program caseInsensitiveCompare:icon] == NSOrderedSame];
+            [found setObject:choice forKey:key];
+        }
+        [choice setIsOnDesktop:[choice isOnDesktop] || onDesktop];
+        [choice setNameMatch:MAX([choice nameMatch], match)];
+    }
+    NSMutableArray *choices = [NSMutableArray arrayWithArray:
+        [[found allValues] sortedArrayUsingSelector:@selector(compareLikelihood:)]];
+    if ([choices count] == 0) {
+        BTProgramChoice *choice = [self choiceWithoutShortcutOfEntry:entry icon:icon iconIndex:iconIndex
+                                                         uninstaller:uninstaller known:known programs:programs];
+        if (choice != nil) {
+            [choices addObject:choice];
+        }
+    }
+
+    NSMutableArray *window = [NSMutableArray array];
+    NSMutableSet *different = [NSMutableSet set];
+    for (BTProgramChoice *choice in choices) {
+        if ([choice isWindowProgram]) {
+            [window addObject:choice];
+            [different addObject:[choice program]];
+        }
+    }
+    /* Whether one is on the desktop too is no reason to be sure. */
+    NSRange sure = NSMakeRange(0, 4);
+    _needsAnswer = [different count] > 1 || ([window count] > 1
+        && [[[[window objectAtIndex:0] rank] subarrayWithRange:sure]
+            isEqual:[[[window objectAtIndex:1] rank] subarrayWithRange:sure]]);
+    _choices = [choices copy];
+    return self;
+}
+
+- (BTProgramChoice *)choiceWithoutShortcutOfEntry:(NSDictionary *)entry
+                                             icon:(NSString *)icon
+                                        iconIndex:(int)iconIndex
+                                      uninstaller:(NSString *)uninstaller
+                                            known:(NSDictionary *)known
+                                         programs:(NSDictionary *)programs
+{
+    NSString *program = [known objectForKey:[icon lowercaseString] ?: @""];
+    /* Large installers show their own kept copy as the icon. */
+    if (program != nil && [[programs objectForKey:program] boolValue] && !isUninstaller(program, uninstaller)
+        && [[program lowercaseString] rangeOfString:@"\\package cache\\"].length == 0) {
+        return [[[BTProgramChoice alloc] initWithName:_displayName program:program isWindowProgram:YES] autorelease];
+    }
+    NSString *folder = [textValue(entry, @"installlocation")
+        stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@"\"\\ "]];
+    NSString *product = [wordsOfName(_displayName) componentsJoinedByString:@""];
+    if (folder == nil || [product length] == 0) {
+        return nil;
+    }
+    for (NSString *path in [[programs allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
+        NSString *name = [fileNameOf(path) stringByDeletingPathExtension];
+        if ([folderOf(path) caseInsensitiveCompare:folder] == NSOrderedSame
+            && [[wordsOfName(name) componentsJoinedByString:@""] isEqual:product]) {
+            BTProgramChoice *choice = [[[BTProgramChoice alloc] initWithName:_displayName program:path
+                isWindowProgram:[[programs objectForKey:path] boolValue]] autorelease];
+            if (icon != nil) {
+                [choice setIconPath:icon index:iconIndex];
+            }
+            return choice;
+        }
+    }
+    return nil;
+}
+
+@end
