@@ -230,3 +230,61 @@
 "The connection to the server failed." = "Die Verbindung zum Server ist fehlgeschlagen.";
 
 "The feed is damaged and cannot be read." = "Der Feed ist beschädigt und kann nicht gelesen werden.";
+
+"Subscribe to Podcast..." = "Podcast abonnieren ...";
+
+"Subscribe to Podcast" = "Podcast abonnieren";
+
+"Address of the podcast's feed:" = "Adresse des Podcast-Feeds:";
+
+"Refresh All Podcasts" = "Alle Podcasts aktualisieren";
+
+"Import Podcasts..." = "Podcasts importieren ...";
+
+"Export Podcasts..." = "Podcasts exportieren ...";
+
+"Import Podcasts" = "Podcasts importieren";
+
+"Export Podcasts" = "Podcasts exportieren";
+
+"Up Next" = "Als Nächstes";
+
+"Play Next" = "Als Nächstes abspielen";
+
+"Play Later" = "Später abspielen";
+
+"Mark as Played" = "Als gespielt markieren";
+
+"Mark as Unplayed" = "Als nicht gespielt markieren";
+
+"Skip Back 15 Seconds" = "15 Sekunden zurück";
+
+"Skip Forward 30 Seconds" = "30 Sekunden vor";
+
+"Checking the feed..." = "Feed wird geprüft ...";
+
+"The podcast could not be subscribed to" = "Der Podcast konnte nicht abonniert werden";
+
+"The podcasts could not be imported" = "Die Podcasts konnten nicht importiert werden";
+
+"The podcasts could not be exported" = "Die Podcasts konnten nicht exportiert werden";
+
+"%@ is not an OPML file." = "%@ ist keine OPML-Datei.";
+
+"%@ cannot be written." = "%@ kann nicht geschrieben werden.";
+
+"That file lists no podcasts." = "Diese Datei enthält keine Podcasts.";
+
+"You are subscribed to all of these podcasts already." = "Sie haben alle diese Podcasts bereits abonniert.";
+
+"Subscribed to 1 podcast." = "1 Podcast abonniert.";
+
+"Subscribed to %lu podcasts." = "%lu Podcasts abonniert.";
+
+"Type the address of the feed, as in https://example.com/feed.xml." = "Geben Sie die Adresse des Feeds ein, etwa https://example.com/feed.xml.";
+
+"No subscriptions. Search above, or choose Podcasts > Subscribe to Podcast." = "Keine Abos. Suchen Sie oben, oder wählen Sie Podcasts > Podcast abonnieren.";
+
+"No podcasts found." = "Keine Podcasts gefunden.";
+
+"OK" = "OK";

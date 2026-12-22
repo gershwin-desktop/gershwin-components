@@ -230,3 +230,61 @@
 "The connection to the server failed." = "The connection to the server failed.";
 
 "The feed is damaged and cannot be read." = "The feed is damaged and cannot be read.";
+
+"Subscribe to Podcast..." = "Subscribe to Podcast...";
+
+"Subscribe to Podcast" = "Subscribe to Podcast";
+
+"Address of the podcast's feed:" = "Address of the podcast's feed:";
+
+"Refresh All Podcasts" = "Refresh All Podcasts";
+
+"Import Podcasts..." = "Import Podcasts...";
+
+"Export Podcasts..." = "Export Podcasts...";
+
+"Import Podcasts" = "Import Podcasts";
+
+"Export Podcasts" = "Export Podcasts";
+
+"Up Next" = "Up Next";
+
+"Play Next" = "Play Next";
+
+"Play Later" = "Play Later";
+
+"Mark as Played" = "Mark as Played";
+
+"Mark as Unplayed" = "Mark as Unplayed";
+
+"Skip Back 15 Seconds" = "Skip Back 15 Seconds";
+
+"Skip Forward 30 Seconds" = "Skip Forward 30 Seconds";
+
+"Checking the feed..." = "Checking the feed...";
+
+"The podcast could not be subscribed to" = "The podcast could not be subscribed to";
+
+"The podcasts could not be imported" = "The podcasts could not be imported";
+
+"The podcasts could not be exported" = "The podcasts could not be exported";
+
+"%@ is not an OPML file." = "%@ is not an OPML file.";
+
+"%@ cannot be written." = "%@ cannot be written.";
+
+"That file lists no podcasts." = "That file lists no podcasts.";
+
+"You are subscribed to all of these podcasts already." = "You are subscribed to all of these podcasts already.";
+
+"Subscribed to 1 podcast." = "Subscribed to 1 podcast.";
+
+"Subscribed to %lu podcasts." = "Subscribed to %lu podcasts.";
+
+"Type the address of the feed, as in https://example.com/feed.xml." = "Type the address of the feed, as in https://example.com/feed.xml.";
+
+"No subscriptions. Search above, or choose Podcasts > Subscribe to Podcast." = "No subscriptions. Search above, or choose Podcasts > Subscribe to Podcast.";
+
+"No podcasts found." = "No podcasts found.";
+
+"OK" = "OK";

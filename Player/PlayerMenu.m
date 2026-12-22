@@ -111,6 +111,33 @@ const int PlayerMenuSpeedTagCount = sizeof(PlayerMenuSpeedTags) / sizeof(PlayerM
     [[[mainMenu itemArray] lastObject] setTag:PlayerMenuPodcastsMenuTag];
     [self addItemTo:podcasts title:NSLocalizedString(@"Browse Podcasts", @"")
              action:@selector(toggleBrowsePodcasts:) key:@"p" target:target];
+    // What SoundLibrary offers too, on the subscriptions both share
+    [self addItemTo:podcasts title:NSLocalizedString(@"Subscribe to Podcast...", @"")
+             action:@selector(subscribeToPodcastFeed:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Unsubscribe", @"")
+             action:@selector(unsubscribeFromPodcast:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Refresh All Podcasts", @"")
+             action:@selector(refreshAllPodcasts:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Import Podcasts...", @"")
+             action:@selector(importPodcasts:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Export Podcasts...", @"")
+             action:@selector(exportPodcasts:) key:@"" target:target];
+    [podcasts addItem:[NSMenuItem separatorItem]];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Up Next", @"")
+             action:@selector(showUpNext:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Play Next", @"")
+             action:@selector(playEpisodeNext:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Play Later", @"")
+             action:@selector(playEpisodeLater:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Mark as Played", @"")
+             action:@selector(markEpisodePlayed:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Mark as Unplayed", @"")
+             action:@selector(markEpisodeUnplayed:) key:@"" target:target];
+    [podcasts addItem:[NSMenuItem separatorItem]];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Skip Back 15 Seconds", @"")
+             action:@selector(skipBack:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Skip Forward 30 Seconds", @"")
+             action:@selector(skipForward:) key:@"" target:target];
     item = (NSMenuItem *)[NSMenuItem separatorItem];
     [item setTag:PlayerMenuSubscriptionListTag];
     [podcasts addItem:item];

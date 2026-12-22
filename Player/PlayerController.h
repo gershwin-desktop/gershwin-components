@@ -25,6 +25,8 @@
 @class PodcastEpisode;
 @class Audiobook;
 @class AudiobookPlayback;
+@class PodcastPlaybackMemory;
+@class PodcastQueue;
 
 /**
  * The player window: shows what the PlayerSession (local files and stream
@@ -129,6 +131,12 @@
     NSString *pendingResumeEpisodeIdentifier;
     NSTimeInterval pendingResumePosition;
     BOOL pendingResumeShouldPlay;
+    // What is kept of the episode that plays, and Up Next, as SoundLibrary
+    // keeps them, in the files both programs share
+    PodcastPlaybackMemory *podcastMemory;
+    PodcastQueue *podcastQueue;
+    // The episode list shows Up Next rather than a show's episodes
+    BOOL showingUpNext;
 
     // Audiobooks: a session of their own, so the music playlist is left
     // as it is; the list of books, and once one is opened its chapters
@@ -235,6 +243,13 @@
 /// Called from -applicationShouldTerminate: before playback stops, so
 /// the next launch can resume it.
 - (void)savePodcastPlaybackStateForQuit;
+/// Keeps the place of the episode that plays and marks it played once
+/// heard; from the position timer.
+- (void)notePodcastProgress;
+/// The episode list is on screen: a show's episodes or Up Next.
+- (BOOL)podcastShowsEpisodeList;
+/// The Podcasts menu's commands SoundLibrary has too
+- (BOOL)isPodcastMenuItem:(NSMenuItem *)item;
 @end
 
 /// Audiobooks, in PlayerController+Audiobook.m
