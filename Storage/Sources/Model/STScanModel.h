@@ -29,6 +29,8 @@
 @property (nonatomic, readonly) st_kind kind;
 /// The Trash folder, shown as one item named Trash.
 @property (nonatomic, readonly) BOOL isTrash;
+/// For lists of files from many folders: the folder it is in.
+@property (nonatomic, copy) NSString *folder;
 @end
 
 typedef NS_ENUM(NSInteger, STScanState) {

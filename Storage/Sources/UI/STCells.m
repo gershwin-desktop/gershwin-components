@@ -58,14 +58,43 @@ void STDrawCapacityBar(NSRect frame, double fraction, NSColor *color)
         NSForegroundColorAttributeName : color
     };
     CGFloat left = NSMaxX(iconRect) + METRICS_SPACE_8 / 2;
+    CGFloat room = NSMaxX(frame) - left;
+    /* Files from many folders say which folder, smaller and quieter, so
+     * that files of the same name can be told apart.  The name comes
+     * first and keeps most of the room. */
+    NSDictionary *folderAttrs = @{
+        NSFontAttributeName : METRICS_FONT_SYSTEM_REGULAR_11,
+        NSForegroundColorAttributeName : [self isHighlighted] ? color : STQuietTextColor()
+    };
+    NSString *folder = item.folder;
+    CGFloat nameRoom = room;
+    if (folder != nil) {
+        CGFloat need = [text sizeWithAttributes:attrs].width;
+        nameRoom = MIN(need, MAX(room * 0.6, room - [folder sizeWithAttributes:folderAttrs].width - METRICS_SPACE_8));
+    }
     /* shortened in the middle, so both the start of a long name and its
      * extension stay readable */
-    text = STTruncateMiddle(text, NSMaxX(frame) - left, ^CGFloat(NSString *t) {
+    text = STTruncateMiddle(text, nameRoom, ^CGFloat(NSString *t) {
         return [t sizeWithAttributes:attrs].width;
     });
     NSSize size = [text sizeWithAttributes:attrs];
-    NSRect textRect = NSMakeRect(left, NSMidY(frame) - size.height / 2, NSMaxX(frame) - left, size.height);
+    NSRect textRect = NSMakeRect(left, NSMidY(frame) - size.height / 2, nameRoom, size.height);
     [text drawInRect:textRect withAttributes:attrs];
+    CGFloat folderLeft = left + size.width + METRICS_SPACE_8;
+    if (folder != nil && NSMaxX(frame) - folderLeft >= METRICS_SPACE_24) {
+        folder = STTruncateMiddle(folder, NSMaxX(frame) - folderLeft, ^CGFloat(NSString *t) {
+            return [t sizeWithAttributes:folderAttrs].width;
+        });
+        NSSize fs = [folder sizeWithAttributes:folderAttrs];
+        /* on the name's baseline, not centered on its own */
+        NSFont *big = METRICS_FONT_SYSTEM_REGULAR_13, *small = METRICS_FONT_SYSTEM_REGULAR_11;
+        CGFloat y = NSMinY(textRect) + [big descender] * -1 - [small descender] * -1;
+        if ([view isFlipped]) {
+            y = NSMaxY(textRect) - fs.height + ([big descender] - [small descender]);
+        }
+        [folder drawInRect:NSMakeRect(folderLeft, y, NSMaxX(frame) - folderLeft, fs.height)
+            withAttributes:folderAttrs];
+    }
 }
 
 @end

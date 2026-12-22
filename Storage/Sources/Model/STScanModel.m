@@ -328,7 +328,9 @@
         uint32_t n = st_scan_largest_files(_scan, node, found, (uint32_t)count);
         uint32_t i;
         for (i = 0; i < n; i++) {
-            [items addObject:[self lockedItem:found[i]]];
+            STItem *item = [self lockedItem:found[i]];
+            item.folder = [self lockedRelativePath:st_scan_node(_scan, found[i])->parent];
+            [items addObject:item];
         }
         free(found);
     }

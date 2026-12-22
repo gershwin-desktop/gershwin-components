@@ -905,14 +905,62 @@ size_t st_scan_path(st_scan *s, uint32_t index, char *buf, size_t size)
     return need;
 }
 
+static int is_digit(unsigned char c)
+{
+    return c >= '0' && c <= '9';
+}
+
+static unsigned char fold(unsigned char c)
+{
+    return (c >= 'A' && c <= 'Z') ? (unsigned char)(c - 'A' + 'a') : c;
+}
+
+/* Names in the order people count in: numbers by their value (song2
+ * before song10), letters regardless of case; the raw bytes decide only
+ * between names that are otherwise the same, so the order is stable. */
 static int name_cmp(const st_node *x, const st_node *y)
 {
-    size_t n = x->name_len < y->name_len ? x->name_len : y->name_len;
-    int c = memcmp(x->name, y->name, n);
+    const unsigned char *a = (const unsigned char *)x->name, *b = (const unsigned char *)y->name;
+    size_t i = 0, j = 0, na = x->name_len, nb = y->name_len;
+    while (i < na && j < nb) {
+        if (is_digit(a[i]) && is_digit(b[j])) {
+            while (i < na && a[i] == '0') {
+                i++;
+            }
+            while (j < nb && b[j] == '0') {
+                j++;
+            }
+            size_t si = i, sj = j;
+            while (i < na && is_digit(a[i])) {
+                i++;
+            }
+            while (j < nb && is_digit(b[j])) {
+                j++;
+            }
+            if (i - si != j - sj) {
+                return i - si < j - sj ? -1 : 1;
+            }
+            int c = memcmp(a + si, b + sj, i - si);
+            if (c != 0) {
+                return c;
+            }
+            continue;
+        }
+        if (fold(a[i]) != fold(b[j])) {
+            return fold(a[i]) < fold(b[j]) ? -1 : 1;
+        }
+        i++;
+        j++;
+    }
+    if (i < na || j < nb) {
+        return i < na ? 1 : -1;
+    }
+    size_t n = na < nb ? na : nb;
+    int c = memcmp(a, b, n);
     if (c != 0) {
         return c;
     }
-    return (int)x->name_len - (int)y->name_len;
+    return (int)na - (int)nb;
 }
 
 static int by_size(const void *a, const void *b, void *ctx)
@@ -1181,7 +1229,7 @@ uint32_t st_scan_largest_files(st_scan *s, uint32_t index, uint32_t *out, uint32
         if (n->type != ST_TYPE_FILE || n->alloc == 0) {
             continue;
         }
-        if (have == max && s->nodes[out[have - 1]].alloc >= n->alloc) {
+        if (have == max && by_size(&out[have - 1], &i, s) <= 0) {
             continue;
         }
         uint32_t pos = have < max ? have++ : max - 1;
