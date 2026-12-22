@@ -142,6 +142,11 @@ static void ReadHints(DBusMessageIter *array, GWNotification *notification)
 static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
                                                   DBusMessage *message, void *userData);
 
+/* Menu's crash handler gives a thread an alternate signal stack, so a stack
+   overflow on it is reported (S38); weak, since tools and the other Menu
+   that load this code have none. */
+extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
+
 @implementation GWNotificationBus
 {
     GWNotificationCenter *_center;
@@ -264,6 +269,9 @@ static DBusHandlerResult GWNotificationBusMessage(DBusConnection *connection,
 
 - (void)serve
 {
+    if (MBCrashHandlerPrepareThread != NULL) {
+        MBCrashHandlerPrepareThread();
+    }
     int busFd = -1;
     if (!dbus_connection_get_unix_fd(_connection, &busFd) || _wakePipe[0] < 0) {
         busFd = -1;

@@ -27,6 +27,11 @@ static const NSTimeInterval MBNameCheckPeriod = 30.0;
 @property (nonatomic, assign) BOOL ok;
 @end
 
+/* Menu's crash handler gives a thread an alternate signal stack, so a stack
+   overflow on it is reported (S38); weak, since tools and the other Menu
+   that load this code have none. */
+extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
+
 @implementation MBDOServed
 @end
 
@@ -84,6 +89,9 @@ static const NSTimeInterval MBNameCheckPeriod = 30.0;
 
 - (void)threadMain:(id)unused
 {
+    if (MBCrashHandlerPrepareThread != NULL) {
+        MBCrashHandlerPrepareThread();
+    }
     (void)unused;
     @autoreleasepool {
         /* A run loop without an input source returns at once and the

@@ -17,6 +17,7 @@
 #include <signal.h>
 #include <sys/stat.h>
 #include <sys/resource.h>
+#include <pthread.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #ifdef __linux__
@@ -37,6 +38,15 @@ static int Recurse(int depth)
     return Recurse(depth + 1) + frame[0];
 }
 
+/* A thread Menu starts: its own signal stack first, then too deep. */
+static void *OverflowThread(void *unused)
+{
+    (void)unused;
+    MBCrashHandlerPrepareThread();
+    gSink = Recurse(0);
+    return NULL;
+}
+
 /* The crashes, in a copy of this tool. */
 static int Child(const char *mode)
 {
@@ -55,6 +65,10 @@ static int Child(const char *mode)
         gSink = *nowhere;
     } else if (strcmp(mode, "overflow") == 0) {
         gSink = Recurse(0);
+    } else if (strcmp(mode, "thread-overflow") == 0) {
+        pthread_t thread;
+        pthread_create(&thread, NULL, OverflowThread, NULL);
+        pthread_join(thread, NULL);
     } else if (strcmp(mode, "exception") == 0) {
         [NSException raise:NSInternalInconsistencyException format:@"a test of the crash log"];
     } else if (strcmp(mode, "quiet") == 0) {
@@ -143,6 +157,13 @@ int main(int argc, char **argv)
     PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV
          && Has(text, @"=== End fatal signal report ==="),
          "a stack overflow is reported, on the alternate stack");
+
+    log = [dir stringByAppendingPathComponent:@"thread-overflow.log"];
+    status = Run(self, "thread-overflow", log);
+    text = Read(log);
+    PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV
+         && Has(text, @"=== End fatal signal report ==="),
+         "a stack overflow on another thread is reported too (S38)");
 
     log = [dir stringByAppendingPathComponent:@"exception.log"];
     status = Run(self, "exception", log);

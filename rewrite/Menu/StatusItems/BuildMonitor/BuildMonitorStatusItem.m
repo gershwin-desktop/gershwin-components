@@ -31,6 +31,11 @@ static NSString *const TokenKey = @"BuildMonitor.token";
 @property (nonatomic, copy) NSDictionary *states;
 @end
 
+/* Menu's crash handler gives a thread an alternate signal stack, so a stack
+   overflow on it is reported (S38); weak, since tools and the other Menu
+   that load this code have none. */
+extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
+
 @implementation BuildMonitorStatusItem
 {
     NSStatusItem *_item;
@@ -111,6 +116,9 @@ static NSString *const TokenKey = @"BuildMonitor.token";
     NSString *token = [_token copy];
     /* Resolving a host blocks: never on the thread that draws the bar. */
     [NSThread detachNewThreadWithBlock:^{
+        if (MBCrashHandlerPrepareThread != NULL) {
+            MBCrashHandlerPrepareThread();
+        }
         NSMutableDictionary *states = [NSMutableDictionary dictionary];
         BOOL limited = NO;
         for (NSString *repository in repositories) {
@@ -243,6 +251,9 @@ static NSString *const TokenKey = @"BuildMonitor.token";
     NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"https://github.com/%@/actions",
                                                                  [sender representedObject]]];
     [NSThread detachNewThreadWithBlock:^{
+        if (MBCrashHandlerPrepareThread != NULL) {
+            MBCrashHandlerPrepareThread();
+        }
         BOOL opened = NO;
         @try {
             id<BuildMonitorURLOpening> workspace = (id)[NSConnection

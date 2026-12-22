@@ -19,6 +19,11 @@ static const int MBXOwnerDepth = 4;
 /* At most this many further descriptors are waited on. */
 enum { MBXDevicesMax = 16 };
 
+/* Menu's crash handler gives a thread an alternate signal stack, so a stack
+   overflow on it is reported (S38); weak, since tools and the other Menu
+   that load this code have none. */
+extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
+
 @implementation MBFocusReport
 
 - (instancetype)initWithWindow:(unsigned long)window record:(NSDictionary *)record
@@ -417,6 +422,9 @@ static void DrainPipe(int fd)
 
 - (void)run
 {
+    if (MBCrashHandlerPrepareThread != NULL) {
+        MBCrashHandlerPrepareThread();
+    }
     @autoreleasepool {
         XSelectInput(_display, _root, PropertyChangeMask);
         [_keyHandler attachDisplay:_display];

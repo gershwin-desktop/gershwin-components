@@ -6,6 +6,7 @@
 
 #import "MBCrashHandler.h"
 #include <execinfo.h>
+#include <pthread.h>
 #include <fcntl.h>
 #include <signal.h>
 #include <stdlib.h>
@@ -127,6 +128,45 @@ static int MBOpenLog(const char *path)
     return fd >= 0 ? fd : STDERR_FILENO;
 }
 
+/* Each thread has a signal stack of its own; one a thread set up is freed
+   when it ends, after it is switched off. */
+static pthread_key_t gSignalStackKey;
+static pthread_once_t gSignalStackOnce = PTHREAD_ONCE_INIT;
+
+static void MBFreeSignalStack(void *memory)
+{
+    stack_t off;
+    memset(&off, 0, sizeof(off));
+    off.ss_flags = SS_DISABLE;
+    sigaltstack(&off, NULL);
+    free(memory);
+}
+
+static void MBMakeSignalStackKey(void)
+{
+    pthread_key_create(&gSignalStackKey, MBFreeSignalStack);
+}
+
+void MBCrashHandlerPrepareThread(void)
+{
+    pthread_once(&gSignalStackOnce, MBMakeSignalStackKey);
+    if (pthread_getspecific(gSignalStackKey) != NULL) {
+        return;
+    }
+    stack_t stack;
+    memset(&stack, 0, sizeof(stack));
+    stack.ss_size = (size_t)SIGSTKSZ * 4;
+    stack.ss_sp = malloc(stack.ss_size);
+    if (stack.ss_sp == NULL) {
+        return;
+    }
+    if (sigaltstack(&stack, NULL) != 0) {
+        free(stack.ss_sp);
+        return;
+    }
+    pthread_setspecific(gSignalStackKey, stack.ss_sp);
+}
+
 void MBCrashHandlerInstall(void)
 {
     const char *path = getenv("MENU_CRASH_LOG");
@@ -153,13 +193,9 @@ void MBCrashHandlerInstall(void)
     void *warm[1];
     (void)backtrace(warm, 1);
 
-    /* The main thread's stack overflowing still gets its report. */
-    static stack_t alternate;
-    alternate.ss_size = (size_t)SIGSTKSZ * 4;
-    alternate.ss_sp = malloc(alternate.ss_size);
-    if (alternate.ss_sp != NULL) {
-        sigaltstack(&alternate, NULL);
-    }
+    /* The main thread's stack overflowing still gets its report; the
+       other threads set up their own (MBCrashHandlerPrepareThread). */
+    MBCrashHandlerPrepareThread();
     struct sigaction action;
     memset(&action, 0, sizeof(action));
     action.sa_sigaction = MBFatalSignal;

@@ -17,6 +17,12 @@
  * instead). */
 void MBCrashHandlerInstall(void);
 
+/* Gives the calling thread an alternate signal stack of its own, so a
+   stack overflow there is reported too (S38); called first by every
+   thread Menu starts.  Freed when the thread ends; a second call does
+   nothing. */
+void MBCrashHandlerPrepareThread(void);
+
 /* Writes value in decimal to buffer (at least 21 bytes), without the
    C library's formatting, which is not safe in a signal handler; returns
    the length. */
