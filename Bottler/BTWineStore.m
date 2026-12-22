@@ -5,6 +5,7 @@
  */
 
 #import "BTWineStore.h"
+#import "BTFolderLock.h"
 #import "BWToolPath.h"
 
 #include <errno.h>
@@ -228,6 +229,17 @@ static long long nanosecondsOfChange(const struct stat *info)
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     long long total = 0;
+    BTFolderLock *lock = [BTFolderLock lockForFolder:_directory keepWaiting:^BOOL {
+        return progress == nil || progress(0, 0);
+    } error:error];
+    if (lock == nil) {
+        return NO;
+    }
+    /* Another one was faster. */
+    if ([self isInstalled] && [[self changedFiles] count] == 0) {
+        [lock unlock];
+        return YES;
+    }
     for (NSDictionary *part in parts) {
         total += [[part objectForKey:@"Size"] longLongValue];
     }
@@ -266,6 +278,7 @@ static long long nanosecondsOfChange(const struct stat *info)
     }
     NSError *problem = (!ok && error != NULL) ? *error : nil;
     [fm removeItemAtPath:work error:NULL];
+    [lock unlock];
     if (problem != nil) {
         *error = problem;
     }

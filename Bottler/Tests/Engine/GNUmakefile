@@ -22,7 +22,7 @@ ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../Launcher -I../../../Libraries/Catalog
 
 t_WineLinks_OBJC_FILES = t_WineLinks.m BTWineLinks.m
 
-t_WineStore_OBJC_FILES = t_WineStore.m BTWineStore.m BTDownload.m BWToolPath.m TestHTTPServer.m
+t_WineStore_OBJC_FILES = t_WineStore.m BTWineStore.m BTFolderLock.m BTDownload.m BWToolPath.m TestHTTPServer.m
 t_WineStore_TOOL_LIBS += -lcrypto
 
 t_RegistryText_OBJC_FILES = t_RegistryText.m BTRegistryText.m
@@ -50,7 +50,7 @@ t_InstallerRun_OBJC_FILES = t_InstallerRun.m BTInstallerRun.m BTProcessList.m BT
 
 INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
-	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTDownload.m BWToolPath.m \
+	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTFolderLock.m BTDownload.m BWToolPath.m \
 	BTPartInstaller.m BTPartMatcher.m BTPartScript.m BTCatalogStore.m BTCatalog.m BTManifest.m \
 	BTYAMLReader.m BWCachedDownload.m
 t_Installation_OBJC_FILES = t_Installation.m $(INSTALLATION_FILES)

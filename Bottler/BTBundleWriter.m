@@ -6,6 +6,7 @@
 
 #import "BTBundleWriter.h"
 #import "BTBundleKeys.h"
+#import "BTMenuKeys.h"
 
 #include <errno.h>
 #include <stdio.h>
@@ -34,6 +35,9 @@ static BOOL fail(NSError **error, NSString *text)
     NSMutableCharacterSet *unwanted = [[[NSCharacterSet controlCharacterSet] mutableCopy] autorelease];
     [unwanted addCharactersInString:@"/:\\"];
     NSString *text = [[name componentsSeparatedByCharactersInSet:unwanted] componentsJoinedByString:@" "];
+    while ([text rangeOfString:@"  "].length > 0) {
+        text = [text stringByReplacingOccurrencesOfString:@"  " withString:@" "];
+    }
     text = [text stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
     while ([text hasPrefix:@"."]) {
         text = [text substringFromIndex:1];
@@ -141,6 +145,14 @@ static BOOL fail(NSError **error, NSString *text)
                                                              options:0
                                                                error:error];
     if (data == nil || ![self writeResource:data name:@"Info.plist" error:error]) {
+        return NO;
+    }
+    NSString *menus = [[launcherPath stringByDeletingLastPathComponent]
+        stringByAppendingPathComponent:BTWindowsMenusFolderName];
+    if (![[NSFileManager defaultManager]
+            copyItemAtPath:menus
+                    toPath:[[self resources] stringByAppendingPathComponent:BTWindowsMenusFolderName]
+                     error:error]) {
         return NO;
     }
     NSString *launcher = [_work stringByAppendingPathComponent:_name];

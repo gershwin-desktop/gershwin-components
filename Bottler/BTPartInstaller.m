@@ -6,6 +6,7 @@
 
 #import "BTPartInstaller.h"
 #import "BTCatalogStore.h"
+#import "BTFolderLock.h"
 #import "BTInstallerRun.h"
 #import "BTProgramFolder.h"
 #import "BWToolPath.h"
@@ -102,6 +103,13 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
             NSLocalizedString(@"The %@ could not be installed (%d).", @"Error with a part and a number"), title, [run exitStatus]]));
 }
 
+- (BTFolderLock *)lockWithError:(NSError **)error
+{
+    return [BTFolderLock lockForFolder:_cacheDirectory keepWaiting:^BOOL {
+        return [self goesOnWithError:NULL];
+    } error:error];
+}
+
 - (BOOL)installPackage:(NSString *)identifier inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
     BTCatalogStore *list = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
@@ -130,11 +138,16 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
                                                     attributes:nil error:error]) {
         return NO;
     }
+    BTFolderLock *lock = [self lockWithError:error];
+    if (lock == nil) {
+        return NO;
+    }
     NSString *path = [list downloadInstaller:installer intoFolder:folder progress:^BOOL (long long done, long long total) {
         (void)done;
         (void)total;
         return [self goesOnWithError:NULL];
     } error:error];
+    [lock unlock];
     return path != nil
         && [self runArguments:[BTInstallerRun argumentsForInstaller:path options:silent prefix:prefix]
                        folder:folder inPrefix:prefix title:[manifest name]
@@ -156,6 +169,10 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
     [environment setObject:[_cacheDirectory stringByAppendingPathComponent:@"winetricks"] forKey:@"W_CACHE"];
     /* It would ask the web for a newer one and speak of it. */
     [environment setObject:@"disabled" forKey:@"WINETRICKS_LATEST_VERSION_CHECK"];
+    BTFolderLock *lock = [self lockWithError:error];
+    if (lock == nil) {
+        return NO;
+    }
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:@"/bin/sh"];
     [task setArguments:@[_scriptPath, @"-q", entry]];
@@ -171,6 +188,7 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
         [NSThread sleepForTimeInterval:0.2];
     }
     [prefix stop];
+    [lock unlock];
     return [self goesOnWithError:error]
         && ([task terminationStatus] == 0 || fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
             NSLocalizedString(@"The %@ could not be installed (%d).", @"Error with a part and a number"),

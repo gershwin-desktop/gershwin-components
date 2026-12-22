@@ -12,6 +12,8 @@
 #import "BTBundleKeys.h"
 #import "BTDesktopRequests.h"
 #import "BTLaunchArguments.h"
+#import "BTMenuBridge.h"
+#import "BTMenuKeys.h"
 #import "BTPrefix.h"
 #import "BTWineLinks.h"
 #import "BTWineStore.h"
@@ -318,9 +320,20 @@ static int run(BTDesktopRequests *requests)
                                                             openArguments:[info objectForKey:BTOpenArgumentsKey]
                                                             windowProgram:windowProgram] autorelease];
     [requests setHandler:running];
+    BTMenuBridge *menus = nil;
+    if ([([info objectForKey:BTGlobalMenuKey] ?: @YES) boolValue]) {
+        menus = [[[BTMenuBridge alloc] initWithPrefix:prefix programs:
+            [[bundle resourcePath] stringByAppendingPathComponent:BTWindowsMenusFolderName]] autorelease];
+        /* The program can be used all the same. */
+        if (![menus startWithError:&error]) {
+            fail([error localizedDescription]);
+        }
+    }
     NSArray *arguments = [[NSProcessInfo processInfo] arguments];
-    return [running runWithArguments:[arguments subarrayWithRange:NSMakeRange(1, [arguments count] - 1)]
-                            requests:requests];
+    int result = [running runWithArguments:[arguments subarrayWithRange:NSMakeRange(1, [arguments count] - 1)]
+                                  requests:requests];
+    [menus stop];
+    return result;
 }
 
 int main(void)

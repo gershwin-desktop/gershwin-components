@@ -41,7 +41,9 @@ extern NSString * const BTBundleWriterErrorDomain;
 
 /**
  * info has entries of the Info.plist (BTBundleKeys.h, NSApplicationVersion,
- * NSTypes); names, icon and window class are added.
+ * NSTypes); names, icon and window class are added.  The folder with the
+ * programs that read the menus (BTMenuKeys.h) is taken from beside the
+ * launcher.
  */
 - (BOOL)writeInfo:(NSDictionary *)info
           iconPNG:(NSData *)icon

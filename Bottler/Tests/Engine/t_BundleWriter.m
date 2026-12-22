@@ -17,9 +17,10 @@ int main(void)
     NSString *root = newTestFolder();
     NSString *folder = [root stringByAppendingPathComponent:@"Applications"];
     NSString *launcher = putFile(root, @"launcher", @"launcher");
+    putFile(root, @"WindowsMenus/MenuHelper64.exe", @"helper");
     NSError *error = nil;
 
-    PASS_EQUAL([BTBundleWriter fileNameForName:@" ..A/B: C\n"], @"A B  C", "a name that can be a file name");
+    PASS_EQUAL([BTBundleWriter fileNameForName:@" ..A/B: C\n"], @"A B C", "a name that can be a file name");
 
     BTBundleWriter *empty = [[[BTBundleWriter alloc] initWithName:@"/" folder:folder] autorelease];
     PASS(![empty beginWithError:&error] && error != nil, "a name with nothing usable is refused");
@@ -38,6 +39,8 @@ int main(void)
          && [writer finishWithError:&error], "it can be completed");
     NSString *application = [folder stringByAppendingPathComponent:@"Notepad++.app"];
     PASS([[fm contentsOfDirectoryAtPath:folder error:NULL] isEqual:@[@"Notepad++.app"]], "only the application is there");
+    PASS_EQUAL(readFile([application stringByAppendingPathComponent:@"Resources/WindowsMenus/MenuHelper64.exe"]),
+               @"helper", "what reads its menus is inside");
     PASS([fm isExecutableFileAtPath:[application stringByAppendingPathComponent:@"Notepad++"]], "it can be started");
     PASS_EQUAL(readFile([application stringByAppendingPathComponent:@"Resources/Windows/system.reg"]), @"registry",
                "its Windows folder is inside");

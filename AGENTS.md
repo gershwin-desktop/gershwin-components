@@ -235,6 +235,15 @@ to the SYSTEM domain unless noted.
   uniquely named pasteboard). `Books/Tests/Live/copy_check.sh <N>` drags
   across two paragraphs in a claimed uitest slot, presses Command-C and checks
   the slot user's pasteboard.
+- `Bottler/Tests/Menus/`: the menus of Windows programs in the menu bar:
+  `t_MenuTitle` and `t_MenuAnswer` (titles, shortcuts and whole menus as
+  Menu wants them, damaged and oversized answers), `t_MenuStream` (the lines
+  of the helper), `t_MenuBridge` (against a stand-in Menu and helper) and
+  `t_WindowsMenuFiles` (the committed files in `Bottler/WindowsMenus/Built`
+  belong to the sources beside them): `gmake`, then run `./obj/t_*`,
+  headless. After a change in `Bottler/WindowsMenus` run
+  `gmake windows-helpers` there on a machine with mingw-w64 and commit
+  `Built` and `Checksums` with it; no build machine needs mingw.
 - `Books/Tests/Archive/`: `t_EPUBArchive`, the EPUB container read in
   memory with zlib (Books never unpacks a book to disk and needs no `unzip`):
   stored and deflated files, names leaving the container, damaged data.

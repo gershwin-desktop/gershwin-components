@@ -68,6 +68,7 @@ int main(void)
     chmod([wine fileSystemRepresentation], 0755);
     chmod([server fileSystemRepresentation], 0755);
     putFile(root, @"launcher", @"launcher");
+    putFile(root, @"WindowsMenus/MenuHelper64.exe", @"helper");
     putFile(root, @"status", @"0");
     putData(@"setup.exe", BTTestPE(@{}));
     putData(@"brings/Program Files/Pad/pad.exe", testProgramWithIcons(@[@1, @2]));
@@ -152,7 +153,7 @@ int main(void)
     PASS([[path lastPathComponent] isEqual:@"tool.app"]
          && [fm fileExistsAtPath:[files stringByAppendingPathComponent:@"data/a.txt"]], "a program in a zip file");
     PASS([[[fm contentsOfDirectoryAtPath:[path stringByAppendingPathComponent:@"Resources"] error:NULL]
-          sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@"Info.plist", @"Windows"])], "nothing else is left");
+          sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@"Info.plist", @"Windows", @"WindowsMenus"])], "nothing else is left");
     [fm removeItemAtPath:path error:NULL];
     putData(@"Folder/tool.exe", tool);
     putFile(root, @"Folder/a.txt", @"a");

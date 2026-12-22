@@ -22,6 +22,7 @@ Bottler_OBJC_FILES = \
 	BTDocumentIcons.m \
 	BTDocumentTypes.m \
 	BTDownload.m \
+	BTFolderLock.m \
 	BTIconFile.m \
 	BTInstallation.m \
 	BTInstalledPrograms.m \
@@ -56,9 +57,13 @@ Bottler_RESOURCE_FILES = \
 
 include $(GNUSTEP_MAKEFILES)/application.make
 
-# Every application Bottler makes gets a copy of this program.
+# Every application Bottler makes gets a copy of this program and folder.
 before-all::
 	$(MAKE) -C Launcher
+
+after-all::
+	mkdir -p Bottler.app/Resources/WindowsMenus
+	cp WindowsMenus/Built/* Bottler.app/Resources/WindowsMenus/
 
 after-clean::
 	$(MAKE) -C Launcher clean

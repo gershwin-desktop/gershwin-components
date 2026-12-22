@@ -7,6 +7,7 @@
  */
 #import "BTTestFolder.h"
 #import "Testing.h"
+#import "BTFolderLock.h"
 #import "BTWineStore.h"
 #import "TestHTTPServer.h"
 
@@ -67,7 +68,8 @@ int main(void)
     [wrong setObject:[[parts objectAtIndex:0] objectForKey:@"SHA256"] forKey:@"SHA256"];
     PASS(![store installParts:(@[[parts objectAtIndex:0], wrong]) progress:nil error:&error]
          && [error code] == BTDownloadErrorChecksum, "a file with the wrong checksum is refused");
-    PASS(![store isInstalled] && [[fm contentsOfDirectoryAtPath:directory error:NULL] isEqual:@[@"Wine"]]
+    PASS(![store isInstalled] && [[[fm contentsOfDirectoryAtPath:directory error:NULL]
+            sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@".lock", @"Wine"])]
          && [[fm contentsOfDirectoryAtPath:[directory stringByAppendingPathComponent:@"Wine"] error:NULL] count] == 0,
          "and leaves nothing behind");
 
@@ -92,7 +94,8 @@ int main(void)
                @"extra", "a further part goes to its place");
     PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/bottler/tool"]),
                @"abc", "a part that is no archive is stored as it is");
-    PASS([[fm contentsOfDirectoryAtPath:directory error:NULL] isEqual:@[@"Wine"]],
+    PASS([[[fm contentsOfDirectoryAtPath:directory error:NULL]
+            sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@".lock", @"Wine"])],
          "the downloads are deleted");
 
     putFile([store wineDirectory], @"lib/wine/x86_64-windows/ntdll.dll", @"changed for 64 b");
@@ -105,6 +108,16 @@ int main(void)
 
     [server release];
     [fm removeItemAtPath:root error:NULL];
+    BOOL (^never)(void) = ^BOOL {
+        return NO;
+    };
+    NSString *shared = newTestFolder();
+    BTFolderLock *lock = [BTFolderLock lockForFolder:shared keepWaiting:nil error:&error];
+    PASS(lock != nil && [BTFolderLock lockForFolder:shared keepWaiting:never error:&error] == nil,
+         "only one at a time changes what all share");
+    [lock unlock];
+    PASS([BTFolderLock lockForFolder:shared keepWaiting:never error:&error] != nil, "then the next one");
+    [fm removeItemAtPath:shared error:NULL];
     [pool release];
     return 0;
 }
