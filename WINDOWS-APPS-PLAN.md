@@ -1,6 +1,6 @@
 # Bottler: Windows programs as ordinary applications
 
-Plan, second version, 2026-12-22. Nothing is built yet. "(unverified)" marks what was read but not run; the spikes in section 9 settle it.
+Plan, second version, 2026-12-22. "(unverified)" marks what was read but not run; the spikes in section 9 settle it, and section 13 has their results.
 
 ## 1. Goal
 
@@ -130,10 +130,11 @@ AppGarden shows the programs, Bottler installs them, exactly as with Build.
 
 - **One program, one bundle, everything inside.** Trash removes all of it. The bundle must be writable, therefore `~/Applications`, never `/Local` or `/System`.
 - **Wine is shared**, in `~/Library/Application Support/Bottler/Wine/<version>`, read-only. The bundle names its version; an update of Wine never changes an existing application by itself.
-- **Size.** 517 of 563 MB of a new prefix are copies of Wine's DLLs. After installing they are replaced by links, which leaves about 46 MB plus the program. Installers always run on real copies, otherwise one could write through a link into the shared Wine (spike S1).
+- **Size.** 536 of 549 MB of a new prefix are copies of Wine's DLLs. After installing they are replaced by links, which leaves about 10 MB plus the program. Installers always run on real copies: one that runs on links writes into the shared Wine even when that is read-only (measured, S1).
 - **Built in a temporary folder** next to the destination and moved when complete.
 - **Shortcuts and document types:** Wine's menu builder writes into a private folder (`XDG_DATA_HOME`, `XDG_CONFIG_HOME`), from which Bottler reads the main program, its icon and its types (spike S2). Only types the program registered are declared.
-- **Dock:** `GSX11WindowClass` is the exe name in lower case. The launcher stays the parent of the program's processes, because Workspace finds the owner of a window by process first (spike S3).
+- **Dock:** `GSX11WindowClass` is the exe name in lower case. The launcher stays the ancestor of the program's processes, because Workspace finds the owner of a window by process first. Wine detaches second processes, so the launcher asks the system to hand them back to it (`PR_SET_CHILD_SUBREAPER`; `PROC_REAP_ACQUIRE` on FreeBSD, unverified) (S3).
+- **Documents:** the launcher turns the path of the file it is asked to open into a Windows one (`Z:\...`). Without that no document opened (S3).
 - **Scaling** follows `GSScaleFactor` through `LogPixels`. The locale is UTF-8.
 
 ## 8. Wine
@@ -175,6 +176,7 @@ S5 decides whether the approach is good enough as it is. Report its numbers befo
 | 4 | Compatibility window, part offered after a failed launch |
 | 5 | FreeBSD and NextBSD x86_64 (S6) |
 | 6 | aarch64; export of an application that needs nothing installed |
+| Later | Tray icons of Windows programs go into MenuNext.app, on the `rewrite` branch of `gershwin-developer` |
 
 **Done for phase 2:** on a clean Linux system, without knowing Wine, somebody turns these into applications: Notepad++, 7-Zip, IrfanView, SumatraPDF (portable), KeePass (.NET), and a VB6 program that lacks its runtime. Each opens a document by double-click, has its own Dock icon, quits from the menu, survives a move, and leaves nothing behind.
 
@@ -212,3 +214,35 @@ It cannot test FreeBSD or NextBSD (phase 5), graphics acceleration, sound, or th
 | Window gets the wrong Dock icon | S3 |
 | A rule or tested setting is wrong | both files can be corrected or removed, nothing depends on them |
 | Disk use | links; the size is shown before installing |
+
+## 13. Spike results
+
+Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
+
+### S1: linked prefix - passes with one change
+
+Tried with Notepad++ 8.9.9.1 and the Visual C++ runtime 14.52 (x64 and x86).
+
+| | |
+| --- | --- |
+| New prefix | 549 MB, made in 7 s |
+| Files identical to Wine's | 1745 files, 536 MB |
+| Left after linking | 112 files, 3 MB, about 10 MB on disk |
+| Whole bundle with Notepad++ | 33 MB |
+| Start | 1.4 to 1.7 s |
+| After moving to a path with spaces, and after copying | starts and draws correctly |
+
+- **Failed as planned:** a read-only shared Wine is not protected. The runtime installer, run on a linked prefix, changed 19 shared DLLs: Wine clears the read-only flag through the link, which it may do because the files belong to the same person.
+- **What works:** turn the links back into copies before every installer or part (0.9 s), run it, link again. The shared Wine was byte-identical afterwards.
+- A program that replaces a system DLL while it runs could still write through a link (not tried). The launcher therefore checks the sizes and times of the shared Wine before it starts, and Bottler repairs it.
+- The links are absolute; a Wine folder that moves needs new links.
+
+### S3: Dock icon, name, Quit - passes with a launcher that keeps its processes
+
+Tried with Notepad++, 7-Zip, SumatraPDF, PuTTY, KeePass, HeidiSQL, VLC, WinMerge, Firefox and VSCodium, started through Workspace. The bundles have 16 to 669 MB.
+
+- **Dock icon and name:** right for all 10. The icon has to be the largest picture of the first icon group; the window class is the exe name in lower case.
+- **Second processes:** with a plain launcher a detached one ends up without an owner. With the subreaper it stays with its application.
+- **Quit from the menu bar:** 7-Zip, Notepad++, VSCodium and Firefox close their windows in 0.3 to 0.4 s. The Dock's dot stays another 3.5 to 5 s, until Wine's own services end. WinMerge hangs when quitting, also in Wine without Gershwin. Not measured for the other five.
+- **Needs a change in `gershwin-windowmanager`:** when a Windows program loses the focus, Wine asks the window manager to activate the root window. It obeys, no window is active, and the menu bar shows the wrong program. Ignoring such requests made 9 of 9 activations right.
+- **Open:** a tray icon (KeePass) appears as a small stray window until there is a tray. Windows programs believe that they run as administrator; some put that into their title or warn about it.
