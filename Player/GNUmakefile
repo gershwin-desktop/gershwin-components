@@ -49,6 +49,7 @@ Player_HEADER_FILES = \
 	PlayerAsync.h \
 	PlayerMediaInfo.h \
 	PlayerResumeStore.h \
+	PlayerTimeStretch.h \
 	RadioStation.h \
 	RadioBrowser.h \
 	StreamPlayer.h \

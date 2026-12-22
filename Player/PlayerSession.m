@@ -59,6 +59,7 @@ static BOOL isStream(NSString *item)
         _volume = 1.0f;
         _fadeDuration = kDefaultStreamFadeDuration;
         _crossfadeDuration = -1;
+        _playbackRate = 1.0f;
         _fadingMedia = [[NSMutableArray alloc] init];
         _queuedEvents = [[NSMutableArray alloc] init];
     }
@@ -108,6 +109,24 @@ static BOOL isStream(NSString *item)
     [_media setMuted:muted];
 }
 
+- (float)playbackRate
+{
+    return _playbackRate;
+}
+
+- (void)setPlaybackRate:(float)rate
+{
+    _playbackRate = rate > 0 ? rate : 1.0f;
+    [self applyPlaybackRateTo:_media];
+}
+
+- (void)applyPlaybackRateTo:(id<MediaPlayback>)media
+{
+    if ([media respondsToSelector:@selector(setPlaybackRate:)]) {
+        [media setPlaybackRate:_playbackRate];
+    }
+}
+
 #pragma mark - Commands
 
 - (void)openItems:(NSArray *)items
@@ -138,6 +157,19 @@ static BOOL isStream(NSString *item)
     [playlist setShuffle:NO];
     [self send:PlayerEventLoadItems(items, index, -1.0)];
     [playlist setShuffle:shuffle];
+    [self send:PlayerEventMake(PlayerEventPlay)];
+}
+
+- (void)playItems:(NSArray *)items fromIndex:(NSUInteger)index atTime:(NSTimeInterval)time
+{
+    if (index >= [items count]) {
+        return;
+    }
+    [self send:PlayerEventMake(PlayerEventStop)];
+    [self send:PlayerEventMake(PlayerEventClear)];
+    PlayerPlaylist *playlist = [self playlist];
+    [playlist setShuffle:NO];
+    [self send:PlayerEventLoadItems(items, index, time)];
     [self send:PlayerEventMake(PlayerEventPlay)];
 }
 
@@ -435,6 +467,7 @@ static NSString *const kStateStopped = @"stopped";
     _mediaGeneration = generation;
     [_media setVolume:_volume];
     [_media setMuted:_muted];
+    [self applyPlaybackRateTo:_media];
     [_media setFadeGain:[self fadesIn:item] ? 0.0f : 1.0f];
     [_media playURL:item];
 }

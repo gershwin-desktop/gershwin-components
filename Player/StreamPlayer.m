@@ -5,6 +5,7 @@
  */
 
 #import "StreamPlayer.h"
+#include "PlayerTimeStretch.h"
 
 #include <time.h>
 #include <ao/ao.h>
@@ -289,6 +290,7 @@ static int interruptCallback(void *opaque)
     self = [super init];
     if (self) {
         _volume = 1.0f;
+        _playbackRate = 1.0f;
         _fadeFrom = 1.0f;
         _fadeTo = 1.0f;
         _usesAudioDevice = YES;
@@ -323,6 +325,11 @@ static int interruptCallback(void *opaque)
     [_processorLock release];
     frameQueueFree(_soundQueue);
     frameQueueFree(_pictureQueue);
+    if (_stretch) {
+        PlayerTimeStretchFree((PlayerTimeStretch *)_stretch);
+        free(_stretch);
+    }
+    free(_stretchBuffer);
     [super dealloc];
 }
 
@@ -402,6 +409,19 @@ static int interruptCallback(void *opaque)
         [_currentURL release];
         _currentURL = [url copy];
     }
+}
+
+- (float)playbackRate
+{
+    return _playbackRate;
+}
+
+- (void)setPlaybackRate:(float)rate
+{
+    if (!(rate > 0)) {
+        rate = 1.0f;
+    }
+    _playbackRate = MAX(0.5f, MIN(3.0f, rate));
 }
 
 - (NSString *)currentURL
@@ -1137,6 +1157,8 @@ static int interruptCallback(void *opaque)
     }
     frameQueueClear(_soundQueue);
     frameQueueClear(_pictureQueue);
+    // Sound held for the speed belongs to the place left
+    _stretchNeedsReset = YES;
     _position = seconds;
 }
 
@@ -1339,10 +1361,14 @@ static int interruptCallback(void *opaque)
     }
 
     int16_t *samples = (int16_t *)_audioBuffer;
-    int sampleCount = converted * 2;  // stereo
     [_processorLock lock];
     [_audioProcessor processSamples:samples frames:converted sampleRate:_audioSampleRate];
     [_processorLock unlock];
+    converted = [self stretchSamples:&samples frames:converted];
+    if (converted <= 0) {
+        return YES;
+    }
+    int sampleCount = converted * 2;  // stereo
     float volume = _muted ? 0.0f : _volume;
     // The fade is interpolated across the frame, so it has no steps
     double now = monotonicSeconds();
@@ -1353,7 +1379,39 @@ static int interruptCallback(void *opaque)
         float gain = gainStart + (gainEnd - gainStart) * (float)(i / 2) / (float)converted;
         samples[i] = (int16_t)(samples[i] * gain);
     }
-    return [self writeAudio:(const char *)_audioBuffer length:sampleCount * (int)sizeof(int16_t)];
+    return [self writeAudio:(const char *)samples length:sampleCount * (int)sizeof(int16_t)];
+}
+
+// Another speed than normal: the sound the device gets is shorter or
+// longer, and as it plays the device paces the media clock that much
+// faster or slower.  Returns the frames now in *samples.
+- (int)stretchSamples:(int16_t **)samples frames:(int)frames
+{
+    float rate = _playbackRate;
+    if (!_stretch) {
+        if (fabsf(rate - 1.0f) < PLAYER_TIME_STRETCH_NORMAL_TOLERANCE) {
+            return frames;
+        }
+        _stretch = calloc(1, sizeof(PlayerTimeStretch));
+        if (!_stretch) {
+            return frames;
+        }
+        PlayerTimeStretchInit((PlayerTimeStretch *)_stretch, _audioSampleRate);
+    }
+    PlayerTimeStretch *ts = (PlayerTimeStretch *)_stretch;
+    if (_stretchNeedsReset || ts->rate != _audioSampleRate) {
+        _stretchNeedsReset = NO;
+        if (ts->rate != _audioSampleRate) {
+            PlayerTimeStretchFree(ts);
+            PlayerTimeStretchInit(ts, _audioSampleRate);
+        } else {
+            PlayerTimeStretchReset(ts);
+        }
+    }
+    int made = PlayerTimeStretchProcess(ts, *samples, frames, rate,
+                                        &_stretchBuffer, &_stretchBufferFrames);
+    *samples = _stretchBuffer;
+    return made;
 }
 
 - (void)decodeVideoPacket:(AVPacket *)pkt

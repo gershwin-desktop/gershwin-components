@@ -66,6 +66,7 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
     // (a media player reporting before -playURL: returns): handled after
     NSMutableArray *_queuedEvents;
     BOOL _handling;
+    float _playbackRate;
 }
 
 @property (nonatomic, assign) id<PlayerSessionDelegate> delegate;
@@ -91,6 +92,10 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// Every item is joined live, in the middle (radio): each fades in once it
 /// plays.  Otherwise only stream URLs do; a track starts at full volume.
 @property (nonatomic, assign) BOOL fadesInEveryItem;
+/// How fast every item plays, 1 being normal (see StreamPlayer); kept
+/// for the items opened later.  Media players that cannot change speed
+/// play at normal speed.
+@property (nonatomic, assign) float playbackRate;
 /// The player of the current item.
 @property (nonatomic, readonly) id<MediaPlayback> media;
 
@@ -107,6 +112,10 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// follow in a fresh random order.  Unlike -openItems:, a failure is
 /// shown in the window only.
 - (void)playItems:(NSArray *)items fromIndex:(NSUInteger)index;
+/// The same, starting that item at the time (seconds into it); < 0 plays
+/// it from its beginning.  Shuffle is not applied: the items play in the
+/// order given (the chapters of a book).
+- (void)playItems:(NSArray *)items fromIndex:(NSUInteger)index atTime:(NSTimeInterval)time;
 /// Plays the given playlist item unless it is already the one playing.
 /// Returns NO if there is no such item.
 - (BOOL)playItemAtIndex:(NSUInteger)index;
