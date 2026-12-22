@@ -12,14 +12,24 @@
 
 #import <AppKit/AppKit.h>
 
-// Window dimensions
-static const float METRICS_WIN_MIN_WIDTH = 500.0;
-static const float METRICS_WIN_MIN_HEIGHT = 100.0;
+// Window dimensions. 32 px so a user can shrink a window to almost
+// nothing; nothing else reads this while resizing (the window manager
+// honours only the hints the application itself set, and GNUstep's own
+// default minimum is just the window chrome), so the operative readers
+// are applications' initial sizing and their own minima. The TWO alert
+// panel bases below keep the alert builder's own numbers (NSAlert+Eau.m
+// sizes every alert from them); they are NOT window minima.
+static const float METRICS_WIN_MIN_WIDTH = 32.0;
+static const float METRICS_WIN_MIN_HEIGHT = 32.0;
+static const float METRICS_ALERT_MIN_WIDTH = 500.0;
+static const float METRICS_ALERT_MIN_HEIGHT = 100.0;
 // Max dialog height before a scroll view is used for the message text
 static const float METRICS_WIN_MAX_HEIGHT = 350.0;
 
 // Default button pulse cycle duration in seconds
 static const float METRICS_PULSE_DURATION = 3.0; /* like breathing at rest */
+// Redraws per second while a default button pulses
+static const float METRICS_PULSE_FRAME_RATE = 30.0;
 
 // Icon size for dialogs and alerts shall be 64x64px
 static const float METRICS_ICON_SIDE = 64.0;
@@ -49,6 +59,12 @@ static const float METRICS_BUTTON_SMALL_HEIGHT = 17.0;
 // each side of the button text inside the pill shape.
 static const float METRICS_BUTTON_MIN_WIDTH = 100.0;
 
+// A button title shall keep at least 16px of space on each side inside the
+// pill shape. Where a title of an alert would come closer to its button's
+// edges, the buttons with short titles give up width for it, down to the
+// standard minimum width (an exception to the rule of equal button widths).
+static const float METRICS_BUTTON_TITLE_MIN_MARGIN = 16.0;
+
 // Margin between content and window edge shall be 15px at the top, 24px at the sides, and 20px at the bottom
 static const float METRICS_CONTENT_TOP_MARGIN = 15.0;
 static const float METRICS_CONTENT_SIDE_MARGIN = 24.0;
@@ -66,6 +82,9 @@ static const float METRICS_RADIO_BUTTON_SMALL_LINE_SPACING = 18.0;
 
 // Screen size scaling factor
 static const float METRICS_SIZE_SCALE = 0.6;
+// Height cap for oversized dialogs: 60% of the width cap, so a long-text
+// dialog fills noticeably less of the screen than before
+static const float METRICS_SIZE_SCALE_HEIGHT = 0.36;
 
 // Text input fields shall be 22px high
 static const float METRICS_TEXT_INPUT_FIELD_HEIGHT = 22.0;
@@ -128,6 +147,23 @@ static inline void GSWScaleFactorInvalidate(void) {
 // Window corner radii for rounded corners
 static const float METRICS_TITLEBAR_CORNER_RADIUS = 7.0;  // Optically matches Menu app corner radius
 static const float METRICS_WINDOW_BOTTOM_CORNER_RADIUS = 0.0;
+
+// Drawers (NSDrawer) sit behind their window's edge.  Their content is inset
+// from every edge of the drawer by the drawer margin; the two outer corners
+// (away from the window) are rounded; the window casts an inner shadow onto
+// the drawer along the seam.
+static const float METRICS_DRAWER_MARGIN = 6.0;
+static const float METRICS_DRAWER_CORNER_RADIUS = 5.0;
+static const float METRICS_DRAWER_SEAM_SHADOW = 6.0;
+#define METRICS_DRAWER_CORNER_RADIUS_PX (METRICS_DRAWER_CORNER_RADIUS * GSWScaleFactor())
+
+// Popovers (NSPopover): a rounded body with an arrow (callout) pointing at
+// the control they belong to.  The body is a little rounder than a drawer
+// and the content sits the drawer margin inside it.
+static const float METRICS_POPOVER_CORNER_RADIUS = 6.0;
+static const float METRICS_POPOVER_ARROW_WIDTH = 20.0;   // along the edge
+static const float METRICS_POPOVER_ARROW_HEIGHT = 10.0;  // away from the edge
+static const float METRICS_POPOVER_CONTENT_INSET = METRICS_DRAWER_MARGIN;
 static const float METRICS_TITLEBAR_HEIGHT = 22.0;
 // TODO: Remove the following 2 lines once WindowManager has been updated
 static const float METRICS_TITLEBAR_EDGE_BUTTON_WIDTH = 22.0;      // TODO: Remove
