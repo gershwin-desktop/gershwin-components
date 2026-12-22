@@ -90,6 +90,19 @@ int main(void)
                      @{ @"C:\\a.exe": @YES }, @[@{ @"displayname": [name objectAtIndex:0] }]);
         PASS_EQUAL([found nameForChoice:[[found choices] lastObject]], [name objectAtIndex:2], "a name without version");
     }
+    NSArray *folders = @[@[@"Tool-1.2.3-x64", @[@"help.exe", @"tool.exe", @"bin/tool.exe"], @"tool.exe", @NO],
+                         @[@"cpu-z 2.1", @[@"cpuz_x32.exe", @"cpuz_x64.exe"], @"cpuz_x32.exe", @YES],
+                         @[@"Pack", @[@"unins000.exe", @"bin/run.exe"], @"bin/run.exe", @NO],
+                         @[@"Pack", @[@"a.exe", @"b.exe", @"x/pack.exe"], @"a.exe", @YES]];
+    for (NSArray *folder in folders) {
+        NSMutableDictionary *files = [NSMutableDictionary dictionary];
+        for (NSString *path in [folder objectAtIndex:1]) {
+            [files setObject:@YES forKey:path];
+        }
+        found = [[[BTInstalledPrograms alloc] initWithFolderNamed:[folder objectAtIndex:0] programs:files] autorelease];
+        PASS_EQUAL(first(found), [folder objectAtIndex:2], "the program of a folder");
+        PASS([found needsAnswer] == [[folder objectAtIndex:3] boolValue], "asked only when several are at the top");
+    }
     found = look(@{}, @{}, @[]);
     PASS([[found choices] count] == 0 && [found displayName] == nil, "nothing installed");
     [pool release];

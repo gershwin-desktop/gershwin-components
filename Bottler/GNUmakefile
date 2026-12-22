@@ -35,7 +35,8 @@ Bottler_OBJC_FILES = \
 	BTShortcut.m \
 	BTWineLinks.m \
 	BTWineStore.m \
-	BTYAMLReader.m
+	BTYAMLReader.m \
+	BTZipFile.m
 
 # The build-tree directory comes first so an uninstalled build links the
 # library it was built with.

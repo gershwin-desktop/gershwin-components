@@ -30,7 +30,7 @@ t_BTPartMatcher_TOOL_LIBS += -lz
 t_BTManifest_OBJC_FILES = t_BTManifest.m ../../BTManifest.m ../../BTYAMLReader.m
 
 # libcrypto has the checksum, as for the Wine download.
-t_BTCatalog_OBJC_FILES = t_BTCatalog.m ../../BTCatalog.m ../../BTYAMLReader.m
+t_BTCatalog_OBJC_FILES = t_BTCatalog.m ../../BTCatalog.m ../../BTZipFile.m ../../BTYAMLReader.m
 t_BTCatalog_TOOL_LIBS += -lsqlite3 -lcrypto -lz
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

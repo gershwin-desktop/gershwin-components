@@ -8,6 +8,7 @@
 #import "BTTestFolder.h"
 #import "BTTestIcons.h"
 #import "BTTestShortcut.h"
+#import "BTTestZip.h"
 #import "Testing.h"
 #import "BTInstallation.h"
 #import "BTProgramFolder.h"
@@ -141,6 +142,35 @@ int main(void)
     PASS_EQUAL([path lastPathComponent], @"pad.app", "a program without an installer");
     PASS([fm fileExistsAtPath:[path stringByAppendingPathComponent:@"Resources/Windows/drive_c/Program Files/pad/pad.exe"]],
          "has a folder like an installed one");
+
+    [fm removeItemAtPath:[root stringByAppendingPathComponent:@"Applications"] error:NULL];
+
+    NSData *tool = BTTestPE(@{});
+    putData(@"Tool-1.0.zip", testZip(@[@"Tool-1.0/tool.exe", tool, @"Tool-1.0/data/a.txt", @"a"], 0));
+    path = [installation(@"Tool-1.0.zip") runWithError:&error];
+    NSString *files = [path stringByAppendingPathComponent:@"Resources/Windows/drive_c/Program Files/tool"];
+    PASS([[path lastPathComponent] isEqual:@"tool.app"]
+         && [fm fileExistsAtPath:[files stringByAppendingPathComponent:@"data/a.txt"]], "a program in a zip file");
+    PASS([[[fm contentsOfDirectoryAtPath:[path stringByAppendingPathComponent:@"Resources"] error:NULL]
+          sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@"Info.plist", @"Windows"])], "nothing else is left");
+    [fm removeItemAtPath:path error:NULL];
+    putData(@"Folder/tool.exe", tool);
+    putFile(root, @"Folder/a.txt", @"a");
+    path = [installation(@"Folder") runWithError:&error];
+    PASS(path != nil && [fm fileExistsAtPath:[root stringByAppendingPathComponent:@"Folder/tool.exe"]],
+         "a folder is copied, not moved");
+    putData(@"Pad.zip", testZip(@[@"readme.txt", @"read", @"setup.exe", tool], 0));
+    path = [installation(@"Pad.zip") runWithError:&error];
+    PASS_EQUAL([path lastPathComponent], @"Pad.app", "an installer in a zip file is run");
+    [fm removeItemAtPath:path error:NULL];
+    pad = installation(@"Tool-1.0.zip");
+    [pad setName:@"The Tool"];
+    [pad setIsInstaller:NO];
+    [pad setPathInside:@"Tool-1.0/tool.exe"];
+    path = [pad runWithError:&error];
+    info = [NSDictionary dictionaryWithContentsOfFile:[path stringByAppendingPathComponent:@"Resources/Info.plist"]];
+    PASS_EQUAL([info objectForKey:@"BottlerProgram"], @"C:\\Program Files\\The Tool\\Tool-1.0\\tool.exe",
+               "the list knows which file is meant");
 
     [fm removeItemAtPath:root error:NULL];
     [store release];

@@ -8,7 +8,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 TEST_TOOL_NAME = t_WineLinks t_WineStore t_RegistryText t_Prefix t_BundleWriter t_DocumentTypes \
 	t_IconFile t_DocumentIcons t_DesktopRequests t_Shortcut t_InstalledPrograms \
-	t_InstallerRun t_Installation t_CommandLine
+	t_InstallerRun t_Installation t_CommandLine t_ZipFile
 
 # As a system folder, because its header compares signed with unsigned numbers.
 ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
@@ -47,7 +47,7 @@ t_InstalledPrograms_OBJC_FILES = t_InstalledPrograms.m BTInstalledPrograms.m BTS
 
 t_InstallerRun_OBJC_FILES = t_InstallerRun.m BTInstallerRun.m BTProcessList.m BTPrefix.m BTRegistryText.m
 
-INSTALLATION_FILES = BTInstallation.m BTInstallerRun.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
+INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
 	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTDownload.m BWToolPath.m
 t_Installation_OBJC_FILES = t_Installation.m $(INSTALLATION_FILES)
@@ -56,6 +56,9 @@ t_Installation_TOOL_LIBS += -lcrypto -lz
 t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTCatalogStore.m BTCatalog.m BTManifest.m \
 	BTYAMLReader.m BWCachedDownload.m $(INSTALLATION_FILES)
 t_CommandLine_TOOL_LIBS += -lcrypto -lz -lsqlite3
+
+t_ZipFile_OBJC_FILES = t_ZipFile.m BTZipFile.m
+t_ZipFile_TOOL_LIBS += -lz
 
 t_BundleWriter_OBJC_FILES = t_BundleWriter.m BTBundleWriter.m
 

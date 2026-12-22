@@ -6,19 +6,15 @@
 
 #import "BTCatalog.h"
 #import "BTYAMLReader.h"
-#include <fcntl.h>
+#import "BTZipFile.h"
 #include <openssl/evp.h>
 #include <sqlite3.h>
-#include <sys/stat.h>
-#include <unistd.h>
 #include <zlib.h>
 
 NSString * const BTCatalogErrorDomain = @"BTCatalogErrorDomain";
 
 static NSString * const kCache = @"https://cdn.winget.microsoft.com/cache/";
 static NSString * const kIndexName = @"Public/index.db";
-static const uint32_t kMaxDirectory = 16 * 1024 * 1024;
-static const uint32_t kMaxIndex = 512 * 1024 * 1024;
 static const uint64_t kMaxVersionList = 16 * 1024 * 1024;
 
 static NSError *CatalogError(BTCatalogErrorCode code, NSString *text)
@@ -292,217 +288,18 @@ static NSData *UnpackVersionList(NSData *data)
     [super dealloc];
 }
 
-static BOOL ReadAt(int file, void *buffer, size_t length, off_t offset)
-{
-    size_t done = 0;
-    while (done < length)
-    {
-        ssize_t count = pread(file, (char *)buffer + done, length - done, offset + (off_t)done);
-        if (count <= 0)
-        {
-            return NO;
-        }
-        done += (size_t)count;
-    }
-    return YES;
-}
-
-/* Where the database lies in the zip. */
-static BOOL FindIndex(int file, off_t fileSize, off_t *start, uint32_t *packed, uint32_t *size, uint32_t *crc,
-                      uint32_t *method)
-{
-    unsigned char tail[22 + 65535];
-    size_t tailSize = fileSize < (off_t)sizeof(tail) ? (size_t)fileSize : sizeof(tail);
-    if (tailSize < 22 || !ReadAt(file, tail, tailSize, fileSize - (off_t)tailSize))
-    {
-        return NO;
-    }
-    size_t end = tailSize - 22;
-    while (Little32(tail + end) != 0x06054b50)
-    {
-        if (end == 0)
-        {
-            return NO;
-        }
-        end--;
-    }
-    uint32_t count = Little16(tail + end + 10);
-    uint32_t length = Little32(tail + end + 12);
-    uint32_t offset = Little32(tail + end + 16);
-    uint64_t directory64 = offset;
-    if (offset == 0xffffffff || length == 0xffffffff || count == 0xffff)
-    {
-        /* The 64-bit form, which the Windows packaging tools write. */
-        unsigned char record[56];
-        if (end < 20 || Little32(tail + end - 20) != 0x07064b50)
-        {
-            return NO;
-        }
-        uint64_t at = Little64(tail + end - 20 + 8);
-        if (at > (uint64_t)fileSize || !ReadAt(file, record, sizeof(record), (off_t)at)
-            || Little32(record) != 0x06064b50 || Little64(record + 32) > kMaxDirectory
-            || Little64(record + 40) > kMaxDirectory)
-        {
-            return NO;
-        }
-        count = (uint32_t)Little64(record + 32);
-        length = (uint32_t)Little64(record + 40);
-        directory64 = Little64(record + 48);
-    }
-    if (length > kMaxDirectory || directory64 > (uint64_t)fileSize)
-    {
-        return NO;
-    }
-    NSMutableData *directory = [NSMutableData dataWithLength:length];
-    if (!ReadAt(file, [directory mutableBytes], length, (off_t)directory64))
-    {
-        return NO;
-    }
-    const char *wanted = [kIndexName UTF8String];
-    const unsigned char *bytes = [directory bytes];
-    size_t at = 0;
-    for (uint32_t i = 0; i < count; i++)
-    {
-        if (length - at < 46 || Little32(bytes + at) != 0x02014b50)
-        {
-            return NO;
-        }
-        const unsigned char *entry = bytes + at;
-        size_t nameLength = Little16(entry + 28);
-        size_t extraLength = Little16(entry + 30);
-        size_t whole = 46 + nameLength + extraLength + Little16(entry + 32);
-        if (whole > length - at)
-        {
-            return NO;
-        }
-        at += whole;
-        if (nameLength != strlen(wanted) || memcmp(entry + 46, wanted, nameLength) != 0)
-        {
-            continue;
-        }
-        uint64_t values[3] = { Little32(entry + 24), Little32(entry + 20), Little32(entry + 42) };
-        const unsigned char *extra = entry + 46 + nameLength;
-        for (size_t e = 0; e + 4 <= extraLength; e += 4 + Little16(extra + e + 2))
-        {
-            size_t field = Little16(extra + e + 2);
-            if (Little16(extra + e) != 1 || field > extraLength - e - 4)
-            {
-                continue;
-            }
-            size_t used = 0;
-            for (int v = 0; v < 3; v++)
-            {
-                if (values[v] == 0xffffffff && used + 8 <= field)
-                {
-                    values[v] = Little64(extra + e + 4 + used);
-                    used += 8;
-                }
-            }
-        }
-        unsigned char local[30];
-        if (values[0] > kMaxIndex || values[1] > (uint64_t)fileSize || values[2] > (uint64_t)fileSize
-            || (Little16(entry + 8) & 1) != 0 || !ReadAt(file, local, sizeof(local), (off_t)values[2])
-            || Little32(local) != 0x04034b50)
-        {
-            return NO;
-        }
-        *method = Little16(entry + 10);
-        *crc = Little32(entry + 16);
-        *size = (uint32_t)values[0];
-        *packed = (uint32_t)values[1];
-        *start = (off_t)(values[2] + 30 + Little16(local + 26) + Little16(local + 28));
-        return *method == 0 ? *size == *packed : *method == 8;
-    }
-    return NO;
-}
-
-/* Copies or unpacks the database; NO when it is damaged or cannot be written. */
-static BOOL Unpack(int file, off_t start, uint32_t packed, uint32_t size, uint32_t crc, uint32_t method, int target)
-{
-    unsigned char in[65536];
-    unsigned char out[65536];
-    z_stream stream;
-    memset(&stream, 0, sizeof(stream));
-    if (inflateInit2(&stream, -MAX_WBITS) != Z_OK)
-    {
-        return NO;
-    }
-    uLong sum = crc32(0, NULL, 0);
-    uint64_t written = 0;
-    uint32_t readSoFar = 0;
-    int status = Z_OK;
-    BOOL ok = YES;
-    while (ok && status != Z_STREAM_END && readSoFar < packed)
-    {
-        uint32_t part = MIN((uint32_t)sizeof(in), packed - readSoFar);
-        ok = ReadAt(file, in, part, start + (off_t)readSoFar);
-        readSoFar += part;
-        stream.next_in = in;
-        stream.avail_in = part;
-        do
-        {
-            const unsigned char *result = in;
-            size_t count = part;
-            if (ok && method == 8)
-            {
-                stream.next_out = out;
-                stream.avail_out = sizeof(out);
-                status = inflate(&stream, Z_NO_FLUSH);
-                ok = status == Z_OK || status == Z_STREAM_END || status == Z_BUF_ERROR;
-                result = out;
-                count = sizeof(out) - stream.avail_out;
-            }
-            written += count;
-            ok = ok && written <= size && write(target, result, count) == (ssize_t)count;
-            sum = crc32(sum, result, (uInt)count);
-        }
-        while (ok && method == 8 && status != Z_STREAM_END && stream.avail_out == 0);
-    }
-    inflateEnd(&stream);
-    return ok && written == size && sum == crc && (method == 0 || status == Z_STREAM_END);
-}
-
 + (BOOL)extractIndexFromPackage:(NSString *)package toPath:(NSString *)path error:(NSError **)error
 {
-    int file = open([package fileSystemRepresentation], O_RDONLY | O_CLOEXEC);
-    struct stat info;
-    if (file < 0 || fstat(file, &info) != 0)
+    NSError *problem = nil;
+    if ([[BTZipFile zipFileWithPath:package error:&problem] extractName:kIndexName toPath:path error:&problem])
     {
-        if (file >= 0)
-        {
-            close(file);
-        }
+        return YES;
+    }
+    if ([problem code] == BTZipFileErrorCannotRead)
+    {
         return Fail(error, BTCatalogErrorCannotRead, @"The downloaded list of programs cannot be opened.");
     }
-    off_t start = 0;
-    uint32_t packed = 0;
-    uint32_t size = 0;
-    uint32_t crc = 0;
-    uint32_t method = 0;
-    if (!FindIndex(file, info.st_size, &start, &packed, &size, &crc, &method))
-    {
-        close(file);
-        return Fail(error, BTCatalogErrorFormat, @"The downloaded list of programs is damaged or has an unknown form.");
-    }
-    /* Whoever reads path meanwhile keeps the old database. */
-    NSString *temporary = [path stringByAppendingString:@".new"];
-    const char *temporaryName = [temporary fileSystemRepresentation];
-    int target = open(temporaryName, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_CLOEXEC, 0644);
-    if (target < 0)
-    {
-        close(file);
-        return Fail(error, BTCatalogErrorCannotRead, @"The list of programs cannot be saved.");
-    }
-    BOOL ok = Unpack(file, start, packed, size, crc, method, target);
-    close(file);
-    ok = close(target) == 0 && ok;
-    ok = ok && rename(temporaryName, [path fileSystemRepresentation]) == 0;
-    if (!ok)
-    {
-        unlink(temporaryName);
-        return Fail(error, BTCatalogErrorFormat, @"The downloaded list of programs is damaged or cannot be saved.");
-    }
-    return YES;
+    return Fail(error, BTCatalogErrorFormat, @"The downloaded list of programs is damaged or cannot be saved.");
 }
 
 static NSString *TextColumn(sqlite3_stmt *statement, int column)

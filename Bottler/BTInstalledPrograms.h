@@ -19,6 +19,7 @@
     BOOL _isShownIcon;
     BOOL _isOnDesktop;
     int _nameMatch;
+    int _depth;
 }
 
 /** For the person: the name of the shortcut or of the product. */
@@ -59,6 +60,13 @@
 - (id)initWithShortcuts:(NSDictionary *)shortcuts
                programs:(NSDictionary *)programs
        uninstallEntries:(NSArray *)entries;
+
+/**
+ * For a program that comes as a folder: programs by their path relative to
+ * it, with YES for one with windows, and the product as the folder calls it.
+ * The choices then have such paths too.
+ */
+- (id)initWithFolderNamed:(NSString *)name programs:(NSDictionary *)programs;
 
 /** The product as it calls itself, or nil. */
 @property (nonatomic, readonly) NSString *displayName;

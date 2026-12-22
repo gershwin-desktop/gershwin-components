@@ -50,7 +50,8 @@ static BOOL isCancellation(NSError *error)
            @"\n"
            @"Turns a Windows program into an application in ~/Applications.\n"
            @"\n"
-           @"  -openPath <file>          An installer (.exe, .msi) or a program that needs none\n"
+           @"  -openPath <file>          An installer (.exe, .msi) or a program that needs none,\n"
+           @"                            also inside a zip file or a folder\n"
            @"  -catalogBottleName <id>   A program from the winget list, such as Notepad++.Notepad++\n"
            @"  -program <name>           Which program to use when there are several, such as psftp.exe\n"
            @"  -noGui                    Install without the installer's windows where it can do that\n"
@@ -237,7 +238,7 @@ static BOOL isCancellation(NSError *error)
     NSString *language = [[[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"] firstObject];
     BTInstaller *installer = [manifest bestInstallerForLanguage:[NSLocale canonicalLanguageIdentifierFromString:
         language ?: @"en"]];
-    if (installer == nil || [[installer type] isEqual:@"zip"]) {
+    if (installer == nil) {
         *error = errorWithText([NSString stringWithFormat:
             NSLocalizedString(@"%@ comes in a form that cannot be installed here.", @"Error with a program name"),
             [manifest name]]);
@@ -252,6 +253,9 @@ static BOOL isCancellation(NSError *error)
     BTInstallation *installation = [[[BTInstallation alloc] initWithPath:path store:store
                                                             launcherPath:launcher] autorelease];
     [installation setIsInstaller:![[installer effectiveType] isEqual:@"portable"]];
+    if ([[installer type] isEqual:@"zip"]) {
+        [installation setPathInside:[[installer nestedPaths] firstObject]];
+    }
     [installation setName:[manifest name]];
     [installation setVersion:[manifest version]];
     [installation setCatalogIdentifier:[manifest identifier]];
@@ -264,7 +268,10 @@ static BOOL isCancellation(NSError *error)
 - (NSString *)makeApplicationWithError:(NSError **)error folder:(NSString *)folder
 {
     NSString *launcher = [[NSBundle mainBundle] pathForResource:@"BottlerLauncher" ofType:nil];
-    NSString *given = [_openPath stringByStandardizingPath];
+    NSString *given = _openPath;
+    if (given != nil && ![given isAbsolutePath]) {
+        given = [[[NSFileManager defaultManager] currentDirectoryPath] stringByAppendingPathComponent:given];
+    }
     if (given != nil && ![BTInstallation checkFileAtPath:given error:error]) {
         return nil;
     }

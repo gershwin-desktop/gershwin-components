@@ -83,6 +83,8 @@ static NSString *folderOf(NSString *windowsPath)
 @property (nonatomic, assign) BOOL isShownIcon;
 @property (nonatomic, assign) BOOL isOnDesktop;
 @property (nonatomic, assign) int nameMatch;
+/* Folders between it and the top. */
+@property (nonatomic, assign) int depth;
 
 @end
 
@@ -98,6 +100,7 @@ static NSString *folderOf(NSString *windowsPath)
 @synthesize isShownIcon = _isShownIcon;
 @synthesize isOnDesktop = _isOnDesktop;
 @synthesize nameMatch = _nameMatch;
+@synthesize depth = _depth;
 
 - (id)initWithName:(NSString *)name program:(NSString *)program isWindowProgram:(BOOL)isWindowProgram
 {
@@ -143,7 +146,7 @@ static NSString *folderOf(NSString *windowsPath)
 /* What decides before the length of the name does. */
 - (NSArray *)rank
 {
-    return @[@(_isWindowProgram), @(_isShownIcon), @(_nameMatch), @([_arguments count] == 0), @(_isOnDesktop)];
+    return @[@(_isWindowProgram), @(-_depth), @(_isShownIcon), @(_nameMatch), @([_arguments count] == 0), @(_isOnDesktop)];
 }
 
 - (NSComparisonResult)compareLikelihood:(BTProgramChoice *)other
@@ -280,10 +283,48 @@ static NSString *uninstallProgram(NSDictionary *entry)
         }
     }
     /* Whether one is on the desktop too is no reason to be sure. */
-    NSRange sure = NSMakeRange(0, 4);
+    NSRange sure = NSMakeRange(0, 5);
     _needsAnswer = [different count] > 1 || ([window count] > 1
         && [[[[window objectAtIndex:0] rank] subarrayWithRange:sure]
             isEqual:[[[window objectAtIndex:1] rank] subarrayWithRange:sure]]);
+    _choices = [choices copy];
+    return self;
+}
+
+- (id)initWithFolderNamed:(NSString *)folderName programs:(NSDictionary *)programs
+{
+    self = [super init];
+    if (self == nil) {
+        return nil;
+    }
+    _displayName = [folderName copy];
+    NSString *product = [wordsOfName(folderName) componentsJoinedByString:@""];
+    NSMutableArray *choices = [NSMutableArray array];
+    NSUInteger windows = 0;
+    int top = INT_MAX;
+    for (NSString *path in programs) {
+        NSString *file = [path lastPathComponent];
+        if ([[file lowercaseString] hasPrefix:@"unins"]) {
+            continue;
+        }
+        NSString *name = [file stringByDeletingPathExtension];
+        BTProgramChoice *choice = [[[BTProgramChoice alloc] initWithName:name program:path
+            isWindowProgram:[[programs objectForKey:path] boolValue]] autorelease];
+        NSString *word = [wordsOfName(name) componentsJoinedByString:@""];
+        if ([word length] > 0 && [product length] > 0) {
+            [choice setNameMatch:[word isEqual:product] ? 3 : [product hasPrefix:word] ? 2 : [word hasPrefix:product] ? 1 : 0];
+        }
+        [choice setDepth:(int)[[path pathComponents] count]];
+        [choices addObject:choice];
+        if ([choice isWindowProgram]) {
+            top = MIN(top, [choice depth]);
+        }
+    }
+    [choices sortUsingSelector:@selector(compareLikelihood:)];
+    for (BTProgramChoice *choice in choices) {
+        windows += [choice isWindowProgram] && [choice depth] == top ? 1 : 0;
+    }
+    _needsAnswer = windows > 1 && [[choices objectAtIndex:0] nameMatch] < 3;
     _choices = [choices copy];
     return self;
 }

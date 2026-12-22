@@ -17,6 +17,7 @@
 #import "BTRegistryText.h"
 #import "BTShortcut.h"
 #import "BTWineLinks.h"
+#import "BTZipFile.h"
 
 NSString * const BTInstallationErrorDomain = @"io.github.gershwin-desktop.Bottler.Installation";
 
@@ -63,6 +64,7 @@ static void tellDesktop(void)
 @synthesize successCodes = _successCodes;
 @synthesize wantedProgram = _wantedProgram;
 @synthesize personalFolders = _personalFolders;
+@synthesize pathInside = _pathInside;
 @synthesize chooser = _chooser;
 @synthesize status = _status;
 @synthesize isInstaller = _isInstaller;
@@ -96,6 +98,7 @@ static void tellDesktop(void)
     [_successCodes release];
     [_wantedProgram release];
     [_personalFolders release];
+    [_pathInside release];
     [_chooser release];
     [_status release];
     [_missingFiles release];
@@ -132,6 +135,12 @@ static void tellDesktop(void)
     }
 }
 
+static BOOL isFolder(NSString *path)
+{
+    BOOL isFolder = NO;
+    return [[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isFolder] && isFolder;
+}
+
 static BOOL isPackage(NSString *path)
 {
     return [[[path pathExtension] lowercaseString] isEqual:@"msi"];
@@ -139,6 +148,12 @@ static BOOL isPackage(NSString *path)
 
 + (BOOL)checkFileAtPath:(NSString *)path error:(NSError **)error
 {
+    if (isFolder(path)) {
+        return YES;
+    }
+    if ([BTZipFile isZipFileAtPath:path]) {
+        return [BTZipFile zipFileWithPath:path error:error] != nil;
+    }
     if (isPackage(path)) {
         NSFileHandle *file = [NSFileHandle fileHandleForReadingAtPath:path];
         /* An installer package is a compound document. */
@@ -166,6 +181,9 @@ static BOOL isPackage(NSString *path)
     if (isPackage(path)) {
         return @"msi";
     }
+    if (isFolder(path) || [BTZipFile isZipFileAtPath:path]) {
+        return nil;
+    }
     /* What the common makers of installers leave in every one. */
     NSDictionary *marks = @{ @"Nullsoft.NSIS.exehead": @"nullsoft", @"JR.Inno.Setup": @"inno", @".wixburn": @"burn" };
     NSData *data = [NSData dataWithContentsOfMappedFile:path];
@@ -183,6 +201,9 @@ static BOOL isPackage(NSString *path)
 {
     if ([self installerTypeOfFileAtPath:path] != nil) {
         return YES;
+    }
+    if (isFolder(path)) {
+        return NO;
     }
     BTProgramFile *file = [BTProgramFile programFileWithPath:path error:NULL];
     NSMutableArray *texts = [NSMutableArray arrayWithObject:[path lastPathComponent]];
@@ -300,13 +321,13 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
     return NO;
 }
 
-- (BOOL)runInstallerIn:(BTPrefix *)prefix error:(NSError **)error
+- (BOOL)runInstaller:(NSString *)path inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
     NSMutableArray *arguments = [NSMutableArray array];
-    if (isPackage(_path)) {
+    if (isPackage(path)) {
         [arguments addObjectsFromArray:@[@"msiexec", @"/i"]];
     }
-    [arguments addObject:[prefix windowsPathForPath:_path]];
+    [arguments addObject:[prefix windowsPathForPath:path]];
     [arguments addObjectsFromArray:[BTShortcut argumentsInText:_installerArguments]];
     BTInstallerRun *run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
     @synchronized (self) {
@@ -315,7 +336,7 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
             [_run finish];
         }
     }
-    BOOL ok = [run runWithArguments:arguments folder:[_path stringByDeletingLastPathComponent] error:error];
+    BOOL ok = [run runWithArguments:arguments folder:[path stringByDeletingLastPathComponent] error:error];
     @synchronized (self) {
         [_run release];
         _run = nil;
@@ -332,7 +353,7 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
 {
     if ([choices count] == 0) {
         fail(error, BTInstallationErrorNoProgram,
-            NSLocalizedString(@"The installer has ended, but no program was found that could be started.", @"Error"));
+            NSLocalizedString(@"No program was found that could be started.", @"Error"));
         return nil;
     }
     if (_wantedProgram != nil) {
@@ -357,7 +378,82 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
     return choice;
 }
 
+/* Every program file of a folder by its relative path, with YES for one with
+   windows. */
+static NSDictionary *programsInFolder(NSString *folder)
+{
+    NSMutableDictionary *programs = [NSMutableDictionary dictionary];
+    for (NSString *path in [[NSFileManager defaultManager] enumeratorAtPath:folder]) {
+        if ([[[path pathExtension] lowercaseString] isEqual:@"exe"]) {
+            BTProgramFile *file = [BTProgramFile programFileWithPath:[folder stringByAppendingPathComponent:path] error:NULL];
+            if (file != nil) {
+                [programs setObject:@([file kind] == BTProgramKindWindowed) forKey:path];
+            }
+        }
+    }
+    return programs;
+}
+
+/* The installer a folder consists of, or nil: programs that need none often
+   bring one along for something else. */
+static NSString *installerInFolder(NSString *folder)
+{
+    NSMutableArray *installers = [NSMutableArray array];
+    for (NSString *name in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:folder error:NULL]) {
+        NSString *path = [folder stringByAppendingPathComponent:name];
+        if (isPackage(name)) {
+            [installers addObject:path];
+        } else if ([[[name pathExtension] lowercaseString] isEqual:@"exe"]) {
+            if (![BTInstallation isInstallerAtPath:path]) {
+                return nil;
+            }
+            [installers addObject:path];
+        }
+    }
+    /* A setup.exe beside its package starts that itself. */
+    [installers sortUsingComparator:^NSComparisonResult (NSString *one, NSString *other) {
+        return [@(isPackage(one)) compare:@(isPackage(other))];
+    }];
+    return [installers count] == 0 ? nil : [installers objectAtIndex:0];
+}
+
+/* What was given as a folder: a zip file is unpacked, and folders that hold
+   nothing but another one are passed. */
+- (NSString *)sourceFolderUnpackedAt:(NSString *)unpacked error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *folder = _path;
+    if (!isFolder(_path)) {
+        [self tell:NSLocalizedString(@"Unpacking...", @"Installation status")];
+        if (![[BTZipFile zipFileWithPath:_path error:error] extractToFolder:unpacked error:error]) {
+            return nil;
+        }
+        folder = unpacked;
+    }
+    if (_pathInside != nil) {
+        return folder;
+    }
+    NSArray *names = [fm contentsOfDirectoryAtPath:folder error:NULL];
+    while ([names count] == 1 && isFolder([folder stringByAppendingPathComponent:[names objectAtIndex:0]])) {
+        folder = [folder stringByAppendingPathComponent:[names objectAtIndex:0]];
+        names = [fm contentsOfDirectoryAtPath:folder error:NULL];
+    }
+    return folder;
+}
+
 /* A program that needs no installer gets a folder like an installed one. */
+- (NSString *)programFolderNamed:(NSString *)name inPrefix:(BTPrefix *)prefix
+{
+    return [[[prefix directory] stringByAppendingPathComponent:@"drive_c/Program Files"]
+        stringByAppendingPathComponent:[BTBundleWriter fileNameForName:name]];
+}
+
+static NSString *nameOfProgram(BTProgramFile *file)
+{
+    NSString *name = [[file productName] stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]];
+    return [name length] > 0 ? name : [[[file path] lastPathComponent] stringByDeletingPathExtension];
+}
+
 - (BTProgramChoice *)copyProgramInto:(BTPrefix *)prefix error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
@@ -365,12 +461,8 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
     if (file == nil) {
         return nil;
     }
-    NSString *name = [_name length] > 0 ? _name : [file productName];
-    if ([[name stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceCharacterSet]] length] == 0) {
-        name = [[_path lastPathComponent] stringByDeletingPathExtension];
-    }
-    NSString *folder = [[[prefix directory] stringByAppendingPathComponent:@"drive_c/Program Files"]
-        stringByAppendingPathComponent:[BTBundleWriter fileNameForName:name]];
+    NSString *name = [_name length] > 0 ? _name : nameOfProgram(file);
+    NSString *folder = [self programFolderNamed:name inPrefix:prefix];
     NSString *path = [folder stringByAppendingPathComponent:[_path lastPathComponent]];
     if (![fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:error]
         || ![fm copyItemAtPath:_path toPath:path error:error]) {
@@ -378,6 +470,39 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
     }
     return [[[BTProgramChoice alloc] initWithName:name program:[prefix windowsPathForPath:path]
                                   isWindowProgram:[file kind] == BTProgramKindWindowed] autorelease];
+}
+
+- (BTProgramChoice *)copyFolder:(NSString *)source into:(BTPrefix *)prefix error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *given = [_name length] > 0 ? _name : isFolder(_path) ? [_path lastPathComponent]
+        : [[_path lastPathComponent] stringByDeletingPathExtension];
+    BTProgramChoice *choice = nil;
+    if (_pathInside != nil) {
+        choice = [[[BTProgramChoice alloc] initWithName:given program:_pathInside isWindowProgram:YES] autorelease];
+    } else {
+        BTInstalledPrograms *programs = [[[BTInstalledPrograms alloc]
+            initWithFolderNamed:given programs:programsInFolder(source)] autorelease];
+        choice = [self choiceOf:[programs choices] needsAnswer:[programs needsAnswer] error:error];
+    }
+    BTProgramFile *file = choice == nil ? nil
+        : [BTProgramFile programFileWithPath:[source stringByAppendingPathComponent:[choice program]] error:error];
+    if (file == nil) {
+        return nil;
+    }
+    NSString *name = [_name length] > 0 ? _name : nameOfProgram(file);
+    NSString *folder = [self programFolderNamed:name inPrefix:prefix];
+    /* What was unpacked is not needed a second time. */
+    if (![fm createDirectoryAtPath:[folder stringByDeletingLastPathComponent] withIntermediateDirectories:YES
+                        attributes:nil error:error]
+        || !(isFolder(_path) ? [fm copyItemAtPath:source toPath:folder error:error]
+                             : [fm moveItemAtPath:source toPath:folder error:error])) {
+        return nil;
+    }
+    return [[[BTProgramChoice alloc]
+           initWithName:name
+                program:[prefix windowsPathForPath:[folder stringByAppendingPathComponent:[choice program]]]
+        isWindowProgram:[file kind] == BTProgramKindWindowed] autorelease];
 }
 
 /* Shortcuts have served their purpose; left on the desktop inside, they
@@ -444,14 +569,26 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     if (![prefix createWithError:error] || ![self goesOnWithError:error]) {
         return NO;
     }
+    NSString *unpacked = [[[writer windowsDirectory] stringByDeletingLastPathComponent]
+        stringByAppendingPathComponent:@"Unpacked"];
+    NSString *installer = _isInstaller ? _path : nil;
+    NSString *source = nil;
+    if (isFolder(_path) || [BTZipFile isZipFileAtPath:_path]) {
+        source = [self sourceFolderUnpackedAt:unpacked error:error];
+        if (source == nil || ![self goesOnWithError:error]) {
+            return NO;
+        }
+        installer = _pathInside == nil ? installerInFolder(source)
+            : _isInstaller ? [source stringByAppendingPathComponent:_pathInside] : nil;
+    }
     BTProgramChoice *choice = nil;
     NSString *name = _name;
     NSString *version = _version;
-    if (_isInstaller) {
+    if (installer != nil) {
         NSSet *files = filesInPrefix(prefix);
         NSDictionary *entries = uninstallEntries(prefix);
         [self tell:NSLocalizedString(@"Installing the program...", @"Installation status")];
-        if (![self runInstallerIn:prefix error:error] || ![self goesOnWithError:error]) {
+        if (![self runInstaller:installer inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
             return NO;
         }
         [self tell:NSLocalizedString(@"Looking at what was installed...", @"Installation status")];
@@ -467,16 +604,19 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
             version = [installed version];
         }
     } else {
-        choice = [self copyProgramInto:prefix error:error];
+        choice = source != nil ? [self copyFolder:source into:prefix error:error]
+            : [self copyProgramInto:prefix error:error];
         if (choice == nil) {
             return NO;
         }
         name = [choice name];
         if ([version length] == 0) {
-            BTProgramFile *file = [BTProgramFile programFileWithPath:_path error:NULL];
+            BTProgramFile *file = [BTProgramFile programFileWithPath:[prefix pathForWindowsPath:[choice program]]
+                                                               error:NULL];
             version = [file productVersion];
         }
     }
+    [[NSFileManager defaultManager] removeItemAtPath:unpacked error:NULL];
     if (![self findMissingFilesFor:choice prefix:prefix error:error]) {
         return NO;
     }

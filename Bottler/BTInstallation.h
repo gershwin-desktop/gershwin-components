@@ -48,13 +48,15 @@ typedef void (^BTInstallationStatus)(NSString *text);
     BOOL _keepsUnfinished;
     NSArray *_missingFiles;
     NSString *_wantedProgram;
+    NSString *_pathInside;
     NSDictionary *_personalFolders;
     BTInstallerRun *_run;
     BOOL _isCanceled;
 }
 
 /**
- * path is an .exe or .msi file, store the shared Wine, which has to be
+ * path is an .exe or .msi file, a zip file or a folder with a program or an
+ * installer inside; store the shared Wine, which has to be
  * installed, and launcherPath the program put into every application.
  */
 - (id)initWithPath:(NSString *)path store:(BTWineStore *)store launcherPath:(NSString *)launcherPath;
@@ -68,6 +70,11 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, assign) BOOL isInstaller;
 /** Windows folder name -> path; the person's own unless set. */
 @property (nonatomic, copy) NSDictionary *personalFolders;
+/**
+ * The file that is meant inside of a zip file or folder, as the list knows
+ * it; isInstaller then speaks of this file.
+ */
+@property (nonatomic, copy) NSString *pathInside;
 /** What the list calls the program; else the installer's own name is used. */
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *version;
@@ -97,7 +104,7 @@ typedef void (^BTInstallationStatus)(NSString *text);
 /** BTMissingFile objects: libraries the new program needs and nobody has. */
 @property (nonatomic, readonly) NSArray *missingFiles;
 
-/** Whether this is a file that can be opened at all. */
+/** Whether this can be opened at all; a folder always can. */
 + (BOOL)checkFileAtPath:(NSString *)path error:(NSError **)error;
 /** "msi", "nullsoft", "inno" or "burn", as winget calls them, or nil. */
 + (NSString *)installerTypeOfFileAtPath:(NSString *)path;
