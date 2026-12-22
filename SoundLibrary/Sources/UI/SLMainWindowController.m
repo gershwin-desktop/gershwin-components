@@ -718,6 +718,9 @@ static NSString *SLSafeExportName(NSString *name)
     if (streams) {
         in.rowCount = (NSUInteger)[self streamRowCount];
         in.sourceCount = in.rowCount;
+        if (_selectedSource.kind == SLSourcePodcasts && ![self searchingPodcasts]) {
+            in.shownBytes = [self.podcastCenter downloadSize];
+        }
     } else {
         in.rowCount = [_displayedTracks count];
         in.sourceCount = [_sourceTracks count];
@@ -1598,6 +1601,7 @@ static NSString *SLSafeExportName(NSString *name)
     }
     if (action == @selector(updatePodcasts:) || action == @selector(refreshAllPodcasts:)
         || action == @selector(refreshPodcast:) || action == @selector(unsubscribeFromPodcast:)
+        || action == @selector(removePodcastDownloads:)
         || action == @selector(podcastSettings:)
         || action == @selector(markAllEpisodesPlayed:) || action == @selector(setEpisodeFilterFromMenu:)) {
         return [self validatePodcastItem:item];

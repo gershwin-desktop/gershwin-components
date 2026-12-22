@@ -1075,9 +1075,6 @@
 /* ./Sources/UI/SLMainWindowController+Streams.m:69 */
 "Download Episode" = "\U30A8\U30D4\U30BD\U30FC\U30C9\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
 
-/* ./Sources/UI/SLMainWindowController+Streams.m:70 */
-"Delete Download" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3092\U524A\U9664";
-
 /* ./Sources/UI/SLMainWindowController+Streams.m:71 */
 "Mark as Played" = "\U518D\U751F\U6E08\U307F\U306B\U3059\U308B";
 
@@ -1406,3 +1403,9 @@
 "Subscribed to 1 podcast." = "1\U4EF6\U306EPodcast\U3092\U767B\U9332\U3057\U307E\U3057\U305F\U3002";
 
 "Subscribed to %lu podcasts." = "%lu\U4EF6\U306EPodcast\U3092\U767B\U9332\U3057\U307E\U3057\U305F\U3002";
+
+"Downloads" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
+
+"Remove Download" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3092\U524A\U9664";
+
+"Remove Downloads" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3092\U3059\U3079\U3066\U524A\U9664";

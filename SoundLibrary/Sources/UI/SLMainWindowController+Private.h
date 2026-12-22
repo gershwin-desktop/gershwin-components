@@ -317,6 +317,10 @@ extern NSString *const SLPlaylistsPboardType;
 - (IBAction)subscribeToPodcastFeed:(id)sender;
 /// Subscriptions from and to OPML files, as other podcast programs keep them
 - (IBAction)importPodcasts:(id)sender;
+/// Removes every downloaded episode of the chosen show
+- (IBAction)removePodcastDownloads:(id)sender;
+/// Whether the podcast list shows search results, not the subscriptions
+- (BOOL)searchingPodcasts;
 - (IBAction)exportPodcasts:(id)sender;
 - (IBAction)updatePodcasts:(id)sender;
 - (IBAction)refreshPodcast:(id)sender;

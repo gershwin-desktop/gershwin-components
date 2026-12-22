@@ -178,6 +178,39 @@ static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
     [self changed];
 }
 
+- (void)removeDownloadsOfShow:(Podcast *)show
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (PodcastEpisode *e in [self episodesOfShow:show]) {
+        NSString *identifier = [SLPodcastCenter identifierOfEpisode:e];
+        NSString *path = [_downloads fileOfEpisode:identifier];
+        if (path == nil || [identifier isEqual:_playingEpisodeID]) {
+            continue;
+        }
+        [fm removeItemAtPath:path error:NULL];
+        [_downloads forgetEpisode:identifier];
+    }
+    [_downloads save];
+    [self changed];
+}
+
+- (long long)downloadSizeOfShow:(Podcast *)show
+{
+    NSMutableArray *ids = [NSMutableArray array];
+    for (PodcastEpisode *e in [self episodesOfShow:show]) {
+        NSString *identifier = [SLPodcastCenter identifierOfEpisode:e];
+        if (identifier) {
+            [ids addObject:identifier];
+        }
+    }
+    return [_downloads sizeOfEpisodes:ids];
+}
+
+- (long long)downloadSize
+{
+    return [_downloads totalSize];
+}
+
 - (void)connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)response
 {
     SLEpisodeDownload *d = [self downloadOfConnection:connection];

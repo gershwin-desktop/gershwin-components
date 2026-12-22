@@ -189,9 +189,11 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
                                          in.rowCount == 1 ? @"station" : @"stations"];
         _searchPlaceholder = NSLocalizedString(@"Search Stations", nil);
     } else if (in.source == SLSourcePodcasts) {
+        NSString *shows = [NSString stringWithFormat:@"%@ %@", SLFormatInteger((long long)in.rowCount),
+                                                     in.rowCount == 1 ? @"podcast" : @"podcasts"];
         _statusLine = in.rowCount == 0 ? @""
-            : [NSString stringWithFormat:@"%@ %@", SLFormatInteger((long long)in.rowCount),
-                                         in.rowCount == 1 ? @"item" : @"items"];
+            : in.shownBytes > 0 ? [NSString stringWithFormat:@"%@, %@ downloaded", shows, SLFormatSize(in.shownBytes)]
+            : shows;
         _searchPlaceholder = NSLocalizedString(@"Search Podcasts", nil);
     } else {
         _statusLine = SLFormatStatusLine(in.rowCount, in.shownSeconds, in.shownBytes);

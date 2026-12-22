@@ -45,6 +45,15 @@ int main()
          "a second episode of the same name gets a name of its own");
     PASS([d fileOfEpisode: @"e5"] == nil, "one not downloaded has none");
     PASS([d save], "the list is saved");
+    NSString *r = [folder stringByAppendingPathComponent: @"Water Talk/other.mp3"];
+    [@"longer sound" writeToFile: r atomically: NO encoding: NSUTF8StringEncoding error: NULL];
+    [d setFile: r ofEpisode: @"e7"];
+    PASS([d sizeOfEpisodes: [NSArray arrayWithObject: @"e6"]] == 5, "the space an episode's file takes");
+    PASS(([d sizeOfEpisodes: [NSArray arrayWithObjects: @"e6", @"e7", @"e5", nil]] == 17),
+         "of several, those not downloaded take none");
+    PASS([d totalSize] == 17, "the space all downloads take");
+    [d forgetEpisode: @"e7"];
+    [fm removeItemAtPath: r error: NULL];
 
     SLPodcastDownloads *again = [[[SLPodcastDownloads alloc] initWithFile: list folder: folder] autorelease];
     PASS_EQUAL([again fileOfEpisode: @"e6"], p, "downloads are remembered");

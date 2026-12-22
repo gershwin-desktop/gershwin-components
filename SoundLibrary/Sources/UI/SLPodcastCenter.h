@@ -60,6 +60,11 @@
 - (void)cancelDownloadOfEpisode:(PodcastEpisode *)episode;
 /// Removes the downloaded file; the episode can still be streamed.
 - (void)deleteDownloadOfEpisode:(PodcastEpisode *)episode;
+/// Removes every download of the show but the episode that plays.
+- (void)removeDownloadsOfShow:(Podcast *)show;
+/// The bytes the downloads of a show take, and of all shows.
+- (long long)downloadSizeOfShow:(Podcast *)show;
+- (long long)downloadSize;
 
 /// Checks the show's feed now (Refresh).
 - (void)refreshShow:(Podcast *)show;

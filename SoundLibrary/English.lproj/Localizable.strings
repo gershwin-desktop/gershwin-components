@@ -1075,9 +1075,6 @@
 /* ./Sources/UI/SLMainWindowController+Streams.m:69 */
 "Download Episode" = "Download Episode";
 
-/* ./Sources/UI/SLMainWindowController+Streams.m:70 */
-"Delete Download" = "Delete Download";
-
 /* ./Sources/UI/SLMainWindowController+Streams.m:71 */
 "Mark as Played" = "Mark as Played";
 
@@ -1406,3 +1403,9 @@
 "Subscribed to 1 podcast." = "Subscribed to 1 podcast.";
 
 "Subscribed to %lu podcasts." = "Subscribed to %lu podcasts.";
+
+"Downloads" = "Downloads";
+
+"Remove Download" = "Remove Download";
+
+"Remove Downloads" = "Remove Downloads";

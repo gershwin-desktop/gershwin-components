@@ -67,6 +67,7 @@ static const NSInteger kShowUpNext = 3;
     self.showTable = [self streamTableWithColumns:@[@[@"name", NSLocalizedString(@"Podcast", nil), @300],
                                                     @[@"artist", NSLocalizedString(@"Author", nil), @200],
                                                     @[@"unplayed", NSLocalizedString(@"Unplayed", nil), @70],
+                                                    @[@"space", NSLocalizedString(@"Downloads", nil), @80],
                                                     @[@"state", @"", @160]]];
     self.episodeTable = [self streamTableWithColumns:@[@[@"played", @"", @34],
                                                        @[@"title", NSLocalizedString(@"Episode", nil), @340],
@@ -82,7 +83,7 @@ static const NSInteger kShowUpNext = 3;
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Episode Info", nil) action:@selector(getInfo:) keyEquivalent:@""];
     [episodeMenu addItem:[NSMenuItem separatorItem]];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Download Episode", nil) action:@selector(downloadEpisode:) keyEquivalent:@""];
-    [episodeMenu addItemWithTitle:NSLocalizedString(@"Delete Download", nil) action:@selector(deleteEpisodeDownload:) keyEquivalent:@""];
+    [episodeMenu addItemWithTitle:NSLocalizedString(@"Remove Download", nil) action:@selector(deleteEpisodeDownload:) keyEquivalent:@""];
     [episodeMenu addItem:[NSMenuItem separatorItem]];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Mark as Played", nil) action:@selector(markEpisodePlayed:) keyEquivalent:@""];
     [episodeMenu addItemWithTitle:NSLocalizedString(@"Mark as Unplayed", nil) action:@selector(markEpisodeUnplayed:) keyEquivalent:@""];
@@ -97,6 +98,7 @@ static const NSInteger kShowUpNext = 3;
     [showMenu addItemWithTitle:NSLocalizedString(@"Podcast Settings...", nil) action:@selector(podcastSettings:) keyEquivalent:@""];
     [showMenu addItem:[NSMenuItem separatorItem]];
     [showMenu addItemWithTitle:NSLocalizedString(@"Mark All as Played", nil) action:@selector(markAllEpisodesPlayed:) keyEquivalent:@""];
+    [showMenu addItemWithTitle:NSLocalizedString(@"Remove Downloads", nil) action:@selector(removePodcastDownloads:) keyEquivalent:@""];
     [showMenu addItem:[NSMenuItem separatorItem]];
     [showMenu addItemWithTitle:NSLocalizedString(@"Unsubscribe", nil) action:@selector(unsubscribeFromPodcast:) keyEquivalent:@""];
     for (NSMenuItem *item in [showMenu itemArray]) {
@@ -210,6 +212,9 @@ static const NSInteger kShowUpNext = 3;
     }
     if (action == @selector(refreshPodcast:)) {
         return show && [podcasts isSubscribed:show] && ![self.podcastCenter isRefreshingShow:show];
+    }
+    if (action == @selector(removePodcastDownloads:)) {
+        return show && [self.podcastCenter downloadSizeOfShow:show] > 0;
     }
     return show && [podcasts isSubscribed:show];
 }
@@ -677,6 +682,10 @@ static const NSInteger kShowUpNext = 3;
             NSInteger n = [self.podcastCenter unplayedCountOfShow:p];
             return n > 0 ? [NSString stringWithFormat:@"%ld", (long)n] : @"";
         }
+        if ([key isEqual:@"space"]) {
+            long long bytes = [self.podcastCenter downloadSizeOfShow:p];
+            return bytes > 0 ? SLFormatSize(bytes) : @"";
+        }
         return [self stateOfShow:p];
     }
     PodcastEpisode *e = [self episodeAtRow:row];
@@ -865,6 +874,16 @@ static const NSInteger kShowUpNext = 3;
         [self.podcastCenter noteEpisodes:[feed episodes] ofShow:p];
         [self showSubscribedPodcast:p];
     }];
+}
+
+- (IBAction)removePodcastDownloads:(id)sender
+{
+    Podcast *show = [self showForCommand];
+    if (show) {
+        [self.podcastCenter removeDownloadsOfShow:show];
+        [self reloadEpisodeRows];
+        [self updateView];
+    }
 }
 
 - (IBAction)importPodcasts:(id)sender

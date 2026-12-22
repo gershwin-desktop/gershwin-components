@@ -58,6 +58,24 @@
     return [_files copy];
 }
 
+- (long long)sizeOfEpisodes:(NSArray *)episodeIDs
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    long long total = 0;
+    for (NSString *episodeID in episodeIDs) {
+        NSString *path = _files[episodeID];
+        if (path) {
+            total += (long long)[[fm attributesOfItemAtPath:path error:NULL] fileSize];
+        }
+    }
+    return total;
+}
+
+- (long long)totalSize
+{
+    return [self sizeOfEpisodes:[_files allKeys]];
+}
+
 - (NSString *)pathForEpisodeTitled:(NSString *)title show:(NSString *)show
                                URL:(NSString *)url mimeType:(NSString *)mimeType
 {

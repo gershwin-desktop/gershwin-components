@@ -174,6 +174,13 @@ int main(void)
          "podcasts by their episodes too, without a browser");
     in.viewMode = SLViewModeFlow;
     PASS([SLViewState stateWithInputs: in].showsFlow, "and in Album Flow");
+    in.rowCount = 2;
+    in.shownBytes = (long long)(1.5 * 1024 * 1024);
+    PASS_EQUAL([SLViewState stateWithInputs: in].statusLine, @"2 podcasts, 1.5 MB downloaded",
+               "podcasts and the space their downloads take");
+    in.rowCount = 1;
+    in.shownBytes = 0;
+    PASS_EQUAL([SLViewState stateWithInputs: in].statusLine, @"1 podcast", "nothing downloaded");
     in.source = SLSourceComingUp;
     in.viewMode = SLViewModeGrid;
     s = [SLViewState stateWithInputs: in];

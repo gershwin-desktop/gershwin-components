@@ -29,6 +29,10 @@
 - (void)forgetEpisode:(NSString *)episodeID;
 /// Every downloaded file, episode ID -> path.
 - (NSDictionary *)files;
+/// The bytes the downloaded files of these episodes take.
+- (long long)sizeOfEpisodes:(NSArray *)episodeIDs;
+/// The bytes all downloads take.
+- (long long)totalSize;
 
 /// Where an episode's file goes: the podcast's folder, the episode's
 /// title, and the extension of its address (else of its type).
