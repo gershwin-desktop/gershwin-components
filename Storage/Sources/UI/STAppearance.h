@@ -49,6 +49,11 @@
 /* Dividers between the panes are hairlines, like the list's grid. */
 #define ST_DIVIDER_THICKNESS 1.0f
 
+/* A button's title keeps this much room on each side inside the pill:
+ * the theme's METRICS_BUTTON_TITLE_MIN_MARGIN, which the copy of the
+ * metrics Storage builds with does not have yet. */
+#define ST_BUTTON_TITLE_MARGIN (METRICS_SPACE_16)
+
 /* The bars above and below the window's contents hold one row of
  * buttons with the standard space around them. */
 #define ST_BAR_HEIGHT (METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_12)
@@ -101,5 +106,6 @@ NSImage *STIconForItem(NSString *name, BOOL isFolder);
 
 /// A label in the given font, not editable, without bezel.
 NSTextField *STLabel(NSString *text, NSFont *font);
-/// A push button of the standard height and at least the standard width.
+/// A push button of the standard height and at least the standard width,
+/// its title ST_BUTTON_TITLE_MARGIN from the ends of the pill.
 NSButton *STButton(NSString *title, id target, SEL action);
