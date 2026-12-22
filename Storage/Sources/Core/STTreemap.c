@@ -382,10 +382,15 @@ void st_treemap_render(const st_tiles *tiles, uint8_t *pixels, int width, int he
     const double lx = -1, ly = -1, lz = 10;
     const double ll = sqrt(lx * lx + ly * ly + lz * lz);
     size_t i;
-    /* Folders come before what is inside them, so the files are drawn
-     * over their folder, and the folder shows where its small files are. */
+    /* Only the cushions are shaded: what is inside a divided folder
+     * covers it completely, so painting the folder too would only be
+     * painted over, once per level, which made a folder thousands deep
+     * take many seconds. */
     for (i = 0; i < tiles->count; i++) {
         const st_tile *t = &tiles->tiles[i];
+        if (!t->leaf) {
+            continue;
+        }
         int x0 = (int)floor(t->rect.x + 0.5), x1 = (int)floor(t->rect.x + t->rect.w + 0.5);
         int y0 = (int)floor(t->rect.y + 0.5), y1 = (int)floor(t->rect.y + t->rect.h + 0.5);
         if (x0 < 0) {

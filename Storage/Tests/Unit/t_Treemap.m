@@ -71,6 +71,27 @@ static double picture_time(st_scan *scan, st_rect area, st_tiles *tiles)
     return took;
 }
 
+/* A chain of "depth" folders, one inside the other, with a picture at
+ * the bottom. */
+static void make_chain(const char *root, int depth)
+{
+    int fd = open(root, O_RDONLY | O_DIRECTORY);
+    mkdirat(fd, "chain", 0755);
+    int cur = openat(fd, "chain", O_RDONLY | O_DIRECTORY);
+    close(fd);
+    int i;
+    for (i = 0; i < depth && cur >= 0; i++) {
+        mkdirat(cur, "d", 0755);
+        int next = openat(cur, "d", O_RDONLY | O_DIRECTORY);
+        close(cur);
+        cur = next;
+    }
+    if (cur >= 0) {
+        st_make_file(cur, "bottom.jpg", 100000);
+        close(cur);
+    }
+}
+
 static double aspect(st_rect r)
 {
     if (r.w <= 0 || r.h <= 0) {
@@ -231,6 +252,23 @@ int main(void)
     /* All the folder's space is drawn, small files included. */
     PASS(fabs(leaf_area(&tiles) - 400 * 300) < 1e-6, "the cushions cover the view, nothing is left out");
 
+    /* A chain of folders thousands deep: the picture is quick, since each
+     * pixel is shaded once, not once per level. */
+    char *deep = st_make_scratch("t_TreemapDeep");
+    make_chain(deep, 5000);
+    st_scan *chain = st_scan_start(deep, NULL);
+    st_scan_wait(chain);
+    st_tiles chainTiles = { 0 };
+    double took = picture_time(chain, (st_rect){ 0, 0, 800, 600 }, &chainTiles);
+    PASS(took < 1.0, "a folder 5000 deep is drawn in under a second (%.2f s)", took);
+    long bottom = st_tiles_hit(&chainTiles, 400, 300);
+    PASS(bottom >= 0 && chainTiles.tiles[bottom].kind == ST_KIND_PICTURES,
+         "the picture at the bottom is what the point finds, coloured as a picture");
+    st_tiles_free(&chainTiles);
+    st_scan_free(chain);
+    st_remove_scratch(deep);
+    free(deep);
+
     /* Thousands of small files in one folder: too small for tiles of
      * their own, they are drawn together, and say how many they are. */
     char *many = st_make_scratch("t_TreemapMany");
@@ -254,7 +292,7 @@ int main(void)
     st_scan_wait(manyScan);
     st_tiles manyTiles = { 0 };
     st_rect small = { 0, 0, 200, 150 };
-    double took = picture_time(manyScan, small, &manyTiles);
+    took = picture_time(manyScan, small, &manyTiles);
     PASS(took < 1.0, "3000 small files are drawn quickly (%.2f s)", took);
     PASS(fabs(leaf_area(&manyTiles) - 200 * 150) < 1e-6, "they cover their folder's space");
     long group = -1;
