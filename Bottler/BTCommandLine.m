@@ -218,6 +218,11 @@ static BOOL isCancellation(NSError *error)
 
 - (BTWineStore *)storeWithError:(NSError **)error
 {
+#if !defined(__linux__) || !defined(__x86_64__)
+    /* Better than 110 MB of programs this computer cannot run. */
+    *error = errorWithText(NSLocalizedString(@"Windows programs cannot be used on this kind of computer yet.", @"Error"));
+    return nil;
+#endif
     NSString *path = [[NSBundle mainBundle] pathForResource:@"Wine" ofType:@"plist"];
     NSDictionary *wine = [NSDictionary dictionaryWithContentsOfFile:path];
     BTWineStore *store = [[[BTWineStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
