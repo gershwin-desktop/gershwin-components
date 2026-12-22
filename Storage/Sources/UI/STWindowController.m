@@ -744,7 +744,18 @@ static const int kRefreshTicks = 4;
         return;
     }
     NSString *reason = nil;
-    if (!STMoveToTrash([_model pathBytesOfNode:item.node], STTrashFolder(), &reason)) {
+    NSData *pathBytes = [_model pathBytesOfNode:item.node];
+    if (!STMoveToTrash(pathBytes, STTrashFolder(), &reason)) {
+        /* Gone already (removed by someone else): it leaves the list and
+         * the totals now, as it would after a new scan. */
+        if (!STPathExists(pathBytes)) {
+            [_model removeNode:item.node];
+            _selected = ST_NONE;
+            _shownGeneration = NSNotFound;
+            [self refreshContents];
+            [self updateButtons];
+            [self showFolderStatus];
+        }
         NSAlert *failed = [[NSAlert alloc] init];
         [failed setMessageText:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be moved to the Trash.",
                                                                             @"alert"),

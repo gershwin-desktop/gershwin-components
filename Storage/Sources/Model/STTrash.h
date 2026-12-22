@@ -19,6 +19,9 @@ NSString *STTrashFolder(void);
 /// The name a file gets in the trash, given which names are taken there.
 NSString *STTrashNameFor(NSString *name, BOOL (^taken)(NSString *name));
 
+/// Whether anything (a link too) is at the raw path.
+BOOL STPathExists(NSData *pathBytes);
+
 /// Whether the file or folder at the raw path is the Trash folder or in it.
 BOOL STIsInTrash(NSData *pathBytes, NSString *trashFolder);
 

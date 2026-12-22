@@ -205,6 +205,8 @@ int main(void)
     [path appendBytes: "/missing" length: 8];
     reason = nil;
     PASS(!STMoveToTrash(path, trash, &reason) && [reason length] > 0, "a missing file says why it did not move");
+    PASS(!STPathExists(path), "and is known to be gone, so it can leave the tree");
+    PASS(STPathExists([NSData dataWithBytes: root length: strlen(root)]), "while what is there is there");
     [path release];
 
     /* what is in the Trash already never moves again */

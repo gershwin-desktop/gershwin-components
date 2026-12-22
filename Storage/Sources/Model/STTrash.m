@@ -8,6 +8,7 @@
 #import "STFormat.h"
 
 #include <errno.h>
+#include <limits.h>
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
@@ -58,6 +59,18 @@ static NSData *trashNameBytes(NSData *name, NSString *trashFolder)
         return name;
     }
     return [chosen dataUsingEncoding:NSUTF8StringEncoding];
+}
+
+BOOL STPathExists(NSData *pathBytes)
+{
+    char path[PATH_MAX];
+    if ([pathBytes length] == 0 || [pathBytes length] >= sizeof path) {
+        return NO;
+    }
+    memcpy(path, [pathBytes bytes], [pathBytes length]);
+    path[[pathBytes length]] = 0;
+    struct stat st;
+    return lstat(path, &st) == 0 || errno != ENOENT;
 }
 
 BOOL STIsInTrash(NSData *pathBytes, NSString *trashFolder)
