@@ -1,0 +1,147 @@
+AppsAndFeaturesEntries:
+- DisplayName: HandBrake 1.12.0
+  DisplayVersion: 1.12.0
+  ProductCode: HandBrake
+Author: The HandBrake Team
+Copyright: Copyright (C) 2003-2026 The HandBrake Team
+Dependencies:
+  PackageDependencies:
+  - PackageIdentifier: Microsoft.DotNet.DesktopRuntime.10
+Description: "HandBrake takes videos you already have and makes new ones that work
+  on your mobile phone, tablet, TV media player, game console, computer, or web browser\u2014nearly
+  anything that supports modern video formats.\nHandBrake works with most common video
+  files and formats, including ones created by consumer and professional video cameras,
+  mobile devices such as phones and tablets, game and computer screen recordings,
+  and DVD and Blu-ray discs. HandBrake leverages tools such as FFmpeg, x264, and x265
+  to create new MP4 or MKV video files from these Sources."
+Documentations:
+- DocumentLabel: Documentation
+  DocumentUrl: https://handbrake.fr/docs/
+Icons:
+- IconFileType: ico
+  IconResolution: custom
+  IconSha256: 41b1001a3412806458df2f4be6fd57eda38f5d9891177678a233a0b34d465739
+  IconTheme: default
+  IconUrl: https://cdn.winget.microsoft.com/icons/41b1001a3412806458df2f4be6fd57eda38f5d9891177678a233a0b34d465739.ico
+InstallationMetadata:
+  DefaultInstallLocation: '%ProgramFiles%\HandBrake'
+InstallerLocale: en-US
+InstallerType: nullsoft
+Installers:
+- Architecture: x64
+  InstallerSha256: 11935F48C0B8414C8FF944E3E24E19783980493522A0853F70E44F2E8BFDCA67
+  InstallerUrl: https://github.com/HandBrake/HandBrake/releases/download/1.12.0/HandBrake-1.12.0-x86_64-Win_GUI.exe
+- Architecture: arm64
+  InstallerSha256: 9DEBFE988DE1818D2053079007E9C13F8875379F07B5ABF27942D11195B8DE73
+  InstallerUrl: https://github.com/HandBrake/HandBrake/releases/download/1.12.0/HandBrake-1.12.0-arm64-Win_GUI.exe
+License: GPL-2.0
+LicenseUrl: https://github.com/HandBrake/HandBrake/blob/HEAD/LICENSE
+Localization:
+- Description: "HandBrake \u80FD\u5C06\u4F60\u5DF2\u6709\u7684\u89C6\u9891\u8F6C\u6362\u6210\u65B0\u7684\u89C6\u9891\uFF0C\u5E76\u80FD\u5728\u4F60\u7684\u624B\u673A\u3001\u5E73\u677F\u7535\u8111\u3001\u7535\u89C6\u5A92\u4F53\u64AD\u653E\u5668\u3001\u6E38\u620F\u673A\u3001\u7535\u8111\u6216\u7F51\u7EDC\u6D4F\u89C8\u5668\u4E0A\u64AD\u653E--\u51E0\u4E4E\u4EFB\u4F55\u652F\u6301\u73B0\u4EE3\u89C6\u9891\u683C\u5F0F\u7684\u8BBE\u5907\u4E0A\u90FD\u80FD\u64AD\u653E\u3002\nHandBrake
+    \u53EF\u5904\u7406\u5927\u591A\u6570\u5E38\u89C1\u7684\u89C6\u9891\u6587\u4EF6\u548C\u683C\u5F0F\uFF0C\u5305\u62EC\u7531\u6C11\u7528\u548C\u4E13\u4E1A\u6444\u50CF\u673A\u3001\u624B\u673A\u548C\u5E73\u677F\u7535\u8111\u7B49\u79FB\u52A8\u8BBE\u5907\u3001\u6E38\u620F\u548C\u7535\u8111\u5C4F\u5E55\u5F55\u5236\u4EE5\u53CA
+    DVD \u548C\u84DD\u5149\u5149\u76D8\u521B\u5EFA\u7684\u89C6\u9891\u6587\u4EF6\u548C\u683C\u5F0F\u3002HandBrake
+    \u53EF\u5229\u7528 FFmpeg\u3001x264 \u548C x265 \u7B49\u5DE5\u5177\uFF0C\u4ECE\u8FD9\u4E9B\u6765\u6E90\u521B\u5EFA\u65B0\u7684
+    MP4 \u6216 MKV \u89C6\u9891\u6587\u4EF6\u3002"
+  Documentations:
+  - DocumentLabel: "\u6587\u6863"
+    DocumentUrl: https://handbrake.fr/docs/
+  PackageLocale: zh-CN
+  ShortDescription: "HandBrake \u662F\u4E00\u6B3E\u7531\u5FD7\u613F\u8005\u5F00\u53D1\u7684\u5F00\u6E90\u5DE5\u5177\uFF0C\u53EF\u5C06\u51E0\u4E4E\u4EFB\u4F55\u683C\u5F0F\u7684\u89C6\u9891\u8F6C\u6362\u4E3A\u4E00\u7CFB\u5217\u5E7F\u6CDB\u652F\u6301\u7684\u73B0\u4EE3\u7F16\u7801\u683C\u5F0F\u3002"
+  Tags:
+  - "\u538B\u5236"
+  - "\u591A\u5A92\u4F53"
+  - "\u5A92\u4F53"
+  - "\u6EE4\u955C"
+  - "\u7F16\u7801"
+  - "\u89C6\u9891"
+  - "\u89E3\u7801"
+  - "\u8F6C\u6362"
+  - "\u8F6C\u7801"
+  - "\u8FC7\u6EE4"
+  - "\u8FC7\u6EE4\u5668"
+  - "\u97F3\u9891"
+ManifestType: merged
+ManifestVersion: 1.28.0
+Moniker: handbrake
+PackageIdentifier: HandBrake.HandBrake
+PackageLocale: en-US
+PackageName: HandBrake
+PackageUrl: https://handbrake.fr/
+PackageVersion: 1.12.0
+PrivacyUrl: https://handbrake.fr/privacy.php
+ProductCode: HandBrake
+Publisher: The HandBrake Team
+PublisherSupportUrl: https://handbrake.fr/community.php
+PublisherUrl: https://handbrake.fr/
+ReleaseDate: 2026-12-20
+ReleaseNotes: "Upgrade Notice\nBefore updating HandBrake, please make sure there are
+  no pending encodes in the queue, and be sure to make a backup of any custom presets
+  and app preferences you have, as they may not be compatible with newer versions.\nWindows
+  users, please make sure to install Microsoft .NET Desktop Runtime version 10.0\nDownload
+  available from Microsoft:\n- For x64 (AMD or Intel CPUs)\n- For Arm64 (Qualcomm
+  or other)\nHandBrake 1.12.0\nAll platforms\nVideo\n- Fixed setting FFV1 sample aspect
+  ratio (SAR) in bitstream\n- Fixed potential overflows and out-of-bounds reads for
+  high bit depths in NLMeans video filter\n- Improved memory management and certain
+  calculations in NLMeans video filter\n- Improved frame rate adjustment dropping
+  algorithm to be more deterministic\n- Improved Intel QSV video encoding/decoding
+  support\n- Disabled x265 MCSTF filter by default, can be re-enabled with the mcstf=1
+  option\n- Added Nvidia NVENC H.264 10-bit (High10) hardware accelerated encoder
+  (Blackwell GPUs)\n- Added AV1 NVENC 2160p 4K preset\n- Added Intel QSV VP9 hardware
+  accelerated video encoder\n- Added VP9 QSV 1080p30 preset\n- Added AMD VCN hardware
+  decoding (experimental)\n- Added stereo 3D and spherical video mapping metadata
+  passthru\n- Added additional x86 SSE optimizations to NLMeans video filter\n- Added
+  video filters:\n  - BM3D denoiser\n  - Deband\nAudio\n- Fixed an issue when converting
+  audio with channels set to \"Unused\"\n- Fixed audio trailing frames not being encoded\n-
+  Fixed various audio sync issues\n- Renamed \"7.1 (5F/2R/LFE)\" mixdown to \"7.1
+  (SDDS)\" (speaker layout used by Sony Dynamic Digital Sound)\n- Enabled 6.1 and
+  7.1 mixdowns for FFmpeg AAC audio encoder\n- Enabled 6.1 mixdown for FDK AAC audio
+  encoder\n- Added 3.0, 4.0, and quadrophonic mixdowns\n- Added audio filters:\n  -
+  Declick\n  - Declip\n  - FFT Denoiser\n  - NLMeans Denoiser\n  - Noise Gate\n  -
+  Compressor\n  - Limiter\n  - Dialogue Enhance\n  - Headphone Crossfeed\n  - Stereo
+  Widening\n  - Loudness Normalization\nSubtitles\n- Fixed overlapping subtitles when
+  the output container is set to MOV\n- Fixed the SSA to tx3g conversion styles when
+  subtitles lines overlap\n- Improved tx3g decoder\nCommand line interface\n- Added
+  --no-stdin option\nBuild system\n- Added --sanitize configure option\nThird-party
+  libraries\n- Updated libraries\n  - AMF 1.5.3 (AMD VCN video encoding)\n  - FFmpeg
+  9.1 (decoding and filters)\n  - FreeType 2.15.0 (subtitles)\n  - Fribidi 1.0.18
+  (subtitles)\n  - HarfBuzz 15.0.0 (subtitles)\n  - Jansson 2.15.1 (JSON architecture)\n
+  \ - LAME 4.1 (MP3 audio encoding)\n  - libass 0.17.5 (subtitles)\n  - libbluray
+  1.5.2 (Blu-ray decoding)\n  - libdav1d 1.5.5 (AV1 decoding)\n  - libdovi 3.4.0 (Dolby
+  Vision dynamic metadata)\n  - libdvdread 7.1.1 (DVD decoding)\n  - libiconv 1.19
+  (character encoding support)\n  - liblzma (xz) 5.8.5 (LZMA video decoding, e.g.
+  TIFF)\n  - libjpeg-turbo 3.2.1 (preview image compression)\n  - libudfread 1.2.0
+  (Blu-ray UDF file system reading)\n  - libvpx 1.17.0 (VP8/VP9 video encoding)\n
+  \ - nv-codec-headers 13.1.15.0 (Nvidia NVENC encoding)\n  - oneVPL 2.17.0 (Intel
+  QSV video encoding/decoding)\n  - SVT-AV1 4.3.1 (AV1 video encoding)\n  - x265 4.4
+  (H.265/HEVC video encoding)\nLinux\n- Fixed duration in summary section not being
+  updated\n- Enabled the advanced options UI for all encoders\n- Added a warning when
+  the selected custom temporary directory is not available\n- Updated existing and
+  maintained locales\n- Miscellaneous bug fixes and improvements\nMac\n- Enabled VideoToolbox
+  \"Constant Quality Factor\" rate control mode on macOS 27 and later\n- Enabled proper
+  VideoToolbox VBV options on macOS 27 and later\n- Enabled Core Audio HE-AAC encoder
+  quality-based rate control\n- Added audio encoder quality-based rate control UI\n-
+  Added a preference to set the default range selection\n- Added support for selecting
+  audio filters per track\n- Added a way to manually add a \"Stop\" action to the
+  queue\n- Redesigned Filters tab to accommodate new and future filters\n- Updated
+  existing and maintained locales\n- Miscellaneous bug fixes and improvements\nWindows\n-
+  Minor visual refresh including usability and accessibility changes throughout the
+  entire UI\n- Added option for showing crop boundaries on the Preview window\n- Added
+  support for NVENC and NVDEC on Nvidia ARM devices\n- Added support for selecting
+  audio filters per track\n- Redesigned Filters tab to accommodate new and future
+  filters\n- Updated existing and maintained locales\n- Miscellaneous bug fixes and
+  improvements"
+ReleaseNotesUrl: https://github.com/HandBrake/HandBrake/releases/tag/1.12.0
+Scope: machine
+ShortDescription: HandBrake is a open-source tool, built by volunteers, for converting
+  video from nearly any format to a selection of modern, widely supported codecs.
+Tags:
+- audio
+- convert
+- decode
+- encode
+- filter
+- media
+- multimedia
+- rip
+- video
+UpgradeBehavior: install
