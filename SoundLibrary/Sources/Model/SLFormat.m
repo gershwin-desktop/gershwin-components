@@ -26,8 +26,8 @@ NSString *SLFormatInteger(long long n)
 
 NSString *SLFormatSongCount(NSUInteger count)
 {
-    return [NSString stringWithFormat:@"%@ %@", SLFormatInteger((long long)count),
-                                      count == 1 ? @"song" : @"songs"];
+    return [NSString stringWithFormat:count == 1 ? NSLocalizedString(@"%@ song", nil) : NSLocalizedString(@"%@ songs", nil),
+                                      SLFormatInteger((long long)count)];
 }
 
 NSString *SLFormatTime(NSTimeInterval seconds)
@@ -48,19 +48,18 @@ static NSString *oneDecimal(double value, NSString *singular, NSString *plural)
     if ([number hasSuffix:@".0"]) {
         number = [number substringToIndex:[number length] - 2];
     }
-    return [NSString stringWithFormat:@"%@ %@", number,
-                                      [number isEqual:@"1"] ? singular : plural];
+    return [NSString stringWithFormat:[number isEqual:@"1"] ? singular : plural, number];
 }
 
 NSString *SLFormatTotalTime(NSTimeInterval seconds)
 {
     if (seconds < 3600) {
-        return oneDecimal(seconds / 60.0, @"minute", @"minutes");
+        return oneDecimal(seconds / 60.0, NSLocalizedString(@"%@ minute", nil), NSLocalizedString(@"%@ minutes", nil));
     }
     if (seconds < 86400) {
-        return oneDecimal(seconds / 3600.0, @"hour", @"hours");
+        return oneDecimal(seconds / 3600.0, NSLocalizedString(@"%@ hour", nil), NSLocalizedString(@"%@ hours", nil));
     }
-    return oneDecimal(seconds / 86400.0, @"day", @"days");
+    return oneDecimal(seconds / 86400.0, NSLocalizedString(@"%@ day", nil), NSLocalizedString(@"%@ days", nil));
 }
 
 NSString *SLFormatSize(long long bytes)

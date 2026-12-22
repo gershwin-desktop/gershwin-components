@@ -1439,3 +1439,29 @@
 "They take %@. Kept, they stay in the Podcasts folder of your music." = "They take %@. Kept, they stay in the Podcasts folder of your music.";
 
 "Keep Downloads" = "Keep Downloads";
+
+"%@ song" = "%@ song";
+
+"%@ songs" = "%@ songs";
+
+"%@ minute" = "%@ minute";
+
+"%@ minutes" = "%@ minutes";
+
+"%@ hour" = "%@ hour";
+
+"%@ hours" = "%@ hours";
+
+"%@ day" = "%@ day";
+
+"%@ days" = "%@ days";
+
+"%@ station" = "%@ station";
+
+"%@ stations" = "%@ stations";
+
+"%@ podcast" = "%@ podcast";
+
+"%@ podcasts" = "%@ podcasts";
+
+"%@, %@ downloaded" = "%@, %@ downloaded";

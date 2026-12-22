@@ -185,14 +185,14 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode)
 
     if (in.source == SLSourceRadio) {
         _statusLine = in.rowCount == 0 ? @""
-            : [NSString stringWithFormat:@"%@ %@", SLFormatInteger((long long)in.rowCount),
-                                         in.rowCount == 1 ? @"station" : @"stations"];
+            : [NSString stringWithFormat:in.rowCount == 1 ? NSLocalizedString(@"%@ station", nil) : NSLocalizedString(@"%@ stations", nil),
+                                         SLFormatInteger((long long)in.rowCount)];
         _searchPlaceholder = NSLocalizedString(@"Search Stations", nil);
     } else if (in.source == SLSourcePodcasts) {
-        NSString *shows = [NSString stringWithFormat:@"%@ %@", SLFormatInteger((long long)in.rowCount),
-                                                     in.rowCount == 1 ? @"podcast" : @"podcasts"];
+        NSString *shows = [NSString stringWithFormat:in.rowCount == 1 ? NSLocalizedString(@"%@ podcast", nil) : NSLocalizedString(@"%@ podcasts", nil),
+                                                     SLFormatInteger((long long)in.rowCount)];
         _statusLine = in.rowCount == 0 ? @""
-            : in.shownBytes > 0 ? [NSString stringWithFormat:@"%@, %@ downloaded", shows, SLFormatSize(in.shownBytes)]
+            : in.shownBytes > 0 ? [NSString stringWithFormat:NSLocalizedString(@"%@, %@ downloaded", nil), shows, SLFormatSize(in.shownBytes)]
             : shows;
         _searchPlaceholder = NSLocalizedString(@"Search Podcasts", nil);
     } else {
