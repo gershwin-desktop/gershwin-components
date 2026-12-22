@@ -55,6 +55,10 @@ int main(void)
     PASS(![second beginWithError:&error], "an existing application is not replaced");
     BTBundleWriter *other = [[[BTBundleWriter alloc] initWithName:@"Other" folder:folder] autorelease];
     [other beginWithError:NULL];
+    [fm removeItemAtPath:[[other windowsDirectory] stringByDeletingLastPathComponent] error:NULL];
+    error = nil;
+    PASS(![other writeInfo:info iconPNG:nil launcher:launcher error:&error]
+         && [[error localizedDescription] length] > 0, "a full or read-only disk is reported");
     [other discard];
     PASS([[fm contentsOfDirectoryAtPath:folder error:NULL] isEqual:@[@"Notepad++.app"]],
          "a discarded one leaves nothing");
