@@ -344,6 +344,29 @@ int main(void)
     [sp close];
   END_SET("playing without the sound device keeps real time")
 
+  START_SET("without the sound device the clock goes at the speed chosen")
+    NSString *longWav = TestMediaWriteSilentWAV(@"sprate", 4.0);
+    StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
+    [sp setUsesAudioDevice: NO];
+    [sp setPlaybackRate: 2.0f];
+    [sp openURL: longWav error: NULL];
+    [sp play];
+    spin(0.5);
+    NSTimeInterval t = [sp currentTime];
+    PASS(t > 0.7 && t < 1.4, "at 2x half a second plays about a second (%f)", t);
+    [sp setPlaybackRate: 1.0f];
+    NSTimeInterval at = [sp currentTime];
+    spin(0.5);
+    t = [sp currentTime] - at;
+    PASS(t > 0.3 && t < 0.75, "back at 1x it goes on in real time from there (%f)", t);
+    [sp seekToTime: 0.5];
+    [sp setPlaybackRate: 0.5f];
+    spin(0.4);
+    t = [sp currentTime];
+    PASS(t > 0.55 && t < 0.85, "at 0.5x it goes half as fast (%f)", t);
+    [sp close];
+  END_SET("without the sound device the clock goes at the speed chosen")
+
   START_SET("seeking before playing")
     StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
     [sp setUsesAudioDevice: NO];
