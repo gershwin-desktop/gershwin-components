@@ -18,6 +18,8 @@ extern NSString *const PlayerDefaultsPodcastShow;
 extern NSString *const PlayerDefaultsPodcastEpisode;
 extern NSString *const PlayerDefaultsPodcastPosition;
 extern NSString *const PlayerDefaultsPodcastPlaying;
+extern NSString *const PlayerDefaultsAudiobook;
+extern NSString *const PlayerDefaultsAudiobookPlaying;
 
 /// Shared between PlayerController.m and its Radio/Podcast categories
 @interface PlayerController (Private)
@@ -54,6 +56,7 @@ extern NSString *const PlayerDefaultsPodcastPlaying;
 - (void)revalidateMenu;
 - (void)updateTrackInfo;
 - (float)volume;
+- (NSImage *)placeholderCoverWithTitle:(NSString *)title;
 @end
 
 #endif /* PlayerController_Private_h */

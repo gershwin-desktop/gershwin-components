@@ -248,6 +248,42 @@ int main(void)
          && v.visible.transport, "full screen: the picture and the transport only");
   END_SET("the views follow the mode")
 
+  START_SET("Audiobooks")
+    PASS(PlayerModeAfterRequest(PlayerModeLocal, PlayerModeRequestToggleAudiobooks) == PlayerModeAudiobook
+         && PlayerModeAfterRequest(PlayerModeAudiobook, PlayerModeRequestToggleAudiobooks) == PlayerModeLocal,
+         "the audiobooks menu item toggles the audiobooks");
+    PASS(PlayerModeAfterRequest(PlayerModeRadio, PlayerModeRequestBook) == PlayerModeAudiobook
+         && PlayerModeAfterRequest(PlayerModeAudiobook, PlayerModeRequestBook) == PlayerModeAudiobook,
+         "a book chosen or added switches to the audiobooks");
+    PASS(PlayerModeAfterRequest(PlayerModeAudiobook, PlayerModeRequestTogglePodcasts) == PlayerModePodcast
+         && PlayerModeAfterRequest(PlayerModeAudiobook, PlayerModeRequestLocalItems) == PlayerModeLocal,
+         "and other sources take over from them");
+
+    PlayerViewInputs in = PlayerViewInputsMake(PlayerModeAudiobook);
+    in.browsingBooks = YES;
+    in.hasItems = YES;
+    PlayerViewState v = PlayerViewStateMake(PlayerPlaybackStopped, in);
+    PASS(v.screen == PlayerViewScreenAudiobooks && v.visible.audiobooks && !v.visible.bookDetail
+         && !v.visible.carousel && !v.visible.trackInfo && !v.visible.episodes,
+         "the books screen lists the books");
+    PASS(v.playEnabled && [v.playTitle isEqual: @"Play"], "Play plays the chosen book");
+    PASS([v.windowTitle isEqual: @"Player - Audiobooks"], "the window says which source it shows");
+    in.browsingBooks = NO;
+    in.itemName = @"A Novel";
+    in.duration = 3600;
+    in.position = 600;
+    v = PlayerViewStateMake(PlayerPlaybackPlaying, in);
+    PASS(v.screen == PlayerViewScreenAudiobookChapters && v.visible.bookDetail && v.visible.timeline
+         && !v.visible.audiobooks && !v.visible.positionSlider,
+         "a book's screen lists its chapters, with the timeline");
+    PASS(v.playShowsPause && !v.playShowsStop, "a book pauses, it is no live stream");
+    PASS([v.currentTime isEqual: @"10:00"] && [v.totalTime isEqual: @"1:00:00"],
+         "the times are those of the whole book");
+    in.dragHover = YES;
+    v = PlayerViewStateMake(PlayerPlaybackPlaying, in);
+    PASS([v.windowTitle isEqual: @"Player - Add Audiobook"], "a drop adds a book");
+  END_SET("Audiobooks")
+
   START_SET("spinner and titles outside a state")
     PlayerViewInputs in = PlayerViewInputsMake(PlayerModeLocal);
     in.resolving = YES;

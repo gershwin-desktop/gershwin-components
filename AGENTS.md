@@ -176,7 +176,10 @@ to the SYSTEM domain unless noted.
   the pane with DriveUI in an isolated slot (instructions in the script).
 - `Player/Tests/Unit/`: ObjectTesting tools for the playlist, the playback
   state machine and view state, the session, the FFmpeg player, radio and
-  menu. Run them with `gnustep-tests --sequential .` there (the tools share
+  menu, the speed stretcher (`t_PlayerTimeStretch`), the playback memory
+  every item shares (`t_PlayerResumeStore`: position, rewind on resume,
+  speed, bookmarks) and audiobooks (`t_Audiobook`, makes chaptered files
+  with the `ffmpeg` command, skipped without it). Run them with `gnustep-tests --sequential .` there (the tools share
   sources); everything a tool links lives in `GNUmakefile.preamble`, since the
   runner regenerates `GNUmakefile`. `t_PlayerMenu` and `t_PlayerViews` need a
   private `DISPLAY`. `Player/Tests/*.uitest` make their media with the `ffmpeg` CLI; the

@@ -94,7 +94,8 @@ Player_OBJC_FILES = \
 	PodcastManager.m \
 	Audiobook.m \
 	AudiobookLibrary.m \
-	PlayerController+Podcast.m
+	PlayerController+Podcast.m \
+	PlayerController+Audiobook.m
 
 Player_OBJC_FILES += Player_main.m
 
