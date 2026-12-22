@@ -5,7 +5,7 @@
  */
 
 #import "PLViewerView.h"
-#import "AppearanceMetrics.h"
+#import "PLLayout.h"
 #include <math.h>
 
 // Between the photo and the pane's edges

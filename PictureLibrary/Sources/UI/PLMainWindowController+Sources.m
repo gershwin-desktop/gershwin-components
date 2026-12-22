@@ -10,7 +10,7 @@
 #import "PLCameraCard.h"
 #import "PLGlyphs.h"
 #import "PLImageTextCell.h"
-#import "AppearanceMetrics.h"
+#import "PLLayout.h"
 
 static NSString *const kOpenFoldersKey = @"PictureLibraryOpenFolders";
 
