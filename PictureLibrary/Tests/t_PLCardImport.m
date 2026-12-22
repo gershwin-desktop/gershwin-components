@@ -125,6 +125,34 @@ int main(void)
          "the original is left as it was");
   END_SET("checking copies")
 
+  START_SET("copying from a card")
+    NSString *from = writeFile([dir stringByAppendingPathComponent: @"card/P150.JPG"], @"photo data", day);
+    NSString *to = [dir stringByAppendingPathComponent: @"lib/P150.JPG"];
+    [fm createDirectoryAtPath: [to stringByDeletingLastPathComponent] withIntermediateDirectories: YES
+                   attributes: nil error: NULL];
+    PASS([PLCopyCheck copyFileAtPath: from toPath: to verify: YES] == PLCopyDone, "a photo is copied and checked");
+    PASS([PLCopyCheck copyAtPath: to matchesOriginal: from], "the copy is the same");
+    PASS_EQUAL([[fm attributesOfItemAtPath: to error: NULL] fileModificationDate], day, "and keeps its date");
+
+    NSString *existing = writeFile([dir stringByAppendingPathComponent: @"lib/Other.JPG"], @"someone's", day);
+    PASS([PLCopyCheck copyFileAtPath: from toPath: existing verify: YES] == PLCopyFailed,
+         "a file already there is not written over");
+    PASS_EQUAL([NSString stringWithContentsOfFile: existing encoding: NSUTF8StringEncoding error: NULL],
+               @"someone's", "and is left as it was");
+
+    /* A folder opens but cannot be read, as a card taken out halfway */
+    NSString *broken = [dir stringByAppendingPathComponent: @"card/Gone.JPG"];
+    [fm createDirectoryAtPath: broken withIntermediateDirectories: YES attributes: nil error: NULL];
+    NSString *partial = [dir stringByAppendingPathComponent: @"lib/Gone.JPG"];
+    PASS([PLCopyCheck copyFileAtPath: broken toPath: partial verify: YES] == PLCopyFailed,
+         "a read that fails halfway fails the copy");
+    PASS(![fm fileExistsAtPath: partial], "and leaves nothing behind");
+    NSString *missing = [dir stringByAppendingPathComponent: @"lib/Missing.JPG"];
+    PASS([PLCopyCheck copyFileAtPath: [dir stringByAppendingPathComponent: @"card/none.JPG"] toPath: missing
+                              verify: NO] == PLCopyFailed && ![fm fileExistsAtPath: missing],
+         "an original that went leaves nothing either");
+  END_SET("copying from a card")
+
   START_SET("the notice")
     PLCardImportResult *r = [[PLCardImportResult new] autorelease];
     r.imported = 12;

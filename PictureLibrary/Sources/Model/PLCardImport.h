@@ -58,6 +58,14 @@
 
 @end
 
+typedef NS_ENUM(NSInteger, PLCopyOutcome) {
+    PLCopyDone,
+    /// The original could not be read or the copy not written.
+    PLCopyFailed,
+    /// The copy read back differs from the original.
+    PLCopyDidNotMatch
+};
+
 /**
  * Checks a copy against its original, read back from the disk: the same
  * size, and the same checksum (64 bit FNV-1a over every byte).
@@ -66,6 +74,10 @@
 /// NO when the file cannot be read.
 + (BOOL)checksumOfFile:(NSString *)path into:(uint64_t *)sum;
 + (BOOL)copyAtPath:(NSString *)copy matchesOriginal:(NSString *)original;
+/// Copies SOURCE to TARGET, a file that must not exist yet, keeping its
+/// date, and with VERIFY reads the copy back.  On any failure nothing is
+/// left at TARGET, so a card taken out halfway leaves no partial file.
++ (PLCopyOutcome)copyFileAtPath:(NSString *)source toPath:(NSString *)target verify:(BOOL)verify;
 @end
 
 /// What an import from a card came to, said in a notice.
