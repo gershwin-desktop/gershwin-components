@@ -6,9 +6,11 @@
 
 "%@ (could not be read)" = "%@ (could not be read)";
 "%@ found so far. Reading %@..." = "%@ found so far. Reading %@...";
-"%@ in %@ items" = "%@ in %@ items";
+"%@ in %@ items." = "%@ in %@ items.";
+"%@ in 1 item." = "%@ in 1 item.";
 "%@ of %@ used, %@ available" = "%@ of %@ used, %@ available";
 "%@ small items in %@" = "%@ small items in %@";
+"%@, empty." = "%@, empty.";
 "," = ",";
 "." = ".";
 "About Storage" = "About Storage";
@@ -74,8 +76,9 @@
 "System Disk" = "System Disk";
 "The Trash folder could not be made." = "The Trash folder could not be made.";
 "The file manager is not running, or it could not show the item." = "The file manager is not running, or it could not show the item.";
-"The scan was stopped; sizes may be incomplete." = "The scan was stopped; sizes may be incomplete.";
+"The scan was stopped, so sizes may be incomplete." = "The scan was stopped, so sizes may be incomplete.";
 "These items are in the Trash already." = "These items are in the Trash already.";
+"This folder is empty." = "This folder is empty.";
 "Trash" = "Trash";
 "Undo" = "Undo";
 "View" = "View";

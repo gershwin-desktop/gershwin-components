@@ -6,9 +6,11 @@
 
 "%@ (could not be read)" = "%@ (konnte nicht gelesen werden)";
 "%@ found so far. Reading %@..." = "Bisher %@ gefunden. Lese %@ ...";
-"%@ in %@ items" = "%@ in %@ Objekten";
+"%@ in %@ items." = "%@ in %@ Objekten.";
+"%@ in 1 item." = "%@ in 1 Objekt.";
 "%@ of %@ used, %@ available" = "%@ von %@ belegt, %@ verfügbar";
 "%@ small items in %@" = "%@ kleine Objekte in %@";
+"%@, empty." = "%@, leer.";
 "," = ".";
 "." = ",";
 "About Storage" = "Über Storage";
@@ -74,8 +76,9 @@
 "System Disk" = "System-Festplatte";
 "The Trash folder could not be made." = "Der Papierkorb konnte nicht angelegt werden.";
 "The file manager is not running, or it could not show the item." = "Die Dateiverwaltung läuft nicht oder konnte das Objekt nicht zeigen.";
-"The scan was stopped; sizes may be incomplete." = "Das Prüfen wurde gestoppt; die Größen sind vielleicht unvollständig.";
+"The scan was stopped, so sizes may be incomplete." = "Das Prüfen wurde gestoppt, daher sind die Größen vielleicht unvollständig.";
 "These items are in the Trash already." = "Diese Objekte liegen bereits im Papierkorb.";
+"This folder is empty." = "Dieser Ordner ist leer.";
 "Trash" = "Papierkorb";
 "Undo" = "Widerrufen";
 "View" = "Darstellung";

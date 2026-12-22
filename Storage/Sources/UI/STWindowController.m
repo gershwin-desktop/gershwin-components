@@ -57,6 +57,7 @@ static const int kRefreshTicks = 4;
 
     NSProgressIndicator *_spinner;
     NSTextField *_status;
+    NSTextField *_emptyLabel; /* over the list of an empty folder */
     NSButton *_rescanButton;
     NSButton *_revealButton;
     NSButton *_trashButton;
@@ -254,6 +255,16 @@ static const int kRefreshTicks = 4;
     NSScrollView *listScroll = [self scrollViewFor:_list
                                              frame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) * 0.42)];
     [stack addSubview:listScroll];
+    _emptyLabel = STLabel(NSLocalizedString(@"This folder is empty.", @"list of an empty folder"),
+                          METRICS_FONT_SYSTEM_REGULAR_13);
+    [_emptyLabel setTextColor:STQuietTextColor()];
+    NSRect el = [_emptyLabel frame];
+    el.origin = NSMakePoint(floor((NSWidth([listScroll bounds]) - NSWidth(el)) / 2),
+                            floor((NSHeight([listScroll bounds]) - NSHeight(el)) / 2));
+    [_emptyLabel setFrame:el];
+    [_emptyLabel setAutoresizingMask:NSViewMinXMargin | NSViewMaxXMargin | NSViewMinYMargin | NSViewMaxYMargin];
+    [_emptyLabel setHidden:YES];
+    [listScroll addSubview:_emptyLabel];
 
     _treemap = [[STTreemapView alloc]
         initWithFrame:NSMakeRect(0, 0, NSWidth(mainRect), NSHeight(mainRect) * 0.58)];
@@ -500,11 +511,21 @@ static const int kRefreshTicks = 4;
         return;
     }
     STItem *folder = [_model itemForNode:_folder];
-    NSString *text = [NSString stringWithFormat:NSLocalizedString(@"%@ in %@ items", @"status: size, count"),
-                                                STFormatSize(folder.size),
-                                                [_numbers stringFromNumber:@(folder.items)]];
+    [_emptyLabel setHidden:folder.items > 0 || _model.state == STScanRunning];
+    /* whole sentences, so that a note after them reads as one */
+    NSString *text;
+    if (folder.items == 0) {
+        text = [NSString stringWithFormat:NSLocalizedString(@"%@, empty.", @"status: size of an empty folder"),
+                                          STFormatSize(folder.size)];
+    } else if (folder.items == 1) {
+        text = [NSString stringWithFormat:NSLocalizedString(@"%@ in 1 item.", @"status: size"),
+                                          STFormatSize(folder.size)];
+    } else {
+        text = [NSString stringWithFormat:NSLocalizedString(@"%@ in %@ items.", @"status: size, count"),
+                                          STFormatSize(folder.size), [_numbers stringFromNumber:@(folder.items)]];
+    }
     if (_model.state == STScanStopped) {
-        text = [text stringByAppendingFormat:@" %@", NSLocalizedString(@"The scan was stopped; sizes may be "
+        text = [text stringByAppendingFormat:@" %@", NSLocalizedString(@"The scan was stopped, so sizes may be "
                                                                        @"incomplete.", @"status")];
     } else if ([_model problems] > 0) {
         text = [text stringByAppendingFormat:@" %@", NSLocalizedString(@"Some items could not be read.", @"status")];
@@ -521,6 +542,7 @@ static const int kRefreshTicks = 4;
     _shownGeneration = generation;
     _items = [_model childrenOfNode:_folder];
     [_list reloadData];
+    [_emptyLabel setHidden:[_items count] > 0 || _model.state == STScanRunning];
     [self selectInList:_selected];
     [_treemap reload];
     _largestItems = [_model largestFilesBelow:0 count:ST_LARGEST_COUNT];
