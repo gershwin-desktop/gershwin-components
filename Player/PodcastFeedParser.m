@@ -8,6 +8,7 @@
 #import "PlayerAsync.h"
 #import "PodcastEpisode.h"
 #import "PodcastChapter.h"
+#import "PodcastHTTP.h"
 
 @interface PodcastFeedParser ()
 {
@@ -127,9 +128,7 @@ NSString *PodcastFeedAddress(NSString *typed)
                                                      cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                                  timeoutInterval:20.0];
             NSError *connectionError = nil;
-            NSData *data = [NSURLConnection sendSynchronousRequest:request
-                                                 returningResponse:NULL
-                                                             error:&connectionError];
+            NSData *data = PodcastHTTPGet(request, NULL, &connectionError);
 
             NSArray *episodes = nil;
             if (data && !connectionError) {
@@ -255,8 +254,7 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
             } else {
                 NSURLResponse *response = nil;
                 NSError *error = nil;
-                NSData *data = [NSURLConnection sendSynchronousRequest:request returningResponse:&response
-                                                                 error:&error];
+                NSData *data = PodcastHTTPGet(request, &response, &error);
                 result = [[PodcastFeedParser fetchResultWithData:data response:response error:error] retain];
             }
             [request release];

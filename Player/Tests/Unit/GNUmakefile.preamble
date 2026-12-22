@@ -39,7 +39,7 @@ t_RadioManager_TOOL_LIBS += -lgnustep-gui $(FFMPEG_LIBS)
 t_MediaRemote_OBJC_FILES += ../../../MediaRemote/GSMediaPlayer2.m
 t_StreamPlayer_OBJC_FILES += Support/TestMedia.m ../../StreamPlayer.m
 t_StreamPlayer_TOOL_LIBS += $(FFMPEG_LIBS)
-t_PodcastFeedParser_OBJC_FILES += ../../PlayerAsync.m
+t_PodcastFeedParser_OBJC_FILES += ../../PlayerAsync.m ../../PodcastHTTP.m
 
 # GUI tools start in the plain theme (GSTestPlainTheme.h says why)
 ADDITIONAL_INCLUDE_DIRS += -I../../../Tests

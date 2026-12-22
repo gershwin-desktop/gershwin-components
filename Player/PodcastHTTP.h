@@ -1,0 +1,20 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#ifndef PodcastHTTP_h
+#define PodcastHTTP_h
+
+#import <Foundation/Foundation.h>
+
+/// Asks for what the request names and waits for the answer; call it off
+/// the main thread. Redirects are followed, also those to a relative
+/// address, and "304 Not Modified" comes back as an answer with an empty
+/// body, not as an error. RESPONSE is the last answer, whose URL is
+/// where the data came from after redirects. Addresses other than http
+/// and https (file:) are read directly.
+NSData *PodcastHTTPGet(NSURLRequest *request, NSURLResponse **response, NSError **error);
+
+#endif /* PodcastHTTP_h */
