@@ -351,7 +351,34 @@ static NSString *headerNamed(NSDictionary *headers, NSString *name)
     [parser setDelegate:self];
     _wellFormed = [parser parse];
     [parser release];
+    [PodcastFeedParser giveDistinctIdentities:_episodes];
     return [[_episodes copy] autorelease];
+}
+
+/// Feeds list two items under one guid at times (or two without one
+/// under one address): each is told apart by what else it has, never by
+/// its title, which feeds edit, so it stays the same episode when read
+/// again
++ (void)giveDistinctIdentities:(NSArray *)episodes
+{
+    NSMutableSet *taken = [NSMutableSet set];
+    for (PodcastEpisode *e in episodes) {
+        NSString *base = [e legacyIdentifier];
+        NSString *candidate = base;
+        if ([taken containsObject:candidate]) {
+            candidate = [NSString stringWithFormat:@"%@ %@", base, [e streamURL] ?: @""];
+        }
+        if ([taken containsObject:candidate] && [[e pubDateString] length] > 0) {
+            candidate = [NSString stringWithFormat:@"%@ %@", candidate, [e pubDateString]];
+        }
+        NSUInteger n = 2;
+        NSString *numbered = candidate;
+        while ([taken containsObject:numbered]) {
+            numbered = [NSString stringWithFormat:@"%@ #%lu", candidate, (unsigned long)n++];
+        }
+        [taken addObject:numbered];
+        [e setLocalID:[numbered isEqualToString:base] ? nil : numbered];
+    }
 }
 
 #pragma mark - NSXMLParserDelegate

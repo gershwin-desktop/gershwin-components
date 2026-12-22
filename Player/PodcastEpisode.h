@@ -33,6 +33,7 @@
     NSString *_link;
     NSString *_notesHTML;
     NSString *_feedURL;
+    NSString *_localID;
 }
 
 @property (nonatomic, retain) NSString *title;
@@ -69,6 +70,10 @@
 /// The feed of the show the episode belongs to, set by whoever read or
 /// kept it; nil when not known.
 @property (nonatomic, retain) NSString *feedURL;
+/// What the episode is known by within its feed, when the guid (else
+/// the address) is not enough: the feed lists another item under it
+/// too. Set by the feed reader; nil otherwise.
+@property (nonatomic, retain) NSString *localID;
 
 /// What the episode is known by across readings of its feed, in the
 /// played marks, downloads and playback memory: its feed's address and

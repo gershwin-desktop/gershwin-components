@@ -262,6 +262,24 @@ int main()
          "and is not New again");
   END_SET("episodes are known within their show")
 
+  START_SET("the same guid twice in one feed")
+    NSString *dupFeed = @"<rss><channel><title>Dups</title>"
+      @"<item><title>A</title><guid>same</guid><enclosure url=\"https://e.com/a.mp3\"/></item>"
+      @"<item><title>B</title><guid>same</guid><enclosure url=\"https://e.com/b.mp3\"/></item>"
+      @"<item><title>C</title><enclosure url=\"https://e.com/c.mp3\"/></item>"
+      @"<item><title>D</title><enclosure url=\"https://e.com/c.mp3\"/></item>"
+      @"</channel></rss>";
+    NSArray *read = [[PodcastFeedParser feedWithData: [dupFeed dataUsingEncoding: NSUTF8StringEncoding]] episodes];
+    PASS([read count] == 4, "every item is read");
+    PASS([[NSSet setWithArray: [read valueForKey: @"identifier"]] count] == 4, "each known apart");
+    PodcastLibrary *dups = [[[PodcastLibrary alloc] initWithFile: nil] autorelease];
+    [dups noteEpisodes: read ofFeed: @"https://e.com/dups.xml" atDate: monday];
+    PASS([[dups episodesOfFeed: @"https://e.com/dups.xml"] count] == 4, "and all are kept");
+    NSArray *reread = [[PodcastFeedParser feedWithData: [dupFeed dataUsingEncoding: NSUTF8StringEncoding]] episodes];
+    [dups noteEpisodes: reread ofFeed: @"https://e.com/dups.xml" atDate: tuesday];
+    PASS([[dups episodesOfFeed: @"https://e.com/dups.xml"] count] == 4, "read again, the same four");
+  END_SET("the same guid twice in one feed")
+
   START_SET("what was kept before episodes were known within their show")
     NSString *oldFile = [dir stringByAppendingPathComponent: @"Old Library.plist"];
     NSDictionary *oldShow = [NSDictionary dictionaryWithObjectsAndKeys:

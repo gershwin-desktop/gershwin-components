@@ -11,6 +11,7 @@
 
 @synthesize title = _title;
 @synthesize feedURL = _feedURL;
+@synthesize localID = _localID;
 @synthesize pubDateString = _pubDateString;
 @synthesize pubDate = _pubDate;
 @synthesize durationString = _durationString;
@@ -39,6 +40,7 @@
     [_link release];
     [_notesHTML release];
     [_feedURL release];
+    [_localID release];
     [super dealloc];
 }
 
@@ -75,7 +77,7 @@
 
 - (NSString *)identifier
 {
-    NSString *local = [self legacyIdentifier];
+    NSString *local = [_localID length] > 0 ? _localID : [self legacyIdentifier];
     if ([local length] == 0) {
         return nil;
     }
@@ -110,6 +112,7 @@
     [plist setValue:_chaptersURL forKey:@"chaptersURL"];
     [plist setValue:_link forKey:@"link"];
     [plist setValue:_feedURL forKey:@"feed"];
+    [plist setValue:_localID forKey:@"localID"];
     // The summary often says the same; kept once
     if (_notesHTML && ![_notesHTML isEqualToString:_summary]) {
         [plist setObject:_notesHTML forKey:@"notes"];
@@ -152,6 +155,7 @@ static id episodePlistString(NSDictionary *plist, NSString *key)
     [e setChaptersURL:episodePlistString(plist, @"chaptersURL")];
     [e setLink:episodePlistString(plist, @"link")];
     [e setFeedURL:episodePlistString(plist, @"feed")];
+    [e setLocalID:episodePlistString(plist, @"localID")];
     [e setNotesHTML:episodePlistString(plist, @"notes") ?: [e summary]];
     id length = [plist objectForKey:@"length"];
     [e setEnclosureLength:[length respondsToSelector:@selector(longLongValue)] ? [length longLongValue] : 0];
