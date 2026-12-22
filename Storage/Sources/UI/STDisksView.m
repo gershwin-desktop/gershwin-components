@@ -30,9 +30,9 @@
     NSRect card = NSInsetRect([self bounds], 0.5, 0.5);
     NSBezierPath *path = [NSBezierPath bezierPathWithRoundedRect:card xRadius:METRICS_SPACE_8
                                                          yRadius:METRICS_SPACE_8];
-    [[NSColor colorWithCalibratedWhite:1.0 alpha:0.92] set];
+    [STCardColor() set];
     [path fill];
-    [[NSColor colorWithCalibratedWhite:0.0 alpha:0.12] set];
+    [STCardEdgeColor() set];
     [path stroke];
 }
 

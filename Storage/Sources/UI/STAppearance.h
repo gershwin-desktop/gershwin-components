@@ -85,6 +85,10 @@ NSColor *STBarEdgeColor(void);
 
 /// A soft, friendly backdrop for the disks page and the sidebar.
 NSColor *STSidebarColor(void);
+/// The cards of the disks page: nearly white on the backdrop, with a
+/// faint outline.
+NSColor *STCardColor(void);
+NSColor *STCardEdgeColor(void);
 NSColor *STQuietTextColor(void);
 /// The hairline between panes.
 NSColor *STDividerColor(void);
