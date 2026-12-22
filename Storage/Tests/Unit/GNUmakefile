@@ -7,7 +7,7 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_Scan t_ScanCancel t_TreeRemove t_Treemap t_Volumes t_Format
+TEST_TOOL_NAME = t_Scan t_ScanCancel t_TreeRemove t_Treemap t_TreemapHit t_Volumes t_Format
 
 CORE = ../../Sources/Core
 MODEL = ../../Sources/Model
@@ -37,6 +37,9 @@ t_TreeRemove_C_FILES = $(CORE)/STScan.c
 
 t_Treemap_OBJC_FILES = t_Treemap.m
 t_Treemap_C_FILES = $(CORE)/STScan.c $(CORE)/STTreemap.c $(CORE)/STKind.c
+
+t_TreemapHit_OBJC_FILES = t_TreemapHit.m
+t_TreemapHit_C_FILES = $(CORE)/STScan.c $(CORE)/STTreemap.c $(CORE)/STKind.c
 
 t_Volumes_OBJC_FILES = t_Volumes.m
 t_Volumes_C_FILES = $(CORE)/STVolumes.c

@@ -386,22 +386,51 @@ void st_tiles_free(st_tiles *tiles)
     tiles->count = tiles->capacity = 0;
 }
 
+void st_rect_pixels(st_rect r, int *x0, int *y0, int *x1, int *y1)
+{
+    *x0 = (int)floor(r.x + 0.5);
+    *x1 = (int)floor(r.x + r.w + 0.5);
+    *y0 = (int)floor(r.y + 0.5);
+    *y1 = (int)floor(r.y + r.h + 0.5);
+}
+
+/* Hit testing works on the pixels the renderer paints, not on the exact
+ * rectangles: those differ by up to half a pixel at every edge, and a
+ * click there would otherwise select the neighbor of the tile seen. */
 long st_tiles_hit(const st_tiles *tiles, double x, double y)
 {
+    int px = (int)floor(x), py = (int)floor(y);
     long best = -1;
     size_t i;
     for (i = 0; i < tiles->count; i++) {
         const st_tile *t = &tiles->tiles[i];
-        if (x >= t->rect.x && x <= t->rect.x + t->rect.w && y >= t->rect.y && y <= t->rect.y + t->rect.h) {
-            if (best < 0 || t->depth > tiles->tiles[best].depth || t->leaf) {
-                best = (long)i;
-                if (t->leaf) {
-                    break;
-                }
-            }
+        int x0, y0, x1, y1;
+        st_rect_pixels(t->rect, &x0, &y0, &x1, &y1);
+        if (px < x0 || px >= x1 || py < y0 || py >= y1) {
+            continue;
+        }
+        /* The leaves cover each pixel once; a divided folder is only the
+         * answer where none of its leaves was drawn. */
+        if (t->leaf) {
+            return (long)i;
+        }
+        if (best < 0 || t->depth > tiles->tiles[best].depth) {
+            best = (long)i;
         }
     }
     return best;
+}
+
+long st_tiles_find(const st_tiles *tiles, uint32_t node, int small)
+{
+    size_t i;
+    for (i = 0; i < tiles->count; i++) {
+        const st_tile *t = &tiles->tiles[i];
+        if (t->node == node && (t->count > 0) == (small != 0)) {
+            return (long)i;
+        }
+    }
+    return -1;
 }
 
 /* ---- shading ---------------------------------------------------------- */
@@ -437,8 +466,8 @@ void st_treemap_render(const st_tiles *tiles, uint8_t *pixels, int width, int he
         if (!t->leaf) {
             continue;
         }
-        int x0 = (int)floor(t->rect.x + 0.5), x1 = (int)floor(t->rect.x + t->rect.w + 0.5);
-        int y0 = (int)floor(t->rect.y + 0.5), y1 = (int)floor(t->rect.y + t->rect.h + 0.5);
+        int x0, y0, x1, y1;
+        st_rect_pixels(t->rect, &x0, &y0, &x1, &y1);
         if (x0 < 0) {
             x0 = 0;
         }

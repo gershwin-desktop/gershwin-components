@@ -65,8 +65,21 @@ int st_treemap_build(st_scan *scan, uint32_t index, st_rect bounds, double min_a
 
 void st_tiles_free(st_tiles *tiles);
 
-/* The innermost tile under a point, or -1. */
+/* The whole pixels a rectangle is drawn on: columns x0 to x1 - 1, rows
+ * y0 to y1 - 1.  Each edge goes to the nearest pixel boundary, so tiles
+ * that meet share no pixel and leave none out, and a tile narrower than
+ * a pixel may get none. */
+void st_rect_pixels(st_rect r, int *x0, int *y0, int *x1, int *y1);
+
+/* The tile drawn under a point: the leaf whose pixels hold the pixel the
+ * point lies in, so that a click finds exactly the tile seen there, also
+ * on the edges between tiles.  -1 outside the picture. */
 long st_tiles_hit(const st_tiles *tiles, double x, double y);
+
+/* The tile that shows "node" itself, or with "small" set, the tile of the
+ * small items of the folder "node"; -1 when it has none (it is too small
+ * and drawn as part of another tile). */
+long st_tiles_find(const st_tiles *tiles, uint32_t node, int small);
 
 /* Shades the leaf tiles into a 32-bit RGBA pixel buffer of width x height
  * (row 0 at the top, "stride" bytes per row).  colors holds one RGB triple
