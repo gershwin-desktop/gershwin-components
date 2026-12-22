@@ -179,6 +179,7 @@ S5 decides whether the approach is good enough as it is. Report its numbers befo
 | 4 | Compatibility window, part offered after a failed launch |
 | 5 | FreeBSD and NextBSD x86_64 (S6) |
 | 6 | aarch64; export of an application that needs nothing installed |
+| Later | Menus of Windows programs in the global menu bar (section 13); nice to have |
 | Later | Tray icons of Windows programs go into MenuNext.app, on the `rewrite` branch of `gershwin-developer` |
 
 **Done for phase 2:** on a clean Linux system, without knowing Wine, somebody turns these into applications: Notepad++, 7-Zip, IrfanView, SumatraPDF (portable), KeePass (.NET), and a VB6 program that lacks its runtime. Each opens a document by double-click, has its own Dock icon, quits from the menu, survives a move, and leaves nothing behind.
@@ -251,3 +252,18 @@ Tried with Notepad++, 7-Zip, SumatraPDF, PuTTY, KeePass, HeidiSQL, VLC, WinMerge
 - **Documents:** the first one opens with the program. When the program runs already, Workspace only brings it to the front and the document is not opened, as with every program that is not one of the desktop's own. The launcher has to answer such requests itself; to be done with phase 2.
 - **Exit status:** Workspace shows every status but 0 as an "Application Error". Windows programs end with any number, so the launcher reports only a Wine that did not start.
 - **Open:** a tray icon (KeePass) appears as a small stray window until there is a tray. Windows programs believe that they run as administrator; some put that into their title or warn about it.
+
+### Menus in the global menu bar - possible for classic Windows menus
+
+Tried with a prototype and 18 programs. Notepad++'s menus appeared in the menu bar, a click there made a new document, a shortcut worked, and dimmed items were right when a menu opened.
+
+| Result | Programs |
+| --- | --- |
+| Menu read completely, the bar in the window hidden (9) | Notepad++, 7-Zip, IrfanView, AkelPad, Double Commander, MPC-HC, WinDirStat, Code::Blocks, HeidiSQL |
+| Partly readable, bar cannot be hidden (3) | VLC, KeePass, WinSCP |
+| Nothing usable (6) | SumatraPDF, foobar2000, Audacity 4, GIMP, Firefox, VSCodium |
+
+- Wine lets no other process read the contents of a menu, so a small DLL has to run inside the program, in a 32 and a 64-bit version. Reading a menu takes 4 to 75 ms.
+- Design: a helper for each kind of program reads menus and starts commands; the launcher passes them to Menu through its Distributed Objects interface, for which Menu needs no change and no D-Bus is needed. A program without a readable menu keeps its own bar.
+- To solve: a menu announced late showed only after the window got the focus again; new states have to be sent on every press of the menu bar; commands have to be held back while a dialog is open; the hidden menu still opens with Alt; a helper that ends has to take its hooks along. Stability over hours was not tested, and every program needs a switch to turn it off.
+- Programs with the newer XAML menus: Wine 11.0 has almost nothing of `windows.ui.xaml`, so the older kind does not run at all. The newer kind (WinUI 3) was not tested.
