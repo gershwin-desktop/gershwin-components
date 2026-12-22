@@ -299,17 +299,27 @@ static NSInteger leadingNumber(NSString *value)
     }
     NSString *defaultTitle = isDir ? [path lastPathComponent]
                                    : [[path lastPathComponent] stringByDeletingPathExtension];
+    // FFmpeg opens a damaged file by its extension, but finds no sound of
+    // any length in it: it would only fail to play, so it is left out
+    NSMutableArray *playable = [NSMutableArray arrayWithCapacity:[files count]];
+    NSMutableArray *infos = [NSMutableArray arrayWithCapacity:[files count]];
+    for (NSString *file in files) {
+        PlayerMediaInfo *info = [PlayerMediaInfo detailedInfoForItem:file];
+        if (info && [info duration] > 0 && [info sampleRate] > 0) {
+            [playable addObject:file];
+            [infos addObject:info];
+        }
+    }
     NSMutableArray *chapters = [NSMutableArray array];
     NSString *title = nil;
     NSString *author = nil;
     NSString *coverMedia = nil;
-    for (NSString *file in files) {
-        PlayerMediaInfo *info = [PlayerMediaInfo detailedInfoForItem:file];
-        if (!info) {
-            continue;
-        }
+    NSUInteger i;
+    for (i = 0; i < [playable count]; i++) {
+        NSString *file = [playable objectAtIndex:i];
+        PlayerMediaInfo *info = [infos objectAtIndex:i];
         NSDictionary *tags = [info tags];
-        if ([files count] == 1) {
+        if ([playable count] == 1) {
             // One file is the book: its title is the book's, its chapters
             // come from its marks
             title = title ?: stringOrNil([tags objectForKey:@"album"]) ?: stringOrNil([info title]);

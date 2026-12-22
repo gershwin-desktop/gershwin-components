@@ -167,6 +167,37 @@ int main(void)
     PASS_EQUAL([book author], @"Bea Author", "the artist tag its author");
   END_SET("Tags of a folder")
 
+  START_SET("Files that cannot be played")
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *folder = [scratch stringByAppendingPathComponent: @"Damaged Book"];
+    [fm createDirectoryAtPath: folder withIntermediateDirectories: YES attributes: nil error: NULL];
+    moveInto(folder, TestMediaWriteSilentWAV(@"dm1", 1.0), @"01.wav");
+    moveInto(folder, TestMediaWriteSilentWAV(@"dm3", 2.0), @"03.wav");
+    /* Noise, which FFmpeg's MP3 reader opens but finds no sound in */
+    NSMutableData *junk = [NSMutableData dataWithLength: 200000];
+    unsigned char *bytes = [junk mutableBytes];
+    NSUInteger i;
+    srandom(20261222);
+    for (i = 0; i < [junk length]; i++)
+      {
+        bytes[i] = (unsigned char)(random() & 0xff);
+      }
+    NSString *broken = [folder stringByAppendingPathComponent: @"02.mp3"];
+    [junk writeToFile: broken atomically: YES];
+    Audiobook *book = [Audiobook audiobookWithContentsOfPath: folder];
+    PASS(book != nil && [[book chapters] count] == 2, "a damaged file of a folder is no chapter");
+    PASS(![[book files] containsObject: broken], "and is not played");
+    NSString *single = [scratch stringByAppendingPathComponent: @"Damaged.mp3"];
+    [junk writeToFile: single atomically: YES];
+    PASS([Audiobook audiobookWithContentsOfPath: single] == nil, "a damaged file alone is no book");
+    NSString *empty = [scratch stringByAppendingPathComponent: @"Only Damage"];
+    [fm createDirectoryAtPath: empty withIntermediateDirectories: YES attributes: nil error: NULL];
+    [junk writeToFile: [empty stringByAppendingPathComponent: @"a.mp3"] atomically: YES];
+    [junk writeToFile: [empty stringByAppendingPathComponent: @"b.ogg"] atomically: YES];
+    PASS([Audiobook audiobookWithContentsOfPath: empty] == nil,
+         "nor is a folder of nothing but damaged files");
+  END_SET("Files that cannot be played")
+
   START_SET("One file with chapters")
     if (!haveFFmpeg())
       {
