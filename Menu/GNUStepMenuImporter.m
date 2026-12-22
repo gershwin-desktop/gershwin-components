@@ -1075,6 +1075,23 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 
         if (!safeWindowId || !safeMenuData || !safeClientName) return;
 
+        /* A toolkit module sends its menu unasked, so no probe has looked it
+           up, and the first use of the menu bar already has to ask it for the
+           menus its program fills on use. */
+        if ([[safeMenuData objectForKey:@"authoritative"] boolValue]
+            && ![GNUStepMenuActionHandler existingConnectionForClient:safeClientName]) {
+            MenuDOWorkerPerform(^{
+                @autoreleasepool {
+                    @try {
+                        NSConnection *connection = [NSConnection connectionWithRegisteredName:safeClientName host:nil];
+                        [GNUStepMenuActionHandler cacheConnection:connection forClient:safeClientName];
+                    } @catch (NSException *e) {
+                        NSLog(@"GNUStepMenuImporter: cannot look up %@: %@", safeClientName, e);
+                    }
+                }
+            });
+        }
+
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Materialized menu for window %@ "
               @"(%lu top items)", safeWindowId,
               (unsigned long)[[safeMenuData objectForKey:@"items"] count]);
@@ -1994,6 +2011,8 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
         id proxy = [connection rootProxy];
         if (proxy) {
             [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
+            /* First: what fills a menu on use sets its items' states too. */
+            [self refreshDynamicMenusViaProxy:proxy forWindow:windowId clientName:clientName];
             @try {
                 rawResult = [(id<GSGNUstepMenuClient>)proxy validateMenuStateForWindow:@(windowId)];
                 /* Materialize proxy in one batch via plist if needed */
@@ -2008,7 +2027,6 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
                     if (!rawResult) rawResult = [rawResult copy];
                 }
             } @catch (NSException *e) {}
-            [self refreshDynamicMenusViaProxy:proxy forWindow:windowId clientName:clientName];
         }
     }
 
