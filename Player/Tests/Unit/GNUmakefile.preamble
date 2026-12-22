@@ -43,3 +43,9 @@ t_PodcastFeedParser_OBJC_FILES += ../../PlayerAsync.m
 
 # GUI tools start in the plain theme (GSTestPlainTheme.h says why)
 ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
+
+# Audiobooks: the model, the tags and chapters read with FFmpeg, and the
+# playback memory they are kept in
+t_Audiobook_OBJC_FILES += Support/TestMedia.m ../../Audiobook.m ../../AudiobookLibrary.m \
+	../../PlayerMediaInfo.m ../../PlayerResumeStore.m
+t_Audiobook_TOOL_LIBS += $(FFMPEG_LIBS)

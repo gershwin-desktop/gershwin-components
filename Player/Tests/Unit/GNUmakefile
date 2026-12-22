@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_MediaRemote t_PlayerMediaInfo t_PlayerMenu t_PlayerPlaybackMachine t_PlayerPlaylist t_PlayerResumeStore t_PlayerSession t_PlayerSessionMedia t_PlayerTimeStretch t_PlayerToolbar t_PlayerViews t_PlayerViewState t_PodcastFeedParser t_Podcast t_RadioManager t_StreamPlayer
+TEST_TOOL_NAME =  t_Audiobook t_MediaRemote t_PlayerMediaInfo t_PlayerMenu t_PlayerPlaybackMachine t_PlayerPlaylist t_PlayerResumeStore t_PlayerSession t_PlayerSessionMedia t_PlayerTimeStretch t_PlayerToolbar t_PlayerViews t_PlayerViewState t_PodcastFeedParser t_Podcast t_RadioManager t_StreamPlayer
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -21,6 +21,7 @@ ADDITIONAL_OBJCFLAGS += -Wno-deprecated
 ADDITIONAL_OBJCCFLAGS += -Wno-deprecated
 
 
+t_Audiobook_OBJC_FILES=t_Audiobook.m
 t_MediaRemote_OBJC_FILES=t_MediaRemote.m
 t_PlayerMediaInfo_OBJC_FILES=t_PlayerMediaInfo.m
 t_PlayerMenu_OBJC_FILES=t_PlayerMenu.m

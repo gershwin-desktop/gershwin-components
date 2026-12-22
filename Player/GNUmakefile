@@ -61,7 +61,9 @@ Player_HEADER_FILES = \
 	PodcastChapter.h \
 	PodcastSearch.h \
 	PodcastFeedParser.h \
-	PodcastManager.h
+	PodcastManager.h \
+	Audiobook.h \
+	AudiobookLibrary.h
 
 Player_OBJC_FILES = \
 	PlayerController.m \
@@ -90,6 +92,8 @@ Player_OBJC_FILES = \
 	PodcastSearch.m \
 	PodcastFeedParser.m \
 	PodcastManager.m \
+	Audiobook.m \
+	AudiobookLibrary.m \
 	PlayerController+Podcast.m
 
 Player_OBJC_FILES += Player_main.m
