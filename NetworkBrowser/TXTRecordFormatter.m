@@ -50,4 +50,11 @@
   return [lines length] > 0 ? lines : nil;
 }
 
++ (NSString *)modelForTXTDictionary:(NSDictionary *)dict
+{
+  NSString *model = [self stringForValue: [dict objectForKey: @"model"]];
+
+  return [model length] > 0 ? model : nil;
+}
+
 @end

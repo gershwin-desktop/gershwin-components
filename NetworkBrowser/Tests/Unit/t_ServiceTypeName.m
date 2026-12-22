@@ -52,6 +52,50 @@ int main(void)
     "other TCP services keep the open action");
   PASS(![ServiceTypeName typeCanOpenInBrowser: nil], "nil type");
 
+  PASS([ServiceTypeName isDeviceInfoType: @"_device-info._tcp"], "device information type");
+  PASS([ServiceTypeName isDeviceInfoType: @"_device-info._tcp.local."],
+    "trailing dot and domain are ignored");
+  PASS(![ServiceTypeName isDeviceInfoType: @"_device-info._udp"], "only the tcp variant exists");
+  PASS(![ServiceTypeName isDeviceInfoType: @"_ssh._tcp"], "ssh is something else");
+  PASS(![ServiceTypeName typeCanOpenInBrowser: @"_device-info._tcp."],
+    "device info has no port to open");
+
+  PASS_EQUAL([ServiceTypeName friendlyNameForFullType: @"_ssh._tcp."],
+    @"Remote Login", "plain name of ssh");
+  PASS([ServiceTypeName friendlyNameForFullType: @"_unknown._tcp"] == nil,
+    "no plain name for an unknown type");
+  PASS_EQUAL([ServiceTypeName displayTitleForName: @"_ssh" protocolLabel: @"_tcp."],
+    @"Remote Login (_ssh, TCP)", "title with plain name");
+  PASS_EQUAL([ServiceTypeName displayTitleForName: @"_unknown" protocolLabel: @"_udp."],
+    @"_unknown (UDP)", "title without plain name");
+  PASS([ServiceTypeName displayTitleForName: @"" protocolLabel: @"_tcp."] == nil,
+    "no title for an empty name");
+
+  PASS_EQUAL([ServiceTypeName keyForName: @"Web" type: @"_http._tcp." domain: @"local."],
+    [ServiceTypeName keyForName: @"web" type: @"_http._tcp" domain: @"local"],
+    "case and trailing dots do not make a second service");
+  PASS(![[ServiceTypeName keyForName: @"A" type: @"_ssh._tcp." domain: @"local."]
+    isEqual: [ServiceTypeName keyForName: @"A" type: @"_http._tcp." domain: @"local."]],
+    "one name in two types is two services");
+  PASS(![[ServiceTypeName keyForName: @"A" type: @"_ssh._tcp." domain: @"local."]
+    isEqual: [ServiceTypeName keyForName: @"A" type: @"_ssh._tcp." domain: @"example.com."]],
+    "one name in two domains is two services");
+
+  PASS([ServiceTypeName text: @"Users Mac mini" matchesFilter: nil], "no filter");
+  PASS([ServiceTypeName text: @"Users Mac mini" matchesFilter: @"  "], "blank filter");
+  PASS([ServiceTypeName text: @"Users Mac mini" matchesFilter: @"MAC mini"],
+    "words in any case");
+  PASS([ServiceTypeName text: @"Users Mac mini" matchesFilter: @"mini users"],
+    "words in any order");
+  PASS(![ServiceTypeName text: @"Users Mac mini" matchesFilter: @"mac pro"],
+    "every word must occur");
+
+  PASS_EQUAL([ServiceTypeName deviceInfoRecordNameForInstance: @"Users Mac mini"],
+    @"Users Mac mini._device-info._tcp.local.", "record name of an instance");
+  PASS_EQUAL([ServiceTypeName deviceInfoRecordNameForInstance: @"Bob's Mac mini v2.1"],
+    @"Bob's Mac mini v2\\.1._device-info._tcp.local.", "a dot in the name is escaped");
+  PASS([ServiceTypeName deviceInfoRecordNameForInstance: @""] == nil, "no name, no record");
+
   [pool release];
   return 0;
 }

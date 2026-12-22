@@ -1,0 +1,135 @@
+"Network Browser cannot look for services." = "Netzwerkbrowser kann keine Dienste suchen.";
+
+"The system libraries were built without service discovery (DNS-SD), so the lists will stay empty. To fix this, install the DNS-SD compatibility library (libavahi-compat-libdnssd-dev on Debian) and rebuild the base library with it." = "Die Systembibliotheken wurden ohne Dienstesuche (DNS-SD) gebaut, daher bleiben die Listen leer. Installieren Sie zur Abhilfe die DNS-SD-Kompatibilit\U00E4tsbibliothek (unter Debian libavahi-compat-libdnssd-dev) und bauen Sie die Basisbibliothek damit neu.";
+
+"Continue" = "Fortfahren";
+
+"Quit" = "Beenden";
+
+"Network Browser" = "Netzwerkbrowser";
+
+"Service Types" = "Diensttypen";
+
+"Services" = "Dienste";
+
+"Details" = "Details";
+
+"No services found on the local network." = "Im lokalen Netzwerk wurden keine Dienste gefunden.";
+
+"Select a service type to see its services." = "W\U00E4hlen Sie einen Diensttyp, um seine Dienste zu sehen.";
+
+"No services of this type found." = "Keine Dienste dieses Typs gefunden.";
+
+"Select a service to see its details." = "W\U00E4hlen Sie einen Dienst, um Details zu sehen.";
+
+"Name: %@\n" = "Name: %@\n";
+
+"Type: %@\n" = "Typ: %@\n";
+
+"Domain: %@\n" = "Domain: %@\n";
+
+"Port: %d\n" = "Port: %d\n";
+
+"Port: (resolving...)\n" = "Port: (wird aufgel\U00F6st ...)\n";
+
+"Host: %@\n" = "Host: %@\n";
+
+"Host: (resolving...)\n" = "Host: (wird aufgel\U00F6st ...)\n";
+
+"Addresses:\n" = "Adressen:\n";
+
+"\nTXT Records:\n" = "\nTXT-Eintr\U00E4ge:\n";
+
+"About Network Browser" = "\U00DCber Netzwerkbrowser";
+
+"Hide Network Browser" = "Netzwerkbrowser ausblenden";
+
+"Hide Others" = "Andere ausblenden";
+
+"Show All" = "Alle einblenden";
+
+"Quit Network Browser" = "Netzwerkbrowser beenden";
+
+"File" = "Ablage";
+
+"Open" = "\U00D6ffnen";
+
+"Edit" = "Bearbeiten";
+
+"Copy" = "Kopieren";
+
+"Select All" = "Alles ausw\U00E4hlen";
+
+"Window" = "Fenster";
+
+"Minimize" = "Im Dock ablegen";
+
+"Zoom" = "Zoomen";
+
+"Close" = "Schlie\U00DFen";
+
+"<binary: %lu bytes>" = "<bin\U00E4r: %lu Bytes>";
+
+"Filter" = "Filtern";
+
+"Nothing matches the filter." = "Nichts entspricht dem Filter.";
+
+"Model: %@\n" = "Modell: %@\n";
+
+"Port: (could not be resolved)\n" = "Port: (nicht aufl\U00F6sbar)\n";
+
+"Host: (could not be resolved - choose Resolve Again in the File menu)\n" = "Host: (nicht aufl\U00F6sbar - im Men\U00FC Ablage \U201EErneut aufl\U00F6sen\U201C w\U00E4hlen)\n";
+
+"No application opens %@ links." = "Keine Anwendung \U00F6ffnet %@-Links.";
+
+"Choose Copy Connection in the Edit menu to copy %@ and use it where you need it." = "W\U00E4hlen Sie im Men\U00FC Bearbeiten \U201EVerbindung kopieren\U201C, um %@ zu kopieren und dort zu verwenden, wo Sie es brauchen.";
+
+"OK" = "OK";
+
+"Resolve Again" = "Erneut aufl\U00F6sen";
+
+"Copy Host and Port" = "Host und Port kopieren";
+
+"Copy Address" = "Adresse kopieren";
+
+"Copy Connection" = "Verbindung kopieren";
+
+" (link-local)" = " (Link-lokal)";
+
+"Remote Login" = "Fernzugriff";
+
+"SFTP File Transfer" = "SFTP-Daten\U00FCbertragung";
+
+"Apple File Sharing" = "Apple-Dateifreigabe";
+
+"Windows File Sharing" = "Windows-Dateifreigabe";
+
+"Screen Sharing (VNC)" = "Bildschirmfreigabe (VNC)";
+
+"Web Server" = "Webserver";
+
+"Secure Web Server" = "Sicherer Webserver";
+
+"Printer (IPP)" = "Drucker (IPP)";
+
+"Printer (LPD)" = "Drucker (LPD)";
+
+"AirPlay" = "AirPlay";
+
+"AirPlay Audio" = "AirPlay-Audio";
+
+"Computer Model" = "Computermodell";
+
+"Workstation" = "Arbeitsplatzrechner";
+
+"Android Debug Bridge" = "Android Debug Bridge";
+
+"FTP File Transfer" = "FTP-Daten\U00FCbertragung";
+
+"Network File System" = "Netzwerkdateisystem";
+
+"Scanner (SANE)" = "Scanner (SANE)";
+
+"Network MIDI" = "Netzwerk-MIDI";
+
+"KDE Connect" = "KDE Connect";
