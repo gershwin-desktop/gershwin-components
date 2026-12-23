@@ -268,6 +268,12 @@ to the SYSTEM domain unless noted.
   headless. After a change in `Bottler/WindowsMenus` run
   `gmake windows-helpers` there on a machine with mingw-w64 and commit
   `Built` and `Checksums` with it; no build machine needs mingw.
+- `Bottler/Tests/TaskWindows/`: what is shown during one installation:
+  `t_Question` (every text, sizes, telling programs of one name apart) and
+  `t_TaskProgress` (which reports of a download reach the progress row),
+  both headless, and `t_TaskController` (questions answered each way,
+  canceling in every state, against a stand-in task; set `DISPLAY` to a
+  private Xvfb): `gmake`, then run `./obj/t_*`.
 - `Books/Tests/Archive/`: `t_EPUBArchive`, the EPUB container read in
   memory with zlib (Books never unpacks a book to disk and needs no `unzip`):
   stored and deflated files, names leaving the container, damaged data.

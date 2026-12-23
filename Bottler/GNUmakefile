@@ -45,10 +45,13 @@ Bottler_OBJC_FILES = \
 	BTProgramDescriptions.m \
 	BTProgramFile.m \
 	BTProgramFolder.m \
+	BTQuestion.m \
+	BTQuestionPanel.m \
 	BTRegistryText.m \
 	BTShortcut.m \
 	BTTask.m \
 	BTTaskController.m \
+	BTTaskProgress.m \
 	BTTestedPrograms.m \
 	BTWineLinks.m \
 	BTWineStore.m \
