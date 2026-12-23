@@ -54,8 +54,8 @@ extern NSString *const AGAppDidGetDetailsNotification;
 @property (nonatomic, copy, readonly) NSArray<NSString *> *keywords;
 // The catalog shows group 0, its own applications, before all others.
 @property (nonatomic, readonly) NSInteger listGroup;
-// Where it is from: the name of a small picture shown on it, and the word that
-// explains the picture. Both are nil for the catalog's own.
+// Where it is from: the name of a badge shown on its icon, and the word that
+// explains the badge. Both are nil for the catalog's own.
 @property (nonatomic, copy, readonly) NSString *sourceMarkIconName;
 @property (nonatomic, copy, readonly) NSString *sourceMark;
 

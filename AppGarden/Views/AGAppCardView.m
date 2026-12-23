@@ -5,6 +5,7 @@
 #import "AppearanceMetrics.h"
 #import "AGApp.h"
 #import "AGInstallButton.h"
+#import "AGSourceBadge.h"
 #import "AGPlaceholderIcon.h"
 #import "AGTextFitting.h"
 
@@ -181,12 +182,9 @@ static NSDictionary *AGSummaryAttributes(void)
                                       buttonSize.width, buttonSize.height)];
 
   AGApp *app = _app;
-  /* In the corner, beside the icon, where no other text is. */
   [self removeAllToolTips];
   _markImage = ([app sourceMark] != nil) ? [NSImage imageNamed:[app sourceMarkIconName]] : nil;
-  NSSize markSize = (_markImage != nil) ? [_markImage size] : NSZeroSize;
-  _markRect = NSMakeRect(width - METRICS_SPACE_8 - markSize.width, METRICS_SPACE_8,
-                         markSize.width, markSize.height);
+  _markRect = AGSourceBadgeRect(_iconRect);
   if (_markImage != nil)
     {
       [self addToolTipRect:_markRect owner:self userData:NULL];
@@ -349,12 +347,6 @@ static NSDictionary *AGSummaryAttributes(void)
         [_nameText drawInRect:_nameRect withAttributes:AGNameAttributes()];
       if (_summaryText != nil)
         [_summaryText drawInRect:_summaryRect withAttributes:AGSummaryAttributes()];
-      [_markImage drawInRect:_markRect
-                    fromRect:NSZeroRect
-                   operation:NSCompositeSourceOver
-                    fraction:1.0
-              respectFlipped:YES
-                       hints:nil];
     }
 
   /* Drawn last so a 2-point ring sits over the card edge instead of half of
@@ -392,6 +384,12 @@ static NSDictionary *AGSummaryAttributes(void)
            fraction:1.0
       respectFlipped:YES
               hints:nil];
+  [_markImage drawInRect:_markRect
+                fromRect:NSZeroRect
+               operation:NSCompositeSourceOver
+                fraction:1.0
+          respectFlipped:YES
+                   hints:nil];
   [context setImageInterpolation:saved];
 }
 

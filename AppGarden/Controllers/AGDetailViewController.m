@@ -14,6 +14,7 @@
 #import "AGGitHubInfo.h"
 #import "AGInstallButton.h"
 #import "AGScreenshotView.h"
+#import "AGSourceBadge.h"
 #import "AGPlaceholderIcon.h"
 #import "AGColors.h"
 #import "AppearanceMetrics.h"
@@ -133,6 +134,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
   BOOL _layingOut;
 
   NSImageView *_iconView;
+  NSImageView *_badgeView;
   NSTextField *_nameLabel;
   NSArray<NSView *> *_authorViews;      /* AGLinkButton or NSTextField, comma labels between */
   NSTextField *_licenseMetaLabel;       /* the license in the header line, when it is plain text */
@@ -235,6 +237,14 @@ static const CGFloat kAGDetailTightGap = 4.0;
   [_iconView setImage:[AGPlaceholderIcon placeholderIconForDisplayName:[app displayName]
                                                                    size:kAGDetailIconSide]];
   [_contentView addSubview:_iconView];
+  if ([app sourceMark] != nil)
+    {
+      _badgeView = [[NSImageView alloc] initWithFrame:AGSourceBadgeRect([_iconView frame])];
+      [_badgeView setImageScaling:NSImageScaleProportionallyUpOrDown];
+      [_badgeView setImage:[NSImage imageNamed:[app sourceMarkIconName]]];
+      [_badgeView setToolTip:[app sourceMark]];
+      [_contentView addSubview:_badgeView];
+    }
 
   _nameLabel = [self labelWithString:[app displayName]
                                 font:[NSFont boldSystemFontOfSize:26.0]
@@ -259,18 +269,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
 
   NSMutableArray *metaViews = [NSMutableArray array];
   NSString *category = [self firstVisibleCategoryDisplayName];
-  if ([app sourceMark] != nil)
-    {
-      NSImage *image = [NSImage imageNamed:[app sourceMarkIconName]];
-      NSImageView *mark = [[NSImageView alloc] initWithFrame:
-          NSMakeRect(0.0, 0.0, [image size].width, [image size].height)];
-      [mark setImage:image];
-      [mark setToolTip:[app sourceMark]];
-      [_contentView addSubview:mark];
-      [metaViews addObject:mark];
-      [metaViews addObject:[self labelWithString:@"  " font:METRICS_FONT_SYSTEM_REGULAR_11 color:gray]];
-    }
-  /* A mark and a category of the same name would say it twice in one line. */
+  /* A badge and a category of the same name would say it twice. */
   if (category != nil && ![category isEqualToString:[app sourceMark]])
     {
       [metaViews addObject:[self labelWithString:category font:METRICS_FONT_SYSTEM_REGULAR_11 color:gray]];
@@ -670,6 +669,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
   CGFloat y = kAGDetailSideMargin;
 
   [_iconView setFrame:NSMakeRect(left, y, kAGDetailIconSide, kAGDetailIconSide)];
+  [_badgeView setFrame:AGSourceBadgeRect([_iconView frame])];
 
   CGFloat textLeft = left + kAGDetailIconSide + kAGDetailHeaderGap;
   CGFloat textY = y;
