@@ -77,6 +77,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
  */
 - (id)initWithPath:(NSString *)path store:(BTWineStore *)store launcherPath:(NSString *)launcherPath;
 
+/** Of the files it can start with, for an open panel. */
++ (NSArray *)fileExtensions;
 /** ~/Applications. */
 + (NSString *)defaultFolder;
 /** Where the application goes; the default folder unless set. */

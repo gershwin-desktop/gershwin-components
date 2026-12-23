@@ -15,6 +15,7 @@ APP_NAME = Bottler
 
 Bottler_OBJC_FILES = \
 	main.m \
+	BTApplication.m \
 	BTBundleWriter.m \
 	BTCatalog.m \
 	BTCatalogStore.m \
@@ -23,6 +24,7 @@ Bottler_OBJC_FILES = \
 	BTDocumentTypes.m \
 	BTDotNetRuntime.m \
 	BTDownload.m \
+	BTDownloadMark.m \
 	BTFolderLock.m \
 	BTHangWatch.m \
 	BTIconFile.m \
@@ -56,7 +58,10 @@ ADDITIONAL_LIB_DIRS += -L../Libraries/CatalogTaskUI/obj
 ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3 -lX11
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
+Bottler_APPLICATION_ICON = Bottler.png
+
 Bottler_RESOURCE_FILES = \
+	Resources/Bottler.png \
 	Resources/Dependencies.plist \
 	Resources/PartRules.plist \
 	Resources/TestedPrograms.plist \

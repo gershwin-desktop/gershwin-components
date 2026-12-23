@@ -34,20 +34,27 @@ static void say(NSString *text)
 @synthesize installsMissing = _installsMissing;
 @synthesize keepsUnfinished = _keepsUnfinished;
 @synthesize wantsHelp = _wantsHelp;
+@synthesize isOpenedWithFile = _isOpenedWithFile;
+@synthesize task = _task;
+
+- (BOOL)usesWindows
+{
+    return !_wantsHelp && !_isSilent;
+}
 
 + (NSString *)usage
 {
-    return @"Usage: Bottler -openPath <file> [options]\n"
-           @"       Bottler -catalogBottleName <winget id> [options]\n"
+    return @"Usage: Bottler [-openPath <file> | -catalogBottleName <winget id>] [options]\n"
            @"\n"
-           @"Turns a Windows program into an application in ~/Applications.\n"
+           @"Turns a Windows program into an application in ~/Applications.  Without a\n"
+           @"program it shows the list of programs that can be installed.\n"
            @"\n"
            @"  -openPath <file>          An installer (.exe, .msi) or a program that needs none,\n"
            @"                            also inside a zip file or a folder\n"
            @"  -catalogBottleName <id>   A program from the winget list, such as Notepad++.Notepad++\n"
            @"  -program <name>           Which program to use when there are several, such as psftp.exe\n"
-           @"  -noGui                    Install without the installer's windows; they appear only\n"
-           @"                            when it fails or hangs without them\n"
+           @"  -noGui                    Do it in the terminal and without the installer's windows;\n"
+           @"                            they appear only when it fails or hangs without them\n"
            @"  -autoInstallLaunch        Start the application when it is ready\n"
            @"  -installMissing           Install required parts of Windows without asking\n"
            @"  -keepBottleDir            Keep the unfinished application when something fails\n"
@@ -63,10 +70,11 @@ static void say(NSString *text)
         return nil;
     }
     NSString *problem = nil;
+    NSString *unknown = nil;
     for (NSUInteger i = 0; i < [arguments count] && problem == nil; i++) {
         NSString *argument = [arguments objectAtIndex:i];
         NSString **value = NULL;
-        if ([argument isEqual:@"-openPath"] || [argument isEqual:@"-GSFilePath"]) {
+        if ([argument isEqual:@"-openPath"]) {
             value = &_openPath;
         } else if ([argument isEqual:@"-catalogBottleName"]) {
             value = &_catalogName;
@@ -82,9 +90,14 @@ static void say(NSString *text)
             _keepsUnfinished = YES;
         } else if ([argument isEqual:@"-h"] || [argument isEqual:@"-help"] || [argument isEqual:@"--help"]) {
             _wantsHelp = YES;
+        } else if ([argument hasPrefix:@"-"] && i + 1 < [arguments count]) {
+            /* A setting of AppKit, which the desktop may add; only windows have them. */
+            _isOpenedWithFile = _isOpenedWithFile || [argument isEqual:@"-GSFilePath"];
+            unknown = argument;
+            i++;
         } else {
-            problem = [NSString stringWithFormat:
-                NSLocalizedString(@"\"%@\" is not an option.", @"Command line error"), argument];
+            unknown = argument;
+            problem = @"";
         }
         if (value != NULL) {
             i++;
@@ -97,7 +110,14 @@ static void say(NSString *text)
             }
         }
     }
-    if (problem == nil && !_wantsHelp && (_openPath == nil) == (_catalogName == nil)) {
+    if ([problem length] == 0 && unknown != nil && (problem != nil || _isSilent)) {
+        problem = [NSString stringWithFormat:
+            NSLocalizedString(@"\"%@\" is not an option.", @"Command line error"), unknown];
+    }
+    if (problem == nil && _openPath != nil && _catalogName != nil) {
+        problem = NSLocalizedString(@"Only one of -openPath and -catalogBottleName can be used.", @"Command line error");
+    }
+    if (problem == nil && _isSilent && !_wantsHelp && _openPath == nil && _catalogName == nil) {
         problem = NSLocalizedString(@"Either -openPath or -catalogBottleName is needed.", @"Command line error");
     }
     if (problem != nil) {

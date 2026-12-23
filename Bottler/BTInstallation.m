@@ -164,6 +164,11 @@ static BOOL isPackage(NSString *path)
     return [[[path pathExtension] lowercaseString] isEqual:@"msi"];
 }
 
++ (NSArray *)fileExtensions
+{
+    return @[@"exe", @"msi", @"zip"];
+}
+
 + (NSString *)defaultFolder
 {
     return [NSHomeDirectory() stringByAppendingPathComponent:@"Applications"];

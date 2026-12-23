@@ -25,10 +25,15 @@ int main(void)
     line = commandLine(@[@"-catalogBottleName", @"Some.Program"]);
     PASS([[line catalogName] isEqual:@"Some.Program"] && ![line isSilent] && ![line startsProgram]
          && [line program] == nil, "a program from the list, nothing else set");
-    PASS_EQUAL([commandLine(@[@"-GSFilePath", @"/x.msi"]) openPath], @"/x.msi", "a file opened from the desktop");
+    PASS([line usesWindows] && [[[line task] catalogIdentifier] isEqual:@"Some.Program"], "with windows unless told otherwise");
+    line = commandLine(@[@"-GSFilePath", @"/x.msi", @"-NXAutoLaunch", @"NO"]);
+    PASS([line isOpenedWithFile] && [line task] == nil && [line usesWindows], "a file opened from the desktop");
+    line = commandLine(@[]);
+    PASS(line != nil && [line task] == nil && [line usesWindows] && ![line isOpenedWithFile], "the list");
     PASS([commandLine(@[@"-h"]) wantsHelp] && [commandLine(@[@"-h"]) run] == BTExitDone, "help needs nothing else");
-    NSArray *wrong = @[@[], @[@"-noGui"], @[@"-openPath"], @[@"-openPath", @"/a", @"-catalogBottleName", @"b"],
-                       @[@"/setup.exe"], @[@"-openPath", @"/a", @"-unknown"]];
+    NSArray *wrong = @[@[@"-unknown"], @[@"-noGui"], @[@"-openPath"], @[@"-openPath", @"/a", @"-catalogBottleName", @"b"],
+                       @[@"/setup.exe"], @[@"-openPath", @"/a", @"-unknown"],
+                       @[@"-noGui", @"-openPath", @"/a", @"-GSTheme", @"Eau"]];
     for (NSArray *arguments in wrong) {
         PASS(commandLine(arguments) == nil, "refused: %s", [[arguments componentsJoinedByString:@" "] UTF8String]);
     }
