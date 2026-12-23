@@ -126,7 +126,10 @@ NSDictionary *BTMenuShortcut(NSString *text)
     if ([key length] != 1) {
         return @{};
     }
-    if (mask & NSControlKeyMask) {
+    /* Command-Q quits every application here.  Programs that end with
+       Control-Q end that way too, and in others it is something else. */
+    BOOL isQuit = mask == NSControlKeyMask && [key isEqual:@"q"];
+    if ((mask & NSControlKeyMask) && !isQuit) {
         /* What Control does in the program, Command does on this desktop. */
         mask = (mask & ~(NSUInteger)NSControlKeyMask) | NSCommandKeyMask;
         return @{ @"keyEquivalent": key, @"keyEquivalentModifierMask": @(mask), @"shortcutViaMenu": @YES };
