@@ -9,6 +9,7 @@ CC ?= cc
 CFLAGS_ALL = -Wall -Wextra -Werror -std=gnu99 -O1 -g -ffreestanding -nostdlib -static \
 	-fno-stack-protector -fno-pie -no-pie -fno-builtin
 ifeq ($(ARCH),x86_64)
+TOOLS = obj/$(ARCH)/list-sites
 # Above the addresses Wine keeps for itself.
 LINK = -Wl,-Ttext-segment=0x70000000 -Wl,-e,_start
 else
@@ -18,11 +19,16 @@ endif
 COMMON = $(ARCH)/enter.S main.c layers.c mapping.c system.c elf.c stack.c
 HEADERS = $(wildcard *.h $(ARCH)/*.h) $(ARCH)/ehranges.c GNUmakefile
 
-all: obj/$(ARCH)/loader
+all: obj/$(ARCH)/loader $(TOOLS)
 
 obj/$(ARCH)/loader: $(COMMON) $(ARCH)/patch.c $(ARCH)/scan.c $(HEADERS)
 	mkdir -p $(@D)
 	$(CC) $(CFLAGS_ALL) $(LINK) -o $@ $(filter %.c %.S,$(filter-out %/ehranges.c,$^))
+
+# Runs where the folder tree is made, with the C library there.
+obj/$(ARCH)/list-sites: list-sites.c $(ARCH)/scan.c $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) -Wall -Wextra -Werror -std=gnu99 -O2 -o $@ list-sites.c $(ARCH)/scan.c
 
 clean:
 	rm -rf obj

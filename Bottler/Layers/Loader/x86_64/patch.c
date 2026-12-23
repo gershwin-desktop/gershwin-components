@@ -8,6 +8,7 @@
 #include "../intercept.h"
 #include "../scan.h"
 #include "../ehranges.h"
+#include "../sites.h"
 #include "../system.h"
 
 #define PROT_READ 0x1
@@ -401,11 +402,158 @@ static unsigned char *make_tramp_dyn(uint64_t code, const unsigned char *pre, in
 /* the alignment-padding decoder behind a ret-tailed site is the scanner's
  * shared one (see scan.h) */
 
+typedef struct {
+	int patched, bare, dyn;
+	int of[NR_TAB];
+} count_t;
+
+/* leads one system call, found at code + at, to the loader */
+static int patch_site(unsigned char *code, size_t len, size_t at, const scan_site_t *s, count_t *count)
+{
+	unsigned char *site;
+	unsigned char *t;
+	const unsigned char *mid;
+	int with_r10, midlen, far;
+	int32_t rel;
+	size_t q;
+	uint32_t nr = s->nr;
+	uint8_t kind = s->kind;
+
+	if (kind == SCAN_SITE_DYN || kind == SCAN_SITE_DYN_RET) {
+		int ret_tail = kind == SCAN_SITE_DYN_RET;
+		size_t pad = 0;
+
+		/* every number passes through the dispatcher:
+		 * serviced where one is hooked, re-issued as the
+		 * real syscall everywhere else - so nothing the
+		 * scan cannot name is exempt */
+		if (ret_tail && s->len < 5) {
+			/* the stolen ret closes the site right
+			 * where the syscall ended, so the
+			 * five-byte call reaches one byte
+			 * beyond it: allowed only inside whole
+			 * alignment padding, overwritten with
+			 * one-byte nops */
+			pad = lf_x86_pad_nop_len(code + at + s->len,
+				len - at - (size_t)s->len);
+			/* the scanner hands out such a site
+			 * only with padding behind it */
+			if (pad < 5 - (size_t)s->len) {
+				count->bare++;
+				return 0;
+			}
+		}
+		t = make_tramp_dyn((uint64_t)(code + at), code + at, s->pre,
+			code + at + s->pre + 2,
+			(int)s->len - 2 - s->pre, ret_tail);
+		if (!t && g_npool < POOL_MAX &&
+		    intercept_pool_init((uint64_t)(code + at)) == 0)
+			t = make_tramp_dyn((uint64_t)(code + at), code + at, s->pre,
+				code + at + s->pre + 2,
+				(int)s->len - 2 - s->pre, ret_tail);
+		if (!t) {
+			return -1;
+		}
+		site = code + at;
+		rel = (int32_t)((long)t - ((long)site + 5));
+		site[0] = 0xe8;
+		site[1] = rel & 0xff;
+		site[2] = (rel >> 8) & 0xff;
+		site[3] = (rel >> 16) & 0xff;
+		site[4] = (rel >> 24) & 0xff;
+		for (q = 5; q < s->len + pad; q++)
+			site[q] = 0x90;
+		count->patched++;
+		count->dyn++;
+		return 0;
+	}
+	if (kind == SCAN_SITE_BARE || !wanted((long)nr)) {
+		lf_dbgn("loader: bare site at ", (long)(code + at));
+		lf_dbgn("loader:   kind ", (long)kind);
+		count->bare++;
+		return 0;
+	}
+	site = code + at;
+	if (kind == SCAN_SITE_MOV_ALT) {
+		with_r10 = 0;
+		mid = code + at + 5;
+		midlen = (int)s->len - 7;   /* len = 7 + m */
+		if (midlen < 0)
+			midlen = 0;
+	} else {
+		with_r10 = kind == SCAN_SITE_MOV_R10 ||
+			kind == SCAN_SITE_MOVQ_RAX;
+		mid = 0;
+		midlen = 0;
+	}
+	far = 0;
+	t = make_tramp(s->nr, with_r10, (uint64_t)site, mid, midlen, &far);
+	if (!t && !far && g_npool < POOL_MAX &&
+	    intercept_pool_init((uint64_t)site) == 0)
+		t = make_tramp(s->nr, with_r10, (uint64_t)site, mid, midlen, &far);
+	if (!t && far) {
+		lf_dbgn("loader: site out of reach at ", (long)site);
+		count->bare++;
+		return 0;
+	}
+	if (!t) {
+		return -1;
+	}
+	rel = (int32_t)((long)t - ((long)site + 5));
+	site[0] = 0xe8;
+	site[1] = rel & 0xff;
+	site[2] = (rel >> 8) & 0xff;
+	site[3] = (rel >> 16) & 0xff;
+	site[4] = (rel >> 24) & 0xff;
+	memset(site + 5, 0x90, s->len - 5);
+	if (nr < NR_TAB)
+		count->of[nr]++;
+	count->patched++;
+	return 0;
+}
+
+/* The same for calls whose places are known (see sites.h); at each there has
+ * to be one, or the table belongs to another file. */
+int intercept_patch_sites(unsigned char *code, size_t len, uint64_t offset, const lf_site_t *sites, uint32_t n)
+{
+	uint64_t pstart = (uint64_t)code & ~(uint64_t)(PAGE - 1);
+	uint64_t pend = ((uint64_t)code + len + PAGE - 1) & ~(uint64_t)(PAGE - 1);
+	count_t count;
+	uint32_t i;
+
+	memset(&count, 0, sizeof(count));
+	if ((!has_pool_for((uint64_t)code, len) && intercept_pool_init((uint64_t)code) < 0) ||
+	    sys3(SYS_mprotect, (long)pstart, pend - pstart, PROT_READ | PROT_WRITE | PROT_EXEC) < 0) {
+		return -1;
+	}
+	for (i = 0; i < n; i++) {
+		scan_site_t s;
+		size_t at = (size_t)(sites[i].offset - offset), k;
+		int here = 0;
+
+		if (sites[i].offset < offset || at >= len) {
+			continue;
+		}
+		s.offset = at;
+		s.nr = sites[i].nr;
+		s.kind = sites[i].kind;
+		s.len = sites[i].len;
+		s.pre = sites[i].pre;
+		for (k = 0; k + 1 < s.len && at + k + 1 < len; k++) {
+			here |= code[at + k] == 0x0f && code[at + k + 1] == 0x05;
+		}
+		if (!here || patch_site(code, len, at, &s, &count) < 0) {
+			return -1;
+		}
+	}
+	return sys3(SYS_mprotect, (long)pstart, pend - pstart, PROT_READ | PROT_EXEC) < 0 ? -1 : count.patched;
+}
+
 int intercept_patch_range_h(unsigned char *code, size_t len, int *bare, const scan_hint_t *hint)
 {
 	scan_site_t sites[SCAN_BATCH];
-	int patched = 0, nbare = 0, counted = 0, dync = 0;
-	int nr_patched[NR_TAB];
+	int counted = 0;
+	count_t count;
 	uint64_t pstart = (uint64_t)code & ~(uint64_t)(PAGE - 1);
 	uint64_t pend = ((uint64_t)code + len + PAGE - 1) & ~(uint64_t)(PAGE - 1);
 	size_t base = 0;     /* byte offset the next window starts at */
@@ -416,8 +564,7 @@ int intercept_patch_range_h(unsigned char *code, size_t len, int *bare, const sc
 	    intercept_pool_init((uint64_t)code) < 0)
 		return -1;
 
-	for (k = 0; k < NR_TAB; k++)
-		nr_patched[k] = 0;
+	memset(&count, 0, sizeof(count));
 
 	if (sys3(SYS_mprotect, (long)pstart, pend - pstart,
 		 PROT_READ | PROT_WRITE | PROT_EXEC) < 0)
@@ -436,14 +583,6 @@ int intercept_patch_range_h(unsigned char *code, size_t len, int *bare, const sc
 
 		counted += found;
 		for (i = 0; i < n; i++) {
-			unsigned char *site;
-			unsigned char *t;
-			const unsigned char *mid;
-			int with_r10, midlen, far;
-			int32_t rel;
-			size_t q;
-			uint32_t nr = sites[i].nr;
-			uint8_t kind = sites[i].kind;
 			size_t at = base + (size_t)sites[i].offset;
 			size_t syss = at + sites[i].len - 2;   /* the syscall instruction */ /* (for a DYN site it ends the pre, the syscall and the stolen tail: syss is only used for overlap) */
 
@@ -451,105 +590,10 @@ int intercept_patch_range_h(unsigned char *code, size_t len, int *bare, const sc
 				continue;   /* re-found in the overlap: handled */
 			seen_to = syss + 2;
 
-			if (kind == SCAN_SITE_DYN || kind == SCAN_SITE_DYN_RET) {
-				int ret_tail = kind == SCAN_SITE_DYN_RET;
-				size_t pad = 0;
-
-				/* every number passes through the dispatcher:
-				 * serviced where one is hooked, re-issued as the
-				 * real syscall everywhere else - so nothing the
-				 * scan cannot name is exempt */
-				if (ret_tail && sites[i].len < 5) {
-					/* the stolen ret closes the site right
-					 * where the syscall ended, so the
-					 * five-byte call reaches one byte
-					 * beyond it: allowed only inside whole
-					 * alignment padding, overwritten with
-					 * one-byte nops */
-					pad = lf_x86_pad_nop_len(code + at + sites[i].len,
-						len - at - (size_t)sites[i].len);
-					/* the scanner hands out such a site
-					 * only with padding behind it */
-					if (pad < 5 - (size_t)sites[i].len) {
-						nbare++;     /* GCOVR_EXCL_LINE */
-						continue;    /* GCOVR_EXCL_LINE */
-					}
-				}
-				t = make_tramp_dyn((uint64_t)(code + at), code + at, sites[i].pre,
-					code + at + sites[i].pre + 2,
-					(int)sites[i].len - 2 - sites[i].pre, ret_tail);
-				if (!t && g_npool < POOL_MAX &&
-				    intercept_pool_init((uint64_t)(code + at)) == 0)
-					t = make_tramp_dyn((uint64_t)(code + at), code + at, sites[i].pre,
-						code + at + sites[i].pre + 2,
-						(int)sites[i].len - 2 - sites[i].pre, ret_tail);
-				/* make coverage: no memory for a pool near the code */
-				if (!t) {
-					/* GCOVR_EXCL_START */
-					sys3(SYS_mprotect, (long)pstart, pend - pstart,
-						PROT_READ | PROT_EXEC);
-					return -1;
-					/* GCOVR_EXCL_STOP */
-				}
-				site = code + at;
-				rel = (int32_t)((long)t - ((long)site + 5));
-				site[0] = 0xe8;
-				site[1] = rel & 0xff;
-				site[2] = (rel >> 8) & 0xff;
-				site[3] = (rel >> 16) & 0xff;
-				site[4] = (rel >> 24) & 0xff;
-				for (q = 5; q < sites[i].len + pad; q++)
-					site[q] = 0x90;
-				patched++;
-				dync++;
-				continue;
-			}
-			if (kind == SCAN_SITE_BARE || !wanted((long)nr)) {
-				lf_dbgn("loader: bare site at ", (long)(code + at));
-				lf_dbgn("loader:   kind ", (long)kind);
-				nbare++;
-				continue;
-			}
-			site = code + at;
-			if (kind == SCAN_SITE_MOV_ALT) {
-				with_r10 = 0;
-				mid = code + at + 5;
-				midlen = (int)sites[i].len - 7;   /* len = 7 + m */
-				if (midlen < 0)
-					midlen = 0;
-			} else {
-				with_r10 = kind == SCAN_SITE_MOV_R10 ||
-					kind == SCAN_SITE_MOVQ_RAX;
-				mid = 0;
-				midlen = 0;
-			}
-			far = 0;
-			t = make_tramp(sites[i].nr, with_r10, (uint64_t)site, mid, midlen, &far);
-			if (!t && !far && g_npool < POOL_MAX &&
-			    intercept_pool_init((uint64_t)site) == 0)
-				t = make_tramp(sites[i].nr, with_r10, (uint64_t)site, mid, midlen, &far);
-			if (!t && far) {
-				lf_dbgn("loader: site out of reach at ", (long)site);
-				nbare++;
-				continue;
-			}
-			if (!t) {
-				/* GCOVR_EXCL_START: as above */
-				sys3(SYS_mprotect, (long)pstart, pend - pstart,
-					PROT_READ | PROT_EXEC);
+			if (patch_site(code, len, at, &sites[i], &count) < 0) {
+				sys3(SYS_mprotect, (long)pstart, pend - pstart, PROT_READ | PROT_EXEC);
 				return -1;
-				/* GCOVR_EXCL_STOP */
 			}
-			rel = (int32_t)((long)t - ((long)site + 5));
-			site[0] = 0xe8;
-			site[1] = rel & 0xff;
-			site[2] = (rel >> 8) & 0xff;
-			site[3] = (rel >> 16) & 0xff;
-			site[4] = (rel >> 24) & 0xff;
-			memset(site + 5, 0x90, sites[i].len - 5);
-			if (nr < NR_TAB)
-				nr_patched[nr]++;
-			patched++;
 		}
 		if (found <= SCAN_BATCH)
 			break;   /* the scan saw everything from base */
@@ -564,19 +608,19 @@ int intercept_patch_range_h(unsigned char *code, size_t len, int *bare, const sc
 
 	if (lf_dbg_enabled()) {
 		lf_dbgn("loader: sites found ", (long)counted);
-		lf_dbgn("loader: sites patched ", (long)patched);
-		lf_dbgn("loader: sites bare ", (long)nbare);
-		lf_dbgn("loader: sites dyn ", (long)dync);
+		lf_dbgn("loader: sites patched ", (long)count.patched);
+		lf_dbgn("loader: sites bare ", (long)count.bare);
+		lf_dbgn("loader: sites dyn ", (long)count.dyn);
 		for (k = 0; k < NR_TAB; k++)
-			if (nr_patched[k]) {
+			if (count.of[k]) {
 				lf_dbgn("loader: patched nr ", (long)k);
-				lf_dbgn("loader:   count ", (long)nr_patched[k]);
+				lf_dbgn("loader:   count ", (long)count.of[k]);
 			}
 	}
 
 	if (bare)
-		*bare = nbare;
-	return patched;
+		*bare = count.bare;
+	return count.patched;
 }
 
 int intercept_patch_range2(unsigned char *code, size_t len, int *bare)

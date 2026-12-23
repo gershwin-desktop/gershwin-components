@@ -41,6 +41,7 @@
 #include "syscall.h"
 #include "../intercept.h"
 #include "../scan.h"
+#include "../sites.h"
 #include "../system.h"
 
 #define PROT_READ 0x1
@@ -634,4 +635,15 @@ uint64_t eh_vaddr_of(const eh_hint_t *h, uint64_t off)
 {
 	(void)h; (void)off;
 	return ~(uint64_t)0;
+}
+
+/* Not there yet for this processor: without a table libraries are searched. */
+int intercept_patch_sites(unsigned char *code, size_t len, uint64_t offset, const lf_site_t *sites, uint32_t n)
+{
+	(void)code;
+	(void)len;
+	(void)offset;
+	(void)sites;
+	(void)n;
+	return -1;
 }

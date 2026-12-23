@@ -82,8 +82,10 @@ void lf_die(const char *message, const char *detail) __attribute__((noreturn));
 
 /* mapping.c: the hooks that keep code and signals under the loader's control */
 void lf_mapping_install(void);
+void lf_mapping_add_table(char *file);
 
 /* layers.c */
+long lf_fd_path(long fd, char *out);
 void lf_layers_read(const char *file);
 void lf_layers_install(void);
 /* the file the kernel finds behind a name the program uses; 0, or an error */

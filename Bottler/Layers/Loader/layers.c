@@ -12,6 +12,8 @@
  *   root DIR      the tree with the libraries
  *   own PATH      this path, and all below it, is looked up in the tree only
  *   programs DIR  programs below it run with these layers, others without
+ *   sites FILE     where the libraries in the folder of FILE call the kernel
+ *                 (see sites.h), so that they are not searched for it
  *   starter PATH  a program that only runs the one its first argument names;
  *                 that one is run in its place
  *   folder PATH   where a stack of layers is seen
@@ -159,7 +161,7 @@ static int shown_name(const char *path, char *out)
 	return 0;
 }
 
-static long fd_path(long fd, char *out)
+long lf_fd_path(long fd, char *out)
 {
 	char link[40] = "/proc/self/fd/";
 	char digits[12];
@@ -437,7 +439,7 @@ static long meant(long dirfd, const char *name, char *out)
 			while (*s >= '0' && *s <= '9') {
 				fd = fd * 10 + (*s++ - '0');
 			}
-			if (*s == 0 && s > name + 14 && fd_path(fd, target) > 0) {
+			if (*s == 0 && s > name + 14 && lf_fd_path(fd, target) > 0) {
 				return shown_name(target, out);
 			}
 			return 0;
@@ -450,7 +452,7 @@ static long meant(long dirfd, const char *name, char *out)
 		if ((int)dirfd == LF_AT_FDCWD) {
 			r = sys2(SYS_getcwd, (long)dir, LF_PATH);
 		} else {
-			r = fd_path(dirfd, dir);
+			r = lf_fd_path(dirfd, dir);
 		}
 		if (r <= 0 || dir[0] != '/') {
 			return 0;       /* the kernel says what is wrong with it */
@@ -718,6 +720,7 @@ typedef struct {
 
 typedef struct {
 	int fd;
+	uint64_t device, number;        /* the folder that is open there */
 	size_t size, position;
 	char *entries;
 } listing_t;
@@ -1403,7 +1406,7 @@ static int h_change_open(syscall_frame_t *f, long *res)
 	if (f->nr == SYS_utimensat && f->a[1] != 0) {
 		return h_name(f, res);
 	}
-	r = fd_path(f->a[0], p.path);
+	r = lf_fd_path(f->a[0], p.path);
 	if (r <= 0 || !shown_name(p.path, full)) {
 		return LF_PROCEED;
 	}
@@ -1486,6 +1489,18 @@ static listing_t *listing_of(int fd)
 	return 0;
 }
 
+/* which file a descriptor stands for */
+static void identity(int fd, uint64_t *device, uint64_t *number)
+{
+	uint64_t st[32];
+
+	*device = *number = 0;
+	if (sys2(SYS_fstat, fd, (long)st) == 0) {
+		*device = st[0];
+		*number = st[1];
+	}
+}
+
 static void forget(unsigned first, unsigned last)
 {
 	int i;
@@ -1508,7 +1523,7 @@ static long new_listing(int fd, listing_t **out)
 	char full[LF_PATH];
 	place_t p;
 	char *entries;
-	long r = fd_path(fd, p.path);
+	long r = lf_fd_path(fd, p.path);
 	int i;
 
 	if (r <= 0 || !shown_name(p.path, full)) {
@@ -1526,6 +1541,7 @@ static long new_listing(int fd, listing_t **out)
 	for (i = 0; r >= 0 && i < MAX_LISTINGS; i++) {
 		if (!g_listing[i].entries) {
 			g_listing[i].fd = fd;
+			identity(fd, &g_listing[i].device, &g_listing[i].number);
 			g_listing[i].size = (size_t)r;
 			g_listing[i].position = 0;
 			g_listing[i].entries = entries;
@@ -1548,6 +1564,18 @@ static int h_getdents(syscall_frame_t *f, long *res)
 
 	lock();
 	l = listing_of((int)f->a[0]);
+	if (l) {
+		uint64_t device, number;
+
+		/* A few calls in the C library cannot be seen, a close among them:
+		 * the descriptor may have been given to another folder. */
+		identity(l->fd, &device, &number);
+		if (device != l->device || number != l->number) {
+			lf_os_munmap(l->entries, LIST_BYTES);
+			l->entries = 0;
+			l = 0;
+		}
+	}
 	if (!l) {
 		r = new_listing((int)f->a[0], &l);
 	}
@@ -1746,6 +1774,8 @@ void lf_layers_read(const char *file)
 			g_own[g_owns++] = value;
 		} else if (lf_equal(line, "programs") && g_program_dirs < MAX_PROGRAMS) {
 			g_programs[g_program_dirs++] = value;
+		} else if (lf_equal(line, "sites")) {
+			lf_mapping_add_table(value);
 		} else if (lf_equal(line, "starter")) {
 			g_starter = value;
 		} else if (lf_equal(line, "folder") && g_folders < MAX_FOLDERS) {
