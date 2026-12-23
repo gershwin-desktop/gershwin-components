@@ -276,10 +276,10 @@ Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
 | --- | --- | --- |
 | Geany: `PANGOCAIRO_BACKEND=fc` | texts unreadable | nothing |
 | Scrivener: Wine's `sapi` hidden | stays at "Loading fonts" | nothing |
-| WebCopy, Kinovea, Adventure Game Studio, ChanSort: .NET Framework 4.8 | quits, quits, empty boxes, error message | 889 MB |
+| WebCopy, Kinovea, HEC-RAS, Adventure Game Studio, ChanSort: .NET Framework 4.8 | quits, quits, error message, empty boxes, error message | 889 MB |
 
 - The same variable that helps Geany stops Inkscape, so it is no general rule.
-- **17 further programs** with less usual needs, as they are: 8 start (Foxmail, GRLevel3, PL/SQL Developer, Google Earth Pro, RootsMagic, NewsLeecher, QQMusic, Jw_cad; the last two needed the font rule below). WinMerge starts without the texts of its menu bar, a bug of Wine 11 and 12. Kinovea needs .NET Framework 4.8. PCSX2 misses `icuuc.dll`. OpenOffice asks which of its programs is meant. Cube 2 starts through a `.bat` file, which Bottler does not take yet. HEC-RAS stops with an error and gets as far as its license with .NET Framework 4.8, Rockstar Launcher reports an error, the Battle.net installer crashes, TIM's download is refused.
+- **17 further programs** with less usual needs, as they are: 8 start (Foxmail, GRLevel3, PL/SQL Developer, Google Earth Pro, RootsMagic, NewsLeecher, QQMusic, Jw_cad; the last two needed the font rule below). WinMerge starts without the texts of its menu bar, a bug of Wine 11 and 12. Kinovea and HEC-RAS need .NET Framework 4.8. PCSX2 misses `icuuc.dll`. OpenOffice asks which of its programs is meant. Cube 2 starts through a `.bat` file, which Bottler does not take yet. Rockstar Launcher reports an error, the Battle.net installer crashes, TIM's download is refused.
 
 **What Compatibility (phase 4) should offer**, since nearly all known needs are one of these: fonts, a part (DirectX, MSXML, .NET, Visual C++), an older Windows version, a desktop of its own in a fixed size (old games), windows without a frame, a library of Wine hidden, drawing without graphics acceleration (DirectDraw, WPF) and a Chinese or Japanese system language.
 
@@ -309,6 +309,24 @@ Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
 | Kodu Game Lab | does not start | the same, XNA 4.0 cannot be installed (its `ngen.exe` is missing) |
 
 Without a visit to Compatibility 25 of 30 now start (before 23), with Wine 12.0-rc2 26. The Visual Basic 6 program counted in both was tested only before.
+
+### Phase 2: Bottler's windows in a real session
+
+A new user account, the whole desktop on a private display, installers opened by double-click:
+
+| Program | Installed | Dock icon and name | Document by double-click | Quit from the menu |
+| --- | --- | --- | --- | --- |
+| 7-Zip | yes | yes | no, it registers types only after they are ticked in its options | yes, also Command-Q |
+| IrfanView | yes | yes | yes | yes, also Command-Q |
+| KeePass | yes | yes | type registered, not opened | yes |
+| SumatraPDF (portable) | yes | yes | no, a portable program registers nothing | yes |
+| Notepad++ (from the list) | yes, without a desktop session | not tried here | not tried here | not tried here |
+
+- The 199 MB of shared software took about 10 s here; the Dock icon shows the progress. Two installers ran side by side.
+- IrfanView and 7-Zip still started after they were moved. No process was left after quitting. Outside the application only a log in `~/Library/Logs`, the document icons and the shared software remain.
+- **Not done:** a Visual Basic 6 program that lacks its runtime. The runtime comes from `web.archive.org`, which this computer cannot reach.
+- **Open:** types a program registers later need a second look at its registry (7-Zip). An application outside the Applications folders is called by its class in the menu bar ("7zfm"). WindowManager gives a title bar to small helper windows that ask for none (SumatraPDF, tray icons).
+- `Bottler/Tests/bottler.uitest` runs the list, a file that is no program, and a program without an installer.
 
 ### S1: linked prefix - passes with one change
 

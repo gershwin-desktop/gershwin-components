@@ -1,0 +1,234 @@
+/* Menus */
+"About %@" = "Über %@";
+"Hide %@" = "%@ ausblenden";
+"Hide Others" = "Andere ausblenden";
+"Show All" = "Alle einblenden";
+"Quit %@" = "%@ beenden";
+"File" = "Ablage";
+"Open..." = "Öffnen...";
+"Close" = "Schließen";
+"Edit" = "Bearbeiten";
+"Undo" = "Rückgängig";
+"Redo" = "Wiederholen";
+"Cut" = "Ausschneiden";
+"Copy" = "Kopieren";
+"Paste" = "Einsetzen";
+"Select All" = "Alles auswählen";
+"Window" = "Fenster";
+"Minimize" = "Minimieren";
+"Zoom" = "Zoomen";
+"Programs" = "Programme";
+"Progress" = "Fortschritt";
+"Installation Log" = "Installationsprotokoll";
+"Bring All to Front" = "Alle nach vorne bringen";
+
+/* Opening a file */
+"Open a Windows program" = "Windows-Programm öffnen";
+"Program:" = "Programm:";
+"Open \"%@\"?" = "„%@“ öffnen?";
+"It was downloaded from %@. Programs can harm your files, so open it only if you trust that site." = "Die Datei wurde von %@ geladen. Programme können Ihren Dateien schaden. Öffnen Sie sie nur, wenn Sie dieser Website vertrauen.";
+"It was downloaded from the Internet. Programs can harm your files, so open it only if you trust it." = "Die Datei wurde aus dem Internet geladen. Programme können Ihren Dateien schaden. Öffnen Sie sie nur, wenn Sie ihr vertrauen.";
+"Cancel" = "Abbrechen";
+"Open" = "Öffnen";
+"\"%@\" could not be opened." = "„%@“ konnte nicht geöffnet werden.";
+"It is in your Applications folder. Try to open it there." = "Das Programm liegt in Ihrem Ordner „Programme“. Versuchen Sie, es dort zu öffnen.";
+
+/* The list of programs */
+"Windows Programs" = "Windows-Programme";
+"Install" = "Installieren";
+"Try Again" = "Erneut versuchen";
+"Filter..." = "Filtern...";
+"Updating the list..." = "Liste wird aktualisiert...";
+"Getting the list..." = "Liste wird geladen...";
+"The list could not be updated." = "Die Liste konnte nicht aktualisiert werden.";
+"Also available without Windows: %@, in AppGarden." = "Auch ohne Windows erhältlich: %@, in AppGarden.";
+"These programs are not tested. Some may not work here." = "Diese Programme sind nicht getestet. Manche funktionieren hier vielleicht nicht.";
+"Getting the list of Windows programs" = "Die Liste der Windows-Programme wird geladen";
+"This is only needed once and takes a moment." = "Das ist nur einmal nötig und dauert einen Moment.";
+"The list of Windows programs is not available" = "Die Liste der Windows-Programme ist nicht verfügbar";
+"Check the network connection and try again." = "Prüfen Sie die Netzwerkverbindung und versuchen Sie es erneut.";
+"You can still open an installer you already have." = "Sie können trotzdem ein Installationsprogramm öffnen, das Sie schon haben.";
+"No Matching Programs" = "Keine passenden Programme";
+"Try fewer or other words, or open an installer you already have." = "Versuchen Sie es mit weniger oder anderen Wörtern, oder öffnen Sie ein Installationsprogramm, das Sie schon haben.";
+"The list of programs has an unknown form." = "Die Liste der Programme hat eine unbekannte Form.";
+"The list of programs is damaged." = "Die Liste der Programme ist beschädigt.";
+"The list of programs cannot be opened." = "Die Liste der Programme kann nicht geöffnet werden.";
+
+/* Questions and results */
+"Install the software needed for Windows programs?" = "Software für Windows-Programme installieren?";
+"It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB)." = "Damit laufen Windows-Programme auf diesem Computer. Alle verwenden sie gemeinsam, daher wird sie nur einmal geladen (%lld MB).";
+"Install required parts?" = "Benötigte Komponenten installieren?";
+"%@ may not start without these parts of Windows:" = "%@ startet ohne diese Windows-Komponenten vielleicht nicht:";
+"Together they are a download of %lld MB." = "Zusammen werden %lld MB geladen.";
+"Together they are a download of at least %lld MB." = "Zusammen werden mindestens %lld MB geladen.";
+"%@ (%lld MB)" = "%@ (%lld MB)";
+"Skip" = "Überspringen";
+"Download %@ anyway?" = "%@ trotzdem laden?";
+"The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB)." = "Der Hersteller hat die Datei am %@ geändert, nachdem die Liste zuletzt aktualisiert wurde. Ob sie noch die in der Liste beschriebene ist, zeigt sich erst nach dem Laden (%lld MB).";
+"Download" = "Laden";
+"Install %@ anyway?" = "%@ trotzdem installieren?";
+"The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker." = "Die geladene Datei ist nicht die in der Liste beschriebene. Wahrscheinlich hat der Hersteller sie geändert, seit die Liste zuletzt aktualisiert wurde. Sie könnte aber auch beschädigt oder manipuliert sein. Wenn Sie nicht sicher sind, brechen Sie ab und laden Sie das Programm von der Website des Herstellers.";
+"Install Anyway" = "Trotzdem installieren";
+"Which program do you want to use?" = "Welches Programm möchten Sie verwenden?";
+"%@ comes with several programs. The new application opens the one you choose." = "%@ enthält mehrere Programme. Wählen Sie aus, welches geöffnet werden soll.";
+"Choose" = "Auswählen";
+"%@ is ready." = "%@ ist bereit.";
+"You can find it in your Applications folder." = "Sie finden das Programm in Ihrem Ordner „Programme“.";
+"%@ is installed, but it may not start." = "%@ ist installiert, startet aber vielleicht nicht.";
+"Some files that it needs are missing. The log lists them." = "Einige benötigte Dateien fehlen. Sie sind im Protokoll aufgeführt.";
+"Done" = "Fertig";
+"Show Log" = "Protokoll anzeigen";
+"%@ could not be installed." = "%@ konnte nicht installiert werden.";
+"OK" = "OK";
+
+/* Progress of an installation */
+"Installing %@" = "%@ wird installiert";
+"Preparing..." = "Vorbereitung...";
+"Stopping..." = "Wird gestoppt...";
+"Waiting for your answer..." = "Warten auf Ihre Antwort...";
+"Follow the steps in the installer's window." = "Folgen Sie den Schritten im Fenster des Installationsprogramms.";
+"Installer already closed?" = "Installationsprogramm schon geschlossen?";
+"Continue" = "Fortfahren";
+"Checking what was downloaded..." = "Geladene Daten werden geprüft...";
+"Downloading the software needed for Windows programs..." = "Software für Windows-Programme wird geladen...";
+"Looking for the program..." = "Programm wird gesucht...";
+"Downloading %@ %@..." = "%@ %@ wird geladen...";
+"Preparing Windows..." = "Windows wird vorbereitet...";
+"Unpacking..." = "Wird entpackt...";
+"Installing the %@..." = "%@ wird installiert...";
+"Installing the program..." = "Programm wird installiert...";
+"Looking at what was installed..." = "Installierte Dateien werden geprüft...";
+"Making the application..." = "Programm wird fertiggestellt...";
+"The installer asks something in its window..." = "Das Installationsprogramm fragt etwas in seinem Fenster...";
+"The installer does not go on. Please continue in its window..." = "Installation kommt nicht weiter. Bitte im Fenster fortfahren...";
+"The installer had a problem. Please continue in its window..." = "Problem bei der Installation. Bitte im Fenster fortfahren...";
+
+/* Only in the log or the terminal */
+"The installation was canceled." = "Die Installation wurde abgebrochen.";
+"The installer was said to be finished." = "Das Installationsprogramm wurde als beendet gemeldet.";
+"The program needs the file \"%@\", which is missing." = "Das Programm benötigt die Datei „%@“, die fehlt.";
+"%@ is ready: %@" = "%@ ist bereit: %@";
+"%@ needs a value." = "%@ benötigt einen Wert.";
+"\"%@\" is not an option." = "„%@“ ist keine Option.";
+"Only one of -openPath and -catalogBottleName can be used." = "Es kann nur entweder -openPath oder -catalogBottleName verwendet werden.";
+"Either -openPath or -catalogBottleName is needed." = "Entweder -openPath oder -catalogBottleName wird benötigt.";
+"Number (1):" = "Nummer (1):";
+"\nNobody answers. Use -program to name it." = "\nNiemand antwortet. Geben Sie das Programm mit -program an.";
+"The program needs parts of Windows that are missing:" = "Dem Programm fehlen diese Windows-Komponenten:";
+"Install it anyway? (y)es, (n)o:" = "Trotzdem installieren? (y) Ja, (n) Nein:";
+"\nNobody answers, so it is not installed." = "\nNiemand antwortet, daher wird es nicht installiert.";
+"Install them? (y)es, (s)kip, (c)ancel:" = "Installieren? (y) Ja, (s) Überspringen, (c) Abbrechen:";
+"\nNobody answers, so they are left out. Use -installMissing to install them." = "\nNiemand antwortet, daher werden sie weggelassen. Mit -installMissing werden sie installiert.";
+"There is no display. -noGui works in the terminal, but Windows installers need a display even then." = "Es gibt keinen Bildschirm. -noGui arbeitet im Terminal, aber Windows-Installationsprogramme benötigen auch dann einen Bildschirm.";
+"There is no display. Windows installers need one, even when they show nothing." = "Es gibt keinen Bildschirm. Windows-Installationsprogramme benötigen einen, auch wenn sie nichts anzeigen.";
+
+/* Errors: the file that was opened */
+"\"%@\" is not a Windows installer." = "„%@“ ist kein Windows-Installationsprogramm.";
+"\"%@\" is not a Windows program." = "„%@“ ist kein Windows-Programm.";
+"This is not a Windows program." = "Dies ist kein Windows-Programm.";
+"This program is for DOS, not for Windows." = "Dieses Programm ist für DOS, nicht für Windows.";
+"This program is for 16-bit Windows, which cannot be used here." = "Dieses Programm ist für 16-Bit-Windows, das hier nicht verwendet werden kann.";
+"The program file is damaged or incomplete." = "Die Programmdatei ist beschädigt oder unvollständig.";
+"The program file cannot be read: %s." = "Die Programmdatei kann nicht gelesen werden: %s.";
+"The zip file is damaged or has an unknown form." = "Die Zip-Datei ist beschädigt oder hat eine unbekannte Form.";
+
+/* Errors: the installation */
+"Canceled." = "Abgebrochen.";
+"Windows programs cannot be used on this kind of computer yet." = "Windows-Programme können auf dieser Art von Computer noch nicht verwendet werden.";
+"There is no program \"%@\" in the list." = "Es gibt kein Programm „%@“ in der Liste.";
+"Did you mean one of these: %@?" = "Meinten Sie eines von diesen: %@?";
+"%@ comes in a form that cannot be installed here." = "%@ liegt in einer Form vor, die hier nicht installiert werden kann.";
+"The list describes this program in a form that cannot be read. (%@)" = "Die Beschreibung dieses Programms in der Liste kann nicht gelesen werden. (%@)";
+"The installer was canceled or did not succeed (%d)." = "Das Installationsprogramm wurde abgebrochen oder ist fehlgeschlagen (%d).";
+"No program was found that could be started." = "Es wurde kein Programm gefunden, das gestartet werden kann.";
+"There is no program \"%@\", only: %@." = "Es gibt kein Programm „%@“, nur: %@.";
+"The program has no usable name." = "Das Programm hat keinen brauchbaren Namen.";
+"\"%@\" is already in your Applications folder." = "„%@“ ist bereits in Ihrem Ordner „Programme“.";
+"The Windows folder could not be prepared." = "Der Windows-Ordner konnte nicht vorbereitet werden.";
+"The %@ could not be installed (%d)." = "%@ konnte nicht installiert werden (%d).";
+"The required part \"%@\" is not in the list." = "Die benötigte Komponente „%@“ ist nicht in der Liste.";
+"The required part \"%@\" cannot be installed here." = "Die benötigte Komponente „%@“ kann hier nicht installiert werden.";
+"The program \"%@\" is needed for a required part and is not installed." = "Für eine benötigte Komponente fehlt das Programm „%@“.";
+"The list of fonts cannot be read." = "Die Liste der Schriften kann nicht gelesen werden.";
+
+/* Errors: downloads */
+"The download tool (curl) is missing." = "Das Programm zum Laden (curl) fehlt.";
+"The download was stopped." = "Das Laden wurde gestoppt.";
+"The download from %@ failed (curl exit %d)." = "Das Laden von %@ ist fehlgeschlagen (curl-Status %d).";
+"The file from %@ was not used, because it is not the one the list describes. It may have been changed by its maker, damaged or tampered with." = "Die Datei von %@ wurde nicht verwendet, weil sie nicht die in der Liste beschriebene ist. Vielleicht hat der Hersteller sie geändert, oder sie wurde beschädigt oder manipuliert.";
+"The download from %@ ended before it was complete. Try again." = "Das Laden von %@ endete, bevor es vollständig war. Versuchen Sie es erneut.";
+"%@ sent something else than an installer, perhaps a web page or an incomplete file. Try again later." = "%@ hat kein Installationsprogramm gesendet, sondern vielleicht eine Webseite oder eine unvollständige Datei. Versuchen Sie es später erneut.";
+"The downloaded file could not be stored: %s." = "Die geladene Datei konnte nicht gesichert werden: %s.";
+"Could not download the catalog (curl exit %d)." = "Der Katalog konnte nicht geladen werden (curl-Status %d).";
+"The catalog server returned an error (HTTP %d)." = "Der Server des Katalogs hat einen Fehler gemeldet (HTTP %d).";
+"The downloaded catalog is empty." = "Der geladene Katalog ist leer.";
+"The downloaded catalog is not valid." = "Der geladene Katalog ist ungültig.";
+"The catalog cache directory is unavailable." = "Der Zwischenspeicher für den Katalog ist nicht verfügbar.";
+"The catalog address is invalid." = "Die Adresse des Katalogs ist ungültig.";
+"The catalog download tool (curl) is missing." = "Das Programm zum Laden des Katalogs (curl) fehlt.";
+
+/* Errors: files and folders */
+"The archive tool (tar) is missing." = "Das Archivprogramm (tar) fehlt.";
+"The archive \"%@\" could not be unpacked." = "Das Archiv „%@“ konnte nicht entpackt werden.";
+"The archive \"%@\" does not hold what was expected." = "Das Archiv „%@“ enthält nicht das Erwartete.";
+"The software needed for Windows programs could not be recorded: %s." = "Die Software für Windows-Programme konnte nicht eingetragen werden: %s.";
+"\"%@\" cannot be written." = "„%@“ kann nicht geschrieben werden.";
+"\"%@\" cannot be written: %s." = "„%@“ kann nicht geschrieben werden: %s.";
+"\"%@\" cannot be read: %s." = "„%@“ kann nicht gelesen werden: %s.";
+"\"%s\" cannot be used: %s." = "„%s“ kann nicht verwendet werden: %s.";
+"\"%@\" is missing." = "„%@“ fehlt.";
+"The file \"%@\" could not be written." = "Die Datei „%@“ konnte nicht geschrieben werden.";
+"The file \"%@\" is missing or damaged." = "Die Datei „%@“ fehlt oder ist beschädigt.";
+"The file \"%@\" could not be changed: %s." = "Die Datei „%@“ konnte nicht geändert werden: %s.";
+"The folder \"%@\" is missing." = "Der Ordner „%@“ fehlt.";
+"The folder \"%@\" cannot be read." = "Der Ordner „%@“ kann nicht gelesen werden.";
+"The folder \"%@\" could not be linked: %s." = "Der Ordner „%@“ konnte nicht verknüpft werden: %s.";
+
+/* A finished application when it starts */
+"This application is damaged." = "Dieses Programm ist beschädigt.";
+"The software needed for Windows programs is missing or damaged. Open Bottler to install it again." = "Die Software für Windows-Programme fehlt oder ist beschädigt. Öffnen Sie Bottler, um sie erneut zu installieren.";
+"The program \"%@\" is missing." = "Das Programm „%@“ fehlt.";
+
+/* Amounts and time left */
+"%@ kB" = "%@ kB";
+"%@ MB" = "%@ MB";
+"%@ GB" = "%@ GB";
+"%@ downloaded" = "%@ geladen";
+"%@ of %@ downloaded" = "%@ von %@ geladen";
+"%ld of %ld files" = "%ld von %ld Dateien";
+"About %lu seconds" = "Etwa %lu Sekunden";
+"About a minute" = "Etwa eine Minute";
+"About %lu minutes" = "Etwa %lu Minuten";
+"About an hour" = "Etwa eine Stunde";
+"About %lu hours" = "Etwa %lu Stunden";
+"Stop" = "Stoppen";
+
+/* Parts of Windows */
+".NET %@ runtime" = ".NET %@-Laufzeitumgebung";
+".NET %@ runtime for web programs" = ".NET %@-Laufzeitumgebung fürs Web";
+".NET Framework 4.8" = ".NET Framework 4.8";
+"DirectPlay network play" = "Netzwerkspiel mit DirectPlay";
+"DirectX game audio" = "Audio für Spiele mit DirectX";
+"FAudio sound" = "Ton mit FAudio";
+"Gallium Nine graphics" = "Grafik mit Gallium Nine";
+"Games for Windows Live" = "Games for Windows Live";
+"Internet Explorer" = "Internet Explorer";
+"NVIDIA graphics interface" = "NVIDIA-Grafikschnittstelle";
+"OpenAL sound" = "Ton mit OpenAL";
+"Visual Basic 5 runtime" = "Laufzeitumgebung für Visual Basic 5";
+"Visual Basic 6 controls" = "Paket der Steuerelemente für Visual Basic 6";
+"Visual Basic 6 runtime" = "Laufzeitumgebung für Visual Basic 6";
+"Visual Basic runtime" = "Laufzeitumgebung für Visual Basic";
+"Visual C++ 2003 runtime" = "Laufzeitumgebung für Visual C++ 2003";
+"Visual C++ 2005 runtime" = "Laufzeitumgebung für Visual C++ 2005";
+"Visual C++ 2008 runtime" = "Laufzeitumgebung für Visual C++ 2008";
+"Visual C++ 2010 runtime" = "Laufzeitumgebung für Visual C++ 2010";
+"Visual C++ 2012 runtime" = "Laufzeitumgebung für Visual C++ 2012";
+"Visual C++ 2013 runtime" = "Laufzeitumgebung für Visual C++ 2013";
+"Visual C++ 6 runtime" = "Laufzeitumgebung für Visual C++ 6";
+"Visual C++ runtime" = "Laufzeitumgebung für Visual C++";
+"Windows Media Player" = "Windows Media Player";
+"Windows Script" = "Windows Script";
+"XML services 3" = "XML-Unterstützung 3";
+"XML services 4" = "XML-Unterstützung 4";
+"XML services 6" = "XML-Unterstützung 6";

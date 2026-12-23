@@ -97,7 +97,8 @@ static BOOL isComplete(id entry)
 {
     NSMutableArray *parts = [NSMutableArray array];
     for (NSDictionary *part in [[_entries objectForKey:identifier] objectForKey:BTTestedParts]) {
-        [parts addObject:[BTPartMatch matchWithTitle:[part objectForKey:BTTestedPartTitle]
+        NSString *title = [part objectForKey:BTTestedPartTitle];
+        [parts addObject:[BTPartMatch matchWithTitle:[[NSBundle mainBundle] localizedStringForKey:title value:nil table:nil]
                                                entry:[part objectForKey:BTTestedPartEntry]
                                            megabytes:[[part objectForKey:BTTestedPartMegabytes] longLongValue]]];
     }

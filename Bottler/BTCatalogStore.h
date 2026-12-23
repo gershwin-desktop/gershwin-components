@@ -36,12 +36,19 @@
 /** The manifest of the newest version, checked against the list. */
 - (BTManifest *)manifestForEntry:(BTCatalogEntry *)entry error:(NSError **)error;
 /**
+ * When the list was last given this version, or nil when that is not known.
+ * Only the history of the list knows: its server renews the dates of all files.
+ */
+- (NSDate *)dateOfManifest:(BTManifest *)manifest;
++ (NSDate *)dateWithHistory:(NSData *)data;
+/**
  * Downloads an installer into the folder and returns its path; the name is
- * the one the address ends with.
+ * the one the address ends with.  unexpectedFile as for BTDownload.
  */
 - (NSString *)downloadInstaller:(BTInstaller *)installer
                      intoFolder:(NSString *)folder
                        progress:(BTDownloadProgress)progress
+                 unexpectedFile:(BTDownloadUnexpectedFile)unexpectedFile
                           error:(NSError **)error;
 
 @end

@@ -377,7 +377,7 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
     return ok ? run : nil;
 }
 
-- (BOOL)runInstaller:(NSString *)path inPrefix:(BTPrefix *)prefix error:(NSError **)error
+- (BOOL)runInstaller:(NSString *)path inPrefix:(BTPrefix *)prefix entries:(NSDictionary *)entries error:(NSError **)error
 {
     BTInstallerRun *run = nil;
     if (_silentArguments != nil) {
@@ -386,16 +386,24 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
             return run != nil;
         }
         [self tell:[run isStuck]
-            ? NSLocalizedString(@"The installer does not go on by itself. Please continue in its window...", @"Installation status")
+            ? NSLocalizedString(@"The installer does not go on. Please continue in its window...", @"Installation status")
             : NSLocalizedString(@"The installer had a problem. Please continue in its window...", @"Installation status")];
     }
     run = [self runInstaller:path options:_installerArguments longestQuiet:0 inPrefix:prefix error:error];
-    if (run != nil && ![run isEndRequested] && ![run succeededWithCodes:_successCodes]) {
+    if (run == nil || [run isEndRequested] || [run succeededWithCodes:_successCodes]) {
+        return run != nil;
+    }
+    /* Some end with any number after they said in their window that all went
+       well (IrfanView: 100).  What they registered tells more. */
+    [prefix stop];
+    NSMutableSet *added = [NSMutableSet setWithArray:[uninstallEntries(prefix) allKeys]];
+    [added minusSet:[NSSet setWithArray:[entries allKeys]]];
+    if ([added count] == 0) {
         return fail(error, BTInstallationErrorInstaller, [NSString stringWithFormat:
             NSLocalizedString(@"The installer was canceled or did not succeed (%d).", @"Error with a number"),
             [run exitStatus]]);
     }
-    return run != nil;
+    return YES;
 }
 
 - (BTProgramChoice *)choiceOf:(NSArray *)choices needsAnswer:(BOOL)needsAnswer error:(NSError **)error
@@ -723,7 +731,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         NSSet *files = filesInPrefix(prefix);
         NSDictionary *entries = uninstallEntries(prefix);
         [self tell:NSLocalizedString(@"Installing the program...", @"Installation status")];
-        if (![self runInstaller:installer inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
+        if (![self runInstaller:installer inPrefix:prefix entries:entries error:error] || ![self goesOnWithError:error]) {
             return NO;
         }
         [self tell:NSLocalizedString(@"Looking at what was installed...", @"Installation status")];

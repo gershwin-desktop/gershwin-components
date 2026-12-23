@@ -91,7 +91,7 @@ static BOOL fail(NSError **error, NSString *text)
 {
     if ([[NSFileManager defaultManager] fileExistsAtPath:[self destination]]) {
         return fail(error, [NSString stringWithFormat:
-            NSLocalizedString(@"\"%@\" already exists.", @"Error with a path"), [self destination]]);
+            NSLocalizedString(@"\"%@\" is already in your Applications folder.", @"Error with a program name"), _name]);
     }
     return YES;
 }
@@ -115,6 +115,27 @@ static BOOL fail(NSError **error, NSString *text)
     return [data writeToFile:path options:NSDataWritingAtomic error:NULL]
         || fail(error, [NSString stringWithFormat:
             NSLocalizedString(@"\"%@\" cannot be written.", @"Error with a path"), path]);
+}
+
+/* The launcher looks for its texts in its own application.  Only for these:
+   what Bottler says about itself in InfoPlist.strings is not true of others. */
+- (BOOL)copyTextsFromFolder:(NSString *)folder error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *name in [fm contentsOfDirectoryAtPath:folder error:error]) {
+        if (![[name pathExtension] isEqual:@"lproj"]) {
+            continue;
+        }
+        NSString *language = [[self resources] stringByAppendingPathComponent:name];
+        if (![fm createDirectoryAtPath:language withIntermediateDirectories:YES attributes:nil error:error]
+            || ![fm copyItemAtPath:[[folder stringByAppendingPathComponent:name]
+                                       stringByAppendingPathComponent:@"Localizable.strings"]
+                            toPath:[language stringByAppendingPathComponent:@"Localizable.strings"]
+                             error:error]) {
+            return NO;
+        }
+    }
+    return YES;
 }
 
 - (BOOL)writeInfo:(NSDictionary *)info
@@ -153,6 +174,9 @@ static BOOL fail(NSError **error, NSString *text)
             copyItemAtPath:menus
                     toPath:[[self resources] stringByAppendingPathComponent:BTWindowsMenusFolderName]
                      error:error]) {
+        return NO;
+    }
+    if (![self copyTextsFromFolder:[launcherPath stringByDeletingLastPathComponent] error:error]) {
         return NO;
     }
     NSString *launcher = [_work stringByAppendingPathComponent:_name];

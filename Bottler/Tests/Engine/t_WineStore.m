@@ -49,7 +49,7 @@ int main(void)
         ^NSData *(NSString *path, NSDictionary *headers) {
             (void)headers;
             NSData *body = [NSData dataWithContentsOfFile:[root stringByAppendingString:path]];
-            NSString *head = [NSString stringWithFormat:@"HTTP/1.1 %@\r\nContent-Length: %lu\r\nConnection: close\r\n\r\n",
+            NSString *head = [NSString stringWithFormat:@"HTTP/1.1 %@\r\nContent-Length: %lu\r\nLast-Modified: Mon, 08 Dec 2025 14:08:03 GMT\r\nConnection: close\r\n\r\n",
                               body == nil ? @"404 Not Found" : @"200 OK", (unsigned long)[body length]];
             NSMutableData *answer = [[[head dataUsingEncoding:NSUTF8StringEncoding] mutableCopy] autorelease];
             [answer appendData:body ?: [NSData data]];
@@ -102,6 +102,38 @@ int main(void)
         } error:&error]
          && asked == (long long)[[fm attributesOfItemAtPath:wineArchive error:NULL] fileSize],
          "the server is asked for a size nobody told");
+
+    /* A file with another checksum: the caller decides, and only when it wants to. */
+    NSString *address = [base stringByAppendingString:@"/abc"];
+    NSString *file = [root stringByAppendingPathComponent:@"downloaded"];
+    __block int questions = 0;
+    __block NSError *reason = nil;
+    __block BOOL keeps = NO;
+    BTDownloadUnexpectedFile decide = ^BOOL (NSString *path, NSError **problem) {
+        questions += [readFile(path) isEqual:@"abc"];
+        *problem = reason;
+        return keeps;
+    };
+    NSError **problem = &error;
+    BOOL (^download)(NSString *) = ^BOOL (NSString *sha256) {
+        return [BTDownload downloadURLString:address toPath:file sha256:sha256 size:0 progress:nil
+                              unexpectedFile:decide error:problem];
+    };
+    NSString *other = [@"" stringByPaddingToLength:64 withString:@"0" startingAtIndex:0];
+    PASS(!download(other) && questions == 1 && [error code] == BTDownloadErrorChecksum
+         && ![fm fileExistsAtPath:file], "refused without a reason: the usual error, and the file is gone");
+    PASS([[error localizedDescription] rangeOfString:@"not the one the list describes"].length > 0,
+         "the error says it without speaking of checksums");
+    reason = [NSError errorWithDomain:@"mine" code:7 userInfo:nil];
+    PASS(!download(other) && [[error domain] isEqual:@"mine"] && ![fm fileExistsAtPath:file],
+         "refused with a reason: that is the error, and the file is gone");
+    keeps = YES;
+    PASS(download(other) && questions == 3 && [readFile(file) isEqual:@"abc"], "kept when the caller says so");
+    PASS(download([BTDownload sha256OfFile:[root stringByAppendingPathComponent:@"abc"]]) && questions == 3,
+         "the expected file raises no question");
+    NSDate *date = nil;
+    PASS([BTDownload sizeOfURLString:address changeDate:&date] == 3
+         && [date timeIntervalSince1970] == 1765202883, "size and date of the file on the server");
 
     PASS([store installParts:parts progress:nil error:&error], "Wine is installed");
     PASS([store isInstalled] && [[store changedFiles] count] == 0, "and unchanged");

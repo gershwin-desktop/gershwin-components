@@ -335,7 +335,7 @@ static BOOL EachRow(sqlite3 *database, const char *query, BOOL (^block)(sqlite3_
     });
     if (!ok || !known)
     {
-        return CatalogError(BTCatalogErrorFormat, @"The list of programs has an unknown form.");
+        return CatalogError(BTCatalogErrorFormat, NSLocalizedString(@"The list of programs has an unknown form.", @"Error"));
     }
 
     NSMutableDictionary *tags = [NSMutableDictionary dictionary];
@@ -385,7 +385,7 @@ static BOOL EachRow(sqlite3 *database, const char *query, BOOL (^block)(sqlite3_
     });
     if (!ok)
     {
-        return CatalogError(BTCatalogErrorFormat, @"The list of programs is damaged.");
+        return CatalogError(BTCatalogErrorFormat, NSLocalizedString(@"The list of programs is damaged.", @"Error"));
     }
     [entries sortUsingDescriptors:[NSArray arrayWithObjects:
         [NSSortDescriptor sortDescriptorWithKey:@"name" ascending:YES selector:@selector(caseInsensitiveCompare:)],
@@ -411,7 +411,8 @@ static BOOL EachRow(sqlite3 *database, const char *query, BOOL (^block)(sqlite3_
     NSError *problem = nil;
     if (sqlite3_open_v2([path fileSystemRepresentation], &database, SQLITE_OPEN_READONLY, NULL) != SQLITE_OK)
     {
-        problem = CatalogError(BTCatalogErrorCannotRead, @"The list of programs cannot be opened.");
+        problem = CatalogError(BTCatalogErrorCannotRead,
+                               NSLocalizedString(@"The list of programs cannot be opened.", @"Error"));
     }
     else
     {

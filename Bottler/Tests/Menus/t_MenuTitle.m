@@ -40,6 +40,8 @@ int main(void)
     PASS(shortcut(@"F5", NSF5FunctionKey, 0, NO), "a function key alone");
     PASS(shortcut(@"Shift+F3", NSF3FunctionKey, NSShiftKeyMask, NO), "and with Shift");
     PASS(shortcut(@"Alt+F4", NSF4FunctionKey, NSAlternateKeyMask, NO), "and with Alt");
+    PASS(shortcut(@"Ctrl+Q", 'q', NSControlKeyMask, NO), "Command-Q stays for Quit");
+    PASS(shortcut(@"Ctrl+Shift+Q", 'q', NSCommandKeyMask | NSShiftKeyMask, YES), "with another key it is free");
     PASS(shortcut(@"Ctrl+Tab", '\t', NSControlKeyMask, NO), "Control-Tab must not become Command-Tab");
     PASS(shortcut(@"Ctrl+F4", NSF4FunctionKey, NSControlKeyMask, NO), "nor Control-F4 the end of the program");
     PASS(shortcut(@"Entf", NSDeleteFunctionKey, 0, NO), "a German key name");

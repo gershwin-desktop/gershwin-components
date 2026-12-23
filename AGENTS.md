@@ -243,7 +243,10 @@ to the SYSTEM domain unless noted.
   `PlayerPodcastDirectoryURL`/`PlayerRadioDirectoryURL` defaults (file://), so
   no script needs the Internet.
 - `Bottler/Tests/Unit/` (program files, the winget list and manifests, the
-  matching of missing libraries, the .NET runtime a program names) and
+  matching of missing libraries, the .NET runtime a program names;
+  `t_Translations`: every text of the sources and every part's title is in
+  the `Localizable.strings` of each language, with the same values in the
+  same order, and none is unused, so a new text needs all three) and
   `Bottler/Tests/Engine/` (shared Wine,
   Windows folder, shortcuts, document types and icons, a whole installation
   with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
@@ -261,6 +264,10 @@ to the SYSTEM domain unless noted.
   uniquely named pasteboard). `Books/Tests/Live/copy_check.sh <N>` drags
   across two paragraphs in a claimed uitest slot, presses Command-C and checks
   the slot user's pasteboard.
+- `Bottler/Tests/bottler.uitest`: the windows in a real session: the list, a
+  file that is no program, a program without an installer that becomes an
+  application, opening it, and one that cannot be opened (needs the network
+  the first time).
 - `Bottler/Tests/Menus/`: the menus of Windows programs in the menu bar:
   `t_MenuTitle` and `t_MenuAnswer` (titles, shortcuts and whole menus as
   Menu wants them, damaged and oversized answers), `t_MenuStream` (the lines

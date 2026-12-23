@@ -282,9 +282,10 @@ static BTPartVerb *PreferredVerb(NSArray *verbs, NSArray *patterns)
         {
             continue;
         }
+        NSString *title = [[NSBundle mainBundle] localizedStringForKey:[rule objectForKey:@"Title"] value:nil table:nil];
         BTPartMatch *match = [[[BTPartMatch alloc] initWithFile:name architecture:architecture candidates:names
                                                            verb:[verb name] winget:winget
-                                                          title:[rule objectForKey:@"Title"]
+                                                          title:title
                                                          family:[rule objectForKey:@"Family"]] autorelease];
         if (winget == nil)
         {

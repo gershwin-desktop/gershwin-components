@@ -256,9 +256,17 @@ int main(void)
   taken = MenuQuitTakeQuitFromMenu(menu);
   PASS([taken count] == 2 && [menu numberOfItems] == 3,
        "between two separators, Exit goes with one of them");
+  NSMenuItem *leave = [[taken objectAtIndex: 0] objectForKey: @"item"];
+  PASS(MenuQuitGiveQuitKey(leave) && [[leave keyEquivalent] isEqualToString: @"q"]
+       && [leave keyEquivalentModifierMask] == NSCommandKeyMask, "without a key it gets Command-Q");
+  PASS(!MenuQuitGiveQuitKey(leave), "only once");
   MenuQuitPutBack(taken);
   PASS([menu numberOfItems] == 5 && [[[menu itemAtIndex: 2] title] isEqualToString: @"Exit"],
        "and both come back where they were");
+  PASS([[leave keyEquivalent] length] == 0 && [leave keyEquivalentModifierMask] == 0, "without the key");
+  NSMenuItem *controlQ = Item(@"Quit", @"q", NSControlKeyMask);
+  PASS(!MenuQuitGiveQuitKey(controlQ) && [controlQ keyEquivalentModifierMask] == NSControlKeyMask,
+       "a program that knows the Q key keeps its own");
 
   NSMenu *nested = MenuWith(@"File", @[ Item(@"Open", @"o", NSCommandKeyMask) ]);
   PASS(MenuQuitTakeQuitFromMenu([[nested itemAtIndex: 0] submenu]) == nil, "a menu without Quit gives nothing");

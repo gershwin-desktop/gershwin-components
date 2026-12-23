@@ -16,6 +16,15 @@ static NSError *errorWithText(NSString *text)
                            userInfo:@{NSLocalizedDescriptionKey: text}];
 }
 
+static NSError *cancellation(void)
+{
+    return [NSError errorWithDomain:BTInstallationErrorDomain code:BTInstallationErrorCanceled
+                           userInfo:@{NSLocalizedDescriptionKey: NSLocalizedString(@"Canceled.", @"Error")}];
+}
+
+/* From here on it is worth asking before a download that may be in vain. */
+static const long long largeDownload = 100000000;
+
 @implementation BTTask
 
 @synthesize delegate = _delegate;
@@ -132,8 +141,7 @@ static NSError *errorWithText(NSString *text)
     }
     /* A damaged one was agreed to before. */
     if (![store isInstalled] && ![_delegate task:self mayDownloadSupportOfSize:size]) {
-        *error = [NSError errorWithDomain:BTInstallationErrorDomain code:BTInstallationErrorCanceled
-                                 userInfo:@{NSLocalizedDescriptionKey: NSLocalizedString(@"Canceled.", @"Error")}];
+        *error = cancellation();
         return nil;
     }
     [_delegate task:self didBegin:
@@ -163,6 +171,41 @@ static NSError *errorWithText(NSString *text)
         *error = errorWithText(text);
     }
     return entry;
+}
+
+/* Only a hint: servers may know no date, and the same file can have a new one. */
+- (BOOL)mayDownloadInstaller:(BTInstaller *)installer ofManifest:(BTManifest *)manifest fromList:(BTCatalogStore *)list
+{
+    NSDate *changed = nil;
+    long long size = [BTDownload sizeOfURLString:[[installer URL] absoluteString] changeDate:&changed];
+    if (size < largeDownload || changed == nil) {
+        return YES;
+    }
+    NSDate *listed = [list dateOfManifest:manifest];
+    return listed == nil || [changed compare:listed] != NSOrderedDescending
+        || [_delegate task:self mayDownloadInstallerOfSize:size changedAt:changed];
+}
+
+- (BTDownloadUnexpectedFile)unexpectedFileFromURL:(NSURL *)url
+{
+    return [[^BOOL (NSString *path, NSError **error) {
+        if (![BTInstallation checkFileAtPath:path error:NULL]) {
+            *error = errorWithText([NSString stringWithFormat:NSLocalizedString(
+                @"%@ sent something else than an installer, perhaps a web page or an incomplete file. Try again later.",
+                @"Error with server"), [url host]]);
+            return NO;
+        }
+        switch ([_delegate taskDidGetUnexpectedFile:self]) {
+            case BTUnexpectedFileInstall:
+                return ![self isCanceled];
+            case BTUnexpectedFileCancel:
+                *error = cancellation();
+                break;
+            case BTUnexpectedFileRefuse:
+                break;
+        }
+        return NO;
+    } copy] autorelease];
 }
 
 /* Downloads into the folder and returns what is left to be done. */
@@ -197,9 +240,14 @@ static NSError *errorWithText(NSString *text)
     if (![writer checkDestinationWithError:error]) {
         return nil;
     }
+    if (![self mayDownloadInstaller:installer ofManifest:manifest fromList:list]) {
+        *error = cancellation();
+        return nil;
+    }
     [_delegate task:self didBegin:[NSString stringWithFormat:
         NSLocalizedString(@"Downloading %@ %@...", @"Status with name and version"), [manifest name], [manifest version]]];
-    NSString *path = [list downloadInstaller:installer intoFolder:folder progress:[self progress] error:error];
+    NSString *path = [list downloadInstaller:installer intoFolder:folder progress:[self progress]
+                              unexpectedFile:[self unexpectedFileFromURL:[installer URL]] error:error];
     if (path == nil) {
         return nil;
     }

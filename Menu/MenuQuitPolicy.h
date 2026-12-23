@@ -85,8 +85,13 @@ BOOL MenuQuitTitleNamesApplication(NSString *title, NSArray *names);
    first (key "item"); nil when the menu has no Quit. */
 NSArray *MenuQuitTakeQuitFromMenu(NSMenu *menu);
 
+/* Gives a Quit that was taken Command-Q when it has another key (Alt-F4 of
+   Windows programs) or none, and says so: the program does not know that
+   key then. */
+BOOL MenuQuitGiveQuitKey(NSMenuItem *quit);
+
 /* Puts what MenuQuitTakeQuitFromMenu took back where it was, under the
-   label it had, unless that menu has a Quit again (the program filled it
+   label and with the key it had, unless that menu has a Quit again (the program filled it
    anew meanwhile). */
 void MenuQuitPutBack(NSArray *taken);
 

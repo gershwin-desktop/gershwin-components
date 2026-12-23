@@ -85,6 +85,39 @@ static long long megabytes(long long bytes)
                                 choices:nil] autorelease];
 }
 
++ (instancetype)changedInstallerQuestionForName:(NSString *)name size:(long long)size date:(NSDate *)date
+{
+    NSDateFormatter *formatter = [[[NSDateFormatter alloc] init] autorelease];
+    [formatter setDateStyle:NSDateFormatterMediumStyle];
+    [formatter setTimeStyle:NSDateFormatterNoStyle];
+    NSString *text = [NSString stringWithFormat:NSLocalizedString(
+        @"The maker changed the file on %@, after the list was last updated. Whether it is still the one "
+        @"the list describes is known only after the download (%lld MB).",
+        @"Below the question whether to download, with a date and the size of the download"),
+        [formatter stringFromDate:date], megabytes(size)];
+    return [[[self alloc] initWithTitle:[NSString stringWithFormat:
+                                            NSLocalizedString(@"Download %@ anyway?", @"Question with a program name"), name]
+                                   text:text
+                          defaultButton:NSLocalizedString(@"Download", @"Button")
+                           cancelButton:cancelText()
+                            otherButton:nil
+                                choices:nil] autorelease];
+}
+
++ (instancetype)unexpectedFileQuestionForName:(NSString *)name
+{
+    return [[[self alloc] initWithTitle:[NSString stringWithFormat:
+                                            NSLocalizedString(@"Install %@ anyway?", @"Question with a program name"), name]
+                                   text:NSLocalizedString(
+        @"The downloaded file is not the one the list describes. The maker has probably changed it since the list "
+        @"was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get "
+        @"the program from the website of its maker.", @"Below the question whether to install a file anyway")
+                          defaultButton:cancelText()
+                           cancelButton:nil
+                            otherButton:NSLocalizedString(@"Install Anyway", @"Button, uses a file that is not the expected one")
+                                choices:nil] autorelease];
+}
+
 /* The parts of the list together, or nil when their own sizes say enough. */
 static NSString *totalOfParts(NSArray *parts)
 {

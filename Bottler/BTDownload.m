@@ -55,23 +55,49 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
     return text;
 }
 
-+ (long long)sizeOfURLString:(NSString *)urlString
+/* What curl writes, or nil when it failed. */
+static NSData *outputOfCurl(NSArray *arguments)
 {
     NSString *curl = BWToolPath(@"curl");
     if (curl == nil) {
-        return 0;
+        return nil;
     }
     NSPipe *pipe = [NSPipe pipe];
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:curl];
-    [task setArguments:@[@"-fsIL", @"--proto", @"=http,https", @"--proto-redir", @"=http,https", @"--max-time", @"15",
-                         @"-o", @"/dev/null", @"-w", @"%header{content-length}", @"--", urlString]];
+    [task setArguments:[@[@"--proto", @"=http,https", @"--proto-redir", @"=http,https"]
+        arrayByAddingObjectsFromArray:arguments]];
     [task setStandardOutput:pipe];
     [task launch];
     NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
     [task waitUntilExit];
-    NSString *text = [[[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding] autorelease];
-    return [task terminationStatus] == 0 ? MAX(0, [text longLongValue]) : 0;
+    return [task terminationStatus] == 0 ? data : nil;
+}
+
++ (long long)sizeOfURLString:(NSString *)urlString
+{
+    return [self sizeOfURLString:urlString changeDate:NULL];
+}
+
++ (long long)sizeOfURLString:(NSString *)urlString changeDate:(NSDate **)date
+{
+    NSData *data = outputOfCurl(@[@"-fsIL", @"--max-time", @"15", @"-o", @"/dev/null",
+                                  @"-w", @"%header{content-length}\n%header{last-modified}", @"--", urlString]);
+    NSString *text = [[[NSString alloc] initWithData:data ?: [NSData data] encoding:NSASCIIStringEncoding] autorelease];
+    NSArray *lines = [text componentsSeparatedByString:@"\n"];
+    if (date != NULL) {
+        NSDateFormatter *formatter = [[[NSDateFormatter alloc] init] autorelease];
+        [formatter setLocale:[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease]];
+        [formatter setTimeZone:[NSTimeZone timeZoneForSecondsFromGMT:0]];
+        [formatter setDateFormat:@"EEE, dd MMM yyyy HH:mm:ss 'GMT'"];
+        *date = [lines count] > 1 ? [formatter dateFromString:[lines objectAtIndex:1]] : nil;
+    }
+    return MAX(0, [[lines objectAtIndex:0] longLongValue]);
+}
+
++ (NSData *)dataOfURLString:(NSString *)urlString
+{
+    return outputOfCurl(@[@"-fsL", @"--max-time", @"10", @"--max-filesize", @"1000000", @"--", urlString]);
 }
 
 + (BOOL)downloadURLString:(NSString *)urlString
@@ -79,6 +105,18 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
                    sha256:(NSString *)sha256
                      size:(long long)size
                  progress:(BTDownloadProgress)progress
+                    error:(NSError **)error
+{
+    return [self downloadURLString:urlString toPath:path sha256:sha256 size:size progress:progress
+                    unexpectedFile:nil error:error];
+}
+
++ (BOOL)downloadURLString:(NSString *)urlString
+                   toPath:(NSString *)path
+                   sha256:(NSString *)sha256
+                     size:(long long)size
+                 progress:(BTDownloadProgress)progress
+           unexpectedFile:(BTDownloadUnexpectedFile)unexpectedFile
                     error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
@@ -125,14 +163,32 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
     if (canceled) {
         code = BTDownloadErrorCanceled;
         problem = NSLocalizedString(@"The download was stopped.", @"Error");
+    } else if ([task terminationStatus] == 18) {
+        problem = [NSString stringWithFormat:
+            NSLocalizedString(@"The download from %@ ended before it was complete. Try again.", @"Error with server"),
+            [[NSURL URLWithString:urlString] host]];
     } else if ([task terminationStatus] != 0) {
         problem = [NSString stringWithFormat:
             NSLocalizedString(@"The download from %@ failed (curl exit %d).", @"Error with server and status"),
             [[NSURL URLWithString:urlString] host], [task terminationStatus]];
     } else if (![[self sha256OfFile:partial] isEqual:expected]) {
+        if (unexpectedFile != nil && rename([partial fileSystemRepresentation], [path fileSystemRepresentation]) == 0) {
+            NSError *reason = nil;
+            if (unexpectedFile(path, &reason)) {
+                return YES;
+            }
+            [fm removeItemAtPath:path error:NULL];
+            if (reason != nil) {
+                if (error != NULL) {
+                    *error = reason;
+                }
+                return NO;
+            }
+        }
         code = BTDownloadErrorChecksum;
         problem = [NSString stringWithFormat:
-            NSLocalizedString(@"The file from %@ is not the one that was expected. It was deleted.",
+            NSLocalizedString(@"The file from %@ was not used, because it is not the one the list describes. "
+                              @"It may have been changed by its maker, damaged or tampered with.",
                               @"Error with server"),
             [[NSURL URLWithString:urlString] host]];
     }

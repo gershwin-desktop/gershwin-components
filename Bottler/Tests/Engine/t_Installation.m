@@ -121,11 +121,17 @@ int main(void)
     PASS([installation(@"setup.exe") runWithError:&error] != nil, "a wish to restart Windows is a success");
     [fm removeItemAtPath:path error:NULL];
     putFile(root, @"status", @"5");
+    PASS([installation(@"setup.exe") runWithError:&error] != nil && [applications() count] == 1,
+         "an installer whose windows were seen is believed when it registered its program");
+    [fm removeItemAtPath:path error:NULL];
+    NSString *registry = readFile([root stringByAppendingPathComponent:@"registry"]);
+    putFile(root, @"registry", @"");
     PASS([installation(@"setup.exe") runWithError:&error] == nil
          && [error code] == BTInstallationErrorInstaller && [applications() count] == 0, "a failure leaves nothing");
     pad = installation(@"setup.exe");
     [pad setSuccessCodes:@[@261]];
     PASS([pad runWithError:&error] != nil, "unless the list calls it a success");
+    putFile(root, @"registry", registry);
     [fm removeItemAtPath:path error:NULL];
     putFile(root, @"status", @"0");
 

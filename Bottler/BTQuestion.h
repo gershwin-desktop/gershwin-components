@@ -43,6 +43,10 @@ typedef NS_ENUM(NSInteger, BTAnswer) {
 
 /** Before the download of the size that all Windows programs share. */
 + (instancetype)supportQuestionWithSize:(long long)size;
+/** Before the download of an installer that was changed after the list. */
++ (instancetype)changedInstallerQuestionForName:(NSString *)name size:(long long)size date:(NSDate *)date;
+/** The other button installs a file that is not the one of the list; the default one cancels. */
++ (instancetype)unexpectedFileQuestionForName:(NSString *)name;
 /** Whether to install these BTPartMatch objects; the other button skips them. */
 + (instancetype)questionForParts:(NSArray *)parts name:(NSString *)name;
 /** Which of these BTProgramChoice objects to open. */

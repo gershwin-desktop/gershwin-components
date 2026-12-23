@@ -154,9 +154,13 @@ static NSButton *buttonIn(NSView *view)
 
 static void sendKey(NSWindow *window, NSString *characters)
 {
-    [window sendEvent:[NSEvent keyEventWithType:NSKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
+    NSEvent *event = [NSEvent keyEventWithType:NSKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
         windowNumber:[window windowNumber] context:nil characters:characters charactersIgnoringModifiers:characters
-        isARepeat:NO keyCode:0]];
+        isARepeat:NO keyCode:0];
+    /* The way the application hands on a key. */
+    if (![window performKeyEquivalent:event]) {
+        [window sendEvent:event];
+    }
 }
 
 int main(void)
@@ -228,6 +232,29 @@ int main(void)
         [controller start];
         PASS(endedWith(madePath, YES) && answer == BTPartsInstall, "nothing is asked when all was said before");
     END_SET("required parts")
+
+    START_SET("another file than the expected one")
+        BTStandInScript script = ^NSString *(BTStandInTask *aTask, NSError **error) {
+            answer = [[aTask delegate] taskDidGetUnexpectedFile:aTask];
+            return answer == BTUnexpectedFileInstall ? madePath : canceledIn(error);
+        };
+        controller = started(script);
+        PASS(openQuestion(controller, @"Install Pad anyway?") != nil, "is asked about");
+        press(controller, BTAnswerOther);
+        PASS(openQuestion(controller, @"Made Pad is ready.") != nil && answer == BTUnexpectedFileInstall, "Install Anyway");
+        press(controller, BTAnswerCancel);
+        PASS(endedWith(madePath, NO), "Done");
+        for (NSString *key in @[@"\r", @"\e"]) {
+            controller = started(script);
+            sendKey(openQuestion(controller, @"Install"), key);
+            PASS(endedWith(nil, NO) && answer == BTUnexpectedFileCancel, "%s cancels",
+                 [key isEqual:@"\r"] ? "Return" : "Escape");
+        }
+        controller = started(script);
+        openQuestion(controller, @"Install");
+        [controller cancel];
+        PASS(endedWith(nil, NO) && answer == BTUnexpectedFileCancel, "so does stopping");
+    END_SET("another file than the expected one")
 
     START_SET("which program")
         NSArray *choices = @[[[[BTProgramChoice alloc] initWithName:@"PuTTY" program:@"C:\\P\\putty.exe" isWindowProgram:YES] autorelease],
