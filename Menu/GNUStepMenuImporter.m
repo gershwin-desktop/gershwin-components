@@ -1880,6 +1880,10 @@ static NSMutableSet *_clientsWithoutDynamicMenuSupport(void)
                                           windowId:windowId
                                         clientName:clientName
                                               path:@[@(i)]];
+                /* A menu remembers the submenu that was open last, without
+                   owning it, to show it again.  Closing that submenu makes the
+                   menu forget it before it goes away with its item. */
+                [[target attachedMenu] close];
                 while ([target numberOfItems] > 0) [target removeItemAtIndex:0];
                 for (NSMenuItem *moved in [[built itemArray] copy]) {
                     [built removeItem:moved];
