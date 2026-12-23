@@ -1,0 +1,30 @@
+# Copyright (c) 2026 Simon Peter
+# SPDX-License-Identifier: BSD-2-Clause
+#
+# The loader is a Linux program without a C library on every system: elsewhere
+# the Linux layer runs it.
+
+ARCH ?= $(shell uname -m)
+CC ?= cc
+CFLAGS_ALL = -Wall -Wextra -Werror -std=gnu99 -O1 -g -ffreestanding -nostdlib -static \
+	-fno-stack-protector -fno-pie -no-pie -fno-builtin
+ifeq ($(ARCH),x86_64)
+# Above the addresses Wine keeps for itself.
+LINK = -Wl,-Ttext-segment=0x70000000 -Wl,-e,_start
+else
+LINK = -Wl,-Ttext-segment=0x10000000 -Wl,-e,_start
+CFLAGS_ALL += -march=armv8-a -mno-outline-atomics
+endif
+COMMON = $(ARCH)/enter.S main.c layers.c mapping.c system.c elf.c stack.c
+HEADERS = $(wildcard *.h $(ARCH)/*.h) $(ARCH)/ehranges.c GNUmakefile
+
+all: obj/$(ARCH)/loader
+
+obj/$(ARCH)/loader: $(COMMON) $(ARCH)/patch.c $(ARCH)/scan.c $(HEADERS)
+	mkdir -p $(@D)
+	$(CC) $(CFLAGS_ALL) $(LINK) -o $@ $(filter %.c %.S,$(filter-out %/ehranges.c,$^))
+
+clean:
+	rm -rf obj
+
+.PHONY: all clean
