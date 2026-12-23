@@ -24,6 +24,15 @@
         Date = "2026-12-23";
         Environment = { "PANGOCAIRO_BACKEND" = "fc"; };
     };
+    "HydrologicEngineeringCenter.HEC-RAS" = {
+        Reason = "Stops with \"Automation error\" with the .NET Framework that comes with Wine.";
+        ProgramVersion = "7.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+        Parts = (
+            { Entry = "dotnet48"; Title = ".NET Framework 4.8"; Megabytes = "889"; }
+        );
+    };
     "JoanCharmant.Kinovea" = {
         Reason = "Quits while it starts with the .NET Framework that comes with Wine.";
         ProgramVersion = "2025.2.0";

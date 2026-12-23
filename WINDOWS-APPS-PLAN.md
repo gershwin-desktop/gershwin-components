@@ -276,10 +276,10 @@ Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
 | --- | --- | --- |
 | Geany: `PANGOCAIRO_BACKEND=fc` | texts unreadable | nothing |
 | Scrivener: Wine's `sapi` hidden | stays at "Loading fonts" | nothing |
-| WebCopy, Kinovea, Adventure Game Studio, ChanSort: .NET Framework 4.8 | quits, quits, empty boxes, error message | 889 MB |
+| WebCopy, Kinovea, HEC-RAS, Adventure Game Studio, ChanSort: .NET Framework 4.8 | quits, quits, error message, empty boxes, error message | 889 MB |
 
 - The same variable that helps Geany stops Inkscape, so it is no general rule.
-- **17 further programs** with less usual needs, as they are: 8 start (Foxmail, GRLevel3, PL/SQL Developer, Google Earth Pro, RootsMagic, NewsLeecher, QQMusic, Jw_cad; the last two needed the font rule below). WinMerge starts without the texts of its menu bar, a bug of Wine 11 and 12. Kinovea needs .NET Framework 4.8. PCSX2 misses `icuuc.dll`. OpenOffice asks which of its programs is meant. Cube 2 starts through a `.bat` file, which Bottler does not take yet. HEC-RAS stops with an error and gets as far as its license with .NET Framework 4.8, Rockstar Launcher reports an error, the Battle.net installer crashes, TIM's download is refused.
+- **17 further programs** with less usual needs, as they are: 8 start (Foxmail, GRLevel3, PL/SQL Developer, Google Earth Pro, RootsMagic, NewsLeecher, QQMusic, Jw_cad; the last two needed the font rule below). WinMerge starts without the texts of its menu bar, a bug of Wine 11 and 12. Kinovea and HEC-RAS need .NET Framework 4.8. PCSX2 misses `icuuc.dll`. OpenOffice asks which of its programs is meant. Cube 2 starts through a `.bat` file, which Bottler does not take yet. Rockstar Launcher reports an error, the Battle.net installer crashes, TIM's download is refused.
 
 **What Compatibility (phase 4) should offer**, since nearly all known needs are one of these: fonts, a part (DirectX, MSXML, .NET, Visual C++), an older Windows version, a desktop of its own in a fixed size (old games), windows without a frame, a library of Wine hidden, drawing without graphics acceleration (DirectDraw, WPF) and a Chinese or Japanese system language.
 
