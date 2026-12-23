@@ -66,6 +66,14 @@ static BOOL Matches(NSString *name, NSString *pattern)
                                 winget:winget title:title family:nil] autorelease];
 }
 
++ (instancetype)matchWithTitle:(NSString *)title entry:(NSString *)entry megabytes:(long long)megabytes
+{
+    BTPartMatch *match = [[[self alloc] initWithFile:nil architecture:BTArchitectureUnknown candidates:[NSArray array]
+                                                verb:entry winget:nil title:title family:nil] autorelease];
+    [match setDownloadSize:megabytes * 1000000];
+    return match;
+}
+
 - (NSString *)titleWithSize
 {
     long long megabytes = (_downloadSize + 500000) / 1000000;

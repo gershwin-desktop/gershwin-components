@@ -61,6 +61,7 @@ static void tellDesktop(void)
 @synthesize name = _name;
 @synthesize version = _version;
 @synthesize catalogIdentifier = _catalogIdentifier;
+@synthesize knownParts = _knownParts;
 @synthesize environment = _environment;
 @synthesize installerArguments = _installerArguments;
 @synthesize silentArguments = _silentArguments;
@@ -102,6 +103,7 @@ static void tellDesktop(void)
     [_name release];
     [_version release];
     [_catalogIdentifier release];
+    [_knownParts release];
     [_environment release];
     [_installerArguments release];
     [_silentArguments release];
@@ -560,7 +562,8 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
             }
         }
         NSMutableArray *parts = [NSMutableArray array];
-        for (BTPartMatch *part in [_partInstaller partsForMissingFiles:needed]) {
+        NSArray *found = [_partInstaller partsForMissingFiles:needed];
+        for (BTPartMatch *part in [found arrayByAddingObjectsFromArray:_knownParts ?: @[]]) {
             if (![tried containsObject:[part partIdentifier]]) {
                 [parts addObject:part];
                 [tried addObject:[part partIdentifier]];
