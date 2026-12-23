@@ -459,9 +459,15 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
         return nil;
     }
     self.takenQuit = taken;
-    /* The moved item keeps the program's own action and key. */
+    /* The moved item keeps the program's own action. */
     [self enterArming:MenuQuitArmingQuitMovedIntoAddedMenu window:0 record:nil];
     NSMenuItem *quit = [[taken objectAtIndex:0] objectForKey:@"item"];
+    if (MenuQuitGiveQuitKey(quit)) {
+        [[X11ShortcutManager sharedManager] registerAddedMenuShortcutForMenuItem:quit
+                                                                          target:self
+                                                                          action:@selector(chooseMovedQuit:)
+                                                                      identifier:@"quit"];
+    }
     [quit setTitle:[NSString stringWithFormat:NSLocalizedString(@"Quit %@", @"Quit item Menu adds for a program without one"), name]];
 
     NSMenu *applicationMenu = [[NSMenu alloc] initWithTitle:name];
@@ -471,6 +477,15 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     [item setRepresentedObject:MenuQuitAddedMenuMarker];
     [item setSubmenu:applicationMenu];
     return item;
+}
+
+- (void)chooseMovedQuit:(id)sender
+{
+    (void)sender;
+    NSMenuItem *quit = [[self.takenQuit firstObject] objectForKey:@"item"];
+    if ([quit isEnabled]) {
+        [NSApp sendAction:[quit action] to:[quit target] from:quit];
+    }
 }
 
 - (void)menuWasRefilled:(NSMenu *)menu
@@ -489,6 +504,8 @@ static BOOL SameProgram(NSDictionary *front, NSDictionary *armed)
     NSMenu *applicationMenu = [oldQuit menu];
     NSInteger index = [applicationMenu indexOfItem:oldQuit];
     [quit setTitle:[oldQuit title]];
+    /* The grab for the key stays with the menu it was made for. */
+    MenuQuitGiveQuitKey(quit);
     if (applicationMenu != nil && index >= 0) {
         [applicationMenu removeItemAtIndex:index];
         [applicationMenu insertItem:quit atIndex:index];

@@ -290,7 +290,8 @@ BOOL MenuQuitTitleNamesApplication(NSString *title, NSArray *names)
 
 static NSDictionary *Taken(NSMenuItem *item, NSMenu *menu, NSInteger index)
 {
-    return @{ @"item": item, @"menu": menu, @"index": @(index), @"title": [item title] ?: @"" };
+    return @{ @"item": item, @"menu": menu, @"index": @(index), @"title": [item title] ?: @"",
+              @"key": [item keyEquivalent] ?: @"", @"modifiers": @([item keyEquivalentModifierMask]) };
 }
 
 NSArray *MenuQuitTakeQuitFromMenu(NSMenu *menu)
@@ -322,6 +323,16 @@ NSArray *MenuQuitTakeQuitFromMenu(NSMenu *menu)
     return taken;
 }
 
+BOOL MenuQuitGiveQuitKey(NSMenuItem *quit)
+{
+    if ([[[quit keyEquivalent] lowercaseString] isEqualToString:@"q"]) {
+        return NO;
+    }
+    [quit setKeyEquivalent:@"q"];
+    [quit setKeyEquivalentModifierMask:NSCommandKeyMask];
+    return YES;
+}
+
 void MenuQuitPutBack(NSArray *taken)
 {
     if ([taken count] == 0) {
@@ -333,6 +344,10 @@ void MenuQuitPutBack(NSArray *taken)
         NSMenuItem *item = [entry objectForKey:@"item"];
         [[item menu] removeItem:item];
         [item setTitle:[entry objectForKey:@"title"]];
+        if (![item isSeparatorItem]) {
+            [item setKeyEquivalent:[entry objectForKey:@"key"]];
+            [item setKeyEquivalentModifierMask:[[entry objectForKey:@"modifiers"] unsignedIntegerValue]];
+        }
     }
     for (NSMenuItem *item in [home itemArray]) {
         if (![item hasSubmenu] && MenuQuitItemIsQuit(item)) {
