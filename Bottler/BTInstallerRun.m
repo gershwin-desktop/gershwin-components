@@ -127,13 +127,17 @@ static NSString *programPath(NSString *commandLine)
 
 /* Many installers ask PowerShell whether the program is running.  The one of
    Wine does nothing and reports success, which they take for a yes, so they
-   end or wait forever.  Without any they find out in another way. */
+   end or wait forever.  Without any they find out in another way.
+
+   Wine's window about a crash would hold up an installer whose helper fails,
+   often for something of no use here; without it the installer goes on, or
+   says itself what is wrong. */
 - (NSDictionary *)environment
 {
     NSMutableDictionary *environment = [NSMutableDictionary dictionaryWithDictionary:
         [_prefix environmentWithBase:[[NSProcessInfo processInfo] environment]]];
     NSString *key = @"WINEDLLOVERRIDES";
-    [environment setObject:[[environment objectForKey:key] stringByAppendingString:@";powershell.exe=d"] forKey:key];
+    [environment setObject:[[environment objectForKey:key] stringByAppendingString:@";powershell.exe,winedbg.exe=d"] forKey:key];
     return environment;
 }
 
