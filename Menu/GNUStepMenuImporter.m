@@ -625,20 +625,22 @@ static GNUStepMenuImporter *sSharedImporter = nil;
           (unsigned long)[deadClients count]);
 }
 
-/* A cached menu is only used while it still belongs to the process that owns
-   the window (see forgetMenusOfPreviousOwnerOfWindow:). */
 /* Menu bars of GTK and Qt programs are also offered by the D-Bus and GTK protocols
    (their windows carry the properties for those); the menu the toolkit module
-   pushed is the complete one and wins. */
+   pushed is the complete one and wins, as long as it belongs to the process that
+   owns the window (see forgetMenusOfPreviousOwnerOfWindow:). */
 - (BOOL)menuIsAuthoritativeForWindow:(unsigned long)windowId
 {
     BOOL authoritative;
     @synchronized (_authoritativeWindows()) {
         authoritative = [_authoritativeWindows() containsObject:@(windowId)];
     }
-    return authoritative && [self findCachedMenuForWindow:windowId];
+    return authoritative && [self findCachedMenuForWindow:windowId]
+        && ![self forgetMenusOfPreviousOwnerOfWindow:windowId];
 }
 
+/* A cached menu is only used while it still belongs to the process that owns
+   the window (see forgetMenusOfPreviousOwnerOfWindow:). */
 - (BOOL)hasMenuForWindow:(unsigned long)windowId
 {
     if ([self findCachedMenuForWindow:windowId]
@@ -677,6 +679,9 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 /* Drop everything cached for one window. */
 - (void)forgetWindow:(NSNumber *)windowKey
 {
+    @synchronized (_authoritativeWindows()) {
+        [_authoritativeWindows() removeObject:windowKey];
+    }
     [self.menusByWindow removeObjectForKey:windowKey];
     [self.clientNamesByWindow removeObjectForKey:windowKey];
     [self.lastMenuDataByWindow removeObjectForKey:windowKey];
@@ -865,9 +870,6 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 
 - (void)unregisterWindow:(unsigned long)windowId
 {
-    @synchronized (_authoritativeWindows()) {
-        [_authoritativeWindows() removeObject:@(windowId)];
-    }
     [self forgetWindow:@(windowId)];
 
     if (self.appMenuWidget && self.appMenuWidget.currentWindowId == windowId) {
@@ -1072,6 +1074,23 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         }
 
         if (!safeWindowId || !safeMenuData || !safeClientName) return;
+
+        /* A toolkit module sends its menu unasked, so no probe has looked it
+           up, and the first use of the menu bar already has to ask it for the
+           menus its program fills on use. */
+        if ([[safeMenuData objectForKey:@"authoritative"] boolValue]
+            && ![GNUStepMenuActionHandler existingConnectionForClient:safeClientName]) {
+            MenuDOWorkerPerform(^{
+                @autoreleasepool {
+                    @try {
+                        NSConnection *connection = [NSConnection connectionWithRegisteredName:safeClientName host:nil];
+                        [GNUStepMenuActionHandler cacheConnection:connection forClient:safeClientName];
+                    } @catch (NSException *e) {
+                        NSLog(@"GNUStepMenuImporter: cannot look up %@: %@", safeClientName, e);
+                    }
+                }
+            });
+        }
 
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: Materialized menu for window %@ "
               @"(%lu top items)", safeWindowId,
@@ -1861,6 +1880,10 @@ static NSMutableSet *_clientsWithoutDynamicMenuSupport(void)
                                           windowId:windowId
                                         clientName:clientName
                                               path:@[@(i)]];
+                /* A menu remembers the submenu that was open last, without
+                   owning it, to show it again.  Closing that submenu makes the
+                   menu forget it before it goes away with its item. */
+                [[target attachedMenu] close];
                 while ([target numberOfItems] > 0) [target removeItemAtIndex:0];
                 for (NSMenuItem *moved in [[built itemArray] copy]) {
                     [built removeItem:moved];
@@ -1992,6 +2015,8 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
         id proxy = [connection rootProxy];
         if (proxy) {
             [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
+            /* First: what fills a menu on use sets its items' states too. */
+            [self refreshDynamicMenusViaProxy:proxy forWindow:windowId clientName:clientName];
             @try {
                 rawResult = [(id<GSGNUstepMenuClient>)proxy validateMenuStateForWindow:@(windowId)];
                 /* Materialize proxy in one batch via plist if needed */
@@ -2006,7 +2031,6 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
                     if (!rawResult) rawResult = [rawResult copy];
                 }
             } @catch (NSException *e) {}
-            [self refreshDynamicMenusViaProxy:proxy forWindow:windowId clientName:clientName];
         }
     }
 

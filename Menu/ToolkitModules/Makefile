@@ -28,15 +28,18 @@ XCB_CFLAGS := $(shell pkg-config --cflags xcb)
 XCB_LIBS := $(shell pkg-config --libs xcb)
 CORE_OBJS := $(OBJDIR)/core/node.o $(OBJDIR)/core/mainsync.o $(OBJDIR)/core/bridge.o
 POLLER_OBJS := $(OBJDIR)/core/poller.o
+HEADER_OBJS := $(OBJDIR)/gtk/popover.o $(OBJDIR)/gtk/headerrules.o
 
 # dlopen lives in libdl on Linux and in the C library on the BSDs
 DL_LIBS := $(if $(filter Linux,$(shell uname -s)),-ldl,)
 
 all: $(GTK_MODULE) $(GTK4_CORE) $(GTK4_STUB) $(QT_CORE) $(QT_STUBS) $(EGUI_CORE) $(EGUI_PRELOAD)
 
+$(HEADER_OBJS) $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk4/gtk4.o: gtk/header.h
+
 $(OBJDIR)/%.o: %.c core/gad.h
 	mkdir -p $(dir $@)
-	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC -Icore -c $< -o $@
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC -Icore -Igtk -c $< -o $@
 
 # ARC: the bridge keeps connections in instance variables across run loop
 # iterations, and a manually released autoreleased connection died right after
@@ -45,13 +48,13 @@ $(OBJDIR)/core/bridge.o: core/bridge.m core/gad.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wno-deprecated-declarations -Icore -c $< -o $@
 
-$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(CORE_OBJS)
+$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(HEADER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
 # GTK 4 has no modules; GLib loads GIO modules from $GIO_EXTRA_MODULES instead.
 # Every GLib program loads the stub, only a GTK 4 program loads the core.
-$(GTK4_CORE): $(OBJDIR)/gtk4/gtk4.o $(POLLER_OBJS) $(CORE_OBJS)
+$(GTK4_CORE): $(OBJDIR)/gtk4/gtk4.o $(HEADER_OBJS) $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 

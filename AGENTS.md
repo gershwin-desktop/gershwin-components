@@ -70,7 +70,9 @@ to the SYSTEM domain unless noted.
   `egui/preload.c` free of exported symbols and dependencies, since every
   program of the session loads it, and never print or export the token. The
   session environment is in gershwin-system
-  (`Library/Preferences/ToolkitIntegration.plist`). `make check` there runs the
+  (`Library/Preferences/ToolkitIntegration.plist`). GTK programs without a
+  menu bar show the menu buttons of their header bar; which menus that makes
+  is `gtk/headerrules.c` (no GTK in it, `t_HeaderMenus`). `make check` there runs the
   unit tests and the end to end runs on private Xvfb displays.
 - `MIDI/` is the MIDI pane (Network category), built in code; everything it
   shows comes from `MIDIPaneViewState` (Foundation only) and one `-render`.
