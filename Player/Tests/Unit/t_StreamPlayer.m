@@ -288,6 +288,58 @@ static int startStallingServer(StallingServer *server)
   return ntohs(addr.sin_port);
 }
 
+/* Holds every thread that is about to exit, as an NSConnection does while
+ * another thread is inside a message it sends: base takes the lock of each
+ * connection before a thread counts as finished.  Gives up after a while, so
+ * a player that waits for the thread's exit fails the test, not hangs it. */
+@interface ThreadExitHolder : NSObject
+{
+@public
+  NSConditionLock *gate;  /* 1: threads may exit */
+  NSUInteger held;
+}
+@end
+
+@implementation ThreadExitHolder
+- (id)init
+{
+  if ((self = [super init]) != nil)
+    {
+      gate = [[NSConditionLock alloc] initWithCondition: 0];
+      [[NSNotificationCenter defaultCenter]
+        addObserver: self selector: @selector(threadWillExit:)
+               name: NSThreadWillExitNotification object: nil];
+    }
+  return self;
+}
+- (void)threadWillExit:(NSNotification *)n
+{
+  @synchronized(self) { held++; }
+  if ([gate lockWhenCondition: 1
+                   beforeDate: [NSDate dateWithTimeIntervalSinceNow: 3.0]])
+    {
+      [gate unlock];
+    }
+  @synchronized(self) { held--; }
+}
+- (NSUInteger)held
+{
+  @synchronized(self) { return held; }
+}
+- (void)letGo
+{
+  [gate lock];
+  [gate unlockWithCondition: 1];
+  TestMediaWaitFor(5.0, ^BOOL { return [self held] == 0; });
+  [[NSNotificationCenter defaultCenter] removeObserver: self];
+}
+- (void)dealloc
+{
+  [gate release];
+  [super dealloc];
+}
+@end
+
 static void spin(NSTimeInterval seconds)
 {
   [[NSRunLoop currentRunLoop] runUntilDate:
@@ -378,6 +430,52 @@ int main(void)
     PASS([sp currentTime] > 1.1, "playback starts there (%f)", [sp currentTime]);
     [sp close];
   END_SET("seeking before playing")
+
+  START_SET("a playback thread that cannot exit yet")
+    /* The thread's exit may need a lock the caller holds, so waiting for the
+     * exit would be a deadlock; the end of the playback loop is enough. */
+    StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
+    [sp setUsesAudioDevice: NO];
+    ThreadExitHolder *holder = [[[ThreadExitHolder alloc] init] autorelease];
+
+    [sp openURL: wav error: NULL];
+    [sp play];
+    spin(0.2);
+    NSDate *start = [NSDate date];
+    [sp stop];
+    NSTimeInterval took = -[start timeIntervalSinceNow];
+    PASS(took < 1.0, "-stop does not wait for its exit (%f s)", took);
+    PASS(TestMediaWaitFor(2.0, ^BOOL { return [holder held] == 1; }),
+         "the thread is still on its way out");
+
+    [sp play];
+    spin(0.2);
+    PASS([sp isPlaying], "the stream plays again meanwhile");
+
+    start = [NSDate date];
+    [sp close];
+    took = -[start timeIntervalSinceNow];
+    PASS(took < 1.0, "-close does not wait for its exit (%f s)", took);
+
+    [sp playURL: wav];
+    PASS(TestMediaWaitFor(2.0, ^BOOL { return [sp isPlaying]; }),
+         "another stream opens and plays meanwhile");
+    start = [NSDate date];
+    [sp close];
+    took = -[start timeIntervalSinceNow];
+    PASS(took < 1.0, "-close does not wait for a stream it opened itself (%f s)", took);
+
+    StopRecorder *rec = [[StopRecorder new] autorelease];
+    [sp setDelegate: rec];
+    [sp openURL: shortWav error: NULL];
+    [sp play];
+    PASS(TestMediaWaitFor(3.0, ^BOOL { return rec->stops == 1; }),
+         "the end of a track is reported");
+    [sp play];
+    PASS([sp isPlaying], "and it can be played again at once");
+    [sp close];
+    [holder letGo];
+  END_SET("a playback thread that cannot exit yet")
 
   START_SET("end of track")
     StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
