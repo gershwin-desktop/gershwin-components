@@ -9,7 +9,7 @@ Undecided whether Bottler will use it; `Bottler` itself does not build it.
   It rewrites the system calls of each program and library as it is loaded, so
   it needs no root rights, no kernel module and no kernel filter.
 - `collect-libraries.py`: collects every library Wine links to or opens by name
-  from the packages of a Linux system. `left-out.txt` says what is missing on
+  from the packages of a Linux system. `left-out.list` says what is missing on
   purpose, and why.
 - `Tests/compare-stack.py LOADER NEW-FOLDER [SEED [COUNT]]`: the same random
   file operations in a stack and in an ordinary folder; every result and every

@@ -1,0 +1,5 @@
+libavcodec.so.58 FFmpeg 4 is no longer in the system roots; GStreamer plays media
+libavformat.so.58 FFmpeg 4 is no longer in the system roots; GStreamer plays media
+libavutil.so.56 FFmpeg 4 is no longer in the system roots; GStreamer plays media
+libnetapi.so.0 part of Samba, only for managing accounts of Windows servers
+libpcap.so.1 recording network traffic needs root rights
