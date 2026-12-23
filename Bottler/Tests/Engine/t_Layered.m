@@ -1,6 +1,7 @@
 /* t_Layered.m - applications in layers: the shared Windows is made once, an
    application keeps only what its installer added, and what the person
-   changes stays outside of both; with a script in the place of the loader.
+   changes stays outside of both; with a script in the place of the loader and
+   a web server on the loopback address.
 
  * Copyright (c) 2026 Simon Peter
  *
@@ -14,10 +15,12 @@
 #import "BTInstallation.h"
 #import "BTLayeredPrefix.h"
 #import "BTLayeredStore.h"
+#import "TestHTTPServer.h"
 
 /* Writes where the real one would: into the first layer of the last folder. */
 static NSString * const script =
     @"#!/bin/sh\n"
+    @"case $1 in */tree/opt/wine/bin/wineserver) exit 0 ;; */tree/opt/wine/bin/wine) shift ;; *) exit 8 ;; esac\n"
     @"layer=$(awk '/^folder/ { getline; first = substr($0, 7) } END { print first }' \"$LAYERED_FOLDERS\")\n"
     @"cd \"$layer\" || exit 9\n"
     @"echo \"$USER $LAYERED_FOLDERS_OUTSIDE_USER $@\" >> \"$TEST_ROOT/calls\"\n"
@@ -38,16 +41,50 @@ static NSString * const script =
 
 static NSString *root;
 
-static NSString *putProgram(NSString *folder, NSString *name, NSString *text)
-{
-    NSString *path = putFile(folder, name, text);
-    chmod([path fileSystemRepresentation], 0755);
-    return path;
-}
-
 static BOOL contains(NSString *path, NSString *text)
 {
     return [readFile(path) rangeOfString:text].length > 0;
+}
+
+static void run(NSString *folder, NSArray *arguments)
+{
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    [task setLaunchPath:@"/usr/bin/env"];
+    [task setCurrentDirectoryPath:folder];
+    [task setArguments:arguments];
+    [task launch];
+    [task waitUntilExit];
+}
+
+static NSDictionary *partFor(NSString *archive, NSString *address, NSDictionary *more)
+{
+    NSMutableDictionary *part = [NSMutableDictionary dictionaryWithDictionary:more];
+    [part addEntriesFromDictionary:@{ @"URL": [address stringByAppendingFormat:@"/%@", [archive lastPathComponent]],
+        @"SHA256": [BTDownload sha256OfFile:archive],
+        @"Size": @([[NSData dataWithContentsOfFile:archive] length]) }];
+    return part;
+}
+
+/* An ar archive with members of odd and even length, as Debian makes them. */
+static NSString *makePackage(NSString *name, NSString *archive)
+{
+    NSMutableData *data = [NSMutableData dataWithBytes:"!<arch>\n" length:8];
+    NSDictionary *members = @{ @"1": @[@"debian-binary", [NSData dataWithBytes:"2.0\n1" length:5]],
+                               @"2": @[@"data.tar.xz", [NSData dataWithContentsOfFile:archive]] };
+    for (NSString *key in @[@"1", @"2"]) {
+        NSData *content = [[members objectForKey:key] objectAtIndex:1];
+        char header[61];
+        snprintf(header, sizeof header, "%-16s%-12d%-6d%-6d%-8s%-10lu`\n",
+                 [[[members objectForKey:key] objectAtIndex:0] UTF8String], 0, 0, 0, "100644", (unsigned long)[content length]);
+        [data appendBytes:header length:60];
+        [data appendData:content];
+        if ([content length] % 2 != 0) {
+            [data appendBytes:"\n" length:1];
+        }
+    }
+    NSString *path = [root stringByAppendingPathComponent:name];
+    [data writeToFile:path atomically:YES];
+    return path;
 }
 
 int main(void)
@@ -57,18 +94,68 @@ int main(void)
     NSError *error = nil;
     root = newTestFolder();
     setenv("DISPLAY", ":999", 0);
-    NSString *support = [root stringByAppendingPathComponent:@"Layers"];
     NSString *directory = [root stringByAppendingPathComponent:@"Support"];
-    BTLayeredStore *store = [[[BTLayeredStore alloc] initWithDirectory:directory version:@"1" support:support] autorelease];
-    PASS(![store isInstalled] && ![store installParts:nil progress:nil error:&error]
-         && [[error localizedDescription] rangeOfString:support].length > 0, "a missing folder is named");
+    NSString *support = [directory stringByAppendingPathComponent:@"Layers/1-7"];
+    NSString *tree = [support stringByAppendingPathComponent:@"tree"];
+    NSString *bottler = [root stringByAppendingPathComponent:@"Resources"];
+    putFile(bottler, @"loader", [script stringByReplacingOccurrencesOfString:@"$TEST_ROOT" withString:root]);
+    putFile(bottler, @"Libraries.sites", @"table");
+    [@{ @"Settings": @{ @"etc/some.conf": @"one\ntwo\n", @"etc/empty": @"" } }
+        writeToFile:[bottler stringByAppendingPathComponent:@"Libraries.plist"] atomically:YES];
 
-    putWine([store wineDirectory]);
-    putProgram(support, @"bin/wine", [script stringByReplacingOccurrencesOfString:@"$TEST_ROOT" withString:root]);
-    putProgram(support, @"bin/wineserver", @"#!/bin/sh\nexit 0\n");
-    putFile(support, @"loader", @"");
-    putFile(support, @"layers.conf", @"root /x\n");
-    PASS([store isInstalled] && [[store changedFiles] count] == 0, "a complete one can be used");
+    putWine([root stringByAppendingPathComponent:@"wine-1.0-amd64"]);
+    run(root, @[@"tar", @"-cJf", @"wine.tar.xz", @"wine-1.0-amd64"]);
+    NSString *package = [root stringByAppendingPathComponent:@"package"];
+    putFile(package, @"usr/lib/x/libone.so.1.2", @"one");
+    putFile(package, @"usr/share/doc/one", @"not needed");
+    symlink("/etc", [[package stringByAppendingPathComponent:@"usr/lib/out"] fileSystemRepresentation]);
+    run(package, @[@"tar", @"-cJf", @"../one.tar.xz", @"."]);
+    NSString *deb = makePackage(@"one.deb", [root stringByAppendingPathComponent:@"one.tar.xz"]);
+    NSString *odd = putFile(root, @"odd.deb", @"no package at all, but longer than its header would be");
+
+    TestHTTPServer *server = [[TestHTTPServer alloc] initWithHandler:
+        ^NSData *(NSString *path, NSDictionary *headers) {
+            (void)headers;
+            NSData *body = [NSData dataWithContentsOfFile:[root stringByAppendingString:path]];
+            NSString *head = [NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Length: %lu\r\nConnection: close\r\n\r\n",
+                              (unsigned long)[body length]];
+            NSMutableData *answer = [[[head dataUsingEncoding:NSUTF8StringEncoding] mutableCopy] autorelease];
+            [answer appendData:body];
+            return answer;
+        }];
+    NSString *address = [server base];
+    NSDictionary *wine = partFor([root stringByAppendingPathComponent:@"wine.tar.xz"], address, @{ @"Folder": @"" });
+    NSDictionary *files = @{ @"Files": @[@"usr/lib/x/libone.so.1.2"],
+                             @"Links": @{ @"usr/lib/x/libone.so.1": @"usr/lib/x/libone.so.1.2" } };
+    BTLayeredStore *store = [[[BTLayeredStore alloc] initWithDirectory:directory version:@"1" libraries:@"7"] autorelease];
+    [store setResources:bottler];
+    PASS(![store isInstalled], "nothing is there");
+    PASS(![store installParts:(@[wine, partFor(odd, address, files)]) progress:nil error:&error]
+         && [error code] == BTWineStoreErrorUnpack && ![store isInstalled], "what is no package is refused");
+    PASS(![store installParts:(@[wine, partFor(deb, address, @{ @"Files": @[@"usr/lib/x/other"] })]) progress:nil error:&error]
+         && ![store isInstalled], "a package without a file of the list too");
+    PASS([store installParts:(@[wine, partFor(deb, address, files)]) progress:nil error:&error]
+         && [store isInstalled] && [[store changedFiles] count] == 0, "everything is installed: %s",
+         [[error localizedDescription] UTF8String]);
+    PASS([readFile([[store wineDirectory] stringByAppendingPathComponent:@"bin/wine"]) isEqual:@"program"]
+         && [[store wineDirectory] isEqual:[tree stringByAppendingPathComponent:@"opt/wine"]], "Wine is part of the tree");
+    PASS([readFile([tree stringByAppendingPathComponent:@"usr/lib/x/libone.so.1.2"]) isEqual:@"one"]
+         && [readFile([tree stringByAppendingPathComponent:@"usr/lib/x/libone.so.1"]) isEqual:@"one"],
+         "a library has all its names");
+    PASS([[fm attributesOfItemAtPath:[tree stringByAppendingPathComponent:@"usr/lib/x/libone.so.1"] error:NULL]
+            fileType] == NSFileTypeRegular
+         && linkAt([tree stringByAppendingPathComponent:@"usr/lib/out"]) == nil
+         && ![fm fileExistsAtPath:[tree stringByAppendingPathComponent:@"usr/share"]], "links and other files stay out");
+    PASS([readFile([tree stringByAppendingPathComponent:@"etc/some.conf"]) isEqual:@"one\ntwo\n"]
+         && [readFile([tree stringByAppendingPathComponent:@"etc/empty"]) isEqual:@""]
+         && [readFile([tree stringByAppendingPathComponent:@"sites"]) isEqual:@"table"], "with settings and the table");
+    PASS([[[fm contentsOfDirectoryAtPath:directory error:NULL] sortedArrayUsingSelector:@selector(compare:)]
+            isEqual:(@[@".lock", @"Layers"])], "the downloads are deleted");
+    putFile(tree, @"usr/lib/x/libone.so.1.2", @"changed");
+    PASS([[store changedFiles] count] > 0, "a changed library is noticed");
+    PASS([store installParts:(@[wine, partFor(deb, address, files)]) progress:nil error:&error]
+         && [[store changedFiles] count] == 0, "and repaired");
+    [server release];
 
     NSString *calls = [root stringByAppendingPathComponent:@"calls"];
     NSString *base = [store baseFolderWithError:&error];
@@ -123,8 +210,9 @@ int main(void)
     PASS(contains(whole, @"\\\\Pad]") && contains(whole, @"\\\\Base]"), "with the registry of all layers");
     NSString *drives = [prefix drivesFolderWithError:&error];
     PASS_EQUAL(readFile([personal stringByAppendingPathComponent:@"Windows.layers"]),
-               ([NSString stringWithFormat:@"root /x\nfolder %@/Windows/dosdevices\nlayer %@\nfolder %@/Windows\nlayer %@\nlayer %@\nlayer %@\n",
-                 personal, drives, personal, changes, layer, base]), "and the list of them");
+               ([NSString stringWithFormat:@"%@folder %@/Windows/dosdevices\nlayer %@\nfolder %@/Windows\nlayer %@\nlayer %@\nlayer %@\n",
+                 readFile([support stringByAppendingPathComponent:@"layers.conf"]), personal, drives, personal, changes, layer, base]),
+               "and the list of them");
     PASS_EQUAL(linkAt([drives stringByAppendingString:@"/c:"]),
                [personal stringByAppendingPathComponent:@"Windows/drive_c"], "drive C is all of them");
 

@@ -4,8 +4,11 @@
 # The loader is a Linux program without a C library on every system: elsewhere
 # the Linux layer runs it.
 
-ARCH ?= $(shell uname -m)
+ARCH ?= $(patsubst amd64,x86_64,$(patsubst arm64,aarch64,$(shell uname -m)))
 CC ?= cc
+ifneq ($(shell uname -s),Linux)
+CC = clang --target=$(ARCH)-linux-gnu -fuse-ld=lld
+endif
 CFLAGS_ALL = -Wall -Wextra -Werror -std=gnu99 -O1 -g -ffreestanding -nostdlib -static \
 	-fno-stack-protector -fno-pie -no-pie -fno-builtin
 ifeq ($(ARCH),x86_64)
@@ -22,7 +25,10 @@ endif
 COMMON = $(ARCH)/enter.S main.c layers.c mapping.c system.c elf.c stack.c
 HEADERS = $(wildcard *.h $(ARCH)/*.h) $(ARCH)/ehranges.c GNUmakefile
 
-all: obj/$(ARCH)/loader $(TOOLS)
+all: obj/loader $(TOOLS)
+
+obj/loader: obj/$(ARCH)/loader
+	cp $< $@
 
 obj/$(ARCH)/loader: $(COMMON) $(ARCH)/patch.c $(ARCH)/scan.c $(HEADERS)
 	mkdir -p $(@D)

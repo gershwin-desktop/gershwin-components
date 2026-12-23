@@ -64,7 +64,7 @@ to the SYSTEM domain unless noted.
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
-  With the default `LayerSupport` set, applications are made in layers
+  Unless the default `Layers` is NO, applications are made in layers
   (`BTLayeredStore`, `BTLayeredPrefix`, an experiment): files of a program are
   then in several folders, so ask `BTPrefix` for `writableDirectory`,
   `driveFolders` and `userName`, never build paths from `directory`.

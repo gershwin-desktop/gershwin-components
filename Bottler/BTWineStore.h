@@ -55,6 +55,21 @@ typedef NS_ENUM(NSInteger, BTWineStoreError) {
 /** Notes the present state of the Wine folder as the right one. */
 - (BOOL)writeRecordWithError:(NSError **)error;
 
+/* What another kind of store does differently. */
+/** What installParts puts in place, whole or not at all; the Wine folder here. */
+- (NSString *)installedFolder;
+/** The folder that is recorded, with the record beside it. */
+- (NSString *)recordedFolder;
+/** Where Wine belongs when the installed folder is still at another place. */
+- (NSString *)wineFolderInFolder:(NSString *)folder;
+/** Adds a part that has arrived to the folder that is to be installed. */
+- (BOOL)addPart:(NSDictionary *)part archive:(NSString *)archive toFolder:(NSString *)folder
+      workFolder:(NSString *)work error:(NSError **)error;
+/** Adds what is no part, once all of them are there. */
+- (BOOL)completeFolder:(NSString *)folder error:(NSError **)error;
+/** Unpacks a .tar.xz; with names, only these files of it. */
+- (BOOL)unpackArchive:(NSString *)archive files:(NSArray *)names intoFolder:(NSString *)folder error:(NSError **)error;
+
 /** A fresh Windows to install a program in, whose files go into this folder. */
 - (BTPrefix *)freshPrefixInDirectory:(NSString *)directory error:(NSError **)error;
 /** What the Info.plist of a new application has to say about this store. */

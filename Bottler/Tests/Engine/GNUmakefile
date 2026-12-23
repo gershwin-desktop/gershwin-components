@@ -76,7 +76,7 @@ t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTQuestion.m BTTask.m
 t_CommandLine_C_FILES = registry.c
 t_CommandLine_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
-t_Layered_OBJC_FILES = t_Layered.m $(INSTALLATION_FILES)
+t_Layered_OBJC_FILES = t_Layered.m TestHTTPServer.m $(INSTALLATION_FILES)
 t_Layered_C_FILES = registry.c
 t_Layered_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 

@@ -80,6 +80,8 @@ Bottler_RESOURCE_FILES = \
 	Resources/Bottler.png \
 	Resources/Dependencies.plist \
 	Resources/Fonts.plist \
+	Resources/Libraries.plist \
+	Resources/Libraries.sites \
 	Resources/PartRules.plist \
 	Resources/TestedPrograms.plist \
 	Resources/Wine.plist \
@@ -93,10 +95,13 @@ include $(GNUSTEP_MAKEFILES)/application.make
 # Every application Bottler makes gets a copy of this program and folder.
 before-all::
 	$(MAKE) -C Launcher
+	$(MAKE) -C Layers/Loader obj/loader
 
 after-all::
 	mkdir -p Bottler.app/Resources/WindowsMenus
+	cp Layers/Loader/obj/loader Bottler.app/Resources/loader
 	cp WindowsMenus/Built/* Bottler.app/Resources/WindowsMenus/
 
 after-clean::
 	$(MAKE) -C Launcher clean
+	$(MAKE) -C Layers/Loader clean

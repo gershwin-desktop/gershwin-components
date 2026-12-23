@@ -130,25 +130,48 @@ static NSDictionary *wine(void)
     return [NSDictionary dictionaryWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"Wine" ofType:@"plist"]];
 }
 
-/* The default names a folder made by Layers/make-support.sh, to try new
-   applications in layers. */
-static BTWineStore *wineStore(void)
+static NSDictionary *libraries(void)
 {
-    NSString *support = [[NSUserDefaults standardUserDefaults] stringForKey:@"LayerSupport"];
-    if (support != nil) {
-        return [[[BTLayeredStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
-                                                  version:[wine() objectForKey:@"Version"]
-                                                  support:support] autorelease];
+    static NSDictionary *list = nil;
+    if (list == nil) {
+        list = [[NSDictionary alloc] initWithContentsOfFile:
+            [[NSBundle mainBundle] pathForResource:@"Libraries" ofType:@"plist"]];
     }
-    return [[[BTWineStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
-                                           version:[wine() objectForKey:@"Version"]] autorelease];
+    return list;
 }
 
-/* What all Windows programs share, as far as it is not here. */
+/* New applications are made in layers, unless the default Layers is NO. */
+static BOOL usesLayers(void)
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    return [defaults objectForKey:@"Layers"] == nil || [defaults boolForKey:@"Layers"];
+}
+
+static BTWineStore *wineStore(void)
+{
+    NSString *directory = [BTWineStore defaultDirectory];
+    NSString *version = [wine() objectForKey:@"Version"];
+    if (!usesLayers()) {
+        return [[[BTWineStore alloc] initWithDirectory:directory version:version] autorelease];
+    }
+    BTLayeredStore *store = [[[BTLayeredStore alloc] initWithDirectory:directory version:version
+        libraries:[libraries() objectForKey:@"Version"]] autorelease];
+    [store setResources:[[NSBundle mainBundle] resourcePath]];
+    return store;
+}
+
+/* What all Windows programs share. */
+static NSArray *supportParts(void)
+{
+    NSArray *parts = [wine() objectForKey:@"Parts"];
+    return usesLayers() ? [parts arrayByAddingObjectsFromArray:[libraries() objectForKey:@"Packages"]] : parts;
+}
+
+/* As far as it is not here. */
 static long long supportSize(void)
 {
     long long size = 0;
-    for (NSDictionary *part in [wineStore() isInstalled] ? nil : [wine() objectForKey:@"Parts"]) {
+    for (NSDictionary *part in [wineStore() isInstalled] ? nil : supportParts()) {
         size += [[part objectForKey:@"Size"] longLongValue];
     }
     return size;
@@ -220,7 +243,7 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     }
     [_delegate task:self didBegin:
         NSLocalizedString(@"Downloading the software needed for Windows programs...", @"Status")];
-    return [store installParts:[wine() objectForKey:@"Parts"] progress:[self progress] error:error] ? store : nil;
+    return [store installParts:supportParts() progress:[self progress] error:error] ? store : nil;
 }
 
 - (BTCatalogEntry *)entryInCatalog:(BTCatalog *)catalog error:(NSError **)error

@@ -1,7 +1,6 @@
 # Layers for Windows programs (experiment)
 
-Undecided whether Bottler will use it. Bottler makes applications in layers only
-when told to, see "Trying it with Bottler".
+Bottler makes new applications in layers, see "In Bottler".
 
 - `Loader/`: a Linux program without a C library (`make`, x86_64 and aarch64).
   It runs Wine with the libraries of one folder tree only, and with folders
@@ -34,8 +33,19 @@ when told to, see "Trying it with Bottler".
   libraries: sound, media, name lookup, an encrypted connection, printing,
   OpenGL and Direct3D 11.
 
-- `make-support.sh FOLDER`: writes the start scripts and the common part of the
-  list of layers beside the loader and the tree.
+- `make-library-list.py`: writes `Resources/Libraries.plist`, which says from
+  which Debian packages (`packages.list`) Bottler takes which files, with
+  addresses that stay and checksums, and makes the same tree here.
+
+After a change of the Wine version or of `packages.list`:
+
+    python3 make-library-list.py --date 20261201T000000Z --packages packages.list \
+        --left-out left-out.list --wine WINE --cache CACHE --output TREE \
+        --list ../Resources/Libraries.plist
+    # WINE, with Mono and Gecko, copied to TREE/opt/wine
+    Loader/obj/x86_64/list-sites TREE > ../Resources/Libraries.sites
+
+and look at the calls `list-sites` names as left alone.
 
 Whoever starts a Windows program sets its text size from `GSScaleFactor`
 first (`-[BTPrefix useScreenScaleWithError:]`), with layers too.
@@ -53,19 +63,16 @@ time. A layer cannot carry the mark `.wh..wh..opq` in its top folder.
 End the recording of a layer with one more start of Wine: files in use are
 replaced at the next restart of Windows, and every layer above would do it again.
 
-## Trying it with Bottler
+## In Bottler
 
-There is no download yet. A folder needs `loader`, `tree` (from
-`collect-libraries.py`, with Wine in `tree/opt/wine`) and `tree/sites`; then
+New applications are made in layers (`BTLayeredStore`); applications made
+before work as they did. To make ordinary ones again:
 
-    sh make-support.sh /FOLDER
-    defaults write io.github.gershwin-desktop.Bottler LayerSupport /FOLDER
-
-and every new application is made in layers. Applications made before, and all
-after `defaults delete ... LayerSupport`, work as they did.
+    defaults write io.github.gershwin-desktop.Bottler Layers NO
 
 What is where, below `Bottler` in the person's Application Support:
 
+- `Layers/WINE-LIBRARIES`: the loader, Wine and its libraries, downloaded once.
 - `Base/VERSION`: Windows without a program, made once and shared.
 - `Resources/Windows` in the application: what the installer added.
 - `Personal/IDENTIFIER/Changes`: what the person and the program changed.

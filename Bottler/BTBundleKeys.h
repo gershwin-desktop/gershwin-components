@@ -34,10 +34,10 @@
 /** Version of the shared Wine it was made with and keeps. */
 #define BTWineVersionKey @"BottlerWineVersion"
 /**
- * In layers only: the folder with the software for Windows programs, and what
- * the person's changes are kept under.
+ * In layers only: the version of the libraries that are used with Wine, and
+ * what the person's changes are kept under.
  */
-#define BTLayerSupportKey @"BottlerLayerSupport"
+#define BTLibrariesVersionKey @"BottlerLibrariesVersion"
 #define BTLayerIdentifierKey @"BottlerLayerIdentifier"
 /** The winget id it was installed by. */
 #define BTCatalogIdentifierKey @"BottlerCatalogIdentifier"

@@ -196,7 +196,6 @@
 /* A finished application when it starts */
 "This application is damaged." = "This application is damaged.";
 "The settings of the Windows program cannot be used: %s." = "The settings of the Windows program cannot be used: %s.";
-"The software needed for Windows programs is not in \"%@\"." = "The software needed for Windows programs is not in \"%@\".";
 "The software needed for Windows programs is missing or damaged. Open Bottler to install it again." = "The software needed for Windows programs is missing or damaged. Open Bottler to install it again.";
 "The program \"%@\" is missing." = "The program \"%@\" is missing.";
 

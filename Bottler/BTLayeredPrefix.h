@@ -23,7 +23,7 @@
 
 /**
  * The first layer takes the changes.  support is a folder made by
- * Layers/make-support.sh.
+ * BTLayeredStore.
  */
 - (id)initWithDirectory:(NSString *)directory layers:(NSArray *)layers support:(NSString *)support;
 
