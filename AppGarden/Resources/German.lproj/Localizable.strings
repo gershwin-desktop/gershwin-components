@@ -236,6 +236,6 @@
 "Building. Build's window can cancel it." = "Wird gebaut. Abbrechen im Fenster von Build.";
 "Build Failed" = "Bauen fehlgeschlagen";
 "Could Not Open the Application" = "Programm konnte nicht geöffnet werden";
-"Build is not installed." = "Build ist nicht installiert.";
-"Build could not be started: %@" = "Build konnte nicht gestartet werden: %@";
-"Build ended without installing the application." = "Build wurde beendet, ohne das Programm zu installieren.";
+"%@ is not installed." = "%@ ist nicht installiert.";
+"%@ could not be started: %@" = "%@ konnte nicht gestartet werden: %@";
+"%@ ended without installing the application." = "%@ wurde beendet, ohne das Programm zu installieren.";

@@ -32,6 +32,10 @@
   // does not collect at the front of the list. Not the localized compare:
   // with the base library's collation it still sorted by case.
   [sorted sortUsingComparator:^NSComparisonResult(AGApp *left, AGApp *right) {
+    if ([left listGroup] != [right listGroup])
+      {
+        return ([left listGroup] < [right listGroup]) ? NSOrderedAscending : NSOrderedDescending;
+      }
     NSComparisonResult result = [[left displayName] caseInsensitiveCompare:[right displayName]];
     if (result == NSOrderedSame)
       {
@@ -88,6 +92,19 @@
   if (name == nil)
     return nil;
   return [_appsByName objectForKey:name];
+}
+
+- (NSArray<AGApp *> *)appsToDiscover
+{
+  NSMutableArray *found = [NSMutableArray array];
+  for (AGApp *app in _apps)
+    {
+      if ([app listGroup] == 0)
+        {
+          [found addObject:app];
+        }
+    }
+  return found;
 }
 
 - (NSArray<AGApp *> *)appsInCategory:(NSString *)category

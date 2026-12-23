@@ -93,6 +93,11 @@ static BOOL AGIsKDEFileListingURL(NSString *URLString)
                                                    : AGDownloadKindNone;
     }
 
+  if ([app installingApplication] != nil)
+    {
+      return AGDownloadKindOtherApplication;
+    }
+
   NSString *repo = [app githubRepo];
   if ([repo length] > 0)
     {

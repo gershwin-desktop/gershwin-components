@@ -13,6 +13,9 @@
  * cards that already exist instead of on the pool being filled. */
 static const CGFloat kAGGridLookAhead = 200.0;
 static const CGFloat kAGSpinnerSide = 32.0;
+/* So long the page has to rest before details of its cards are asked for:
+ * scrolling through thousands must not start a request for each of them. */
+static const NSTimeInterval kAGDetailsDelay = 0.4;
 /* Side margin of the centered status text; the grid's own card inset is the
  * same 24 points, so the empty state lines up with the first card. */
 static const CGFloat kAGStatusTextInset = 24.0;
@@ -88,6 +91,10 @@ static NSDictionary *AGStatusAttributes(void)
       [self layoutStatusViews];
 
       [self updateScrollObservation];
+      [[NSNotificationCenter defaultCenter] addObserver:self
+                                               selector:@selector(appDidGetDetails:)
+                                                   name:AGAppDidGetDetailsNotification
+                                                 object:nil];
     }
   return self;
 }
@@ -159,6 +166,7 @@ static NSDictionary *AGStatusAttributes(void)
   [super viewDidMoveToWindow];
   [self updateScrollObservation];
   [self updateSpinnerAnimation];
+  [self scheduleDetails];
 }
 
 #pragma mark - State
@@ -285,6 +293,7 @@ static NSDictionary *AGStatusAttributes(void)
   NSRange range = [self visibleIndexRangeForWidth:width count:count];
   [self bindCardsInRange:range width:width];
   [self updateIconRequestsInRange:range];
+  [self scheduleDetails];
   [self updateFocusDisplay];
 
   _layingOut = NO;
@@ -415,6 +424,46 @@ static NSDictionary *AGStatusAttributes(void)
       [_pool addObject:card];
     }
   [_cardsByIndex removeAllObjects];
+}
+
+#pragma mark - Details
+
+- (void)scheduleDetails
+{
+  if ([_installer appSource] == nil)
+    {
+      return;
+    }
+  /* A page behind another one has no window; its wishes would replace those
+     of the page in front. */
+  [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                           selector:@selector(wishForDetails)
+                                             object:nil];
+  if ([self window] != nil)
+    {
+      [self performSelector:@selector(wishForDetails) withObject:nil afterDelay:kAGDetailsDelay];
+    }
+}
+
+- (void)wishForDetails
+{
+  NSMutableArray<AGApp *> *apps = [NSMutableArray array];
+  for (NSNumber *key in [[_cardsByIndex allKeys] sortedArrayUsingSelector:@selector(compare:)])
+    {
+      [apps addObject:[[_cardsByIndex objectForKey:key] app]];
+    }
+  [[_installer appSource] wishForDetailsOfApps:apps];
+}
+
+- (void)appDidGetDetails:(NSNotification *)note
+{
+  for (AGAppCardView *card in [_cardsByIndex allValues])
+    {
+      if ([card app] == [note object])
+        {
+          [card reloadTexts];
+        }
+    }
 }
 
 #pragma mark - Icons

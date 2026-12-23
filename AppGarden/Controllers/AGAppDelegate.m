@@ -33,7 +33,8 @@ static NSString *const kAGHelpURLString =
   (void)notification;
   _feedLoader = [[AGFeedLoader alloc] init];
   _imageCache = [[AGImageCache alloc] init];
-  _installer = [[AGInstaller alloc] initWithRegistry:[[AGInstallRegistry alloc] init]];
+  _installer = [[AGInstaller alloc] initWithRegistry:[[AGInstallRegistry alloc] init]
+                                           appSource:nil];
   _mainWindowController = [[AGMainWindowController alloc] initWithFeedLoader:_feedLoader
                                                                   imageCache:_imageCache
                                                                    installer:_installer];

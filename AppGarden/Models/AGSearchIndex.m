@@ -107,7 +107,7 @@ static AGRank AGRankOfTexts(const char *name, const char *others,
    that no match runs from one text into the next. */
 static NSString *AGOtherTexts(AGApp *app)
 {
-  NSMutableArray<NSString *> *texts = [NSMutableArray array];
+  NSMutableArray<NSString *> *texts = [NSMutableArray arrayWithArray:[app keywords]];
   if ([app descriptionText] != nil)
     {
       [texts addObject:[app descriptionText]];
@@ -172,8 +172,9 @@ static NSString *AGOtherTexts(AGApp *app)
       return (categoryOrNil == nil) ? [_catalog apps] : [_catalog appsInCategory:categoryOrNil];
     }
 
+  /* All ranks of the catalog's own applications, then those of the others. */
   NSMutableArray<NSMutableArray<AGApp *> *> *ranked = [NSMutableArray array];
-  for (int rank = 0; rank < AGRankCount; rank++)
+  for (int rank = 0; rank < 2 * AGRankCount; rank++)
     {
       [ranked addObject:[NSMutableArray array]];
     }
@@ -187,7 +188,8 @@ static NSString *AGOtherTexts(AGApp *app)
       if (rank != AGRankNone
           && (categoryOrNil == nil || [AGCatalog app:app isInCategory:categoryOrNil]))
         {
-          [[ranked objectAtIndex:rank] addObject:app];
+          NSUInteger first = ([app listGroup] == 0) ? 0 : AGRankCount;
+          [[ranked objectAtIndex:first + rank] addObject:app];
         }
     }
 

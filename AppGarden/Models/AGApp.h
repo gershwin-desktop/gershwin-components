@@ -9,6 +9,10 @@
 @class AGAuthor;
 @class AGLink;
 
+// Posted on the main thread when an application of an AGAppSource, the
+// object, learned its description or license.
+extern NSString *const AGAppDidGetDetailsNotification;
+
 // One catalog item: an immutable value object. Every field is derived once
 // from the feed dictionary here, so no view ever has to re-derive or guess.
 @interface AGApp : NSObject
@@ -40,6 +44,24 @@
 @property (nonatomic, copy, readonly) NSString *buildCatalogName;
 @property (nonatomic, strong, readonly) NSURL *sourceURL;
 
+// The application that installs this one in windows of its own, such as
+// "Build", and what it is started with; nil for what AppGarden downloads.
+@property (nonatomic, copy, readonly) NSString *installingApplication;
+@property (nonatomic, copy, readonly) NSArray<NSString *> *installingArguments;
+
+// For the applications of an AGAppSource, which override these.
+// More words to find it by, which are not shown; never nil.
+@property (nonatomic, copy, readonly) NSArray<NSString *> *keywords;
+// The catalog shows group 0, its own applications, before all others.
+@property (nonatomic, readonly) NSInteger listGroup;
+// A word shown on it that tells where it is from; nil for the catalog's own.
+@property (nonatomic, copy, readonly) NSString *sourceMark;
+
+// What the button says while it is installed, and the title of the alert
+// when that failed.
+- (NSString *)installingToolTip;
+- (NSString *)installationFailedTitle;
+
 // Returns nil for an item that has no usable name, which the parser counts
 // as skipped instead of failing the whole feed.
 - (instancetype)initWithFeedItem:(NSDictionary *)item;
@@ -49,5 +71,8 @@
 // "build:" and the entry's Name, so it never takes the place of an AppImage
 // of the same name; an entry without a Category is in "Unknown".
 - (instancetype)initWithBuildCatalogEntry:(NSDictionary *)entry;
+
+// The line a card shows of a description; nil without one.
++ (NSString *)summaryOfDescription:(NSString *)descriptionText;
 
 @end

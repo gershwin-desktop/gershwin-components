@@ -5,6 +5,7 @@
  */
 
 #import <Foundation/Foundation.h>
+#import "AGAppSource.h"
 #import "AGInstallTask.h"
 
 @class AGApp, AGCatalog, AGInstallRegistry, AGGitHubInfo;
@@ -32,10 +33,17 @@ typedef NS_ENUM(NSInteger, AGInstallState) {
 
 @interface AGInstaller : NSObject
 
-- (instancetype)initWithRegistry:(AGInstallRegistry *)registry NS_DESIGNATED_INITIALIZER;
+/* The path of an application of the desktop such as Build, or nil when it is
+   not installed. Asks the workspace, so call it on the main thread. */
++ (NSString *)pathOfApplicationNamed:(NSString *)name;
+
+/* appSource is nil when there is none but the catalog. */
+- (instancetype)initWithRegistry:(AGInstallRegistry *)registry
+                       appSource:(id<AGAppSource>)appSource NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
 @property (nonatomic, readonly, strong) AGInstallRegistry *registry;
+@property (nonatomic, readonly, strong) id<AGAppSource> appSource;
 /* Star counts and account ages from GitHub, shared by the detail page and
    the download check so a repeated question is answered from one cache. */
 @property (nonatomic, readonly, strong) AGGitHubInfo *gitHubInfo;

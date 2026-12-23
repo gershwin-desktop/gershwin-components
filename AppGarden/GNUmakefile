@@ -53,6 +53,7 @@ AppGarden_OBJC_FILES = \
   Views/AGInstallButton.m \
   Views/AGScreenshotView.m \
   Views/AGPlaceholderIcon.m \
+  Views/AGSourceMarkView.m \
   Views/AGSourceListCell.m \
   Views/AGTextFitting.m
 
