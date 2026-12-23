@@ -88,7 +88,7 @@ int main(void)
     PASS(![BTInstallation checkFileAtPath:[root stringByAppendingPathComponent:@"registry"] error:&error]
          && [[error localizedDescription] length] > 0, "a text is neither");
 
-    BTInstallation *pad = installation(@"setup.exe");
+    __block BTInstallation *pad = installation(@"setup.exe");
     [pad setInstallerArguments:@"/S /D=\"a b\""];
     [pad setCatalogIdentifier:@"Some.Pad"];
     [pad setEnvironment:@{ @"A": @"b" }];
@@ -144,8 +144,13 @@ int main(void)
     [pad setStatus:^(NSString *text) {
         notes += [text rangeOfString:@"window"].length > 0;
     }];
+    NSMutableArray *shown = [NSMutableArray array];
+    [pad setInstallerShown:^(BOOL isShown) {
+        [shown addObject:@(isShown)];
+    }];
     PASS([pad runWithError:&error] != nil && [readFile([root stringByAppendingPathComponent:@"calls"])
          rangeOfString:@"/custom"].length > 0 && notes == 1, "one that fails silently is shown, and the person told");
+    PASS_EQUAL(shown, (@[@NO, @YES, @NO]), "its own windows are announced only for the second try");
     [fm removeItemAtPath:path error:NULL];
 
     pad = installation(@"setup.exe");
@@ -156,6 +161,14 @@ int main(void)
     [pad cancel];
     PASS([pad runWithError:&error] == nil && [error code] == BTInstallationErrorCanceled && [applications() count] == 0,
          "canceled, and nothing is left");
+    pad = installation(@"setup.exe");
+    [pad setStatus:^(NSString *status) {
+        if ([status hasPrefix:@"Making"]) {
+            [pad cancel];
+        }
+    }];
+    PASS([pad runWithError:&error] == nil && [error code] == BTInstallationErrorCanceled && [applications() count] == 0,
+         "canceled in the last step, and nothing is left");
     pad = installation(@"setup.exe");
     [pad setKeepsUnfinished:YES];
     [pad cancel];

@@ -29,6 +29,7 @@ static NSError *errorWithText(NSString *text)
 + (BOOL)isCancellation:(NSError *)error
 {
     return ([[error domain] isEqual:BTInstallationErrorDomain] && [error code] == BTInstallationErrorCanceled)
+        || ([[error domain] isEqual:BTPartInstallerErrorDomain] && [error code] == BTPartInstallerErrorCanceled)
         || ([[error domain] isEqual:BTDownloadErrorDomain] && [error code] == BTDownloadErrorCanceled);
 }
 
@@ -266,6 +267,9 @@ static NSError *errorWithText(NSString *text)
     [installation setKeepsUnfinished:_keepsUnfinished];
     [installation setStatus:^(NSString *text) {
         [_delegate task:self didBegin:text];
+    }];
+    [installation setInstallerShown:^(BOOL isShown) {
+        [_delegate task:self installerIsShown:isShown];
     }];
     [installation setChooser:^BTProgramChoice *(NSArray *choices) {
         return [_delegate task:self chooseProgram:choices];

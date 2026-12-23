@@ -171,6 +171,13 @@ static void say(NSString *text)
     }
 }
 
+- (void)task:(BTTask *)task installerIsShown:(BOOL)isShown
+{
+    /* Whoever types can also press Control-C. */
+    (void)task;
+    (void)isShown;
+}
+
 - (void)taskDidLearnName:(BTTask *)task
 {
     (void)task;

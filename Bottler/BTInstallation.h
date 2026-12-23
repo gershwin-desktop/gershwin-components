@@ -34,6 +34,8 @@ typedef NS_ENUM(NSInteger, BTPartsAnswer) {
 typedef BTPartsAnswer (^BTPartsQuestion)(NSArray *parts);
 /** Tells what is being done now, for the person. */
 typedef void (^BTInstallationStatus)(NSString *text);
+/** YES when an installer begins to ask the person in windows of its own, NO when it ended. */
+typedef void (^BTInstallerShown)(BOOL isShown);
 
 /**
  * Turns one installer or program file into an application.  It takes
@@ -57,6 +59,7 @@ typedef void (^BTInstallationStatus)(NSString *text);
     NSArray *_packageDependencies;
     BTProgramChooser _chooser;
     BTInstallationStatus _status;
+    BTInstallerShown _installerShown;
     NSArray *_knownParts;
     NSDictionary *_environment;
     NSArray *_hiddenLibraries;
@@ -134,6 +137,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
 /** Packages the list says have to be there before. */
 @property (nonatomic, copy) NSArray *packageDependencies;
 @property (nonatomic, copy) BTInstallationStatus status;
+/** While it is shown, finishInstaller is worth offering. */
+@property (nonatomic, copy) BTInstallerShown installerShown;
 /** Leaves the hidden folder there when it fails, for a look inside. */
 @property (nonatomic, assign) BOOL keepsUnfinished;
 
