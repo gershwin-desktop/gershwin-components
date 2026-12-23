@@ -22,6 +22,7 @@ BottlerLauncher_OBJC_FILES = \
 	BTMenuWindow.m \
 	BTWindowProcess.m \
 	BTLayeredPrefix.m \
+	BTLayerFiles.m \
 	BTLayeredStore.m \
 	BTPrefix.m \
 	BTRegistryText.m \

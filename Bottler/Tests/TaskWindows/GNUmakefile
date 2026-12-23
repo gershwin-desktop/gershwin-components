@@ -27,7 +27,7 @@ t_TaskProgress_OBJC_FILES = t_TaskProgress.m BTTaskProgress.m BWProgressEstimate
 
 INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
-	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTLayeredPrefix.m BTFolderLock.m BTDownload.m BWToolPath.m \
+	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTLayeredPrefix.m BTLayerFiles.m BTFolderLock.m BTDownload.m BWToolPath.m \
 	BTPartInstaller.m BTPartMatcher.m BTPartScript.m BTCatalogStore.m BTCatalog.m BTManifest.m \
 	BTYAMLReader.m BWCachedDownload.m
 t_TaskController_OBJC_FILES = t_TaskController.m BTStandInTask.m BTTaskController.m BTQuestion.m BTQuestionPanel.m BTTaskProgress.m \

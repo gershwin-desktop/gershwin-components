@@ -6,6 +6,7 @@
 
 #import "BTLayeredPrefix.h"
 #import "BTFolderLock.h"
+#import "BTLayerFiles.h"
 #include "registry.h"
 
 #include <errno.h>
@@ -79,6 +80,13 @@ static BOOL fail(NSError **error, const char *reason)
         [folders addObject:[layer stringByAppendingPathComponent:@"drive_c"]];
     }
     return folders;
+}
+
+/* One layer in the place where Wine sees it: programs of this system see
+   the same files there, and nothing is stacked. */
+- (BOOL)isOrdinaryFolder
+{
+    return [_layers isEqual:@[[self directory]]];
 }
 
 - (NSString *)listPath
@@ -192,16 +200,24 @@ static BOOL fail(NSError **error, const char *reason)
    counts: a link that leads out of the layers would not lead back into them. */
 - (BOOL)prepareDrivesWithError:(NSError **)error
 {
-    NSMutableString *list = [NSMutableString string];
-    NSString *drives = [self drivesFolderWithError:error];
-    NSString *common = [NSString stringWithContentsOfFile:[_support stringByAppendingPathComponent:@"layers.conf"]
-                                                 encoding:NSUTF8StringEncoding error:error];
-    if (drives == nil || common == nil) {
+    NSMutableString *list = [NSMutableString stringWithContentsOfFile:[_support stringByAppendingPathComponent:@"layers.conf"]
+                                                             encoding:NSUTF8StringEncoding error:error];
+    if (list == nil) {
         return NO;
     }
-    [list appendFormat:@"%@folder %@/dosdevices\nlayer %@\nfolder %@\n", common, [self directory], drives, [self directory]];
-    for (NSString *layer in _layers) {
-        [list appendFormat:@"layer %@\n", layer];
+    if ([self isOrdinaryFolder]) {
+        if (![super prepareDrivesWithError:error]) {
+            return NO;
+        }
+    } else {
+        NSString *drives = [self drivesFolderWithError:error];
+        if (drives == nil) {
+            return NO;
+        }
+        [list appendFormat:@"folder %@/dosdevices\nlayer %@\nfolder %@\n", [self directory], drives, [self directory]];
+        for (NSString *layer in _layers) {
+            [list appendFormat:@"layer %@\n", layer];
+        }
     }
     return [list writeToFile:[self listPath] atomically:YES encoding:NSUTF8StringEncoding error:error];
 }
@@ -223,6 +239,53 @@ static BOOL fail(NSError **error, const char *reason)
     return [self takeRegistryApartWithError:error]
         && [fm removeItemAtPath:[self directory] error:error]
         && [fm removeItemAtPath:[self listPath] error:error];
+}
+
+#pragma mark - Programs of this system
+
+/* The same place with nothing stacked in it. */
+- (BTLayeredPrefix *)ordinaryFolder
+{
+    BTLayeredPrefix *folder = [[[BTLayeredPrefix alloc] initWithDirectory:[self directory] layers:@[[self directory]]
+                                                                  support:_support] autorelease];
+    [folder setHiddenLibraries:[self hiddenLibraries]];
+    return folder;
+}
+
+- (BTPrefix *)ordinaryFolderWithError:(NSError **)error
+{
+    if ([self isOrdinaryFolder]) {
+        return self;
+    }
+    /* Wine writes the registry when its server ends. */
+    [self stop];
+    BTLayeredPrefix *folder = [self ordinaryFolder];
+    return ([[NSFileManager defaultManager] removeItemAtPath:[self directory] error:error]
+            && [BTLayerFiles copyLayers:_layers toFolder:[self directory] error:error]
+            && [folder joinLayersWithError:error]) ? folder : nil;
+}
+
+- (BOOL)leaveOrdinaryFolderKeepingChanges:(BOOL)keepsChanges error:(NSError **)error
+{
+    if ([self isOrdinaryFolder]) {
+        return YES;
+    }
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *layer = [self writableDirectory];
+    NSString *changed = [layer stringByAppendingPathExtension:@"changed"];
+    NSArray *below = [_layers subarrayWithRange:NSMakeRange(1, [_layers count] - 1)];
+    /* What an interrupted one left. */
+    [fm removeItemAtPath:changed error:NULL];
+    /* The drives are named after the folder they belong to, and both
+       folders go. */
+    return (!keepsChanges
+            || ([BTLayerFiles moveChangesOfFolder:[self directory] fromLayers:below toLayer:changed error:error]
+                && [self removeDrivesWithError:error]
+                && [fm removeItemAtPath:layer error:error]
+                && [fm moveItemAtPath:changed toPath:layer error:error]))
+        && [[self ordinaryFolder] removeDrivesWithError:error]
+        && [fm removeItemAtPath:[self directory] error:error]
+        && [self joinLayersWithError:error];
 }
 
 - (BOOL)createWithError:(NSError **)error

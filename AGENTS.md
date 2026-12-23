@@ -269,7 +269,8 @@ to the SYSTEM domain unless noted.
   same order, and none is unused, so a new text needs all three) and
   `Bottler/Tests/Engine/` (shared Wine,
   Windows folder, shortcuts, document types and icons, a whole installation
-  with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
+  with a script in the place of Wine, layers as one folder and back for the
+  parts that winetricks installs): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
 - `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
   programs AppGarden shows and in what order, search, what Bottler is asked

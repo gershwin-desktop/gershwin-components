@@ -8,6 +8,9 @@
 
 extern NSString * const BTPrefixErrorDomain;
 
+/** Sets the error for a path that the system refused, with the reason it gave (errno); returns NO. */
+BOOL BTPrefixFailAt(NSError **error, const char *path);
+
 /**
  * One program's own Windows folder, and the Wine processes that work in it.
  * Foundation only: the launcher inside every application uses it too.
@@ -48,6 +51,14 @@ extern NSString * const BTPrefixErrorDomain;
 - (BOOL)finishWithPersonalFolders:(NSDictionary *)pathsByName error:(NSError **)error;
 /** Moves what is in a folder of Windows to the person's own, and removes it. */
 - (BOOL)emptyFolder:(NSString *)folder into:(NSString *)personal error:(NSError **)error;
+/**
+ * A Windows folder with everything of this one that programs of this
+ * system can read and change as well: this one, unless it is in layers.
+ * Nothing may run in it meanwhile, and it has to be left again.
+ */
+- (BTPrefix *)ordinaryFolderWithError:(NSError **)error;
+/** Ends the use of the ordinary folder; what was changed there counts only when asked for. */
+- (BOOL)leaveOrdinaryFolderKeepingChanges:(BOOL)keepsChanges error:(NSError **)error;
 /** Adds a section in the form of Wine's user.reg; only while nothing runs in the folder. */
 - (BOOL)addUserSettings:(NSString *)text error:(NSError **)error;
 
@@ -93,6 +104,8 @@ extern NSString * const BTPrefixErrorDomain;
 + (NSString *)privateFolderNamed:(NSString *)name error:(NSError **)error;
 /** The folder in /tmp that has the drives, which is made; nil when it cannot be had. */
 - (NSString *)drivesFolderWithError:(NSError **)error;
+/** Removes that folder, for a Windows folder that goes away while its application stays. */
+- (BOOL)removeDrivesWithError:(NSError **)error;
 /** Windows folder name -> path for the person using this computer. */
 + (NSDictionary *)personalFolders;
 

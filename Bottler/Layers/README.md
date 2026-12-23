@@ -71,6 +71,14 @@ What is where, below `Bottler` in the person's Application Support:
 - `Personal/IDENTIFIER/Changes`: what the person and the program changed.
 
 `BTLayeredPrefix` joins them before a start and keeps only the difference of the
-registry afterwards. Still open: parts that winetricks installs are refused,
-since that script changes files itself; an application that uses the network
-while it is installed takes root certificates of this computer with it.
+registry afterwards.
+
+winetricks is a script of this system that changes files itself, and for it
+the folder of the layers is empty. For each part it installs, `BTLayeredPrefix`
+copies what the layers show into that folder (`BTLayerFiles`, sharing the
+contents where the file system can), Wine works there without layers, and what
+is then new, different or gone becomes the application's layer again. That
+takes the room of one Windows for the time of the part.
+
+Still open: an application that uses the network while it is installed takes
+root certificates of this computer with it.

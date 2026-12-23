@@ -35,7 +35,7 @@ static BOOL isLink(NSString *path)
     return lstat([path fileSystemRepresentation], &info) == 0 && S_ISLNK(info.st_mode);
 }
 
-static BOOL failAt(NSError **error, const char *path)
+BOOL BTPrefixFailAt(NSError **error, const char *path)
 {
     return fail(error, [NSString stringWithFormat:
         NSLocalizedString(@"\"%s\" cannot be used: %s.", @"Error with a path and the reason"), path, strerror(errno)]);
@@ -187,7 +187,7 @@ static BOOL removeFolderOfLinks(const char *path)
     NSString *base = [NSString stringWithFormat:@"/tmp/.bottler-%u", (unsigned)getuid()];
     NSString *folder = [base stringByAppendingPathComponent:name];
     if (!makePrivateFolder([base fileSystemRepresentation]) || !makePrivateFolder([folder fileSystemRepresentation])) {
-        failAt(error, [folder fileSystemRepresentation]);
+        BTPrefixFailAt(error, [folder fileSystemRepresentation]);
         return nil;
     }
     return folder;
@@ -198,7 +198,7 @@ static BOOL removeFolderOfLinks(const char *path)
     struct stat info;
     const char *directory = [[self writableDirectory] fileSystemRepresentation];
     if (stat(directory, &info) != 0) {
-        failAt(error, directory);
+        BTPrefixFailAt(error, directory);
         return nil;
     }
     /* Named the way Wine names the folder of its server. */
@@ -211,15 +211,22 @@ static BOOL removeFolderOfLinks(const char *path)
     char link[PATH_MAX];
     snprintf(link, sizeof(link), "%s/c:", drives);
     if (!makeLink([[_directory stringByAppendingPathComponent:@"drive_c"] fileSystemRepresentation], link)) {
-        failAt(error, link);
+        BTPrefixFailAt(error, link);
         return nil;
     }
     snprintf(link, sizeof(link), "%s/z:", drives);
     if (!makeLink("/", link)) {
-        failAt(error, link);
+        BTPrefixFailAt(error, link);
         return nil;
     }
     return folder;
+}
+
+- (BOOL)removeDrivesWithError:(NSError **)error
+{
+    NSString *drives = [self drivesFolderWithError:error];
+    return drives != nil
+        && (removeFolderOfLinks([drives fileSystemRepresentation]) || BTPrefixFailAt(error, [drives fileSystemRepresentation]));
 }
 
 - (BOOL)prepareDrivesWithError:(NSError **)error
@@ -231,7 +238,7 @@ static BOOL removeFolderOfLinks(const char *path)
     NSString *place = [[self writableDirectory] stringByAppendingPathComponent:@"dosdevices"];
     const char *path = [place fileSystemRepresentation];
     if ((!isLink(place) && !removeFolderOfLinks(path)) || !makeLink([drives fileSystemRepresentation], path)) {
-        return failAt(error, path);
+        return BTPrefixFailAt(error, path);
     }
     return YES;
 }
@@ -313,6 +320,19 @@ static BOOL removeFolderOfLinks(const char *path)
 {
     return [BTWineLinks linkPrefix:_directory toWine:_wineDirectory error:error]
         && [self linkPersonalFolders:pathsByName error:error];
+}
+
+- (BTPrefix *)ordinaryFolderWithError:(NSError **)error
+{
+    (void)error;
+    return self;
+}
+
+- (BOOL)leaveOrdinaryFolderKeepingChanges:(BOOL)keepsChanges error:(NSError **)error
+{
+    (void)keepsChanges;
+    (void)error;
+    return YES;
 }
 
 - (BOOL)addUserSettings:(NSString *)text error:(NSError **)error

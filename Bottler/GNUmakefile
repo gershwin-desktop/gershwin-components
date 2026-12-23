@@ -33,6 +33,7 @@ Bottler_OBJC_FILES = \
 	BTInstalledPrograms.m \
 	BTInstallerRun.m \
 	BTLayeredPrefix.m \
+	BTLayerFiles.m \
 	BTLayeredStore.m \
 	BTListController.m \
 	BTListFilter.m \

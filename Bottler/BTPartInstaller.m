@@ -242,11 +242,6 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
 
 - (BOOL)runScriptEntry:(NSString *)entry title:(NSString *)title inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
-    /* The script changes files itself, and would not find any in layers. */
-    if (![[prefix directory] isEqual:[prefix writableDirectory]]) {
-        return fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
-            NSLocalizedString(@"The required part \"%@\" cannot be installed here.", @"Error with a name"), title]);
-    }
     for (NSString *tool in @[@"cabextract", @"unzip"]) {
         if (BWToolPath(tool) == nil) {
             return fail(error, BTPartInstallerErrorTool, [NSString stringWithFormat:
@@ -254,37 +249,50 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
                                   @"Error with the name of a command line tool"), tool]);
         }
     }
-    NSMutableDictionary *environment = [NSMutableDictionary dictionaryWithDictionary:
-        [prefix environmentWithBase:[[NSProcessInfo processInfo] environment]]];
-    [environment setObject:[prefix winePath] forKey:@"WINE"];
-    [environment setObject:[_cacheDirectory stringByAppendingPathComponent:@"winetricks"] forKey:@"W_CACHE"];
-    /* It would ask the web for a newer one and speak of it. */
-    [environment setObject:@"disabled" forKey:@"WINETRICKS_LATEST_VERSION_CHECK"];
     BTFolderLock *lock = [self lockWithError:error];
     if (lock == nil) {
         return NO;
     }
+    /* The script changes files itself, and would not find any in layers. */
+    BTPrefix *folder = [prefix ordinaryFolderWithError:error];
+    if (folder == nil) {
+        [lock unlock];
+        return NO;
+    }
+    NSMutableDictionary *environment = [NSMutableDictionary dictionaryWithDictionary:
+        [folder environmentWithBase:[[NSProcessInfo processInfo] environment]]];
+    [environment setObject:[folder winePath] forKey:@"WINE"];
+    /* In layers Wine is started by scripts, which do not tell the script
+       what kind of computer this Wine is for. */
+    [environment setObject:[[folder wineDirectory] stringByAppendingPathComponent:@"bin/wine"] forKey:@"WINE_BIN"];
+    [environment setObject:[[folder wineDirectory] stringByAppendingPathComponent:@"bin/wineserver"]
+                    forKey:@"WINESERVER_BIN"];
+    [environment setObject:[_cacheDirectory stringByAppendingPathComponent:@"winetricks"] forKey:@"W_CACHE"];
+    /* It would ask the web for a newer one and speak of it. */
+    [environment setObject:@"disabled" forKey:@"WINETRICKS_LATEST_VERSION_CHECK"];
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:@"/bin/sh"];
     /* Some entries leave an older Windows behind, which programs refuse. */
     [task setArguments:@[_scriptPath, @"-q", entry, @"win10"]];
     [task setEnvironment:environment];
-    [task setCurrentDirectoryPath:[prefix directory]];
+    [task setCurrentDirectoryPath:[folder directory]];
     [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
     [task launch];
     while ([task isRunning]) {
         if (![self goesOnWithError:NULL]) {
             [task terminate];
-            [prefix stop];
+            [folder stop];
         }
         [NSThread sleepForTimeInterval:0.2];
     }
-    [prefix stop];
+    [folder stop];
     [lock unlock];
-    return [self goesOnWithError:error]
+    BOOL ok = [self goesOnWithError:error]
         && ([task terminationStatus] == 0 || fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
             NSLocalizedString(@"The %@ could not be installed (%d).", @"Error with a part and a number"),
             title, [task terminationStatus]]));
+    /* The first error is the one to tell. */
+    return [prefix leaveOrdinaryFolderKeepingChanges:ok error:ok ? error : NULL] && ok;
 }
 
 - (BOOL)installPart:(BTPartMatch *)part inPrefix:(BTPrefix *)prefix error:(NSError **)error
