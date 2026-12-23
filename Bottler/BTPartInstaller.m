@@ -218,7 +218,8 @@ static BTInstaller *installerFor(BTManifest *manifest, BTArchitecture architectu
     }
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:@"/bin/sh"];
-    [task setArguments:@[_scriptPath, @"-q", entry]];
+    /* Some entries leave an older Windows behind, which programs refuse. */
+    [task setArguments:@[_scriptPath, @"-q", entry, @"win10"]];
     [task setEnvironment:environment];
     [task setCurrentDirectoryPath:[prefix directory]];
     [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];

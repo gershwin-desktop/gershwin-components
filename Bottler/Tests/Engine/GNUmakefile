@@ -9,7 +9,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 TEST_TOOL_NAME = t_WineLinks t_WineStore t_RegistryText t_Prefix t_BundleWriter t_DocumentTypes \
 	t_IconFile t_DocumentIcons t_DesktopRequests t_Shortcut t_InstalledPrograms \
 	t_InstallerRun t_Installation t_CommandLine t_ZipFile \
-	t_TestedPrograms
+	t_TestedPrograms t_PartInstaller
 
 # As a system folder, because its header compares signed with unsigned numbers.
 ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
@@ -61,7 +61,10 @@ INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m
 t_Installation_OBJC_FILES = t_Installation.m $(INSTALLATION_FILES)
 t_Installation_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
-t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTTestedPrograms.m $(INSTALLATION_FILES)
+t_PartInstaller_OBJC_FILES = t_PartInstaller.m $(INSTALLATION_FILES)
+t_PartInstaller_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
+
+t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTTask.m BTTestedPrograms.m $(INSTALLATION_FILES)
 t_CommandLine_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
 t_ZipFile_OBJC_FILES = t_ZipFile.m BTZipFile.m
