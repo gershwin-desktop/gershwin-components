@@ -78,6 +78,7 @@ typedef struct {
 	folder_t *folder;       /* NULL: no layers here, use path as it is */
 	int layer;              /* the layer that has it, -1 when none has */
 	int visible;            /* how many layers count in the folder it is in */
+	uint32_t having;        /* the layers that have it, when it is a folder */
 	int inside;             /* a folder: how many layers count in it */
 	int parent;             /* the folder it is in exists */
 	unsigned mode;
@@ -230,23 +231,40 @@ static int opaque(const char *layer, const char *rel)
 	return join(path, layer, rel, "/" OPAQUE) == 0 && exists(path);
 }
 
-/* Looks rel up in the first p->visible layers, from the one numbered from. */
+/* whether a layer below this one is asked too, so that marks mean something */
+static int goes_on(const place_t *p, uint32_t asked, int layer)
+{
+	return (asked & (((uint32_t)1 << p->visible) - 1)) >> (layer + 1) != 0;
+}
+
+/*
+ * Looks rel up in the first p->visible layers, from the one numbered from.
+ * Only layers that have the folder it is in are asked, and the lowest of them
+ * is not asked for marks, as there is nothing below it to hide: most of the
+ * time a program needs to start is spent here.
+ */
 static void look(place_t *p, int from)
 {
 	folder_t *f = p->folder;
+	char path[LF_PATH];
+	uint32_t asked = p->having;
 	int i, k;
 	unsigned mode;
 
 	p->layer = -1;
 	p->inside = 0;
+	p->having = 0;
 	for (i = from; i < p->visible; i++) {
+		if (!(asked & (uint32_t)1 << i)) {
+			continue;
+		}
 		if (join(p->path, f->layer[i], p->rel, "") < 0) {
 			return;
 		}
 		if (mode_of(p->path, &mode) == 0) {
 			break;
 		}
-		if (hidden_path(p->path, f->layer[i], p->rel) < 0 || exists(p->path)) {
+		if (goes_on(p, asked, i) && (hidden_path(p->path, f->layer[i], p->rel) < 0 || exists(p->path))) {
 			return;
 		}
 	}
@@ -260,18 +278,20 @@ static void look(place_t *p, int from)
 	}
 	/* a folder goes on in the layers below until one of them ends it */
 	for (k = i; k < p->visible; k++) {
-		char path[LF_PATH];
-
-		if (join(path, f->layer[k], p->rel, "") == 0 && mode_of(path, &mode) == 0) {
+		if (!(asked & (uint32_t)1 << k)) {
+			continue;
+		}
+		if (k == i || (join(path, f->layer[k], p->rel, "") == 0 && mode_of(path, &mode) == 0)) {
 			if ((mode & S_IFMT) != S_IFDIR) {
 				break;
 			}
-			if (opaque(f->layer[k], p->rel)) {
+			p->having |= (uint32_t)1 << k;
+			if (goes_on(p, asked, k) && opaque(f->layer[k], p->rel)) {
 				k++;
 				break;
 			}
 		}
-		if (p->rel[0] && hidden_path(path, f->layer[k], p->rel) == 0 && exists(path)) {
+		if (goes_on(p, asked, k) && p->rel[0] && hidden_path(path, f->layer[k], p->rel) == 0 && exists(path)) {
 			k++;
 			break;
 		}
@@ -333,6 +353,7 @@ again:
 	}
 	p->rel[0] = 0;
 	p->visible = p->folder->count;
+	p->having = ~(uint32_t)0;
 	look(p, 0);
 	while (!is_last(todo)) {
 		char *s = todo;
@@ -897,6 +918,7 @@ static long copy_up_all(place_t *p)
 		}
 		child->folder = p->folder;
 		child->visible = p->inside;
+		child->having = p->having | 1;  /* it was just copied to the first */
 		r = join(child->rel, p->rel, "/", name);
 		if (r < 0) {
 			break;
