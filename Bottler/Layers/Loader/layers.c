@@ -720,6 +720,7 @@ typedef struct {
 
 typedef struct {
 	int fd;
+	long process;                   /* 0, or a child that shares our memory */
 	uint64_t device, number;        /* the folder that is open there */
 	size_t size, position;
 	char *entries;
@@ -1464,25 +1465,69 @@ static int h_getcwd(syscall_frame_t *f, long *res)
 #define MAX_LISTINGS 512
 
 static listing_t g_listing[MAX_LISTINGS];
-static int g_listings, g_lock;
+static int g_listings;
 
-static void lock(void)
+/*
+ * In memory of its own that is empty again in a forked process: the thread that
+ * holds the lock does not exist there and would never give it back. A process
+ * made by vfork shares it, as it must.
+ */
+typedef struct {
+	int taken;
+	long process;   /* whose memory this is */
+} lock_t;
+
+#define MADV_WIPEONFORK 18
+static lock_t *g_lock;
+
+static void make_lock(void)
 {
-	while (__sync_lock_test_and_set(&g_lock, 1)) {
+	g_lock = lf_memory(LF_PAGE);
+	if (!g_lock || sys3(SYS_madvise, (long)g_lock, LF_PAGE, MADV_WIPEONFORK) < 0) {
+		lf_die("the kernel cannot keep a lock out of new processes", 0);
 	}
+	g_lock->process = sys0(SYS_getpid);
 }
 
-static void unlock(void)
+/* Signals wait until unlock: their handlers may use files too, and would then
+ * wait for the thread they interrupted. */
+static long lock(uint64_t *signals)
 {
-	__sync_lock_release(&g_lock);
+	uint64_t all = ~(uint64_t)0;
+	long pause[2] = { 0, 20000 }, process = sys0(SYS_getpid);
+
+	sys4(SYS_rt_sigprocmask, 0 /* SIG_BLOCK */, (long)&all, (long)signals, 8);
+	while (__sync_lock_test_and_set(&g_lock->taken, 1)) {
+		sys2(SYS_nanosleep, (long)pause, 0);
+	}
+	if (!g_lock->process) {
+		g_lock->process = process;
+	}
+	return process == g_lock->process ? 0 : process;
 }
 
-static listing_t *listing_of(int fd)
+static void unlock(const uint64_t *signals)
+{
+	__sync_lock_release(&g_lock->taken);
+	sys4(SYS_rt_sigprocmask, 2 /* SIG_SETMASK */, (long)signals, 0, 8);
+}
+
+/* the memory goes last: a process forked in between must not find it named */
+static void drop(listing_t *l)
+{
+	char *entries = l->entries;
+
+	l->entries = 0;
+	__sync_synchronize();
+	lf_os_munmap(entries, LIST_BYTES);
+}
+
+static listing_t *listing_of(int fd, long process)
 {
 	int i;
 
 	for (i = 0; i < g_listings; i++) {
-		if (g_listing[i].entries && g_listing[i].fd == fd) {
+		if (g_listing[i].entries && g_listing[i].fd == fd && g_listing[i].process == process) {
 			return &g_listing[i];
 		}
 	}
@@ -1501,24 +1546,34 @@ static void identity(int fd, uint64_t *device, uint64_t *number)
 	}
 }
 
-static void forget(unsigned first, unsigned last)
+static int is_between(const listing_t *l, unsigned first, unsigned last)
 {
-	int i;
-
-	if (!g_listings) {
-		return;
-	}
-	lock();
-	for (i = 0; i < g_listings; i++) {
-		if (g_listing[i].entries && (unsigned)g_listing[i].fd >= first && (unsigned)g_listing[i].fd <= last) {
-			lf_os_munmap(g_listing[i].entries, LIST_BYTES);
-			g_listing[i].entries = 0;
-		}
-	}
-	unlock();
+	return l->entries && (unsigned)l->fd >= first && (unsigned)l->fd <= last;
 }
 
-static long new_listing(int fd, listing_t **out)
+static void forget(unsigned first, unsigned last)
+{
+	uint64_t signals;
+	long process;
+	int i;
+
+	/* Nearly every descriptor is none of a listing, and the one who closes it
+	 * is the only one to use it: that is seen without the lock. */
+	for (i = 0; i < g_listings && !is_between(&g_listing[i], first, last); i++) {
+	}
+	if (i >= g_listings) {
+		return;
+	}
+	process = lock(&signals);
+	for (i = 0; i < g_listings; i++) {
+		if (is_between(&g_listing[i], first, last) && g_listing[i].process == process) {
+			drop(&g_listing[i]);
+		}
+	}
+	unlock(&signals);
+}
+
+static long new_listing(int fd, long process, listing_t **out)
 {
 	char full[LF_PATH];
 	place_t p;
@@ -1541,9 +1596,11 @@ static long new_listing(int fd, listing_t **out)
 	for (i = 0; r >= 0 && i < MAX_LISTINGS; i++) {
 		if (!g_listing[i].entries) {
 			g_listing[i].fd = fd;
+			g_listing[i].process = process;
 			identity(fd, &g_listing[i].device, &g_listing[i].number);
 			g_listing[i].size = (size_t)r;
 			g_listing[i].position = 0;
+			__sync_synchronize();
 			g_listing[i].entries = entries;
 			if (i >= g_listings) {
 				g_listings = i + 1;
@@ -1561,9 +1618,14 @@ static int h_getdents(syscall_frame_t *f, long *res)
 	listing_t *l;
 	long r = 1;
 	size_t used = 0;
+	uint64_t signals;
+	long process;
 
-	lock();
-	l = listing_of((int)f->a[0]);
+	if (bad_address(f->a[1])) {
+		return LF_PROCEED;
+	}
+	process = lock(&signals);
+	l = listing_of((int)f->a[0], process);
 	if (l) {
 		uint64_t device, number;
 
@@ -1571,16 +1633,15 @@ static int h_getdents(syscall_frame_t *f, long *res)
 		 * the descriptor may have been given to another folder. */
 		identity(l->fd, &device, &number);
 		if (device != l->device || number != l->number) {
-			lf_os_munmap(l->entries, LIST_BYTES);
-			l->entries = 0;
+			drop(l);
 			l = 0;
 		}
 	}
 	if (!l) {
-		r = new_listing((int)f->a[0], &l);
+		r = new_listing((int)f->a[0], process, &l);
 	}
 	if (r <= 0) {
-		unlock();
+		unlock(&signals);
 		*res = r;
 		return r < 0 ? LF_HANDLED : LF_PROCEED;
 	}
@@ -1595,13 +1656,14 @@ static int h_getdents(syscall_frame_t *f, long *res)
 		l->position += e->length;
 	}
 	*res = used == 0 && l->position < l->size ? -LF_EINVAL : (long)used;
-	unlock();
+	unlock(&signals);
 	return LF_HANDLED;
 }
 
 static int h_lseek(syscall_frame_t *f, long *res)
 {
 	listing_t *l;
+	uint64_t signals;
 
 	if (!g_listings || f->a[2] != 0) {
 		return LF_PROCEED;
@@ -1610,13 +1672,12 @@ static int h_lseek(syscall_frame_t *f, long *res)
 		forget((unsigned)f->a[0], (unsigned)f->a[0]);   /* read it afresh */
 		return LF_PROCEED;
 	}
-	lock();
-	l = listing_of((int)f->a[0]);
+	l = listing_of((int)f->a[0], lock(&signals));
 	if (l) {
 		l->position = (size_t)f->a[1] < l->size ? (size_t)f->a[1] : l->size;
 		*res = f->a[1];
 	}
-	unlock();
+	unlock(&signals);
 	return l ? LF_HANDLED : LF_PROCEED;
 }
 
@@ -1797,6 +1858,7 @@ void lf_layers_install(void)
 {
 	size_t i;
 
+	make_lock();
 	for (i = 0; i < sizeof(g_calls) / sizeof(g_calls[0]); i++) {
 		handlers_set(g_calls[i].number, h_name, 0);
 	}

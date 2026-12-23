@@ -68,6 +68,8 @@
 #define SYS_gettid 178
 #define SYS_kill 129
 #define SYS_getpid 172
+#define SYS_nanosleep 101
+#define SYS_madvise 233
 #define SYS_geteuid 175
 #define SYS_getegid 177
 #define SYS_prctl 167

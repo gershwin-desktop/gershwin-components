@@ -33,6 +33,8 @@
 #define SYS_ftruncate 77
 #define SYS_dup 32
 #define SYS_getpid 39
+#define SYS_nanosleep 35
+#define SYS_madvise 28
 #define SYS_geteuid 107
 #define SYS_sendmsg 46
 #define SYS_recvmsg 47
