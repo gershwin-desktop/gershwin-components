@@ -55,7 +55,8 @@ extern NSString * const BTPartMatcherErrorDomain;
 
 /**
  * Finds the part that supplies a missing library: the candidates come from
- * the winetricks script in use, the choice between them from PartRules.plist.
+ * the winetricks script in use, the choice between them from PartRules.plist,
+ * where the first rule that covers a file decides.
  *
  * A rule covers a family of libraries and has these keys:
  *   Family     name of the rule

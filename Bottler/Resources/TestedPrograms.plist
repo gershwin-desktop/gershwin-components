@@ -1,6 +1,6 @@
 {
-    /* Its start page has only empty boxes in place of texts and buttons. */
     "AGSProjectTeam.AdventureGameStudio" = {
+        Reason = "Its start page has only empty boxes in place of texts and buttons.";
         ProgramVersion = "3.6.3.17";
         WineVersion = "11.0";
         Date = "2026-12-23";
@@ -8,8 +8,8 @@
             { Entry = "dotnet48"; Title = ".NET Framework 4.8"; Megabytes = "889"; }
         );
     };
-    /* "Invalid IL code" with the .NET Framework that comes with Wine. */
     "Cyotek.WebCopy" = {
+        Reason = "\"Invalid IL code\" with the .NET Framework that comes with Wine.";
         ProgramVersion = "1.9";
         WineVersion = "11.0";
         Date = "2026-12-23";
@@ -17,22 +17,22 @@
             { Entry = "dotnet48"; Title = ".NET Framework 4.8"; Megabytes = "889"; }
         );
     };
-    /* Its texts are unreadable without: round letters are filled. */
     "Geany.Geany" = {
+        Reason = "Its texts are unreadable without: round letters are filled.";
         ProgramVersion = "2.1";
         WineVersion = "11.0";
         Date = "2026-12-23";
         Environment = { "PANGOCAIRO_BACKEND" = "fc"; };
     };
-    /* Stays at "Loading fonts": asks Wine for voices again and again. */
     "LiteratureAndLatte.Scrivener" = {
+        Reason = "Stays at \"Loading fonts\": asks Wine for voices again and again.";
         ProgramVersion = "3.1.6.0";
         WineVersion = "11.0";
         Date = "2026-12-23";
         HiddenLibraries = ( sapi );
     };
-    /* Ends with an error message with the .NET Framework that comes with Wine. */
     "PredatH0r.ChanSort" = {
+        Reason = "Ends with an error message with the .NET Framework that comes with Wine.";
         ProgramVersion = "2026-10-08";
         WineVersion = "11.0";
         Date = "2026-12-23";

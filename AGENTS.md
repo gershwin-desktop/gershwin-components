@@ -452,5 +452,6 @@ to the SYSTEM domain unless noted.
   `t_PreflightHeaders` and `t_CatalogLibraries` (`gmake`, then `./obj/t_*`).
 - New files: if the project is non-GPL, header
   `Copyright (c) 2026 Simon Peter / SPDX-License-Identifier: BSD-2-Clause`.
-  Property lists get no header.
+  Property lists get no header and no comments; what must be said there is a
+  key with its value.
 - Always fix build warnings and rebuild clean before finishing.

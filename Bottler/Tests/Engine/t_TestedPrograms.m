@@ -16,7 +16,7 @@ int main(void)
         putFile(root, @"list.plist", text);
         return [root stringByAppendingPathComponent:@"list.plist"];
     };
-    NSString *tested = @"ProgramVersion = \"1\"; WineVersion = \"2\"; Date = \"2026-12-23\";";
+    NSString *tested = @"Reason = r; ProgramVersion = \"1\"; WineVersion = \"2\"; Date = \"2026-12-23\";";
     NSError *error = nil;
 
     BTTestedPrograms *programs = [[BTTestedPrograms alloc] initWithPath:put([NSString stringWithFormat:
@@ -42,6 +42,7 @@ int main(void)
     NSArray *damaged = @[@"{ \"Some.Pad\" = ", @"{ \"Some.Pad\" = \"text\"; }",
         @"{ \"Some.Pad\" = { Environment = { A = \"b\"; }; }; }",
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ }; }", tested],
+        @"{ \"Some.Pad\" = { ProgramVersion = 1; WineVersion = 2; Date = 3; Environment = { A = b; }; }; }",
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Environment = { A = (b); }; }; }", tested],
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ HiddenLibraries = speech; }; }", tested],
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ HiddenLibraries = ((speech)); }; }", tested],

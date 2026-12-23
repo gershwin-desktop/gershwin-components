@@ -21,7 +21,7 @@ static BOOL hasTexts(id dictionary, NSArray *keys)
 
 static BOOL isComplete(id entry)
 {
-    if (!hasTexts(entry, @[BTTestedProgramVersion, BTTestedWineVersion, BTTestedDate])) {
+    if (!hasTexts(entry, @[BTTestedReason, BTTestedProgramVersion, BTTestedWineVersion, BTTestedDate])) {
         return NO;
     }
     NSDictionary *environment = [entry objectForKey:BTTestedEnvironment];

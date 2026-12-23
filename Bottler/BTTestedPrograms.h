@@ -19,6 +19,8 @@
 #define BTTestedPartEntry @"Entry"
 #define BTTestedPartTitle @"Title"
 #define BTTestedPartMegabytes @"Megabytes"
+/** What goes wrong without the setting, in every entry. */
+#define BTTestedReason @"Reason"
 /** What the test was made with, in every entry. */
 #define BTTestedProgramVersion @"ProgramVersion"
 #define BTTestedWineVersion @"WineVersion"
