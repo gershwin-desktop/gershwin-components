@@ -46,7 +46,9 @@
 
 /* The menus as one root without a title, nil when there are none.  Items
    carry the token {"gtk": YES, "path", "action", "parameter": signature,
-   "target"} (the last two only with a target). */
+   "target"} (the last two only with a target), submenus {"gtk": YES,
+   "menu": [group, menu], "opens": {"path", "action"}} (the last only when
+   the program wants to hear when it is open). */
 - (MBMenuNode *)root;
 
 @end

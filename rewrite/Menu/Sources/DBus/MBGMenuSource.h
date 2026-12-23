@@ -50,4 +50,12 @@
 /* Runs the action behind an item of window's menus. */
 - (void)activate:(MBMenuNode *)item forWindow:(unsigned long)window;
 
+/* A submenu is about to open: a program that asked to hear of it (the
+   "submenu-action", LibreOffice) brings its items and their states up to
+   date only then.  It is told, given a moment, and what it changed comes
+   through the delegate before this returns.  The waits are those of
+   MBDBusMenuSource. */
+- (void)openSubmenu:(MBMenuNode *)submenu forWindow:(unsigned long)window;
+- (void)closeSubmenu:(MBMenuNode *)submenu forWindow:(unsigned long)window;
+
 @end

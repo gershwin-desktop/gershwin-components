@@ -254,9 +254,16 @@ static NSString *Text(NSDictionary *item, NSString *key)
         } else if (submenu != nil) {
             NSMutableArray *children = [NSMutableArray array];
             [self collect:submenu above:inside into:children count:count];
+            NSMutableDictionary *token = [@{ @"gtk": @YES, @"menu": submenu } mutableCopy];
+            NSString *opens = Text(item, @"submenu-action");
+            if (opens != nil) {
+                NSString *name = nil;
+                NSString *path = nil;
+                GTKActionTargetResolve(opens, _path, _application, _window, &name, &path);
+                token[@"opens"] = @{ @"path": path, @"action": name };
+            }
             [found addObject:[MBMenuNode submenuWithTitle:title role:MBMenuRoleSubmenu
-                                                 children:children
-                                                    token:@{ @"gtk": @YES, @"menu": submenu }]];
+                                                 children:children token:token]];
         } else if ([title length] > 0) {
             MBMenuNode *node = [self nodeFor:item title:title];
             if (node != nil) {

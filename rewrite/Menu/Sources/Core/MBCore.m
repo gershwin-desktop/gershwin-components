@@ -654,8 +654,11 @@ static MBMenuNode *SubmenuLike(MBMenuNode *node, NSArray *menus)
     NSDictionary *token = node.token;
     for (MBMenuNode *menu in menus) {
         NSDictionary *own = [menu.token isKindOfClass:[NSDictionary class]] ? menu.token : nil;
-        if (menu.children != nil && [own[@"titles"] isEqual:token[@"titles"]]
-            && [own[@"places"] isEqual:token[@"places"]]) {
+        /* A GTK program numbers its menus (MBGMenuModel). */
+        BOOL same = token[@"menu"] != nil ? [own[@"menu"] isEqual:token[@"menu"]]
+            : [own[@"titles"] isEqual:token[@"titles"]]
+              && [own[@"places"] isEqual:token[@"places"]];
+        if (menu.children != nil && same) {
             return menu;
         }
         MBMenuNode *found = SubmenuLike(node, menu.children);

@@ -50,6 +50,20 @@ extern const int MBDBusCallTimeout;
    reply, no reply within the bound, the connection gone). */
 typedef void (^MBDBusReply)(MBDBusMessage *reply, NSString *errorName);
 
+/* The error of a call the program did not answer within the bound. */
+extern NSString *const MBDBusNoReply;
+
+/* How long an opening menu waits for each answer of its program, for the
+   change an answer may announce (Firefox answers at once and fills the
+   menu when it draws its next frame), and how long a program that let it
+   wait in vain is not waited for again. */
+extern const NSTimeInterval MBDBusOpeningReplyWait;
+extern const NSTimeInterval MBDBusOpeningChangeWait;
+extern const NSTimeInterval MBDBusSilenceLimit;
+
+/* Seconds that only go forward, for these. */
+NSTimeInterval MBDBusNow(void);
+
 @interface MBDBus : NSObject
 
 /* A new private connection to the session bus, or nil when there is none:

@@ -554,24 +554,39 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
 /* The items of a DBusMenu program's submenu that is opening: the program
    fills some only now (Q168).  They come to the core as a menu event,
    which it holds as long as a menu is open; so the submenu asks for them. */
+/* The source whose programs hear of node's opening and closing, nil for
+   none. */
+- (id)sourceOfSubmenu:(MBMenuNode *)node
+{
+    if (![node.token isKindOfClass:[NSDictionary class]]) {
+        return nil;
+    }
+    if (node.token[@"gtk"] != nil) {
+        return self.gmenuSource;
+    }
+    return node.token[@"dbus"] != nil ? self.dbusSource : nil;
+}
+
 - (NSArray *)openingItemsOf:(MBMenuNode *)node
 {
-    if (![node.token isKindOfClass:[NSDictionary class]] || node.token[@"dbus"] == nil) {
+    id source = [self sourceOfSubmenu:node];
+    if (source == nil) {
         return nil;
     }
     unsigned long window = 0;
     [self.core shownClient:&window];
-    [self.dbusSource openSubmenu:node forWindow:window];
+    [source openSubmenu:node forWindow:window];
     return [self.core currentChildrenOf:node];
 }
 
 - (void)dropdownDidClose:(NSNotification *)notification
 {
     MBMenuNode *node = [notification object];
-    if ([node.token isKindOfClass:[NSDictionary class]] && node.token[@"dbus"] != nil) {
+    id source = [self sourceOfSubmenu:node];
+    if (source != nil) {
         unsigned long window = 0;
         [self.core shownClient:&window];
-        [self.dbusSource closeSubmenu:node forWindow:window];
+        [source closeSubmenu:node forWindow:window];
     }
 }
 

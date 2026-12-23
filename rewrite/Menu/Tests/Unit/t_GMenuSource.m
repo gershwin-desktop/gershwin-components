@@ -87,6 +87,18 @@ static MBDBusVariant *Link(unsigned group, unsigned menu)
     return [MBDBusVariant variantWithValue:@[ @(group), @(menu) ] signature:@"(uu)"];
 }
 
+/* The program lives in this process, so the source's waits must serve it
+   too. */
+@interface SharedBus : MBDBus
+@end
+
+@implementation SharedBus
+- (BOOL)serveUntil:(BOOL (^)(void))done within:(NSTimeInterval)seconds
+{
+    return Wait(done, seconds);
+}
+@end
+
 static NSString *const Menus = @"a(uuaa{sv})";
 static NSString *const Actions = @"a{s(bgav)}";
 
@@ -100,6 +112,7 @@ static MBDBus *StartProgram(void)
             NSMutableArray *menus = [NSMutableArray array];
             if ([groups containsObject:@0]) {
                 [menus addObject:@[ @0, @0, @[ @{ @"label": Text(@"_File"),
+                                                  @"submenu-action": Text(@"win.file"),
                                                   @":submenu": Link(4, 0) } ] ]];
             }
             if ([groups containsObject:@4]) {
@@ -126,6 +139,22 @@ static MBDBus *StartProgram(void)
                     ? @{ @"new": @[ @YES, @"", @[] ] }
                     : @{ @"align": @[ @YES, @"s", @[ Text(@"right") ] ] };
                 [call reply:Actions arguments:@[ actions ]];
+                return YES;
+            }
+            if ([call.member isEqual:@"SetState"]) {
+                [calls addObject:[NSString stringWithFormat:@"%@ %@", call.arguments[0],
+                                           call.arguments[1]]];
+                [call reply:nil arguments:nil];
+                if ([call.arguments[1] boolValue]) {
+                    /* As GTK does, after the answer and object by object. */
+                    [program emitSignal:@"/app/menubar" interface:@"org.gtk.Menus"
+                                    member:@"Changed" signature:@"a(uuuuaa{sv})"
+                                 arguments:@[ @[ @[ @4, @0, @0, @1, @[
+                                     @{ @"label": Text(@"Recent") } ] ] ] ]];
+                    [program emitSignal:path interface:@"org.gtk.Actions" member:@"Changed"
+                                 signature:@"asa{sb}a{sv}a{s(bgav)}"
+                                 arguments:@[ @[], @{}, @{ @"align": Text(@"left") }, @{} ]];
+                }
                 return YES;
             }
             if ([call.member isEqual:@"Activate"]) {
@@ -180,7 +209,7 @@ int main(void)
     }
     calls = [NSMutableArray new];
     MBDBus *program = StartProgram();
-    MBDBus *menuBus = [MBDBus sessionBus];
+    MBDBus *menuBus = [SharedBus sessionBus];
     [menuBus start];
     Collector *collector = [[Collector new] autorelease];
     MBGMenuSource *source = [[MBGMenuSource alloc] initWithBus:menuBus];
@@ -230,6 +259,22 @@ int main(void)
         PASS(Wait(^BOOL { return [calls containsObject:@"End 0,4"]; }, 5),
              "the program hears that nobody listens any more");
     END_SET("a window's menus")
+
+    START_SET("a submenu that opens")
+        [calls removeAllObjects];
+        collector.menu = nil;
+        Window window = MakeWindow(display, program.uniqueName);
+        [source requestMenuForWindow:window];
+        PASS(Wait(^BOOL { return collector.menu != nil; }, 5), "a window whose program wants to hear");
+        MBMenuNode *file = [[collector.menu.children[0] retain] autorelease];
+        [source openSubmenu:file forWindow:window];
+        PASS([Item(collector, 0).title isEqual:@"Recent"] && Item(collector, 1).state == MBMenuStateOn,
+             "has its new items and states before this returns");
+        [source closeSubmenu:file forWindow:window];
+        PASS(Wait(^BOOL { return [calls count] == 2; }, 5), "and hears of the closing");
+        PASS_EQUAL([calls componentsJoinedByString:@" "], @"file 1 file 0", "each once");
+        [source windowGone:window];
+    END_SET("a submenu that opens")
 
     START_SET("a program that ends (Q174)")
         collector.menu = nil;

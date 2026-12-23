@@ -10,13 +10,11 @@
 #import "MBDBusRegistry.h"
 #import "MBMenuNode.h"
 #include <X11/Xatom.h>
-#include <time.h>
 
 NSString *const MBDBusMenuRegistrarName = @"com.canonical.AppMenu.Registrar";
 static NSString *const MBRegistrarPath = @"/com/canonical/AppMenu/Registrar";
 static NSString *const MBMenuInterface = @"com.canonical.dbusmenu";
 static NSString *const MBBusName = @"org.freedesktop.DBus";
-static NSString *const MBNoReply = @"org.freedesktop.DBus.Error.NoReply";
 
 /* Readings refused while a program has not exported yet (Q155): the
    backoff's attempts, and the interval while the window is in front (the
@@ -24,19 +22,6 @@ static NSString *const MBNoReply = @"org.freedesktop.DBus.Error.NoReply";
 enum { MBLateExportAttempts = 5 };
 static const NSTimeInterval MBLateExportInterval = 0.05;
 
-static NSTimeInterval MBNow(void)
-{
-    struct timespec now;
-    clock_gettime(CLOCK_MONOTONIC, &now);
-    return (NSTimeInterval)now.tv_sec + (NSTimeInterval)now.tv_nsec / 1e9;
-}
-/* How long an opening menu waits for each answer of its program, for the
-   change an answer may announce (Firefox answers at once and fills the
-   menu when it draws its next frame), and how long a program that let it
-   wait in vain is not waited for again. */
-static const NSTimeInterval MBOpeningReplyWait = 0.5;
-static const NSTimeInterval MBOpeningChangeWait = 0.1;
-static const NSTimeInterval MBSilenceLimit = 10.0;
 /* Activations kept while a reading is in flight. */
 enum { MBWaitingLimit = 4 };
 
@@ -294,7 +279,7 @@ static NSString *const MBRegistrarXML =
         });
     }
     if (window == _front) {
-        registration.eagerUntil = MBNow() + self.lateExportWait;
+        registration.eagerUntil = MBDBusNow() + self.lateExportWait;
     }
     [self read:registration];
 }
@@ -345,7 +330,7 @@ static NSString *const MBRegistrarXML =
 {
     if (registration.layout == nil && !registration.retryPending) {
         NSTimeInterval delay = 0;
-        if (registration.window == _front && MBNow() < registration.eagerUntil) {
+        if (registration.window == _front && MBDBusNow() < registration.eagerUntil) {
             delay = MBLateExportInterval;
         } else if (registration.attempts < MBLateExportAttempts) {
             delay = 0.2 * (double)(1u << registration.attempts);
@@ -518,7 +503,7 @@ static NSString *const MBRegistrarXML =
     if (registration == nil || registration.layout != nil) {
         return;
     }
-    registration.eagerUntil = MBNow() + self.lateExportWait;
+    registration.eagerUntil = MBDBusNow() + self.lateExportWait;
     if (registration.loading) {
         /* Its refusal asks again at the shorter interval. */
         return;
@@ -648,10 +633,10 @@ static NSString *const MBRegistrarXML =
    for again until it answers or some time has passed. */
 - (BOOL)waitFor:(MBDBusRegistration *)registration until:(BOOL (^)(void))done
 {
-    if ([_bus serveUntil:done within:MBOpeningReplyWait]) {
+    if ([_bus serveUntil:done within:MBDBusOpeningReplyWait]) {
         return YES;
     }
-    registration.silentUntil = MBNow() + MBSilenceLimit;
+    registration.silentUntil = MBDBusNow() + MBDBusSilenceLimit;
     return NO;
 }
 
@@ -660,7 +645,7 @@ static NSString *const MBRegistrarXML =
     NSDictionary *token = [submenu.token isKindOfClass:[NSDictionary class]] ? submenu.token : nil;
     MBDBusRegistration *registration = [_registry registrationForWindow:window];
     if (registration.layout == nil || ![token[@"id"] isKindOfClass:[NSNumber class]]
-        || MBNow() < registration.silentUntil
+        || MBDBusNow() < registration.silentUntil
         || ![self waitFor:registration until:^BOOL { return !registration.loading; }]) {
         return;
     }
@@ -670,7 +655,7 @@ static NSString *const MBRegistrarXML =
     __block BOOL filled = NO;
     void (^answered)(NSString *) = ^(NSString *error) {
         answers++;
-        if (![error isEqualToString:MBNoReply]) {
+        if (![error isEqualToString:MBDBusNoReply]) {
             registration.silentUntil = 0;
         }
     };
@@ -689,7 +674,7 @@ static NSString *const MBRegistrarXML =
         return;
     }
     [_bus serveUntil:^BOOL { return filled || registration.changes != known; }
-              within:MBOpeningChangeWait];
+              within:MBDBusOpeningChangeWait];
     if (registration.loading) {
         /* The change made the whole menu be read again. */
         [self waitFor:registration until:^BOOL { return !registration.loading; }];

@@ -7,8 +7,22 @@
 #import "MBDBus.h"
 #include <dbus/dbus.h>
 #include <math.h>
+#include <time.h>
 
 const int MBDBusCallTimeout = 2000;
+
+NSString *const MBDBusNoReply = @"org.freedesktop.DBus.Error.NoReply";
+
+const NSTimeInterval MBDBusOpeningReplyWait = 0.5;
+const NSTimeInterval MBDBusOpeningChangeWait = 0.1;
+const NSTimeInterval MBDBusSilenceLimit = 10.0;
+
+NSTimeInterval MBDBusNow(void)
+{
+    struct timespec now;
+    clock_gettime(CLOCK_MONOTONIC, &now);
+    return (NSTimeInterval)now.tv_sec + (NSTimeInterval)now.tv_nsec / 1e9;
+}
 
 #pragma mark - Values
 

@@ -13,6 +13,9 @@
 static NSString *const MBGMenuInterface = @"org.gtk.Menus";
 static NSString *const MBGActionInterface = @"org.gtk.Actions";
 
+/* Within this time the signals of one change have arrived. */
+static const NSTimeInterval MBGMenuBurst = 0.02;
+
 /* The menus of one window. */
 @interface MBGMenuWindow : NSObject
 @property (nonatomic, assign) unsigned long window;
@@ -25,6 +28,10 @@ static NSString *const MBGActionInterface = @"org.gtk.Actions";
 /* The delegate has its menus. */
 @property (nonatomic, assign) BOOL shown;
 @property (nonatomic, assign) BOOL postDue;
+/* The Changed signals so far. */
+@property (nonatomic, assign) NSUInteger changes;
+/* Until when the program is not waited for (MBDBusNow). */
+@property (nonatomic, assign) NSTimeInterval silentUntil;
 @end
 
 @implementation MBGMenuWindow
@@ -115,6 +122,7 @@ static NSString *const MBGActionInterface = @"org.gtk.Actions";
     [matches addObject:[_bus addMatch:@{ @"sender": entry.service, @"path": entry.path,
                                          @"interface": MBGMenuInterface, @"member": @"Changed" }
                               handler:^(MBDBusMessage *signal) {
+        weakEntry.changes++;
         [weakEntry.model applyMenuChanges:[signal.arguments firstObject]];
         [weakSelf readGroupsOf:weakEntry];
         [weakSelf postSoon:weakEntry];
@@ -124,6 +132,7 @@ static NSString *const MBGActionInterface = @"org.gtk.Actions";
                                              @"interface": MBGActionInterface,
                                              @"member": @"Changed" }
                                   handler:^(MBDBusMessage *signal) {
+            weakEntry.changes++;
             [weakEntry.model applyActionChanges:signal.arguments ofPath:path];
             [weakSelf postSoon:weakEntry];
         }]];
@@ -235,6 +244,61 @@ static NSString *const MBGActionInterface = @"org.gtk.Actions";
     }
     if (known) {
         [self.delegate gmenuSource:self clientGone:client];
+    }
+}
+
+#pragma mark Submenus that open
+
+- (BOOL)waitFor:(MBGMenuWindow *)entry until:(BOOL (^)(void))done
+{
+    if ([_bus serveUntil:done within:MBDBusOpeningReplyWait]) {
+        return YES;
+    }
+    entry.silentUntil = MBDBusNow() + MBDBusSilenceLimit;
+    return NO;
+}
+
+- (void)setSubmenu:(MBMenuNode *)submenu open:(BOOL)open of:(MBGMenuWindow *)entry
+             reply:(MBDBusReply)reply
+{
+    NSDictionary *opens = submenu.token[@"opens"];
+    [_bus call:entry.service path:opens[@"path"] interface:MBGActionInterface method:@"SetState"
+        signature:@"sva{sv}" arguments:@[ opens[@"action"],
+                                          [MBDBusVariant variantWithValue:@(open) signature:@"b"],
+                                          @{} ]
+        reply:reply];
+}
+
+- (void)openSubmenu:(MBMenuNode *)submenu forWindow:(unsigned long)window
+{
+    MBGMenuWindow *entry = _windows[@(window)];
+    if (entry == nil || submenu.token[@"opens"] == nil || MBDBusNow() < entry.silentUntil) {
+        return;
+    }
+    NSUInteger known = entry.changes;
+    __block BOOL answered = NO;
+    [self setSubmenu:submenu open:YES of:entry reply:^(MBDBusMessage *reply, NSString *error) {
+        answered = YES;
+        if (![error isEqualToString:MBDBusNoReply]) {
+            entry.silentUntil = 0;
+        }
+    }];
+    if (![self waitFor:entry until:^BOOL { return answered; }]) {
+        return;
+    }
+    [_bus serveUntil:^BOOL { return entry.changes != known; } within:MBDBusOpeningChangeWait];
+    /* The items and the actions are announced one after the other. */
+    [_bus serveUntil:^BOOL { return NO; } within:MBGMenuBurst];
+    if ([self waitFor:entry until:^BOOL { return entry.pending == 0; }] && entry.postDue) {
+        [self post:entry];
+    }
+}
+
+- (void)closeSubmenu:(MBMenuNode *)submenu forWindow:(unsigned long)window
+{
+    MBGMenuWindow *entry = _windows[@(window)];
+    if (entry != nil && submenu.token[@"opens"] != nil) {
+        [self setSubmenu:submenu open:NO of:entry reply:nil];
     }
 }
 
