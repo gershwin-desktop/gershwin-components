@@ -184,4 +184,18 @@
         WineVersion = "11.0";
         Date = "2026-12-23";
     };
+    "dotPDN.PaintDotNet" = {
+        Fails = "YES";
+        Reason = "Its installer calls its own files damaged; the portable version crashes at the start.";
+        ProgramVersion = "5.2.1";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "RevoUninstaller.RevoUninstaller" = {
+        Fails = "YES";
+        Reason = "Its window is drawn without its menu and tool bar.";
+        ProgramVersion = "2.7.5";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
 }
