@@ -5,6 +5,7 @@
  */
 
 #import <Foundation/Foundation.h>
+#import "BTDownloadSize.h"
 #import "BTInstallation.h"
 
 typedef NS_ENUM(NSInteger, BTAnswer) {
@@ -41,8 +42,8 @@ typedef NS_ENUM(NSInteger, BTAnswer) {
 /** The name of the button. */
 - (NSString *)buttonForAnswer:(BTAnswer)answer;
 
-/** Before the download of the size that all Windows programs share. */
-+ (instancetype)supportQuestionWithSize:(long long)size;
+/** Before the download of the size that all Windows programs share; all: with the program, or nil. */
++ (instancetype)supportQuestionWithSize:(long long)size withProgram:(BTDownloadSize *)all;
 /** Before the download of an installer that was changed after the list. */
 + (instancetype)changedInstallerQuestionForName:(NSString *)name size:(long long)size date:(NSDate *)date;
 /** The other button installs a file that is not the one of the list; the default one cancels. */

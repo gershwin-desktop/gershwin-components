@@ -45,6 +45,13 @@ typedef NS_ENUM(NSInteger, BTPartInstallerError) {
 - (BOOL)installPart:(BTPartMatch *)part inPrefix:(BTPrefix *)prefix error:(NSError **)error;
 /** Asks the servers how much these BTPartMatch objects download from the winget list. */
 - (BOOL)findDownloadSizesOfParts:(NSArray *)parts error:(NSError **)error;
+/** Those of a manifest's dependencies that are installed; Wine has its own of the others. */
++ (NSArray *)neededPackages:(NSArray *)identifiers;
+/**
+ * What these BTPartMatch objects of winetricks and the packages download
+ * when the folder does not have them yet; negative when no server told.
+ */
++ (long long)downloadSizeOfParts:(NSArray *)parts packages:(NSArray *)identifiers cacheDirectory:(NSString *)folder;
 /**
  * The newest version of a package of the winget list, without windows; for
  * programs of this kind when there are several.

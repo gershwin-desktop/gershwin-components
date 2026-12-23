@@ -701,11 +701,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         || ![self goesOnWithError:error]) {
         return NO;
     }
-    for (NSString *package in _partInstaller == nil ? nil : _packageDependencies) {
-        /* Wine has its own; what those lack shows in the files later. */
-        if ([package hasPrefix:@"Microsoft.VCRedist."]) {
-            continue;
-        }
+    for (NSString *package in _partInstaller == nil ? nil : [BTPartInstaller neededPackages:_packageDependencies]) {
         [self tell:[NSString stringWithFormat:
             NSLocalizedString(@"Installing the %@...", @"Installation status with a part"), package]];
         if (![_partInstaller installPackage:package architecture:BTArchitectureX86_64 inPrefix:prefix error:error] || ![self goesOnWithError:error]) {

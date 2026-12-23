@@ -173,7 +173,7 @@ int main(void)
 
     START_SET("software for all Windows programs")
         BTStandInScript script = ^NSString *(BTStandInTask *aTask, NSError **error) {
-            answer = [[aTask delegate] task:aTask mayDownloadSupportOfSize:198000000];
+            answer = [[aTask delegate] task:aTask mayDownloadSupportOfSize:198000000 withProgram:nil];
             if (!answer) {
                 return canceledIn(error);
             }
@@ -398,7 +398,7 @@ int main(void)
         PASS(endedWith(nil, NO), "while quitting waits in another run loop mode");
 
         NSArray *questions = @[^NSString *(BTStandInTask *aTask, NSError **error) {
-            answer = [[aTask delegate] task:aTask mayDownloadSupportOfSize:1];
+            answer = [[aTask delegate] task:aTask mayDownloadSupportOfSize:1 withProgram:nil];
             return canceledIn(error);
         }, ^NSString *(BTStandInTask *aTask, NSError **error) {
             answer = [[aTask delegate] task:aTask askForParts:@[[BTStandInTask partWithTitle:@"A" size:0]]] != BTPartsCancel;

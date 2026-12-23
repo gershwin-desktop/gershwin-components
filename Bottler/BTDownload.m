@@ -82,7 +82,7 @@ static NSData *outputOfCurl(NSArray *arguments)
 + (long long)sizeOfURLString:(NSString *)urlString changeDate:(NSDate **)date
 {
     NSData *data = outputOfCurl(@[@"-fsIL", @"--max-time", @"15", @"-o", @"/dev/null",
-                                  @"-w", @"%header{content-length}\n%header{last-modified}", @"--", urlString]);
+                                  @"-w", @"%header{content-length}\n%header{last-modified}\n%header{content-type}", @"--", urlString]);
     NSString *text = [[[NSString alloc] initWithData:data ?: [NSData data] encoding:NSASCIIStringEncoding] autorelease];
     NSArray *lines = [text componentsSeparatedByString:@"\n"];
     if (date != NULL) {
@@ -91,6 +91,9 @@ static NSData *outputOfCurl(NSArray *arguments)
         [formatter setTimeZone:[NSTimeZone timeZoneForSecondsFromGMT:0]];
         [formatter setDateFormat:@"EEE, dd MMM yyyy HH:mm:ss 'GMT'"];
         *date = [lines count] > 1 ? [formatter dateFromString:[lines objectAtIndex:1]] : nil;
+    }
+    if ([lines count] > 2 && [[[lines objectAtIndex:2] lowercaseString] hasPrefix:@"text/html"]) {
+        return 0;
     }
     return MAX(0, [[lines objectAtIndex:0] longLongValue]);
 }

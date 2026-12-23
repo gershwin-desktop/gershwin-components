@@ -570,10 +570,10 @@ static NSArray *allModes(void)
     return pending;
 }
 
-- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size
+- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size withProgram:(BTDownloadSize *)all
 {
     (void)task;
-    return [[self pendingAnswerTo:[BTQuestion supportQuestionWithSize:size]] answer] == BTAnswerDefault;
+    return [[self pendingAnswerTo:[BTQuestion supportQuestionWithSize:size withProgram:all]] answer] == BTAnswerDefault;
 }
 
 - (BOOL)task:(BTTask *)task mayDownloadInstallerOfSize:(long long)size changedAt:(NSDate *)date

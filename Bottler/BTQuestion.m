@@ -71,12 +71,15 @@ static long long megabytes(long long bytes)
 
 #pragma mark - The questions
 
-+ (instancetype)supportQuestionWithSize:(long long)size
++ (instancetype)supportQuestionWithSize:(long long)size withProgram:(BTDownloadSize *)all
 {
     NSString *text = [NSString stringWithFormat:NSLocalizedString(
         @"It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB).",
         @"Below the question about the software needed for Windows programs, with the size of the download"),
         megabytes(size)];
+    if (all != nil) {
+        text = [text stringByAppendingFormat:@"\n\n%@", [all text]];
+    }
     return [[[self alloc] initWithTitle:NSLocalizedString(@"Install the software needed for Windows programs?", @"Question")
                                    text:text
                           defaultButton:NSLocalizedString(@"Install", @"Button")

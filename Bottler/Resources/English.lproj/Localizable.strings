@@ -66,6 +66,13 @@
 "Download %@ anyway?" = "Download %@ anyway?";
 "The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB)." = "The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB).";
 "Download" = "Download";
+"Download: at least %lld MB" = "Download: at least %lld MB";
+"Download: size unknown" = "Download: size unknown";
+"program %lld MB" = "program %lld MB";
+"program unknown" = "program unknown";
+"Windows support %lld MB" = "Windows support %lld MB";
+"required parts %lld MB" = "required parts %lld MB";
+"required parts unknown" = "required parts unknown";
 "Install %@ anyway?" = "Install %@ anyway?";
 "The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker." = "The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker.";
 "Install Anyway" = "Install Anyway";

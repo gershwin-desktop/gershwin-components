@@ -117,7 +117,7 @@ static BTCatalogStore *catalogStore(void)
     return [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
 }
 
-- (BTManifest *)manifestOfPackage:(NSString *)identifier error:(NSError **)error
++ (BTManifest *)manifestOfPackage:(NSString *)identifier error:(NSError **)error
 {
     BTCatalogStore *list = catalogStore();
     BTCatalog *catalog = [list refreshWithError:error] ? [list catalogWithError:error] : nil;
@@ -138,9 +138,54 @@ static BTInstaller *installerFor(BTManifest *manifest, BTArchitecture architectu
     return [manifest bestInstallerForLanguage:@"en-US" preferring32Bit:architecture == BTArchitectureX86];
 }
 
-- (NSString *)cacheFolderFor:(BTInstaller *)installer
+static NSString *cacheFolder(NSString *cacheDirectory, BTInstaller *installer)
 {
-    return [_cacheDirectory stringByAppendingPathComponent:[installer sha256]];
+    return [cacheDirectory stringByAppendingPathComponent:[installer sha256]];
+}
+
+/* 0 when it is here already, negative when the server does not tell. */
+static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
+{
+    if (installer == nil) {
+        return -1;
+    }
+    if ([[NSFileManager defaultManager] fileExistsAtPath:cacheFolder(cacheDirectory, installer)]) {
+        return 0;
+    }
+    long long size = [BTDownload sizeOfURLString:[[installer URL] absoluteString]];
+    return size > 0 ? size : -1;
+}
+
++ (NSArray *)neededPackages:(NSArray *)identifiers
+{
+    NSMutableArray *needed = [NSMutableArray array];
+    for (NSString *identifier in identifiers) {
+        /* What Wine's own lack shows in the files later. */
+        if (![identifier hasPrefix:@"Microsoft.VCRedist."]) {
+            [needed addObject:identifier];
+        }
+    }
+    return needed;
+}
+
++ (long long)downloadSizeOfParts:(NSArray *)parts packages:(NSArray *)identifiers cacheDirectory:(NSString *)folder
+{
+    long long total = 0;
+    NSString *entries = [folder stringByAppendingPathComponent:@"winetricks"];
+    for (BTPartMatch *part in parts) {
+        if (![[NSFileManager defaultManager] fileExistsAtPath:[entries stringByAppendingPathComponent:[part verb]]]) {
+            total += [part downloadSize];
+        }
+    }
+    for (NSString *identifier in [self neededPackages:identifiers]) {
+        BTManifest *manifest = [self manifestOfPackage:identifier error:NULL];
+        long long size = missingSize(installerFor(manifest, BTArchitectureX86_64), folder);
+        if (size < 0) {
+            return -1;
+        }
+        total += size;
+    }
+    return total;
 }
 
 - (BOOL)findDownloadSizesOfParts:(NSArray *)parts error:(NSError **)error
@@ -149,13 +194,11 @@ static BTInstaller *installerFor(BTManifest *manifest, BTArchitecture architectu
         if ([part wingetIdentifier] == nil) {
             continue;
         }
-        BTManifest *manifest = [self manifestOfPackage:[part wingetIdentifier] error:error];
+        BTManifest *manifest = [BTPartInstaller manifestOfPackage:[part wingetIdentifier] error:error];
         if (manifest == nil) {
             return NO;
         }
-        BTInstaller *installer = installerFor(manifest, [part architecture]);
-        BOOL isHere = [[NSFileManager defaultManager] fileExistsAtPath:[self cacheFolderFor:installer]];
-        [part setDownloadSize:isHere ? 0 : [BTDownload sizeOfURLString:[[installer URL] absoluteString]]];
+        [part setDownloadSize:MAX(0, missingSize(installerFor(manifest, [part architecture]), _cacheDirectory))];
     }
     return YES;
 }
@@ -165,7 +208,7 @@ static BTInstaller *installerFor(BTManifest *manifest, BTArchitecture architectu
               inPrefix:(BTPrefix *)prefix
                  error:(NSError **)error
 {
-    BTManifest *manifest = [self manifestOfPackage:identifier error:error];
+    BTManifest *manifest = [BTPartInstaller manifestOfPackage:identifier error:error];
     if (manifest == nil) {
         return NO;
     }
@@ -176,7 +219,7 @@ static BTInstaller *installerFor(BTManifest *manifest, BTArchitecture architectu
             NSLocalizedString(@"The required part \"%@\" cannot be installed here.", @"Error with a name"),
             [manifest name]]);
     }
-    NSString *folder = [self cacheFolderFor:installer];
+    NSString *folder = cacheFolder(_cacheDirectory, installer);
     if (![[NSFileManager defaultManager] createDirectoryAtPath:folder withIntermediateDirectories:YES
                                                     attributes:nil error:error]) {
         return NO;

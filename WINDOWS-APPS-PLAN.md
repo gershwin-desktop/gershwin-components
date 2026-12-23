@@ -328,6 +328,14 @@ A new user account, the whole desktop on a private display, installers opened by
 - **Open:** types a program registers later need a second look at its registry (7-Zip). An application outside the Applications folders is called by its class in the menu bar ("7zfm"). WindowManager gives a title bar to small helper windows that ask for none (SumatraPDF, tray icons).
 - `Bottler/Tests/bottler.uitest` runs the list, a file that is no program, and a program without an installer.
 
+### Every program test also checks the menu bar
+
+With Menu running, each test from now on answers, in the results of the program:
+
+- Are its menus in the menu bar, and is the bar gone from the window?
+- Does a chosen command work, and a shortcut? Are dimmed items and check marks right?
+- If not: what draws its menus (Windows itself, Qt, GTK, Electron, Java, WPF, its own drawing), and is there a way to get them? "Has no menu bar" is an answer.
+
 ### S1: linked prefix - passes with one change
 
 Tried with Notepad++ 8.9.9.1 and the Visual C++ runtime 14.52 (x64 and x86).

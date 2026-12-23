@@ -51,6 +51,16 @@ int main(int argc, char **argv)
                         inPrefix:prefix error:&error]
          && [[error localizedDescription] rangeOfString:@"The Broken"].length > 0, "a failure names the part");
 
+    NSArray *parts = @[[BTPartMatch matchWithTitle:@"The Net" entry:@"net" megabytes:5],
+                       [BTPartMatch matchWithTitle:@"The Font" entry:@"font" megabytes:2]];
+    NSArray *own = @[@"Microsoft.VCRedist.2015+.x64"];
+    NSString *cache = [root stringByAppendingPathComponent:@"other"];
+    PASS([BTPartInstaller downloadSizeOfParts:parts packages:own cacheDirectory:cache] == 7000000,
+         "what known parts download; Wine has its own of the package");
+    putFile(cache, @"winetricks/net/setup.exe", @"");
+    PASS([BTPartInstaller downloadSizeOfParts:parts packages:own cacheDirectory:cache] == 2000000,
+         "one of them is here already");
+
     [installer release];
     [[NSFileManager defaultManager] removeItemAtPath:root error:NULL];
     [pool release];

@@ -66,6 +66,13 @@
 "Download %@ anyway?" = "%@ trotzdem laden?";
 "The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB)." = "Der Hersteller hat die Datei am %@ geändert, nachdem die Liste zuletzt aktualisiert wurde. Ob sie noch die in der Liste beschriebene ist, zeigt sich erst nach dem Laden (%lld MB).";
 "Download" = "Laden";
+"Download: at least %lld MB" = "Download: mindestens %lld MB";
+"Download: size unknown" = "Download: Größe unbekannt";
+"program %lld MB" = "Programm %lld MB";
+"program unknown" = "Programm unbekannt";
+"Windows support %lld MB" = "Windows-Unterstützung %lld MB";
+"required parts %lld MB" = "benötigte Komponenten %lld MB";
+"required parts unknown" = "benötigte Komponenten unbekannt";
 "Install %@ anyway?" = "%@ trotzdem installieren?";
 "The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker." = "Die geladene Datei ist nicht die in der Liste beschriebene. Wahrscheinlich hat der Hersteller sie geändert, seit die Liste zuletzt aktualisiert wurde. Sie könnte aber auch beschädigt oder manipuliert sein. Wenn Sie nicht sicher sind, brechen Sie ab und laden Sie das Programm von der Website des Herstellers.";
 "Install Anyway" = "Trotzdem installieren";

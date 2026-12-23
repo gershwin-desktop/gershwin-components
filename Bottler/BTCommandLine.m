@@ -184,9 +184,10 @@ static void say(NSString *text)
     (void)task;
 }
 
-- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size
+- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size withProgram:(BTDownloadSize *)all
 {
     (void)task;
+    (void)all;
     (void)size;
     return YES;
 }
