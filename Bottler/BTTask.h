@@ -45,6 +45,11 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
 - (BOOL)taskMayInstallFailedProgram:(BTTask *)task;
 /** The installer has another checksum than the list says. */
 - (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task;
+/**
+ * The administrator's password was not entered, so nothing can be installed
+ * for all users; YES to install it for this person only.
+ */
+- (BOOL)taskMayInstallForThisUserOnly:(BTTask *)task;
 /** Which parts of Windows (BTPartMatch objects) to install. */
 - (BTPartsAnswer)task:(BTTask *)task askForParts:(NSArray *)parts;
 /** One of these BTProgramChoice objects, the likely one first; nil cancels. */
@@ -60,6 +65,7 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
 {
     NSString *_path;
     NSString *_catalogIdentifier;
+    NSString *_applicationPath;
     NSString *_wantedProgram;
     NSString *_name;
     NSArray *_missingFiles;
@@ -77,6 +83,11 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
 - (id)initWithPath:(NSString *)path;
 /** A program of the winget list. */
 - (id)initWithCatalogIdentifier:(NSString *)identifier;
+/**
+ * An application made before, perhaps on another computer: gets the shared
+ * software it was made with when that is not here, in the same version.
+ */
+- (id)initWithApplicationPath:(NSString *)path;
 
 /** Not retained. */
 @property (nonatomic, assign) id<BTTaskDelegate> delegate;
@@ -88,6 +99,7 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
 
 @property (nonatomic, readonly) NSString *path;
 @property (nonatomic, readonly) NSString *catalogIdentifier;
+@property (nonatomic, readonly) NSString *applicationPath;
 /** What to call the program so far; from any thread. */
 @property (readonly) NSString *name;
 /** BTMissingFile objects the finished program still lacks. */

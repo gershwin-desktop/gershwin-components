@@ -293,10 +293,16 @@ static NSArray *allModes(void)
         [self endWithLaunch:!_isStopping];
         return;
     }
+    /* Whoever started the application waits for it and goes on. */
+    if (_applicationPath != nil && [_task applicationPath] != nil) {
+        [self endWithLaunch:NO];
+        return;
+    }
     _state = BTStateResult;
     [self putProgressAway];
     [self showQuestion:_applicationPath != nil
         ? [BTQuestion readyMessageForName:[self name] lacksFiles:lacksFiles]
+        : [_task applicationPath] != nil ? [BTQuestion openingFailureMessageForName:[self name] error:result->error]
         : [BTQuestion failureMessageForName:[self name] error:result->error]];
 }
 
@@ -309,7 +315,9 @@ static NSArray *allModes(void)
 
 - (NSString *)title
 {
-    return [NSString stringWithFormat:NSLocalizedString(@"Installing %@", @"Title with a program name"), [self name]];
+    return [NSString stringWithFormat:[_task applicationPath] != nil
+        ? NSLocalizedString(@"Preparing %@", @"Title with a program name")
+        : NSLocalizedString(@"Installing %@", @"Title with a program name"), [self name]];
 }
 
 - (void)log:(NSString *)text
@@ -585,6 +593,12 @@ static NSArray *allModes(void)
 - (BOOL)taskMayInstallFailedProgram:(BTTask *)task
 {
     return [[self pendingAnswerTo:[BTQuestion failedProgramQuestionForName:[task name]]] answer] == BTAnswerOther;
+}
+
+- (BOOL)taskMayInstallForThisUserOnly:(BTTask *)task
+{
+    (void)task;
+    return [[self pendingAnswerTo:[BTQuestion administratorQuestion]] answer] == BTAnswerDefault;
 }
 
 - (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task

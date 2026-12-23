@@ -171,6 +171,23 @@ int main(void)
     [NSApplication sharedApplication];
     [NSApp finishLaunching];
 
+    START_SET("no administrator's password")
+        BTStandInScript script = ^NSString *(BTStandInTask *aTask, NSError **error) {
+            answer = [[aTask delegate] taskMayInstallForThisUserOnly:aTask];
+            return answer ? waitUntilCanceled(aTask, error) : canceledIn(error);
+        };
+        controller = started(script);
+        PASS(openQuestion(controller, @"Install it only for you?") != nil, "asks whether for this person only");
+        press(controller, BTAnswerDefault);
+        PASS(waitFor(^BOOL { return answer == YES && [controller questionPanel] == nil; }), "Only for Me goes on");
+        cancelNow(controller);
+        PASS(endedWith(nil, NO), "and it can still be canceled");
+        controller = started(script);
+        openQuestion(controller, @"Install it only");
+        press(controller, BTAnswerCancel);
+        PASS(endedWith(nil, NO) && answer == NO, "Cancel ends it");
+    END_SET("no administrator's password")
+
     START_SET("software for all Windows programs")
         BTStandInScript script = ^NSString *(BTStandInTask *aTask, NSError **error) {
             answer = [[aTask delegate] task:aTask mayDownloadSupportOfSize:198000000 withProgram:nil];

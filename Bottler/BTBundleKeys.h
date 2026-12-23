@@ -31,7 +31,10 @@
 #define BTEnvironmentKey @"BottlerEnvironment"
 /** Libraries of Wine it must not find, a list of names without ".dll". */
 #define BTHiddenLibrariesKey @"BottlerHiddenLibraries"
-/** Version of the shared Wine it was made with and keeps. */
+/**
+ * Version of the shared Wine it was made with and keeps.  This and the next
+ * may be changed by hand: they name the layers used at the next start.
+ */
 #define BTWineVersionKey @"BottlerWineVersion"
 /**
  * In layers only: the version of the libraries that are used with Wine, and
@@ -41,6 +44,12 @@
 #define BTLayerIdentifierKey @"BottlerLayerIdentifier"
 /** The winget id it was installed by. */
 #define BTCatalogIdentifierKey @"BottlerCatalogIdentifier"
+
+/**
+ * Below Resources: the lists that say where the shared software of these
+ * versions comes from, so that another computer can get it again.
+ */
+#define BTSourcesFolderName @"Layers"
 
 /** The program's own Windows folder, below Resources. */
 #define BTWindowsFolderName @"Windows"

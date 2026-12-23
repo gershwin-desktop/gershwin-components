@@ -79,6 +79,9 @@ int main(void)
     PASS([line isOpenedWithFile] && [line task] == nil && [line usesWindows], "a file opened from the desktop");
     line = commandLine(@[]);
     PASS(line != nil && [line task] == nil && [line usesWindows] && ![line isOpenedWithFile], "the list");
+    PASS([[[commandLine(@[@"-restoreLayers", @"/a b/Pad.app"]) task] applicationPath] isEqual:@"/a b/Pad.app"]
+         && [commandLine(@[@"-restoreLayers", @"/a b/Pad.app", @"-noGui"]) usesWindows] == NO,
+         "an application whose layers are missing");
     PASS([commandLine(@[@"-h"]) wantsHelp] && [commandLine(@[@"-h"]) run] == BTExitDone, "help needs nothing else");
     NSArray *wrong = @[@[@"-unknown"], @[@"-noGui"], @[@"-openPath"], @[@"-openPath", @"/a", @"-catalogBottleName", @"b"],
                        @[@"/setup.exe"], @[@"-openPath", @"/a", @"-unknown"],

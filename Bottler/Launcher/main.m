@@ -265,6 +265,18 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
 
 @end
 
+/* The program that made this application and can get what it shares. */
+static NSString *bottlerPath(void)
+{
+    for (NSString *folder in NSSearchPathForDirectoriesInDomains(NSApplicationDirectory, NSAllDomainsMask, YES)) {
+        NSString *path = [folder stringByAppendingPathComponent:@"Bottler.app/Bottler"];
+        if ([[NSFileManager defaultManager] isExecutableFileAtPath:path]) {
+            return path;
+        }
+    }
+    return nil;
+}
+
 static int run(BTDesktopRequests *requests)
 {
     NSBundle *bundle = [NSBundle mainBundle];
@@ -276,9 +288,19 @@ static int run(BTDesktopRequests *requests)
     }
     /* A program that replaces a system file could have changed the one all
        applications share. */
-    if (![store isInstalled] || [[store changedFiles] count] > 0) {
-        return fail(NSLocalizedString(@"The software needed for Windows programs is missing or damaged. "
-                                      @"Open Bottler to install it again.", @"Error"));
+    if (![store isReady]) {
+        NSString *bottler = bottlerPath();
+        if (bottler == nil) {
+            return fail(NSLocalizedString(@"The software needed for Windows programs is missing or damaged. "
+                                          @"Install Bottler, then open this application again.", @"Error"));
+        }
+        [[NSTask launchedTaskWithLaunchPath:bottler
+                                  arguments:@[@"-restoreLayers", [bundle bundlePath]]] waitUntilExit];
+        store = [BTWineStore storeForApplicationInfo:info];
+        /* Bottler has said why. */
+        if (![store isReady]) {
+            return 1;
+        }
     }
     NSError *error = nil;
     BTPrefix *prefix = [store prefixInResources:[bundle resourcePath] info:info error:&error];

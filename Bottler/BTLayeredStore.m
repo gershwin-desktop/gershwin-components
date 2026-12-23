@@ -5,6 +5,7 @@
  */
 
 #import "BTLayeredStore.h"
+#import "BTAdministrator.h"
 #import "BTBundleKeys.h"
 #import "BTFolderLock.h"
 #import "BTLayeredPrefix.h"
@@ -23,24 +24,104 @@ static NSString *quoted(NSString *text)
 
 @implementation BTLayeredStore
 
-@synthesize resources = _resources;
-
-- (id)initWithDirectory:(NSString *)directory version:(NSString *)version libraries:(NSString *)libraries
+- (id)initWithDirectory:(NSString *)directory systemDirectory:(NSString *)systemDirectory
+                version:(NSString *)version libraries:(NSString *)libraries
 {
     self = [super initWithDirectory:directory version:version];
     if (self != nil) {
         _libraries = [libraries copy];
-        _support = [[[directory stringByAppendingPathComponent:@"Layers"]
-            stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@", version, libraries]] retain];
+        _systemDirectory = [systemDirectory copy];
+        [self useDirectory:directory];
+        if (![self isInstalled]) {
+            [self useDirectory:systemDirectory];
+            if (![self isInstalled]) {
+                [self useDirectory:directory];
+            }
+        }
     }
     return self;
+}
+
+- (void)useDirectory:(NSString *)directory
+{
+    [_support autorelease];
+    _support = [[[directory stringByAppendingPathComponent:@"Layers"]
+        stringByAppendingPathComponent:[NSString stringWithFormat:@"%@-%@", _version, _libraries]] retain];
+}
+
+- (BOOL)isSystemwide
+{
+    return [_support hasPrefix:[_systemDirectory stringByAppendingString:@"/"]];
+}
+
+- (void)installWithAdministrator:(BTAdministrator *)administrator
+{
+    [_administrator autorelease];
+    _administrator = [administrator retain];
+    [self useDirectory:administrator != nil ? _systemDirectory : _directory];
+}
+
+/* The person's own comes first. */
+- (NSString *)baseFolder
+{
+    for (NSString *directory in @[_directory, _systemDirectory]) {
+        NSString *base = [self baseFolderInDirectory:directory];
+        if ([[NSFileManager defaultManager] fileExistsAtPath:base]) {
+            return base;
+        }
+    }
+    return nil;
+}
+
+- (NSString *)baseFolderInDirectory:(NSString *)directory
+{
+    return [[directory stringByAppendingPathComponent:@"Base"] stringByAppendingPathComponent:_version];
+}
+
+- (BOOL)isReady
+{
+    return [super isReady] && [self baseFolder] != nil;
+}
+
+- (NSString *)newestLoader
+{
+    for (NSString *folder in _sourceFolders) {
+        NSString *loader = [folder stringByAppendingPathComponent:@"loader"];
+        if ([[NSFileManager defaultManager] fileExistsAtPath:loader]) {
+            return loader;
+        }
+    }
+    return nil;
+}
+
+- (BOOL)isOutdated
+{
+    NSString *loader = [self newestLoader];
+    return loader != nil && ![[NSFileManager defaultManager]
+        contentsEqualAtPath:loader andPath:[_support stringByAppendingPathComponent:@"loader"]];
+}
+
+- (NSArray *)partsWithError:(NSError **)error
+{
+    NSArray *wine = [super partsWithError:error];
+    NSArray *packages = wine == nil ? nil
+        : [self partsFromSourceNamed:@"Libraries.plist" version:_libraries key:@"Packages" error:error];
+    return packages == nil ? nil : [wine arrayByAddingObjectsFromArray:packages];
+}
+
+- (NSArray *)sources
+{
+    NSString *list = [self sourceNamed:@"Libraries.plist" version:_libraries];
+    return list == nil ? [super sources] : [[super sources] arrayByAddingObjectsFromArray:
+        @[list, [[list stringByDeletingPathExtension] stringByAppendingPathExtension:@"sites"]]];
 }
 
 - (void)dealloc
 {
     [_libraries release];
     [_support release];
-    [_resources release];
+    [_systemDirectory release];
+    [_administrator release];
     [super dealloc];
 }
 
@@ -160,19 +241,27 @@ static NSString *quoted(NSString *text)
     return text;
 }
 
-- (BOOL)copyLoaderIntoFolder:(NSString *)folder error:(NSError **)error
+- (BOOL)copyLoaderToPath:(NSString *)path error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *loader = [_resources stringByAppendingPathComponent:@"loader"];
-    NSString *path = [folder stringByAppendingPathComponent:@"loader"];
-    NSString *partial = [path stringByAppendingPathExtension:@"new"];
-    if ([fm contentsEqualAtPath:loader andPath:path]) {
-        return YES;
+    [fm removeItemAtPath:path error:NULL];
+    return [fm copyItemAtPath:[self newestLoader] toPath:path error:error]
+        && [fm setAttributes:@{ NSFilePosixPermissions: @0755 } ofItemAtPath:path error:error];
+}
+
+/* In one step, since programs may be running. */
+- (BOOL)replaceLoaderWithError:(NSError **)error
+{
+    NSString *path = [_support stringByAppendingPathComponent:@"loader"];
+    if (_administrator != nil) {
+        NSString *copy = [_directory stringByAppendingPathComponent:@".loader"];
+        return [[NSFileManager defaultManager] createDirectoryAtPath:_directory withIntermediateDirectories:YES
+                                                          attributes:nil error:error]
+            && [self copyLoaderToPath:copy error:error]
+            && [_administrator moveItemAtPath:copy toPath:path error:error];
     }
-    [fm removeItemAtPath:partial error:NULL];
-    /* In one step, since programs may be running. */
-    return [fm copyItemAtPath:loader toPath:partial error:error]
-        && [fm setAttributes:@{ NSFilePosixPermissions: @0755 } ofItemAtPath:partial error:error]
+    NSString *partial = [path stringByAppendingPathExtension:@"new"];
+    return [self copyLoaderToPath:partial error:error]
         && [self checkResult:rename([partial fileSystemRepresentation], [path fileSystemRepresentation])
                         path:path error:error];
 }
@@ -180,8 +269,8 @@ static NSString *quoted(NSString *text)
 - (BOOL)completeFolder:(NSString *)folder error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSDictionary *list = [NSDictionary dictionaryWithContentsOfFile:
-        [_resources stringByAppendingPathComponent:@"Libraries.plist"]];
+    NSString *source = [self sourceNamed:@"Libraries.plist" version:_libraries];
+    NSDictionary *list = [NSDictionary dictionaryWithContentsOfFile:source];
     NSMutableDictionary *files = [NSMutableDictionary dictionary];
     for (NSString *name in [list objectForKey:@"Settings"]) {
         [files setObject:[[list objectForKey:@"Settings"] objectForKey:name]
@@ -204,26 +293,38 @@ static NSString *quoted(NSString *text)
             return NO;
         }
     }
-    return [fm copyItemAtPath:[_resources stringByAppendingPathComponent:@"Libraries.sites"]
+    return [fm copyItemAtPath:[[source stringByDeletingPathExtension] stringByAppendingPathExtension:@"sites"]
                        toPath:[folder stringByAppendingPathComponent:@"tree/sites"] error:error]
-        && [self copyLoaderIntoFolder:folder error:error];
+        && [self copyLoaderToPath:[folder stringByAppendingPathComponent:@"loader"] error:error];
+}
+
+- (BOOL)placeFolder:(NSString *)folder error:(NSError **)error
+{
+    if (_administrator == nil) {
+        return [super placeFolder:folder error:error];
+    }
+    /* Sizes and times stay the same on the way. */
+    return [self recordFolder:[folder stringByAppendingPathComponent:@"tree"]
+                       inFile:[folder stringByAppendingPathComponent:@"tree.files"] error:error]
+        && [_administrator moveItemAtPath:folder toPath:_support error:error];
 }
 
 #pragma mark - Applications
 
-- (NSString *)baseFolderWithError:(NSError **)error
+/* Made in the person's folder, wherever it goes from there. */
+- (BOOL)makeBaseFolderWithError:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *all = [_directory stringByAppendingPathComponent:@"Base"];
-    NSString *base = [all stringByAppendingPathComponent:_version];
     BTFolderLock *lock = [BTFolderLock lockForFolder:all keepWaiting:nil error:error];
     if (lock == nil) {
-        return nil;
+        return NO;
     }
-    BOOL ok = [fm fileExistsAtPath:base];
+    BOOL ok = [self baseFolder] != nil;
     if (!ok) {
         NSString *work = [all stringByAppendingPathComponent:@".making"];
         NSString *layer = [work stringByAppendingPathComponent:@"Windows"];
+        NSString *base = [self baseFolderInDirectory:_administrator != nil ? _systemDirectory : _directory];
         BTLayeredPrefix *prefix = [[[BTLayeredPrefix alloc] initWithDirectory:[work stringByAppendingPathComponent:@"Run"]
                                                                        layers:@[layer] support:_support] autorelease];
         /* What an interrupted one left. */
@@ -231,22 +332,25 @@ static NSString *quoted(NSString *text)
         /* What waits for the next start would otherwise be done again in
            every layer above. */
         ok = [prefix createWithError:error] && [prefix restartWithError:error] && [prefix sealWithError:error]
-            && [fm moveItemAtPath:layer toPath:base error:error];
+            && (_administrator != nil ? [_administrator moveItemAtPath:layer toPath:base error:error]
+                : [fm moveItemAtPath:layer toPath:base error:error]);
         [fm removeItemAtPath:work error:NULL];
     }
     [lock unlock];
-    return ok ? base : nil;
+    return ok;
+}
+
+- (BOOL)prepareWithError:(NSError **)error
+{
+    return (![self isOutdated] || [self replaceLoaderWithError:error])
+        && ([self baseFolder] != nil || [self makeBaseFolderWithError:error]);
 }
 
 - (BTPrefix *)freshPrefixInDirectory:(NSString *)directory error:(NSError **)error
 {
-    NSString *base = [self copyLoaderIntoFolder:_support error:error] ? [self baseFolderWithError:error] : nil;
-    if (base == nil) {
-        return nil;
-    }
     BTLayeredPrefix *prefix = [[[BTLayeredPrefix alloc]
         initWithDirectory:[[directory stringByDeletingLastPathComponent] stringByAppendingPathComponent:@"Run"]
-                   layers:@[directory, base] support:_support] autorelease];
+                   layers:@[directory, [self baseFolder]] support:_support] autorelease];
     return [prefix joinLayersWithError:error] ? prefix : nil;
 }
 
@@ -258,16 +362,13 @@ static NSString *quoted(NSString *text)
 
 - (BTPrefix *)prefixInResources:(NSString *)resources info:(NSDictionary *)info error:(NSError **)error
 {
-    NSString *base = [self baseFolderWithError:error];
-    if (base == nil) {
-        return nil;
-    }
+    (void)error;
     NSString *personal = [[_directory stringByAppendingPathComponent:@"Personal"]
         stringByAppendingPathComponent:[info objectForKey:BTLayerIdentifierKey]];
     return [[[BTLayeredPrefix alloc]
         initWithDirectory:[personal stringByAppendingPathComponent:@"Windows"]
                    layers:@[[personal stringByAppendingPathComponent:@"Changes"],
-                            [resources stringByAppendingPathComponent:BTWindowsFolderName], base]
+                            [resources stringByAppendingPathComponent:BTWindowsFolderName], [self baseFolder]]
                   support:_support] autorelease];
 }
 

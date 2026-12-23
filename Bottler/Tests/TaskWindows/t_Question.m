@@ -53,6 +53,14 @@ int main(void)
     PASS(contains([question text], @"2025") && contains([question text], @"(866 MB)"), "a file changed later: date and size");
     PASS_EQUAL(buttons(question), (@[@"Download", @"Cancel", @"-"]), "Download or Cancel");
 
+    question = [BTQuestion administratorQuestion];
+    PASS_EQUAL([question title], @"Install it only for you?", "without the administrator's password");
+    PASS_EQUAL(buttons(question), (@[@"Only for Me", @"Cancel", @"-"]), "Only for Me or Cancel");
+    question = [BTQuestion openingFailureMessageForName:@"Pad" error:[NSError errorWithDomain:@"d" code:1
+        userInfo:@{ NSLocalizedDescriptionKey: @"No network." }]];
+    PASS([[question title] isEqual:@"\"Pad\" could not be opened."] && [[question text] isEqual:@"No network."],
+         "an application whose layers cannot be completed");
+
     question = [BTQuestion questionForParts:@[part(@"Visual Basic 6 runtime", 0)] name:@"Pad"];
     PASS_EQUAL([question title], @"Install required parts?", "asks for parts");
     PASS_EQUAL([question text], @"Pad may not start without these parts of Windows:\n\n"

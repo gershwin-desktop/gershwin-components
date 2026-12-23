@@ -796,6 +796,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     NSData *icon = iconFile == nil ? nil : [BTIconFile PNGDataOfIcon:[choice iconIndex] inFile:iconFile];
     return hasInfo
         && [prefix finishWithPersonalFolders:_personalFolders error:error]
+        && [_store copySourcesIntoFolder:[resources stringByAppendingPathComponent:BTSourcesFolderName] error:error]
         && [writer writeInfo:info iconPNG:icon launcher:_launcherPath error:error]
         && [self goesOnWithError:error]
         && [writer finishWithError:error];

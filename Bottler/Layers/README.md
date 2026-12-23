@@ -66,16 +66,40 @@ replaced at the next restart of Windows, and every layer above would do it again
 ## In Bottler
 
 New applications are made in layers (`BTLayeredStore`); applications made
-before work as they did. To make ordinary ones again:
+before work as they did. Preferences > Install programs in layers switches back
+to ordinary ones.
 
-    defaults write io.github.gershwin-desktop.Bottler Layers NO
-
-What is where, below `Bottler` in the person's Application Support:
+What is where, below `Bottler` in Application Support:
 
 - `Layers/WINE-LIBRARIES`: the loader, Wine and its libraries, downloaded once.
 - `Base/VERSION`: Windows without a program, made once and shared.
 - `Resources/Windows` in the application: what the installer added.
 - `Personal/IDENTIFIER/Changes`: what the person and the program changed.
+
+`Layers` and `Base` are either in the LOCAL domain of GNUstep, for all users and
+belonging to the administrator (`BTAdministrator` asks through `sudo -A`, once,
+before the download), or in the USER domain. The preferences choose where new
+ones go, all users unless changed; without the password Bottler offers the USER
+domain. Of two the person's own is used, each layer by itself. `Personal` is
+always in the USER domain.
+
+### Which layers an application uses
+
+Its `Resources/Info.plist` names them, and the names count at every start:
+
+- `BottlerWineVersion`: Wine, and the Windows made with it.
+- `BottlerLibrariesVersion`: the libraries.
+
+They can be changed by hand to other versions. `Resources/Layers` holds the
+lists of addresses and checksums of these versions (`Wine.plist`,
+`Libraries.plist`, `Libraries.sites`). When a layer is not on the computer, as
+after copying the application to another one, the application starts
+`Bottler -restoreLayers APPLICATION`, which gets it in the same version, and then
+goes on. Bottler's own lists are used for the versions they are for, those of the
+application for any other; what only an application names is never installed for
+all users. Another version needs its lists there too, with its `Version`.
+
+What the person changed is not in the application and stays behind.
 
 `BTLayeredPrefix` joins them before a start and keeps only the difference of the
 registry afterwards.

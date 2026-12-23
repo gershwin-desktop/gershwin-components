@@ -58,6 +58,9 @@
 
 /* Questions and results */
 "Install the software needed for Windows programs?" = "Software für Windows-Programme installieren?";
+"Install it only for you?" = "Nur für Sie installieren?";
+"The software needed for Windows programs cannot be installed for all users without an administrator's password. It can be kept in your home folder instead." = "Die Software für Windows-Programme kann ohne das Passwort eines Administrators nicht für alle Benutzer installiert werden. Sie kann stattdessen in Ihrem Benutzerordner abgelegt werden.";
+"Only for Me" = "Nur für mich";
 "It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB)." = "Damit laufen Windows-Programme auf diesem Computer. Alle verwenden sie gemeinsam, daher wird sie nur einmal geladen (%lld MB).";
 "Install required parts?" = "Benötigte Komponenten installieren?";
 "%@ may not start without these parts of Windows:" = "%@ startet ohne diese Windows-Komponenten vielleicht nicht:";
@@ -100,6 +103,23 @@
 "Continue" = "Fortfahren";
 "Checking what was downloaded..." = "Geladene Daten werden geprüft...";
 "Downloading the software needed for Windows programs..." = "Software für Windows-Programme wird geladen...";
+"Waiting for an administrator's password..." = "Warten auf das Passwort eines Administrators...";
+"Preparing %@" = "%@ wird vorbereitet";
+"Preferences..." = "Einstellungen...";
+"End All Windows Programs..." = "Alle Windows-Programme beenden...";
+"No Windows program is running." = "Es läuft kein Windows-Programm.";
+"Only background parts of Windows programs are still running." = "Es laufen nur noch Hintergrundteile von Windows-Programmen.";
+"Running now: %@." = "Jetzt laufen: %@.";
+"End all Windows programs at once?" = "Alle Windows-Programme sofort beenden?";
+"They cannot save anything, so unsaved work in them is lost. Programs that Bottler did not start end too." = "Sie können nichts mehr sichern, nicht gesicherte Arbeit geht also verloren. Auch Programme, die Bottler nicht gestartet hat, werden beendet.";
+"End All" = "Alle beenden";
+"Some programs could not be ended." = "Einige Programme konnten nicht beendet werden.";
+"Ending %@" = "%@ wird beendet";
+"Bottler Preferences" = "Bottler-Einstellungen";
+"Install programs in layers" = "Programme in Schichten installieren";
+"All programs share one Windows, and each keeps only what it adds to it. This saves space, and the installed files never change. Applies to programs you install from now on." = "Alle Programme teilen sich ein Windows, und jedes behält nur, was es hinzufügt. Das spart Platz, und die installierten Dateien ändern sich nie. Gilt für Programme, die Sie ab jetzt installieren.";
+"Share the lower layers with all users of this computer" = "Die unteren Schichten mit allen Benutzern dieses Computers teilen";
+"An administrator's password is needed when they are installed. Otherwise they are kept in your home folder. Layers in your home folder are used first." = "Bei ihrer Installation wird das Passwort eines Administrators benötigt. Andernfalls liegen sie in Ihrem Benutzerordner. Schichten in Ihrem Benutzerordner werden zuerst verwendet.";
 "Looking for the program..." = "Programm wird gesucht...";
 "Downloading %@ %@..." = "%@ %@ wird geladen...";
 "Preparing Windows..." = "Windows wird vorbereitet...";
@@ -181,6 +201,9 @@
 "The archive \"%@\" could not be unpacked." = "Das Archiv „%@“ konnte nicht entpackt werden.";
 "The archive \"%@\" does not hold what was expected." = "Das Archiv „%@“ enthält nicht das Erwartete.";
 "The software needed for Windows programs could not be recorded: %s." = "Die Software für Windows-Programme konnte nicht eingetragen werden: %s.";
+"\"%@\" could not be installed for all users: %@." = "\"%@\" konnte nicht für alle Benutzer installiert werden: %@.";
+"the administrator's permission ended" = "die Erlaubnis des Administrators ist beendet";
+"Version %@ of the software needed for Windows programs is not installed, and nothing says where to get it." = "Version %@ der Software für Windows-Programme ist nicht installiert, und es ist nicht angegeben, woher sie kommt.";
 "\"%@\" cannot be written." = "„%@“ kann nicht geschrieben werden.";
 "\"%@\" cannot be written: %s." = "„%@“ kann nicht geschrieben werden: %s.";
 "\"%@\" cannot be read: %s." = "„%@“ kann nicht gelesen werden: %s.";
@@ -196,7 +219,7 @@
 /* A finished application when it starts */
 "This application is damaged." = "Dieses Programm ist beschädigt.";
 "The settings of the Windows program cannot be used: %s." = "Die Einstellungen des Windows-Programms können nicht verwendet werden: %s.";
-"The software needed for Windows programs is missing or damaged. Open Bottler to install it again." = "Die Software für Windows-Programme fehlt oder ist beschädigt. Öffnen Sie Bottler, um sie erneut zu installieren.";
+"The software needed for Windows programs is missing or damaged. Install Bottler, then open this application again." = "Die Software für Windows-Programme fehlt oder ist beschädigt. Installieren Sie Bottler und öffnen Sie dieses Programm dann erneut.";
 "The program \"%@\" is missing." = "Das Programm „%@“ fehlt.";
 
 /* Amounts and time left */

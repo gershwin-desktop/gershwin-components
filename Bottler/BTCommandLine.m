@@ -6,6 +6,7 @@
 
 #import "BTCommandLine.h"
 #import "BTProgramFolder.h"
+#import "BTProgramEnd.h"
 #import "BTQuestion.h"
 
 #include <stdio.h>
@@ -40,7 +41,7 @@ static void say(NSString *text)
 
 - (BOOL)usesWindows
 {
-    return !_wantsHelp && !_isSilent;
+    return !_wantsHelp && !_isSilent && !_endsPrograms;
 }
 
 + (NSString *)usage
@@ -53,12 +54,16 @@ static void say(NSString *text)
            @"  -openPath <file>          An installer (.exe, .msi) or a program that needs none,\n"
            @"                            also inside a zip file or a folder\n"
            @"  -catalogBottleName <id>   A program from the winget list, such as Notepad++.Notepad++\n"
+           @"  -restoreLayers <app>      Get the shared software an application in ~/Applications needs\n"
+           @"                            when it is missing, as after moving it to another computer\n"
            @"  -program <name>           Which program to use when there are several, such as psftp.exe\n"
            @"  -noGui                    Do it in the terminal and without the installer's windows;\n"
            @"                            they appear only when it fails or hangs without them\n"
            @"  -autoInstallLaunch        Start the application when it is ready\n"
            @"  -installMissing           Install required parts of Windows without asking\n"
            @"  -keepBottleDir            Keep the unfinished application when something fails\n"
+           @"  -endAll                   End all Windows programs of this user at once; unsaved work\n"
+           @"                            is lost\n"
            @"  -h                        Show this help\n"
            @"\n"
            @"Exit status: 0 done, 1 failed, 2 canceled.";
@@ -79,6 +84,8 @@ static void say(NSString *text)
             value = &_openPath;
         } else if ([argument isEqual:@"-catalogBottleName"]) {
             value = &_catalogName;
+        } else if ([argument isEqual:@"-restoreLayers"]) {
+            value = &_applicationPath;
         } else if ([argument isEqual:@"-program"]) {
             value = &_program;
         } else if ([argument isEqual:@"-noGui"]) {
@@ -89,6 +96,8 @@ static void say(NSString *text)
             _installsMissing = YES;
         } else if ([argument isEqual:@"-keepBottleDir"]) {
             _keepsUnfinished = YES;
+        } else if ([argument isEqual:@"-endAll"]) {
+            _endsPrograms = YES;
         } else if ([argument isEqual:@"-h"] || [argument isEqual:@"-help"] || [argument isEqual:@"--help"]) {
             _wantsHelp = YES;
         } else if ([argument hasPrefix:@"-"] && i + 1 < [arguments count]) {
@@ -118,7 +127,8 @@ static void say(NSString *text)
     if (problem == nil && _openPath != nil && _catalogName != nil) {
         problem = NSLocalizedString(@"Only one of -openPath and -catalogBottleName can be used.", @"Command line error");
     }
-    if (problem == nil && _isSilent && !_wantsHelp && _openPath == nil && _catalogName == nil) {
+    if (problem == nil && _isSilent && !_wantsHelp && _openPath == nil && _catalogName == nil
+        && _applicationPath == nil) {
         problem = NSLocalizedString(@"Either -openPath or -catalogBottleName is needed.", @"Command line error");
     }
     if (problem != nil) {
@@ -132,6 +142,8 @@ static void say(NSString *text)
         NSString *path = [_openPath isAbsolutePath] ? _openPath
             : [[[NSFileManager defaultManager] currentDirectoryPath] stringByAppendingPathComponent:_openPath];
         _task = [[BTTask alloc] initWithPath:path];
+    } else if (_applicationPath != nil) {
+        _task = [[BTTask alloc] initWithApplicationPath:_applicationPath];
     } else if (_catalogName != nil) {
         _task = [[BTTask alloc] initWithCatalogIdentifier:_catalogName];
     }
@@ -142,6 +154,7 @@ static void say(NSString *text)
 {
     [_openPath release];
     [_catalogName release];
+    [_applicationPath release];
     [_program release];
     [_task release];
     [super dealloc];
@@ -232,6 +245,12 @@ static BTUnexpectedFileAnswer answerToInstallAnyway(BTTask *task)
     return _installsMissing || answerToInstallAnyway(task) == BTUnexpectedFileInstall;
 }
 
+- (BOOL)taskMayInstallForThisUserOnly:(BTTask *)task
+{
+    say([[BTQuestion administratorQuestion] text]);
+    return _installsMissing || answerToInstallAnyway(task) == BTUnexpectedFileInstall;
+}
+
 - (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task
 {
     /* Whoever wants no questions gets no such file either. */
@@ -303,11 +322,29 @@ static BTUnexpectedFileAnswer answerToInstallAnyway(BTTask *task)
     return BTPartsCancel;
 }
 
+- (BTExitStatus)endPrograms
+{
+    for (NSString *name in [BTProgramEnd programNames]) {
+        say([NSString stringWithFormat:NSLocalizedString(@"Ending %@", @"Message with a program name"), name]);
+    }
+    NSArray *left = [BTProgramEnd endAll];
+    if ([left count] == 0) {
+        say(NSLocalizedString(@"No Windows program is running.", @"Message"));
+        return BTExitDone;
+    }
+    fprintf(stderr, "%s\n%s\n", [NSLocalizedString(@"Some programs could not be ended.", @"Error") UTF8String],
+            [[left componentsJoinedByString:@"\n"] UTF8String]);
+    return BTExitFailed;
+}
+
 - (BTExitStatus)run
 {
     if (_wantsHelp) {
         say([BTCommandLine usage]);
         return BTExitDone;
+    }
+    if (_endsPrograms) {
+        return [self endPrograms];
     }
     [_task setDelegate:self];
     [_task setWantedProgram:_program];

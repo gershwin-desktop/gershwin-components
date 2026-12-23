@@ -15,6 +15,7 @@ APP_NAME = Bottler
 
 Bottler_OBJC_FILES = \
 	main.m \
+	BTAdministrator.m \
 	BTApplication.m \
 	BTBundleWriter.m \
 	BTCatalog.m \
@@ -46,13 +47,16 @@ Bottler_OBJC_FILES = \
 	BTPartMatcher.m \
 	BTPartScript.m \
 	BTPrefix.m \
+	BTPreferencesController.m \
 	BTProcessList.m \
 	BTProgramDescriptions.m \
+	BTProgramEnd.m \
 	BTProgramFile.m \
 	BTProgramFolder.m \
 	BTQuestion.m \
 	BTQuestionPanel.m \
 	BTRegistryText.m \
+	BTSettings.m \
 	BTShortcut.m \
 	BTTask.m \
 	BTTaskController.m \

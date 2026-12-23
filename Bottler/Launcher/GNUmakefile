@@ -12,6 +12,7 @@ ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
 BottlerLauncher_OBJC_FILES = \
 	main.m \
+	BTAdministrator.m \
 	BTDesktopRequests.m \
 	BTLaunchArguments.m \
 	BTMenuAnswer.m \

@@ -58,6 +58,9 @@
 
 /* Questions and results */
 "Install the software needed for Windows programs?" = "Install the software needed for Windows programs?";
+"Install it only for you?" = "Install it only for you?";
+"The software needed for Windows programs cannot be installed for all users without an administrator's password. It can be kept in your home folder instead." = "The software needed for Windows programs cannot be installed for all users without an administrator's password. It can be kept in your home folder instead.";
+"Only for Me" = "Only for Me";
 "It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB)." = "It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB).";
 "Install required parts?" = "Install required parts?";
 "%@ may not start without these parts of Windows:" = "%@ may not start without these parts of Windows:";
@@ -100,6 +103,23 @@
 "Continue" = "Continue";
 "Checking what was downloaded..." = "Checking what was downloaded...";
 "Downloading the software needed for Windows programs..." = "Downloading the software needed for Windows programs...";
+"Waiting for an administrator's password..." = "Waiting for an administrator's password...";
+"Preparing %@" = "Preparing %@";
+"Preferences..." = "Preferences...";
+"End All Windows Programs..." = "End All Windows Programs...";
+"No Windows program is running." = "No Windows program is running.";
+"Only background parts of Windows programs are still running." = "Only background parts of Windows programs are still running.";
+"Running now: %@." = "Running now: %@.";
+"End all Windows programs at once?" = "End all Windows programs at once?";
+"They cannot save anything, so unsaved work in them is lost. Programs that Bottler did not start end too." = "They cannot save anything, so unsaved work in them is lost. Programs that Bottler did not start end too.";
+"End All" = "End All";
+"Some programs could not be ended." = "Some programs could not be ended.";
+"Ending %@" = "Ending %@";
+"Bottler Preferences" = "Bottler Preferences";
+"Install programs in layers" = "Install programs in layers";
+"All programs share one Windows, and each keeps only what it adds to it. This saves space, and the installed files never change. Applies to programs you install from now on." = "All programs share one Windows, and each keeps only what it adds to it. This saves space, and the installed files never change. Applies to programs you install from now on.";
+"Share the lower layers with all users of this computer" = "Share the lower layers with all users of this computer";
+"An administrator's password is needed when they are installed. Otherwise they are kept in your home folder. Layers in your home folder are used first." = "An administrator's password is needed when they are installed. Otherwise they are kept in your home folder. Layers in your home folder are used first.";
 "Looking for the program..." = "Looking for the program...";
 "Downloading %@ %@..." = "Downloading %@ %@...";
 "Preparing Windows..." = "Preparing Windows...";
@@ -181,6 +201,9 @@
 "The archive \"%@\" could not be unpacked." = "The archive \"%@\" could not be unpacked.";
 "The archive \"%@\" does not hold what was expected." = "The archive \"%@\" does not hold what was expected.";
 "The software needed for Windows programs could not be recorded: %s." = "The software needed for Windows programs could not be recorded: %s.";
+"\"%@\" could not be installed for all users: %@." = "\"%@\" could not be installed for all users: %@.";
+"the administrator's permission ended" = "the administrator's permission ended";
+"Version %@ of the software needed for Windows programs is not installed, and nothing says where to get it." = "Version %@ of the software needed for Windows programs is not installed, and nothing says where to get it.";
 "\"%@\" cannot be written." = "\"%@\" cannot be written.";
 "\"%@\" cannot be written: %s." = "\"%@\" cannot be written: %s.";
 "\"%@\" cannot be read: %s." = "\"%@\" cannot be read: %s.";
@@ -196,7 +219,7 @@
 /* A finished application when it starts */
 "This application is damaged." = "This application is damaged.";
 "The settings of the Windows program cannot be used: %s." = "The settings of the Windows program cannot be used: %s.";
-"The software needed for Windows programs is missing or damaged. Open Bottler to install it again." = "The software needed for Windows programs is missing or damaged. Open Bottler to install it again.";
+"The software needed for Windows programs is missing or damaged. Install Bottler, then open this application again." = "The software needed for Windows programs is missing or damaged. Install Bottler, then open this application again.";
 "The program \"%@\" is missing." = "The program \"%@\" is missing.";
 
 /* Amounts and time left */

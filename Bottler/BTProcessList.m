@@ -7,6 +7,7 @@
 #import "BTProcessList.h"
 
 #include <string.h>
+#include <sys/stat.h>
 #include <sys/types.h>
 #include <unistd.h>
 #ifndef __linux__
@@ -53,7 +54,9 @@ static NSArray *processNumbers(void)
 {
     NSMutableArray *numbers = [NSMutableArray array];
     for (NSString *name in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:@"/proc" error:NULL]) {
-        if ([name intValue] > 0) {
+        struct stat info;
+        if ([name intValue] > 0 && stat([[@"/proc" stringByAppendingPathComponent:name] fileSystemRepresentation], &info) == 0
+            && info.st_uid == getuid()) {
             [numbers addObject:name];
         }
     }
@@ -79,6 +82,14 @@ static NSData *processFile(NSString *number, NSString *name)
 static NSData *processData(NSString *number, BOOL environment)
 {
     return processFile(number, environment ? @"environ" : @"cmdline");
+}
+
+static NSString *executable(NSString *number)
+{
+    char path[4096];
+    ssize_t length = readlink([[NSString stringWithFormat:@"/proc/%@/exe", number] UTF8String], path, sizeof(path));
+    return length <= 0 ? nil : [[NSFileManager defaultManager] stringWithFileSystemRepresentation:path
+                                                                                           length:(NSUInteger)length];
 }
 
 static BTProcessWork *workOfProcess(NSString *number)
@@ -136,6 +147,12 @@ static NSData *processData(NSString *number, BOOL environment)
     return systemValue(name, 4);
 }
 
+static NSString *executable(NSString *number)
+{
+    int name[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, [number intValue] };
+    return lineOfArguments(systemValue(name, 4));
+}
+
 static BTProcessWork *workOfProcess(NSString *number)
 {
     int name[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, [number intValue] };
@@ -175,6 +192,25 @@ static NSDictionary *processesInPrefix(NSString *directory)
         }
     }
     return lines;
+}
+
++ (NSArray *)processes
+{
+    NSMutableArray *numbers = [NSMutableArray array];
+    for (NSString *number in processNumbers()) {
+        [numbers addObject:@([number intValue])];
+    }
+    return numbers;
+}
+
++ (NSString *)executableOfProcess:(NSNumber *)process
+{
+    return executable([process stringValue]);
+}
+
++ (NSString *)commandLineOfProcess:(NSNumber *)process
+{
+    return lineOfArguments(processData([process stringValue], NO));
 }
 
 + (NSArray *)commandLinesInPrefix:(NSString *)directory

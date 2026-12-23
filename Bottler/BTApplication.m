@@ -7,6 +7,7 @@
 #import "BTApplication.h"
 #import "BTDownloadMark.h"
 #import "BTInstallation.h"
+#import "BTProgramEnd.h"
 
 @implementation BTApplication
 
@@ -24,6 +25,8 @@
 {
     [_list setDelegate:nil];
     [_list release];
+    [_preferences setDelegate:nil];
+    [_preferences release];
     for (BTTaskController *task in _tasks) {
         [task setDelegate:nil];
     }
@@ -55,6 +58,10 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
     NSMenu *menu = addMenu(mainMenu, name);
     addItem(menu, [NSString stringWithFormat:NSLocalizedString(@"About %@", @"Menu item with the application"), name],
             @selector(orderFrontStandardAboutPanel:), @"");
+    [menu addItem:[NSMenuItem separatorItem]];
+    addItem(menu, NSLocalizedString(@"Preferences...", @"Menu item"), @selector(showPreferences:), @",");
+    [menu addItem:[NSMenuItem separatorItem]];
+    addItem(menu, NSLocalizedString(@"End All Windows Programs...", @"Menu item"), @selector(endAllPrograms:), @"");
     [menu addItem:[NSMenuItem separatorItem]];
     addItem(menu, [NSString stringWithFormat:NSLocalizedString(@"Hide %@", @"Menu item with the application"), name],
             @selector(hide:), @"h");
@@ -114,6 +121,59 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
     }
     _isListOpen = YES;
     [_list showWindow];
+}
+
+- (void)showPreferences:(id)sender
+{
+    (void)sender;
+    if (_preferences == nil) {
+        _preferences = [[BTPreferencesController alloc] init];
+        [_preferences setDelegate:self];
+    }
+    _isPreferencesOpen = YES;
+    [_preferences showWindow];
+}
+
+- (void)preferencesControllerDidClose:(BTPreferencesController *)controller
+{
+    (void)controller;
+    _isPreferencesOpen = NO;
+    /* The list shows what a program downloads, which depends on them. */
+    [_list forgetSizes];
+    [self quitWhenIdle];
+}
+
+- (void)endAllPrograms:(id)sender
+{
+    (void)sender;
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    if (![BTProgramEnd isAnythingRunning]) {
+        [alert setMessageText:NSLocalizedString(@"No Windows program is running.", @"Message")];
+        [alert runModal];
+        return;
+    }
+    NSArray *names = [BTProgramEnd programNames];
+    NSString *running = [names count] == 0
+        ? NSLocalizedString(@"Only background parts of Windows programs are still running.", @"In a question")
+        : [NSString stringWithFormat:NSLocalizedString(@"Running now: %@.", @"In a question, with a list of programs"),
+              [names componentsJoinedByString:@", "]];
+    [alert setAlertStyle:NSWarningAlertStyle];
+    [alert setMessageText:NSLocalizedString(@"End all Windows programs at once?", @"Question")];
+    [alert setInformativeText:[running stringByAppendingFormat:@"\n\n%@", NSLocalizedString(
+        @"They cannot save anything, so unsaved work in them is lost. Programs that Bottler did not start "
+        @"end too.", @"Warning")]];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"Button")];
+    [alert addButtonWithTitle:NSLocalizedString(@"End All", @"Button")];
+    if ([alert runModal] != NSAlertSecondButtonReturn) {
+        return;
+    }
+    NSArray *left = [BTProgramEnd endAll];
+    if ([left count] > 0) {
+        alert = [[[NSAlert alloc] init] autorelease];
+        [alert setMessageText:NSLocalizedString(@"Some programs could not be ended.", @"Error")];
+        [alert setInformativeText:[left componentsJoinedByString:@"\n"]];
+        [alert runModal];
+    }
 }
 
 - (void)showProgress:(id)sender
@@ -209,7 +269,7 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 
 - (void)quitWhenIdle
 {
-    if ([_tasks count] == 0 && !_isListOpen && !_isQuitting) {
+    if ([_tasks count] == 0 && !_isListOpen && !_isPreferencesOpen && !_isQuitting) {
         /* Not from within the action of a window that is about to go. */
         [NSApp performSelector:@selector(terminate:) withObject:nil afterDelay:0.0];
     }

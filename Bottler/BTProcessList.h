@@ -20,8 +20,14 @@
 
 @end
 
-/** The processes at work in one Windows folder. */
+/** The processes of this person, above all those at work in one Windows folder. */
 @interface BTProcessList : NSObject
+
+/** Their numbers (NSNumber). */
++ (NSArray *)processes;
+/** The file that it runs, as the system says, or nil when it has ended. */
++ (NSString *)executableOfProcess:(NSNumber *)process;
++ (NSString *)commandLineOfProcess:(NSNumber *)process;
 
 /**
  * Command lines of all processes of this person that have the folder as

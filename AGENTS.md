@@ -64,7 +64,7 @@ to the SYSTEM domain unless noted.
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
-  Unless the default `Layers` is NO, applications are made in layers
+  Unless switched off in the preferences (`BTSettings`), applications are made in layers
   (`BTLayeredStore`, `BTLayeredPrefix`, an experiment): files of a program are
   then in several folders, so ask `BTPrefix` for `writableDirectory`,
   `driveFolders` and `userName`, never build paths from `directory`.
@@ -270,7 +270,9 @@ to the SYSTEM domain unless noted.
   `Bottler/Tests/Engine/` (shared Wine,
   Windows folder, shortcuts, document types and icons, a whole installation
   with a script in the place of Wine, layers as one folder and back for the
-  parts that winetricks installs): `gmake`, then run `./obj/t_*`,
+  parts that winetricks installs, which processes `Bottler -endAll` ends;
+  `t_ProgramEnd` skips that part while Windows programs of the same user
+  run): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
 - `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
   programs AppGarden shows and in what order, search, what Bottler is asked

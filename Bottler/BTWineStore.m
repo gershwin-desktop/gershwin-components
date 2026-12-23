@@ -40,12 +40,22 @@ static long long nanosecondsOfChange(const struct stat *info)
 @implementation BTWineStore
 
 @synthesize version = _version;
+@synthesize sourceFolders = _sourceFolders;
+
+static NSString *directoryInDomain(NSSearchPathDomainMask domain)
+{
+    return [[NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, domain, YES) objectAtIndex:0]
+        stringByAppendingPathComponent:@"Bottler"];
+}
 
 + (NSString *)defaultDirectory
 {
-    NSString *support = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
-                                                             NSUserDomainMask, YES) objectAtIndex:0];
-    return [support stringByAppendingPathComponent:@"Bottler"];
+    return directoryInDomain(NSUserDomainMask);
+}
+
++ (NSString *)systemDirectory
+{
+    return directoryInDomain(NSLocalDomainMask);
 }
 
 - (id)initWithDirectory:(NSString *)directory version:(NSString *)version
@@ -62,6 +72,7 @@ static long long nanosecondsOfChange(const struct stat *info)
 {
     [_directory release];
     [_version release];
+    [_sourceFolders release];
     [super dealloc];
 }
 
@@ -95,14 +106,87 @@ static long long nanosecondsOfChange(const struct stat *info)
     return [[NSFileManager defaultManager] fileExistsAtPath:[self recordPath]];
 }
 
+- (BOOL)isReady
+{
+    return [self isInstalled] && [[self changedFiles] count] == 0;
+}
+
+- (BOOL)isOutdated
+{
+    return NO;
+}
+
+- (BOOL)isSystemwide
+{
+    return NO;
+}
+
+- (void)installWithAdministrator:(BTAdministrator *)administrator
+{
+    (void)administrator;
+}
+
+#pragma mark - Sources
+
+- (NSString *)sourceNamed:(NSString *)name version:(NSString *)version
+{
+    for (NSString *folder in _sourceFolders) {
+        NSString *path = [folder stringByAppendingPathComponent:name];
+        if ([[[NSDictionary dictionaryWithContentsOfFile:path] objectForKey:@"Version"] isEqual:version]) {
+            return path;
+        }
+    }
+    return nil;
+}
+
+- (NSArray *)partsFromSourceNamed:(NSString *)name version:(NSString *)version key:(NSString *)key
+                            error:(NSError **)error
+{
+    NSArray *parts = [[NSDictionary dictionaryWithContentsOfFile:[self sourceNamed:name version:version]] objectForKey:key];
+    if (parts == nil) {
+        fail(error, BTWineStoreErrorUnknownVersion, [NSString stringWithFormat:NSLocalizedString(
+            @"Version %@ of the software needed for Windows programs is not installed, and nothing says where to get it.",
+            @"Error with a version"), version]);
+    }
+    return parts;
+}
+
+- (NSArray *)partsWithError:(NSError **)error
+{
+    return [self partsFromSourceNamed:@"Wine.plist" version:_version key:@"Parts" error:error];
+}
+
+- (NSArray *)sources
+{
+    NSString *wine = [self sourceNamed:@"Wine.plist" version:_version];
+    return wine == nil ? @[] : @[wine];
+}
+
+- (BOOL)copySourcesIntoFolder:(NSString *)folder error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *source in [self sources]) {
+        if (![fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:error]
+            || ![fm copyItemAtPath:source toPath:[folder stringByAppendingPathComponent:[source lastPathComponent]]
+                             error:error]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
 #pragma mark - Record
 
 - (BOOL)writeRecordWithError:(NSError **)error
 {
-    NSString *root = [self recordedFolder];
+    return [self recordFolder:[self recordedFolder] inFile:[self recordPath] error:error];
+}
+
+- (BOOL)recordFolder:(NSString *)root inFile:(NSString *)path error:(NSError **)error
+{
     char *roots[] = { (char *)[root fileSystemRepresentation], NULL };
     size_t rootLength = strlen(roots[0]);
-    NSString *partial = [[self recordPath] stringByAppendingPathExtension:@"new"];
+    NSString *partial = [path stringByAppendingPathExtension:@"new"];
     FILE *file = fopen([partial fileSystemRepresentation], "w");
     FTS *walk = file == NULL ? NULL : fts_open(roots, FTS_PHYSICAL | FTS_NOCHDIR, NULL);
     BOOL ok = walk != NULL;
@@ -129,7 +213,7 @@ static long long nanosecondsOfChange(const struct stat *info)
         code = errno;
         ok = NO;
     }
-    if (ok && rename([partial fileSystemRepresentation], [[self recordPath] fileSystemRepresentation]) != 0) {
+    if (ok && rename([partial fileSystemRepresentation], [path fileSystemRepresentation]) != 0) {
         code = errno;
         ok = NO;
     }
@@ -198,7 +282,8 @@ static long long nanosecondsOfChange(const struct stat *info)
         return nil;
     }
     return libraries != nil
-        ? [[[BTLayeredStore alloc] initWithDirectory:[self defaultDirectory] version:version libraries:libraries] autorelease]
+        ? [[[BTLayeredStore alloc] initWithDirectory:[self defaultDirectory] systemDirectory:[self systemDirectory]
+                                             version:version libraries:libraries] autorelease]
         : [[[BTWineStore alloc] initWithDirectory:[self defaultDirectory] version:version] autorelease];
 }
 
@@ -292,6 +377,24 @@ static long long nanosecondsOfChange(const struct stat *info)
     return YES;
 }
 
+- (BOOL)placeFolder:(NSString *)folder error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    /* An old folder without a record is what an interrupted repair left. */
+    [fm removeItemAtPath:[self recordPath] error:NULL];
+    [fm removeItemAtPath:[self installedFolder] error:NULL];
+    return [fm createDirectoryAtPath:[[self installedFolder] stringByDeletingLastPathComponent]
+         withIntermediateDirectories:YES attributes:nil error:error]
+        && [fm moveItemAtPath:folder toPath:[self installedFolder] error:error]
+        && [self writeRecordWithError:error];
+}
+
+- (BOOL)prepareWithError:(NSError **)error
+{
+    (void)error;
+    return YES;
+}
+
 - (BOOL)installParts:(NSArray *)parts progress:(BTDownloadProgress)progress error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
@@ -313,9 +416,7 @@ static long long nanosecondsOfChange(const struct stat *info)
     NSString *work = [_directory stringByAppendingPathComponent:
         [NSString stringWithFormat:@".installing-%d", getpid()]];
     NSString *folder = [work stringByAppendingPathComponent:@"complete"];
-    NSString *parent = [[self installedFolder] stringByDeletingLastPathComponent];
-    BOOL ok = [fm createDirectoryAtPath:work withIntermediateDirectories:YES attributes:nil error:error]
-        && [fm createDirectoryAtPath:parent withIntermediateDirectories:YES attributes:nil error:error];
+    BOOL ok = [fm createDirectoryAtPath:work withIntermediateDirectories:YES attributes:nil error:error];
     long long before = 0;
     for (NSDictionary *part in parts) {
         if (!ok) {
@@ -335,14 +436,7 @@ static long long nanosecondsOfChange(const struct stat *info)
             && [self addPart:part archive:archive toFolder:folder workFolder:work error:error];
         before += size;
     }
-    ok = ok && [self completeFolder:folder error:error];
-    if (ok) {
-        /* An old folder without a record is what an interrupted repair left. */
-        [fm removeItemAtPath:[self recordPath] error:NULL];
-        [fm removeItemAtPath:[self installedFolder] error:NULL];
-        ok = [fm moveItemAtPath:folder toPath:[self installedFolder] error:error]
-            && [self writeRecordWithError:error];
-    }
+    ok = ok && [self completeFolder:folder error:error] && [self placeFolder:folder error:error];
     NSError *problem = (!ok && error != NULL) ? *error : nil;
     [fm removeItemAtPath:work error:NULL];
     [lock unlock];

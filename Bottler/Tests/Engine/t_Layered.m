@@ -14,6 +14,7 @@
 #import "BTBundleKeys.h"
 #import "BTInstallation.h"
 #import "BTLayeredPrefix.h"
+#import "BTAdministrator.h"
 #import "BTLayeredStore.h"
 #import "TestHTTPServer.h"
 
@@ -95,12 +96,13 @@ int main(void)
     root = newTestFolder();
     setenv("DISPLAY", ":999", 0);
     NSString *directory = [root stringByAppendingPathComponent:@"Support"];
+    NSString *shared = [root stringByAppendingPathComponent:@"Shared"];
     NSString *support = [directory stringByAppendingPathComponent:@"Layers/1-7"];
     NSString *tree = [support stringByAppendingPathComponent:@"tree"];
     NSString *bottler = [root stringByAppendingPathComponent:@"Resources"];
     putFile(bottler, @"loader", [script stringByReplacingOccurrencesOfString:@"$TEST_ROOT" withString:root]);
     putFile(bottler, @"Libraries.sites", @"table");
-    [@{ @"Settings": @{ @"etc/some.conf": @"one\ntwo\n", @"etc/empty": @"" } }
+    [@{ @"Version": @"7", @"Packages": @[], @"Settings": @{ @"etc/some.conf": @"one\ntwo\n", @"etc/empty": @"" } }
         writeToFile:[bottler stringByAppendingPathComponent:@"Libraries.plist"] atomically:YES];
 
     putWine([root stringByAppendingPathComponent:@"wine-1.0-amd64"]);
@@ -127,8 +129,13 @@ int main(void)
     NSDictionary *wine = partFor([root stringByAppendingPathComponent:@"wine.tar.xz"], address, @{ @"Folder": @"" });
     NSDictionary *files = @{ @"Files": @[@"usr/lib/x/libone.so.1.2"],
                              @"Links": @{ @"usr/lib/x/libone.so.1": @"usr/lib/x/libone.so.1.2" } };
-    BTLayeredStore *store = [[[BTLayeredStore alloc] initWithDirectory:directory version:@"1" libraries:@"7"] autorelease];
-    [store setResources:bottler];
+    BTLayeredStore *store = [[[BTLayeredStore alloc] initWithDirectory:directory
+        systemDirectory:shared version:@"1" libraries:@"7"] autorelease];
+    [store setSourceFolders:@[bottler]];
+    PASS([store partsWithError:&error] == nil && [error code] == BTWineStoreErrorUnknownVersion,
+         "an unknown version of Wine is an error");
+    [@{ @"Version": @"1", @"Parts": @[] } writeToFile:[bottler stringByAppendingPathComponent:@"Wine.plist"] atomically:YES];
+    PASS([[store partsWithError:&error] isEqual:@[]], "a known one has parts");
     PASS(![store isInstalled], "nothing is there");
     PASS(![store installParts:(@[wine, partFor(odd, address, files)]) progress:nil error:&error]
          && [error code] == BTWineStoreErrorUnpack && ![store isInstalled], "what is no package is refused");
@@ -158,7 +165,9 @@ int main(void)
     [server release];
 
     NSString *calls = [root stringByAppendingPathComponent:@"calls"];
-    NSString *base = [store baseFolderWithError:&error];
+    PASS(![store isReady], "without its Windows it is not ready");
+    PASS([store prepareWithError:&error] && [store isReady], "with it it is");
+    NSString *base = [store baseFolder];
     PASS_EQUAL(base, [directory stringByAppendingPathComponent:@"Base/1"], "the shared Windows is made");
     PASS([[readFile(calls) componentsSeparatedByString:@"\n"] count] == 3, "with a second start that ends what waits for one");
     PASS(contains(calls, [NSString stringWithFormat:@"User %@ wineboot -i", NSUserName()]),
@@ -167,7 +176,7 @@ int main(void)
          && [[fm contentsOfDirectoryAtPath:[base stringByDeletingLastPathComponent] error:NULL]
              containsObject:@".making"] == NO, "nothing else is left");
     NSString *before = readFile(calls);
-    PASS([[store baseFolderWithError:&error] isEqual:base] && [readFile(calls) isEqual:before], "once only");
+    PASS([store prepareWithError:&error] && [readFile(calls) isEqual:before], "once only");
 
     putFile(root, @"launcher", @"launcher");
     putFile(root, @"WindowsMenus/MenuHelper64.exe", @"helper");
@@ -195,6 +204,10 @@ int main(void)
          && [fm fileExistsAtPath:[resources stringByAppendingPathComponent:@"Run.layers"]] == NO, "no helper file stays");
     PASS([[fm contentsOfDirectoryAtPath:[root stringByAppendingPathComponent:@"Documents"] error:NULL] isEqual:@[@"sample.txt"]],
          "a document of the installer is the person's");
+
+    PASS([[[fm contentsOfDirectoryAtPath:[resources stringByAppendingPathComponent:@"Layers"] error:NULL]
+            sortedArrayUsingSelector:@selector(compare:)]
+            isEqual:(@[@"Libraries.plist", @"Libraries.sites", @"Wine.plist"])], "it says where the layers come from");
 
     NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[resources stringByAppendingPathComponent:@"Info.plist"]];
     PASS([[BTWineStore storeForApplicationInfo:info] isKindOfClass:[BTLayeredStore class]]
@@ -235,6 +248,67 @@ int main(void)
         encoding:NSUTF8StringEncoding error:NULL];
     PASS([prefix joinLayersWithError:&error] && contains(whole, @"\\\\Late]") && contains(kept, @"\\\\Late]"),
          "as is what a crash of the computer left");
+
+    /* chown is only for the administrator, and this test need not be him. */
+    NSString *sudo = putFile(root, @"tools/sudo", [NSString stringWithFormat:
+        @"#!/bin/sh\nPATH=%@/tools:$PATH\n[ \"$1\" = -A ] && shift && exec \"$@\"\n", root]);
+    NSString *chown = putFile(root, @"tools/chown", [NSString stringWithFormat:@"#!/bin/sh\necho \"$@\" >> %@/chown\n", root]);
+    NSString *refuses = putFile(root, @"tools/refuses", @"#!/bin/sh\nexit 1\n");
+    for (NSString *tool in @[sudo, chown, refuses]) {
+        chmod([tool fileSystemRepresentation], 0755);
+    }
+    PASS([[[BTAdministrator alloc] initWithSudo:refuses] autorelease] == nil
+         && [[[BTAdministrator alloc] initWithSudo:nil] autorelease] == nil, "without the password nobody is administrator");
+    BTAdministrator *administrator = [[[BTAdministrator alloc] initWithSudo:sudo] autorelease];
+    PASS(administrator != nil, "with it somebody is");
+    PASS(![administrator moveItemAtPath:[root stringByAppendingPathComponent:@"none"]
+                                 toPath:[shared stringByAppendingPathComponent:@"none"] error:&error]
+         && [[error localizedDescription] rangeOfString:@"none"].location != NSNotFound
+         && ![fm fileExistsAtPath:[shared stringByAppendingPathComponent:@"none.new"]], "a failure has its reason");
+    BTLayeredStore *(^found)(void) = ^BTLayeredStore *{
+        BTLayeredStore *other = [[[BTLayeredStore alloc] initWithDirectory:directory systemDirectory:shared
+                                                                   version:@"1" libraries:@"7"] autorelease];
+        [other setSourceFolders:@[bottler]];
+        return other;
+    };
+    PASS([found() isReady] && ![found() isSystemwide], "the person's own is found");
+    NSString *hidden = [root stringByAppendingPathComponent:@"Hidden"];
+    [fm moveItemAtPath:directory toPath:hidden error:NULL];
+    server = [[TestHTTPServer alloc] initWithHandler:^NSData *(NSString *path, NSDictionary *headers) {
+        (void)headers;
+        NSData *body = [NSData dataWithContentsOfFile:[root stringByAppendingString:path]];
+        NSMutableData *answer = [NSMutableData dataWithData:[[NSString stringWithFormat:
+            @"HTTP/1.1 200 OK\r\nContent-Length: %lu\r\nConnection: close\r\n\r\n", (unsigned long)[body length]]
+            dataUsingEncoding:NSUTF8StringEncoding]];
+        [answer appendData:body];
+        return answer;
+    }];
+    wine = partFor([root stringByAppendingPathComponent:@"wine.tar.xz"], [server base], @{ @"Folder": @"" });
+    BTLayeredStore *common = found();
+    [common installWithAdministrator:administrator];
+    PASS([common installParts:(@[wine, partFor(deb, [server base], files)]) progress:nil error:&error]
+         && [common prepareWithError:&error] && [common isReady] && [common isSystemwide],
+         "all users can share it: %s", [[error localizedDescription] UTF8String]);
+    [server release];
+    PASS_EQUAL([common baseFolder], [shared stringByAppendingPathComponent:@"Base/1"], "its Windows too");
+    PASS(contains([shared stringByAppendingPathComponent:@"Layers/1-7/layers.conf"], [shared stringByAppendingPathComponent:@"Layers/1-7"])
+         && !contains([shared stringByAppendingPathComponent:@"Layers/1-7/layers.conf"], directory), "with paths of its own");
+    PASS(contains([root stringByAppendingPathComponent:@"chown"], @"-hR 0:0"), "it belongs to the administrator");
+    PASS([found() isReady] && [found() isSystemwide], "and is found when the person has none");
+    putFile(bottler, @"loader", [[NSString stringWithContentsOfFile:[bottler stringByAppendingPathComponent:@"loader"]
+        encoding:NSUTF8StringEncoding error:NULL] stringByAppendingString:@"# newer\n"]);
+    PASS([common isOutdated] && [common prepareWithError:&error] && ![common isOutdated] && [common isReady],
+         "a newer loader takes its place");
+    [fm removeItemAtPath:directory error:NULL];
+    [fm moveItemAtPath:hidden toPath:directory error:NULL];
+    PASS([found() isReady] && ![found() isSystemwide]
+         && [[found() baseFolder] isEqual:[directory stringByAppendingPathComponent:@"Base/1"]],
+         "of two the person's own is used");
+    [fm removeItemAtPath:[directory stringByAppendingPathComponent:@"Base"] error:NULL];
+    PASS([found() isReady] && ![found() isSystemwide]
+         && [[found() baseFolder] isEqual:[shared stringByAppendingPathComponent:@"Base/1"]], "layer by layer");
+    [administrator end];
+    PASS(![administrator moveItemAtPath:bottler toPath:shared error:&error], "the permission has an end");
 
     [fm removeItemAtPath:root error:NULL];
     [pool release];

@@ -127,6 +127,18 @@ static long long megabytes(long long bytes)
         @"the program from the website of its maker.", @"Below the question whether to install a file anyway")];
 }
 
++ (instancetype)administratorQuestion
+{
+    return [[[self alloc] initWithTitle:NSLocalizedString(@"Install it only for you?", @"Question")
+                                   text:NSLocalizedString(
+        @"The software needed for Windows programs cannot be installed for all users without an administrator's "
+        @"password. It can be kept in your home folder instead.", @"Below the question whether to install only for you")
+                          defaultButton:NSLocalizedString(@"Only for Me", @"Button")
+                           cancelButton:cancelText()
+                            otherButton:nil
+                                choices:nil] autorelease];
+}
+
 + (instancetype)failedProgramQuestionForName:(NSString *)name
 {
     return [self questionToInstall:name anyway:NSLocalizedString(
@@ -210,8 +222,19 @@ static NSString *totalOfParts(NSArray *parts)
 
 + (instancetype)failureMessageForName:(NSString *)name error:(NSError *)error
 {
-    return [[[self alloc] initWithTitle:[NSString stringWithFormat:
-                                            NSLocalizedString(@"%@ could not be installed.", @"Error with a program name"), name]
+    return [self failureWithTitle:[NSString stringWithFormat:
+        NSLocalizedString(@"%@ could not be installed.", @"Error with a program name"), name] error:error];
+}
+
++ (instancetype)openingFailureMessageForName:(NSString *)name error:(NSError *)error
+{
+    return [self failureWithTitle:[NSString stringWithFormat:
+        NSLocalizedString(@"\"%@\" could not be opened.", @"Error with an application"), name] error:error];
+}
+
++ (instancetype)failureWithTitle:(NSString *)title error:(NSError *)error
+{
+    return [[[self alloc] initWithTitle:title
                                    text:[error localizedDescription]
                           defaultButton:NSLocalizedString(@"OK", @"Button")
                            cancelButton:nil

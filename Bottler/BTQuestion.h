@@ -49,6 +49,8 @@ typedef NS_ENUM(NSInteger, BTAnswer) {
 /** The other button installs a file that is not the one of the list; the default one cancels. */
 + (instancetype)unexpectedFileQuestionForName:(NSString *)name;
 /** Before the download of a program that did not work in our test; the same answers. */
+/** The default installs it for this person, without the administrator. */
++ (instancetype)administratorQuestion;
 + (instancetype)failedProgramQuestionForName:(NSString *)name;
 /** Whether to install these BTPartMatch objects; the other button skips them. */
 + (instancetype)questionForParts:(NSArray *)parts name:(NSString *)name;
@@ -58,6 +60,8 @@ typedef NS_ENUM(NSInteger, BTAnswer) {
 + (instancetype)readyMessageForName:(NSString *)name lacksFiles:(BOOL)lacksFiles;
 /** The other button shows the log. */
 + (instancetype)failureMessageForName:(NSString *)name error:(NSError *)error;
+/** For an application whose shared software could not be completed. */
++ (instancetype)openingFailureMessageForName:(NSString *)name error:(NSError *)error;
 
 /** One title for each BTProgramChoice, all different. */
 + (NSArray *)titlesForPrograms:(NSArray *)programs;

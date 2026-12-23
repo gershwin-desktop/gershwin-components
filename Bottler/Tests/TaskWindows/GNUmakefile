@@ -27,12 +27,12 @@ t_TaskProgress_OBJC_FILES = t_TaskProgress.m BTTaskProgress.m BWProgressEstimate
 
 INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
-	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTLayeredPrefix.m BTLayerFiles.m BTFolderLock.m BTDownload.m BWToolPath.m \
+	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTAdministrator.m BTLayeredPrefix.m BTLayerFiles.m BTFolderLock.m BTDownload.m BWToolPath.m \
 	BTPartInstaller.m BTPartMatcher.m BTPartScript.m BTCatalogStore.m BTCatalog.m BTManifest.m \
 	BTYAMLReader.m BWCachedDownload.m
 t_TaskController_OBJC_FILES = t_TaskController.m BTStandInTask.m BTTaskController.m BTQuestion.m BTQuestionPanel.m BTTaskProgress.m \
 	BWProgressEstimate.m BWProgressPanel.m BWProgressRow.m BWLogWindowController.m \
-	BTTask.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
+	BTTask.m BTSettings.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
 t_TaskController_C_FILES = registry.c
 t_TaskController_TOOL_LIBS += -lgnustep-gui -lX11 -lcrypto -lz -lsqlite3
 

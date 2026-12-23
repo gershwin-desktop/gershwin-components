@@ -9,7 +9,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 TEST_TOOL_NAME = t_WineLinks t_WineStore t_RegistryText t_Prefix t_BundleWriter t_DocumentTypes \
 	t_IconFile t_DocumentIcons t_DesktopRequests t_Shortcut t_InstalledPrograms \
 	t_InstallerRun t_Installation t_CommandLine t_ZipFile \
-	t_TestedPrograms t_PartInstaller t_DownloadMark t_FontRules t_Layered t_LayerFiles
+	t_TestedPrograms t_PartInstaller t_DownloadMark t_FontRules t_Layered t_LayerFiles t_ProgramEnd
 
 # As a system folder, because its header compares signed with unsigned numbers.
 ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
@@ -24,7 +24,7 @@ ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../Launcher -I../../Layers/Registry -I..
 
 t_WineLinks_OBJC_FILES = t_WineLinks.m BTWineLinks.m
 
-t_WineStore_OBJC_FILES = t_WineStore.m BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTLayeredPrefix.m BTLayerFiles.m BTFolderLock.m BTDownload.m BWToolPath.m TestHTTPServer.m
+t_WineStore_OBJC_FILES = t_WineStore.m BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTAdministrator.m BTLayeredPrefix.m BTLayerFiles.m BTFolderLock.m BTDownload.m BWToolPath.m TestHTTPServer.m
 t_WineStore_C_FILES = registry.c
 t_WineStore_TOOL_LIBS += -lcrypto
 
@@ -55,13 +55,15 @@ t_Shortcut_OBJC_FILES = t_Shortcut.m BTShortcut.m
 t_InstalledPrograms_OBJC_FILES = t_InstalledPrograms.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTRegistryText.m
 
+t_ProgramEnd_OBJC_FILES = t_ProgramEnd.m BTProgramEnd.m BTProcessList.m
+
 t_InstallerRun_OBJC_FILES = t_InstallerRun.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTProcessList.m \
 	BTPrefix.m BTRegistryText.m BTShortcut.m BTWineLinks.m
 t_InstallerRun_TOOL_LIBS += -lX11
 
 INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
-	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTLayeredPrefix.m BTLayerFiles.m BTFolderLock.m BTDownload.m BWToolPath.m \
+	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTAdministrator.m BTLayeredPrefix.m BTLayerFiles.m BTFolderLock.m BTDownload.m BWToolPath.m \
 	BTPartInstaller.m BTPartMatcher.m BTPartScript.m BTCatalogStore.m BTCatalog.m BTManifest.m \
 	BTYAMLReader.m BWCachedDownload.m
 t_Installation_OBJC_FILES = t_Installation.m $(INSTALLATION_FILES)
@@ -72,7 +74,7 @@ t_PartInstaller_OBJC_FILES = t_PartInstaller.m TestHTTPServer.m $(INSTALLATION_F
 t_PartInstaller_C_FILES = registry.c
 t_PartInstaller_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
-t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTQuestion.m BTTask.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
+t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTProgramEnd.m BTQuestion.m BTTask.m BTSettings.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
 t_CommandLine_C_FILES = registry.c
 t_CommandLine_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
