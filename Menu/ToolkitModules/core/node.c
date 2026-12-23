@@ -42,6 +42,7 @@ void gad_node_free(GadNode *node)
 
 #define NS_SHIFT   (1UL << 17)
 #define NS_ALT     (1UL << 19)
+#define NS_CONTROL (1UL << 18)
 #define NS_COMMAND (1UL << 20)
 
 #define GDK_F1  0xffbe
@@ -139,6 +140,12 @@ void gad_node_set_accel(GadNode *node, unsigned keyval, unsigned gdk_mods)
   if (gdk_mods & GAD_GDK_CONTROL_MASK) node->mods |= NS_COMMAND;
   if (gdk_mods & GAD_GDK_MOD1_MASK)    node->mods |= NS_ALT;
   if (gdk_mods & GAD_GDK_SUPER_MASK)   node->mods |= NS_COMMAND;
+}
+
+void gad_node_keep_control_key(GadNode *node)
+{
+  node->key_is_own = 1;
+  node->mods = (node->mods & ~NS_COMMAND) | NS_CONTROL;
 }
 
 GadNode *gad_node_at_path(GadNode *root, const int *path, int len)

@@ -175,6 +175,10 @@ static NSMutableDictionary *_materializationTimeByWindow;
 
 static NSString *const kGershwinMenuServerName = @"io.github.gershwin-desktop.MenuServer";
 
+/* The user waits for the menu bar meanwhile; a client that runs answers in a
+   few milliseconds. */
+static const NSTimeInterval CLIENT_LIMIT = 0.3;
+
 @interface GNUStepMenuImporter ()
 @property (nonatomic, strong) NSMutableDictionary *menusByWindow;
 @property (nonatomic, strong) NSMutableDictionary *clientNamesByWindow;
@@ -992,6 +996,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
                           menuData:(bycopy NSDictionary *)menuData
                         clientName:(bycopy NSString *)clientName
 {
+    [GNUStepMenuActionHandler clientIsAlive:clientName];
     /* Early gate: no work for pushes that come too fast. */
     if (!MenuPushPasses(@"windowMenu", MenuPushWindowSource(windowId), clientName,
                         MenuPushDataKeepable(menuData) ? ^{
@@ -1251,6 +1256,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 - (oneway void)unregisterWindow:(bycopy NSNumber *)windowId
                        clientName:(bycopy NSString *)clientName
 {
+    [GNUStepMenuActionHandler clientIsAlive:clientName];
     @try {
         if (!windowId) return;
         NSNumber *safeId = [(id)windowId isProxy] ? [windowId copy] : windowId;
@@ -1377,6 +1383,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 - (oneway void)updateMenuForApplication:(bycopy NSDictionary *)menuData
                              clientName:(bycopy NSString *)clientName
 {
+    [GNUStepMenuActionHandler clientIsAlive:clientName];
     /* Early gate: no work for pushes that come too fast. */
     if (!MenuPushPasses(@"applicationMenu", MenuPushClientSource(clientName), clientName,
                         MenuPushDataKeepable(menuData) ? ^{
@@ -1453,6 +1460,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 
 - (oneway void)unregisterApplication:(bycopy NSString *)clientName
 {
+    [GNUStepMenuActionHandler clientIsAlive:clientName];
     @try {
         if (!clientName) return;
         NSString *safeClientName = [(id)clientName isProxy] ?
@@ -1468,6 +1476,7 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 - (oneway void)updateApplicationMenuEnabledStates:(bycopy NSDictionary *)menuData
                                         clientName:(bycopy NSString *)clientName
 {
+    [GNUStepMenuActionHandler clientIsAlive:clientName];
     /* Early gate: as for the window-level state path. */
     if (!MenuPushPasses(@"applicationState", MenuPushClientSource(clientName), clientName,
                         MenuPushDataKeepable(menuData) ? ^{
@@ -1546,17 +1555,11 @@ static GNUStepMenuImporter *sSharedImporter = nil;
 - (void)requestApplicationMenuUpdateForClient:(NSString *)clientName
 {
     if (!clientName) return;
-    NSConnection *connection = [GNUStepMenuActionHandler existingConnectionForClient:clientName];
-    if (connection && [connection isValid]) {
-        @try {
-            id proxy = [connection rootProxy];
-            if (proxy) {
-                [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
-                [(id)proxy requestApplicationMenuUpdate];
-            }
-        } @catch (NSException *e) {
-            NSDebugLog(@"GNUStepMenuImporter: Exception requesting app menu update from %@: %@", clientName, e);
-        }
+    id proxy = [GNUStepMenuActionHandler proxyForClient:clientName waitingAtMost:CLIENT_LIMIT];
+    @try {
+        [(id<GSGNUstepMenuClient>)proxy requestApplicationMenuUpdate];
+    } @catch (NSException *e) {
+        NSDebugLog(@"GNUStepMenuImporter: Exception requesting app menu update from %@: %@", clientName, e);
     }
 }
 
@@ -1622,27 +1625,48 @@ static GNUStepMenuImporter *sSharedImporter = nil;
         }
         /* No cached connection means nothing fresh to pull; the client's own
            pushes keep states current for windowless apps. */
-        NSConnection *connection = [GNUStepMenuActionHandler existingConnectionForClient:clientName];
-        if (connection && [connection isValid]) {
-            @try {
-                id proxy = [connection rootProxy];
-                if (proxy) {
-                    [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
-                    id flat = [(id)proxy validateMenuStateForWindow:@(0)];
-                    if ([flat isKindOfClass:[NSArray class]]) {
-                        [self applyEnabledStatesFromFlatArray:flat toMenu:menu];
-                        self.lastApplicationStateRefreshByClient[clientName] =
-                          @([NSDate timeIntervalSinceReferenceDate]);
-                        return YES;
-                    }
-                }
-            } @catch (NSException *e) {
-                NSDebugLog(@"GNUStepMenuImporter: Exception refreshing app menu state for %@: %@", clientName, e);
-            }
-        }
-        return NO;
+        id proxy = [GNUStepMenuActionHandler proxyForClient:clientName waitingAtMost:CLIENT_LIMIT];
+        NSArray *flat = [self statesViaProxy:proxy forWindow:0 clientName:clientName];
+        if (flat == nil) return NO;
+        [self applyEnabledStatesFromFlatArray:flat toMenu:menu];
+        self.lastApplicationStateRefreshByClient[clientName] = @([NSDate timeIntervalSinceReferenceDate]);
+        return YES;
     }
     return NO;
+}
+
+/* What a client answered, as objects of this process. */
+static id LocalAnswer(id answer)
+{
+    if (answer == nil || ![answer isProxy]) {
+        return answer;
+    }
+    NSData *plist = [NSPropertyListSerialization dataWithPropertyList:answer
+                                                               format:NSPropertyListBinaryFormat_v1_0
+                                                              options:0
+                                                                error:NULL];
+    return plist ? [NSPropertyListSerialization propertyListWithData:plist
+                                                             options:NSPropertyListImmutable
+                                                              format:NULL
+                                                               error:NULL] : nil;
+}
+
+/* The client's flat array of titles, enabled flags and states, or nil. */
+- (NSArray *)statesViaProxy:(id)proxy
+                  forWindow:(unsigned long)windowId
+                 clientName:(NSString *)clientName
+{
+    id states = nil;
+    @try {
+        states = LocalAnswer([(id<GSGNUstepMenuClient>)proxy validateMenuStateForWindow:@(windowId)]);
+    } @catch (NSException *e) {
+        if ([[e name] isEqualToString:NSPortTimeoutException]) {
+            [GNUStepMenuActionHandler clientDidNotAnswer:clientName forWindow:windowId];
+        } else {
+            NSDebugLog(@"GNUStepMenuImporter: no menu states from %@: %@", clientName, e);
+        }
+    }
+    return [states isKindOfClass:[NSArray class]] ? states : nil;
 }
 
 #pragma mark - Menu State Refresh
@@ -1809,17 +1833,7 @@ static NSMutableSet *_clientsWithoutDynamicMenuSupport(void)
 
     id result = nil;
     @try {
-        result = [(id<GSGNUstepMenuClient>)proxy refreshedMenuDataForWindow:@(windowId)];
-        if (result && [result isProxy]) {
-            NSData *plist = [NSPropertyListSerialization dataWithPropertyList:result
-                                                                       format:NSPropertyListBinaryFormat_v1_0
-                                                                      options:0
-                                                                        error:NULL];
-            result = plist ? [NSPropertyListSerialization propertyListWithData:plist
-                                                                       options:NSPropertyListImmutable
-                                                                        format:NULL
-                                                                         error:NULL] : nil;
-        }
+        result = LocalAnswer([(id<GSGNUstepMenuClient>)proxy refreshedMenuDataForWindow:@(windowId)]);
     } @catch (NSException *e) {
         /* A timeout says nothing about support; only a client that does not
            know the method is left alone from now on. */
@@ -1827,6 +1841,8 @@ static NSMutableSet *_clientsWithoutDynamicMenuSupport(void)
             @synchronized (self) {
                 [_clientsWithoutDynamicMenuSupport() addObject:clientName];
             }
+        } else if ([[e name] isEqualToString:NSPortTimeoutException]) {
+            [GNUStepMenuActionHandler clientDidNotAnswer:clientName forWindow:windowId];
         }
         return;
     }
@@ -1997,53 +2013,31 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
        it copies over DO in a single batch instantly regardless of
        bycopy support.  We match items by TITLE to handle the ⌘
        system item at index 0. */
-    id rawResult = nil;
+    NSArray *states = nil;
 
-    /* Only use a connection that is ALREADY cached.  Doing the DO name lookup
-       here (connectionWithRegisteredName:) on the main thread would block the
-       whole menu bar while a stalled client (e.g. Workspace) resolves.  The
-       background probes cache connections when they succeed, so a healthy
-       client is found here; an uncached client means we have nothing fresh to
-       offer, so fall through to the stale-state path instead of blocking. */
-    NSConnection *connection = [GNUStepMenuActionHandler existingConnectionForClient:clientName];
-    if (connection && [connection isValid]) {
-        /* -rootProxy waits on the REPLY timeout, not the request timeout
-           (it has no request of its own to bound yet) - GNUstep defaults
-           that to 1.0E12s, effectively forever.  A cached connection whose
-           peer died without invalidating it (isValid still YES) would
-           otherwise wedge the whole menu bar here indefinitely. */
-        [connection setRequestTimeout:0.3];
-        [connection setReplyTimeout:0.3];
-        id proxy = [connection rootProxy];
-        if (proxy) {
-            [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
-            /* First: what fills a menu on use sets its items' states too. */
-            [self refreshDynamicMenusViaProxy:proxy forWindow:windowId clientName:clientName];
-            @try {
-                rawResult = [(id<GSGNUstepMenuClient>)proxy validateMenuStateForWindow:@(windowId)];
-                /* Materialize proxy in one batch via plist if needed */
-                if (rawResult && [(id)rawResult isProxy]) {
-                    @try {
-                        NSError *err = nil;
-                        NSData *plist = [NSPropertyListSerialization dataWithPropertyList:rawResult format:NSPropertyListBinaryFormat_v1_0 options:0 error:&err];
-                        if (plist && !err) {
-                            rawResult = [NSPropertyListSerialization propertyListWithData:plist options:NSPropertyListImmutable format:nil error:&err];
-                        }
-                    } @catch (NSException *e) {}
-                    if (!rawResult) rawResult = [rawResult copy];
-                }
-            } @catch (NSException *e) {}
-        }
+    /* Only a client that a background probe or a push has made known: a name
+       lookup here would block the whole menu bar while a stalled client (e.g.
+       Workspace) resolves.  For any other the last known states are shown. */
+    id proxy = [GNUStepMenuActionHandler proxyForClient:clientName waitingAtMost:CLIENT_LIMIT];
+    if (proxy) {
+        /* First: what fills a menu on use sets its items' states too. */
+        [self refreshDynamicMenusViaProxy:proxy forWindow:windowId clientName:clientName];
+        /* Asked again, because a client that has just let one call time out
+           would let the next do so as well. */
+        states = [self statesViaProxy:[GNUStepMenuActionHandler proxyForClient:clientName
+                                                                 waitingAtMost:CLIENT_LIMIT]
+                            forWindow:windowId
+                           clientName:clientName];
     }
 
     NSMenu *safeMenu = [self.menusByWindow objectForKey:@(windowId)];
     if (!safeMenu) safeMenu = menu;
 
-    if ([rawResult isKindOfClass:[NSArray class]]) {
-        [self applyEnabledStatesFromFlatArray:rawResult toMenu:safeMenu];
+    if (states) {
+        [self applyEnabledStatesFromFlatArray:states toMenu:safeMenu];
         AppMenuWidget *widget = self.appMenuWidget;
         if (widget && widget.currentWindowId == windowId && widget.currentMenu != nil && widget.currentMenu != safeMenu) {
-            [self applyEnabledStatesFromFlatArray:rawResult toMenu:widget.currentMenu];
+            [self applyEnabledStatesFromFlatArray:states toMenu:widget.currentMenu];
         }
     } else {
         [safeMenu update];
@@ -2101,24 +2095,17 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
 - (void)_sendMenuBarTrackingToClient:(NSArray *)clientAndPort
 {
     NSString *clientName = clientAndPort[0];
-    NSConnection *connection = [GNUStepMenuActionHandler existingConnectionForClient:clientName];
-    if (!connection && [clientAndPort count] > 1) {
+    if ([clientAndPort count] > 1) {
         NSPort *receivePort = [[NSConnection defaultConnection] receivePort];
         NSPort *sendPort = clientAndPort[1];
         if ([receivePort isMemberOfClass:[sendPort class]]) {
-            connection = [NSConnection connectionWithReceivePort:receivePort sendPort:sendPort];
-            [GNUStepMenuActionHandler cacheConnection:connection forClient:clientName];
+            [GNUStepMenuActionHandler cacheConnection:[NSConnection connectionWithReceivePort:receivePort
+                                                                                     sendPort:sendPort]
+                                            forClient:clientName];
         }
     }
-    if (!connection || ![connection isValid]) return;
-    [connection setRequestTimeout:0.3];
-    [connection setReplyTimeout:0.3];
+    id proxy = [GNUStepMenuActionHandler proxyForClient:clientName waitingAtMost:CLIENT_LIMIT];
     @try {
-        id proxy = [connection rootProxy];
-        /* The protocol gives the proxy the oneway signature locally, so the
-           send costs no method-signature round trip and never waits for a
-           reply, even from a client that does not know the method. */
-        [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
         [(id<GSGNUstepMenuClient>)proxy menuBarDidBeginTracking];
     } @catch (NSException *e) {
         NSDebugLLog(@"gwcomp", @"GNUStepMenuImporter: menuBarDidBeginTracking to %@ failed: %@", clientName, e);
@@ -2158,6 +2145,7 @@ static NSString *GNUStepClientNameOfMenu(NSMenu *menu)
                                        menuData:(bycopy NSDictionary *)menuData
                                      clientName:(bycopy NSString *)clientName
 {
+    [GNUStepMenuActionHandler clientIsAlive:clientName];
     /* No logging before the throttle gate: GWorkspace fires this path
        thousands of times per second, and an unconditional NSLog here burned
        CPU on string formatting + log I/O for every dropped call. */

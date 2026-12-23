@@ -2,7 +2,7 @@
 
 Part of Menu: the protocol these modules speak is `../GNUStepMenuIPC.h`.
 
-They show the menu bar of GTK 2/3/4, Qt 5/6, Java Swing and some egui programs, and the header
+They show the menu bar of GTK 2/3/4, Qt 5/6, Java Swing, Tk and some egui programs, and the header
 bar menus of GTK 3/4 programs without a menu bar, in Menu.app, using the same
 Distributed Objects protocol (`io.github.gershwin-desktop.MenuServer` and
 `io.github.gershwin-desktop.MenuClient.<pid>`) that GNUstep applications use through the Eau
@@ -11,14 +11,14 @@ theme. No D-Bus is involved.
 Nothing here is built against GTK, GLib or Qt: there are no headers, no development
 packages and no link dependency. The modules are loaded into a process that already runs
 the toolkit and call its functions by symbol name. One binary serves both major versions
-of each toolkit. Build time needs only GNUstep base, and libxcb for egui and Java.
+of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java and Tk.
 
     make
     make install        # PREFIX defaults to /System/Library/Libraries/appmenu-do
     export GTK_PATH=/System/Library/Libraries/appmenu-do GTK_MODULES=gtk-appmenu-do
     export GIO_EXTRA_MODULES=/System/Library/Libraries/appmenu-do/gio/modules
     export QT_PLUGIN_PATH=/System/Library/Libraries/appmenu-do QT_QPA_PLATFORMTHEME=gad
-    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so:/System/Library/Libraries/appmenu-do/lib/libgad-java.so
+    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so:/System/Library/Libraries/appmenu-do/lib/libgad-java.so:/System/Library/Libraries/appmenu-do/lib/libgad-tk.so
 
 `QT_QPA_PLATFORMTHEME=gad` only starts the module and then declines to be a theme; Qt goes on with the next name of the list, so put `gad` first and the real theme after it (`gad:kde`, `gad:gtk3`). A theme listed before `gad` is used and stops the search. The session scripts do this.
 
@@ -58,6 +58,7 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui and Jav
   preload and the windows of the process as the window manager lists them.
 - `java/`: Java programs with a Swing menu bar. See below.
 - `egui/`: PhotoCraft, VectorCraft, WordCraft and GridCraft, as released. See below.
+- `tk/`: programs with a Tk menu bar (IDLE, git gui, gitk), as released. See below.
 
 ## Header bars
 
@@ -190,6 +191,32 @@ being shown, when the user starts using the menu bar: `menuSelected` and
 `popupMenuWillBecomeVisible`, then the items are read, then the closing events. Items that are gone after
 closing can still be chosen.
 
+## Tk
+
+Tk 8.6 and 9.0, in `wish` and in programs that load it as a library (Python's tkinter).
+
+- `tk/preload.c` is `libgad-tk.so`, loaded with `LD_PRELOAD`. It exports one symbol,
+  `Tcl_CreateInterp`, and needs only the C library. It has no constructor and no thread, so
+  a program without Tcl never runs a line of it. An interpreter that loads Tk is looked at every 300 ms
+  until one of its windows has a `-menu`; only then is `libgad-tk-core.so`, which brings
+  Foundation, loaded.
+- `tk/tk.c` reads the menus with a script in the program's own interpreter, on its own
+  thread, and chooses items with the menu's `invoke`, which also reports errors where the
+  program expects them. `tk/menu.c` turns the answer into the menu tree and has the rules
+  for keys. Both call Tcl and Tk by symbol name.
+- `-postcommand` and `<<MenuSelect>>` run for every submenu before the menus are read on use.
+- The bar in the window is not taken away: the menu stays set as `-menu`, with its key
+  bindings, and the space it asks for becomes one pixel, since Tk allows no less. It has its
+  height back when Menu.app goes away.
+- Tk's `send` was tried instead of a preload. It needs a second Tk program, any program that
+  can send may run code in the other, and programs switch it off (git gui does).
+
+`-accelerator` is only text; the key itself is a binding of the program. Menu.app takes a key
+with Command (Alt on a PC keyboard), so the key stays with the program, and is shown with Control
+where it has one, when the text names only Alt or Shift, when the same Alt key has a binding where the
+keyboard focus is, or when two items name the same key. IDLE binds every key with every
+modifier, so all of its keys are shown that way.
+
 ## Tests
 
     make test     # ObjectTesting unit tests (tests/Unit)
@@ -201,7 +228,8 @@ closing can still be chosen.
                   # Qt 5 and Qt 6 through PyQt when installed, and egui with a
                   # stand-in for the programs (tests/egui-app.m), and a Swing program
                   # (tests/SwingApp.java) when a JDK is installed; GAD_JAVAS names
-                  # more java commands to run it with
+                  # more java commands to run it with,
+                  # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched.
 
@@ -221,7 +249,8 @@ closing can still be chosen.
   included; key sequences are not passed on. Control is sent as Command.
 - Menu.app grabs the Command (and Alt) combination of a shown key, and function keys. It
   does not grab other keys without a modifier or with Shift alone, which text fields need.
-  A module sets `key_is_own` for a key the program takes itself: it is shown, not grabbed.
+  A module sets `key_is_own` for a key the program takes itself: it is shown, not grabbed,
+  and shown with Control where Command would not reach the item.
 - Qt: the menu bar of a `QMainWindow`, or the first `QMenuBar` below any other top-level
   widget, is found; only QtWidgets, not Qt Quick or QML menu bars (they would have to be read
   through the meta-object system, whose calling convention differs between Qt 5 and 6). The Qt libraries must run on a GLib main loop, which is the default on Linux.
@@ -245,6 +274,20 @@ closing can still be chosen.
   0.20.0 on Linux.
   A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
   tested there.
+- Java: only `JMenuBar` of a `JFrame` or `JDialog`. Not `java.awt.MenuBar`, menu bars of
+  `JInternalFrame`, JavaFX or SWT (which is GTK).
+- Java: components in a menu that are no items, such as the filter field in Recent Files of jEdit,
+  are left out.
+- Java: when an item has Alt with the same key (Control+O and Alt+O), Menu.app leaves both to the
+  program and shows Control+O, which works; Command+O does nothing there.
+- Java: a listener that is slow to fill a menu (more than 250 ms) shows its result the next time.
+- Java: checked with OpenJDK 8, 21 and 25 on Linux. Written for the BSDs too, not tested there;
+  a program with a Java of its own beside it is only recognized on Linux.
+- Tk: a program linked statically with Tcl, a menu bar made of buttons instead of `-menu`,
+  and a second thread with Tk of its own keep their menus in the window. Items that show
+  only an image have no title and are left out.
+- Tk: checked with IDLE 3.13, git gui, gitk and test scripts on Linux. Written for the BSDs
+  too, not tested there.
 
 ## Flatpak
 
@@ -278,12 +321,3 @@ What does not work:
 - `_NET_WM_PID` is the number inside the sandbox. Menu ignores it when it names nothing
   the user could have started; the rare one that is also the number of a program of the user
   is taken for that program.
-- Java: only `JMenuBar` of a `JFrame` or `JDialog`. Not `java.awt.MenuBar`, menu bars of
-  `JInternalFrame`, JavaFX or SWT (which is GTK).
-- Java: components in a menu that are no items, such as the filter field in Recent Files of jEdit,
-  are left out.
-- Java: when an item has Alt with the same key (Control+O and Alt+O), Menu.app leaves both to the
-  program, so Command+O does nothing there. Control+O still works.
-- Java: a listener that is slow to fill a menu (more than 250 ms) shows its result the next time.
-- Java: checked with OpenJDK 8, 21 and 25 on Linux. Written for the BSDs too, not tested there;
-  a program with a Java of its own beside it is only recognized on Linux.

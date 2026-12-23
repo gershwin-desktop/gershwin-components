@@ -45,6 +45,9 @@ void gad_node_free(GadNode *node);
    keyvals that are neither printable ASCII nor a function, cursor or editing
    key leave the node without one. */
 void gad_node_set_accel(GadNode *node, unsigned keyval, unsigned gdk_mods);
+/* Leaves the Control key set before to the program.  Menu.app shows it with
+   Control then, as Command does not reach the item. */
+void gad_node_keep_control_key(GadNode *node);
 /* Reads accelerator text as GTK draws it ("Ctrl+O", "Shift+Ctrl+S", German
    "Strg+O") for applications that put a plain label in the item instead of
    registering an accelerator.  names holds the translated modifier names in

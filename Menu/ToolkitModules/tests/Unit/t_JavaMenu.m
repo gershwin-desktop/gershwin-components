@@ -113,6 +113,7 @@ int main(void)
     Item(submenu, 'o', GAD_GDK_MOD1_MASK);
     gad_java_keep_alt_keys(root);
     PASS(open->key_is_own, "Menu must not take Alt+O from the item that has it");
+    PASS(open->mods == 1UL << 18, "and shows it with Control, which works");
     PASS(!save->key_is_own, "and still takes Alt+S for Control+S");
     gad_node_free(root);
   END_SET("the Alt key of another item")

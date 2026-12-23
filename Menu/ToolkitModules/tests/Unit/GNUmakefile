@@ -1,6 +1,6 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_Gad t_QtStub t_MainSync t_EguiMenu t_HeaderMenus t_Poller t_JavaMenu
+TEST_TOOL_NAME = t_Gad t_QtStub t_MainSync t_EguiMenu t_HeaderMenus t_Poller t_JavaMenu t_TkMenu
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../../core -I../../gtk
 
@@ -20,6 +20,7 @@ t_EguiMenu_OBJC_FILES = t_EguiMenu.m ../../egui/menu.m
 t_HeaderMenus_OBJC_FILES = t_HeaderMenus.m
 t_JavaMenu_OBJC_FILES = t_JavaMenu.m
 t_JavaMenu_C_FILES = ../../java/menu.c ../../core/node.c
+t_TkMenu_OBJC_FILES = t_TkMenu.m
 
 t_QtStub_OBJC_FILES = t_QtStub.m
 t_QtStub_TOOL_LIBS += -ldl

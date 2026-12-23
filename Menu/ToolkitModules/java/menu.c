@@ -245,10 +245,10 @@ static int has_key(const GadNode *node, const char *key, unsigned long mods)
 
 static void keep_alt_keys(GadNode *root, GadNode *node)
 {
-  if (node->key[0] != '\0' && (node->mods & (NS_COMMAND | NS_ALT)) == NS_COMMAND
+  if (node->key[0] != '\0' && !node->key_is_own && (node->mods & (NS_COMMAND | NS_ALT)) == NS_COMMAND
       && has_key(root, node->key, (node->mods & ~NS_COMMAND) | NS_ALT))
     {
-      node->key_is_own = 1;
+      gad_node_keep_control_key(node);
     }
   for (int i = 0; i < node->nchildren; i++)
     {

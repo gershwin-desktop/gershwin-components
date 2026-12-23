@@ -64,7 +64,7 @@ to the SYSTEM domain unless noted.
   and a simulation backend. `defaults write
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
-- `Menu/ToolkitModules/` hands the menus of GTK, Qt, Java and some egui programs to
+- `Menu/ToolkitModules/` hands the menus of GTK, Qt, Java, Tk and some egui programs to
   Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
   serves released storytold programs through their own control server: keep
   `egui/preload.c` free of exported symbols and dependencies, since every
@@ -74,7 +74,9 @@ to the SYSTEM domain unless noted.
   names those that stay out and why.
   `java/` serves Swing programs from a preload under the same rules, through
   JNI functions called by index: no JDK at build time, no `jni.h` copied, and
-  Swing touched on the event dispatch thread only. The
+  Swing touched on the event dispatch thread only. `tk/`
+  works from inside the Tcl interpreter: `tk/preload.c` may export
+  `Tcl_CreateInterp` and nothing else, for the same reason. The
   session environment is in gershwin-system
   (`Library/Preferences/ToolkitIntegration.plist`). GTK programs without a
   menu bar show the menu buttons of their header bar; which menus that makes
