@@ -18,6 +18,14 @@ static CGFloat heightOfText(NSString *text, NSFont *font, CGFloat width)
 
 @synthesize question = _question;
 
+/* A text measured narrower than it is drawn would leave an empty line. */
+- (CGFloat)drawnWidthOfLabelWithWidth:(CGFloat)width
+{
+    NSTextFieldCell *cell = [[[NSTextFieldCell alloc] initTextCell:@""] autorelease];
+    [cell setBezeled:NO];
+    return NSWidth([cell drawingRectForBounds:NSMakeRect(0, 0, width, METRICS_ICON_SIDE)]);
+}
+
 - (void)addLabel:(NSString *)text font:(NSFont *)font frame:(NSRect)frame
 {
     NSTextField *label = [[[NSTextField alloc] initWithFrame:frame] autorelease];
@@ -114,9 +122,9 @@ static CGFloat heightOfText(NSString *text, NSFont *font, CGFloat width)
     CGFloat width = MAX(METRICS_ALERT_MIN_WIDTH, 2 * METRICS_CONTENT_SIDE_MARGIN + buttons * buttonWidth
                                                  + (buttons - 1) * METRICS_BUTTON_HORIZ_INTERSPACE);
     CGFloat textWidth = width - METRICS_TEXT_LEFT - METRICS_CONTENT_SIDE_MARGIN;
-    /* The cell of a text field keeps two points on each side for itself. */
-    CGFloat titleHeight = heightOfText([_question title], titleFont, textWidth - 4);
-    CGFloat textHeight = heightOfText([_question text], textFont, textWidth - 4);
+    CGFloat drawnWidth = [self drawnWidthOfLabelWithWidth:textWidth];
+    CGFloat titleHeight = heightOfText([_question title], titleFont, drawnWidth);
+    CGFloat textHeight = heightOfText([_question text], textFont, drawnWidth);
     CGFloat below = 2 * METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT;
     if (_choiceButton != nil) {
         below += METRICS_BUTTON_HEIGHT + METRICS_SPACE_16;
