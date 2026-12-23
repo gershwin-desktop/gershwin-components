@@ -875,18 +875,18 @@ GadNode *gad_popover_bar_build(void *bar, void *model, void *window, int mode, i
 
 int gad_popover_init(void)
 {
-  unsigned (*major)(void);
+  unsigned (*majorVersion)(void);
   const char *missing = NULL;
 #define NEED(var, name) do { *(void **)&(var) = dlsym(RTLD_DEFAULT, name); \
   if ((var) == NULL) { missing = name; } } while (0)
 #define LOAD(name) NEED(p_##name, #name)
   /* GTK 2 lacks it, and so the menu buttons too. */
-  *(void **)&major = dlsym(RTLD_DEFAULT, "gtk_get_major_version");
-  if (major == NULL)
+  *(void **)&majorVersion = dlsym(RTLD_DEFAULT, "gtk_get_major_version");
+  if (majorVersion == NULL)
     {
       return 0;
     }
-  gGtk4 = major() == 4;
+  gGtk4 = majorVersion() == 4;
   LOAD(g_type_from_name);
   LOAD(g_type_check_instance_is_a);
   LOAD(g_object_class_find_property);
