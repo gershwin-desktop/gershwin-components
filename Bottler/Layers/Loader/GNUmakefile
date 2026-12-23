@@ -12,6 +12,9 @@ ifeq ($(ARCH),x86_64)
 TOOLS = obj/$(ARCH)/list-sites
 # Above the addresses Wine keeps for itself.
 LINK = -Wl,-Ttext-segment=0x70000000 -Wl,-e,_start
+# The jump code saves no vector registers, and the programs count on the
+# kernel keeping them.
+CFLAGS_ALL += -mgeneral-regs-only
 else
 LINK = -Wl,-Ttext-segment=0x10000000 -Wl,-e,_start
 CFLAGS_ALL += -march=armv8-a -mno-outline-atomics

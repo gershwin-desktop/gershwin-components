@@ -107,9 +107,12 @@ static int join(char *out, const char *a, const char *b, const char *c)
 /* what follows dir in path, or NULL when path is not in dir */
 static const char *below(const char *path, const char *dir)
 {
-	size_t n = lf_length(dir);
-
-	return lf_begins(path, dir) && (path[n] == '/' || path[n] == 0) ? path + n : 0;
+	while (*dir) {
+		if (*path++ != *dir++) {
+			return 0;
+		}
+	}
+	return *path == '/' || *path == 0 ? path : 0;
 }
 
 /* removes doubled slashes, "." and ".." by their text alone */
@@ -1276,16 +1279,12 @@ static const call_t g_calls[] = {
 #endif
 };
 
+/* where each number is in g_calls, plus one; set by lf_layers_install */
+static unsigned char g_call_at[LF_NR_MAX];
+
 static const call_t *call_of(long number)
 {
-	size_t i;
-
-	for (i = 0; i < sizeof(g_calls) / sizeof(g_calls[0]); i++) {
-		if (g_calls[i].number == number) {
-			return &g_calls[i];
-		}
-	}
-	return 0;
+	return &g_calls[g_call_at[number] - 1];
 }
 
 /* the call again, with the path that was found */
@@ -2302,6 +2301,7 @@ void lf_layers_install(void)
 	make_lock();
 	for (i = 0; i < sizeof(g_calls) / sizeof(g_calls[0]); i++) {
 		handlers_set(g_calls[i].number, h_name, 0);
+		g_call_at[g_calls[i].number] = (unsigned char)(i + 1);
 	}
 	handlers_set(SYS_renameat, h_two, 0);
 	handlers_set(SYS_renameat2, h_two, 0);

@@ -13,56 +13,116 @@
 #define PROT_READ 1
 #define PROT_WRITE 2
 
-void *memcpy(void *d, const void *s, size_t n)
+/*
+ * A word at a time: names are copied and compared for every call of a program.
+ * The compiler must not make these loops calls of the functions they are in,
+ * and no vector registers are used, as the jump code does not save them.
+ */
+typedef unsigned long __attribute__((may_alias, aligned(1))) word_t;
+#define WORD sizeof(word_t)
+#if defined(__GNUC__) && !defined(__clang__)
+#define PLAIN_LOOPS __attribute__((optimize("no-tree-loop-distribute-patterns")))
+#else
+#define PLAIN_LOOPS
+#endif
+
+PLAIN_LOOPS void *memmove(void *d, const void *s, size_t n)
 {
-	unsigned char *dp = d;
-	const unsigned char *sp = s;
-	while (n--)
-		*dp++ = *sp++;
+	unsigned char *a = d;
+	const unsigned char *b = s;
+
+	if (a <= b) {
+		for (; n >= WORD; n -= WORD, a += WORD, b += WORD) {
+			*(word_t *)a = *(const word_t *)b;
+		}
+		while (n--) {
+			*a++ = *b++;
+		}
+	} else {
+		a += n;
+		b += n;
+		for (; n >= WORD; n -= WORD) {
+			a -= WORD;
+			b -= WORD;
+			*(word_t *)a = *(const word_t *)b;
+		}
+		while (n--) {
+			*--a = *--b;
+		}
+	}
 	return d;
 }
 
-void *memset(void *d, int c, size_t n)
+PLAIN_LOOPS void *memcpy(void *d, const void *s, size_t n)
+{
+	unsigned char *a = d;
+	const unsigned char *b = s;
+
+	for (; n >= WORD; n -= WORD, a += WORD, b += WORD) {
+		*(word_t *)a = *(const word_t *)b;
+	}
+	while (n--) {
+		*a++ = *b++;
+	}
+	return d;
+}
+
+PLAIN_LOOPS void *memset(void *d, int c, size_t n)
 {
 	unsigned char *dp = d;
-	while (n--)
+	word_t all = (word_t)-1 / 255 * (unsigned char)c;
+
+	for (; n >= WORD; n -= WORD, dp += WORD) {
+		*(word_t *)dp = all;
+	}
+	while (n--) {
 		*dp++ = (unsigned char)c;
+	}
 	return d;
 }
 
 int memcmp(const void *a, const void *b, size_t n)
 {
 	const unsigned char *x = a, *y = b;
+
+	for (; n >= WORD && *(const word_t *)x == *(const word_t *)y; n -= WORD) {
+		x += WORD;
+		y += WORD;
+	}
 	while (n--) {
-		if (*x != *y)
+		if (*x != *y) {
 			return (int)*x - (int)*y;
+		}
 		x++;
 		y++;
 	}
 	return 0;
 }
 
-void *memmove(void *d, const void *s, size_t n)
-{
-	unsigned char *a = d;
-	const unsigned char *b = s;
-	if (a < b)
-		while (n--) *a++ = *b++;
-	else {
-		a += n; b += n;
-		while (n--) *--a = *--b;
-	}
-	return d;
-}
-
+/* Whole words are read at their own boundary only, so never beyond the page
+ * the end of the text is in. */
 size_t lf_length(const char *s)
 {
-	size_t n = 0;
+	const word_t ones = (word_t)-1 / 255, tops = ones << 7;
+	const char *p = s;
 
-	while (s[n]) {
-		n++;
+	for (; (uintptr_t)p % WORD; p++) {
+		if (!*p) {
+			return (size_t)(p - s);
+		}
 	}
-	return n;
+	for (;;) {
+		word_t w = *(const word_t *)p;
+
+		if ((w - ones) & ~w & tops) {
+			break;          /* one of its bytes is zero */
+		}
+		p += WORD;
+	}
+	while (*p) {
+		p++;
+	}
+	return (size_t)(p - s);
 }
 
 int lf_begins(const char *s, const char *start)
@@ -77,7 +137,14 @@ int lf_begins(const char *s, const char *start)
 
 int lf_equal(const char *a, const char *b)
 {
-	return lf_begins(a, b) && a[lf_length(b)] == 0;
+	while (*a == *b) {
+		if (*a == 0) {
+			return 1;
+		}
+		a++;
+		b++;
+	}
+	return 0;
 }
 
 long lf_os_mmap(const void *addr, unsigned long len, int prot, int flags, int fd, uint64_t off)
