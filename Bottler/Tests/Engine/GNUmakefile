@@ -65,7 +65,7 @@ INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m
 t_Installation_OBJC_FILES = t_Installation.m $(INSTALLATION_FILES)
 t_Installation_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
-t_PartInstaller_OBJC_FILES = t_PartInstaller.m $(INSTALLATION_FILES)
+t_PartInstaller_OBJC_FILES = t_PartInstaller.m TestHTTPServer.m $(INSTALLATION_FILES)
 t_PartInstaller_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
 t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTQuestion.m BTTask.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)

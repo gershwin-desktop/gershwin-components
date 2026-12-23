@@ -83,6 +83,16 @@ int main(void)
         match = [BTPartMatch matchWithTitle:@"Small" winget:@"Example.Small" architecture:x64];
         [match setDownloadSize:3000000];
         PASS([[match titleWithSize] isEqual:@"Small"] && [match isDecided], "a small one is not");
+        matcher = Matcher(@"( { Family = \"Basic\"; Title = \"Basic runtime\"; Entries = (\"basicrun\");"
+            @"    Download = { URL = \"https://example.org/basic.exe\"; SHA256 = \"ab\"; Size = 12000000;"
+            @"        Files = (\"basicvm.dll\", \"basicnew.dll\"); }; } )");
+        match = [matcher matchForFile:@"BasicVM.dll" architecture:x86];
+        PASS([[[match download] objectForKey:@"SHA256"] isEqual:@"ab"] && [match verb] == nil && [match isDecided],
+             "a download of the rule is preferred to an entry");
+        PASS_EQUAL([match titleWithSize], @"Basic runtime (12 MB)", "with its size");
+        PASS_EQUAL([match partIdentifier], [[matcher matchForFile:@"basicnew.dll" architecture:x86] partIdentifier],
+                   "the same part for all its files, also one that no entry names");
+        PASS(![[matcher matchForFile:@"basicvm.dll" architecture:x64] isDecided], "it has 32-bit libraries only");
     END_SET("With rules")
 
     START_SET("The rules Bottler ships")
@@ -106,6 +116,7 @@ int main(void)
              "but not the debug libraries, which it does not contain");
         PASS_EQUAL([[matcher matchForFile:@"msvcr80.dll" architecture:x86] wingetIdentifier],
                    @"Microsoft.VCRedist.2005.x86", "older ones by their year");
+        PASS([[matcher matchForFile:@"MSVBVM60.DLL" architecture:x86] download] != nil, "Visual Basic 6 comes from its maker");
     END_SET("The rules Bottler ships")
 
     START_SET("Rules with mistakes")
@@ -115,6 +126,8 @@ int main(void)
         PASS(Refuses(@"( { Family = A; Title = B; Files = (x); } )", @"nothing to install"), "nothing to install");
         PASS(Refuses(@"( { Family = A; Title = B; Files = x; Entries = (y); } )", @"wrong type"), "a wrong type");
         PASS(Refuses(@"( { Family = A; Title = B; Entries = (y); }, x )", @"Rule 2"), "the number of the rule is named");
+        PASS(Refuses(@"( { Family = A; Title = B; Download = { URL = u; Size = 1; Files = (x); }; } )", @"wrong type"),
+             "a download without a checksum");
         PASS(Refuses(@"nonsense {", @"cannot be read"), "no property list");
     END_SET("Rules with mistakes")
 

@@ -7,7 +7,9 @@
 #import <Foundation/Foundation.h>
 #import "ObjectTesting.h"
 #import "BTPartInstaller.h"
+#import "BTDownload.h"
 #import "BTTestFolder.h"
+#import "TestHTTPServer.h"
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -60,6 +62,34 @@ int main(int argc, char **argv)
     putFile(cache, @"winetricks/net/setup.exe", @"");
     PASS([BTPartInstaller downloadSizeOfParts:parts packages:own cacheDirectory:cache] == 2000000,
          "one of them is here already");
+
+    /* A package of the list itself; the stand-in unpacks it to two libraries. */
+    chmod([putFile(root, @"tools/cabextract", @"#!/bin/sh\nmkdir -p \"$4\"\ncp \"$5\" \"$4/basic.dll\"\n"
+        @"echo old > \"$4/ole.dll\"\ngrep -q library \"$5\"\n") fileSystemRepresentation], 0755);
+    TestHTTPServer *server = [[TestHTTPServer alloc] initWithHandler:
+        ^NSData *(NSString *path, NSDictionary *headers) {
+            (void)headers;
+            return [[NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Length: 7\r\nConnection: close\r\n\r\n%@",
+                [path isEqual:@"/good.exe"] ? @"library" : @"damaged"] dataUsingEncoding:NSUTF8StringEncoding];
+        }];
+    BTPartMatch *(^part)(NSString *, NSString *) = ^BTPartMatch *(NSString *file, NSString *content) {
+        NSString *rules = [NSString stringWithFormat:@"( { Family = Basic; Title = \"Basic runtime\"; Download = { "
+            @"URL = \"%@/%@\"; SHA256 = \"%@\"; Size = 7; Files = (\"basic.dll\"); }; } )", [server base], file,
+            [BTDownload sha256OfData:[content dataUsingEncoding:NSUTF8StringEncoding]]];
+        return [[BTPartMatcher matcherWithScriptPath:fixture rulesPath:putFile(root, @"download.plist", rules) error:NULL]
+            matchForFile:@"basic.dll" architecture:BTArchitectureX86];
+    };
+    NSString *system = [prefixPath stringByAppendingPathComponent:@"drive_c/windows/syswow64"];
+    PASS(![installer installPart:part(@"bad.exe", @"library") inPrefix:prefix error:&error]
+         && [error code] == BTDownloadErrorChecksum && readFile([system stringByAppendingPathComponent:@"basic.dll"]) == nil,
+         "a package with another checksum is refused");
+    PASS(![installer installPart:part(@"bad.exe", @"damaged") inPrefix:prefix error:&error]
+         && [[error localizedDescription] rangeOfString:@"Basic runtime"].length > 0
+         && readFile([system stringByAppendingPathComponent:@"basic.dll"]) == nil, "one that cannot be unpacked is named");
+    PASS([installer installPart:part(@"good.exe", @"library") inPrefix:prefix error:&error], "a package is installed");
+    PASS_EQUAL(readFile([system stringByAppendingPathComponent:@"basic.dll"]), @"library", "its library is there");
+    PASS(readFile([system stringByAppendingPathComponent:@"ole.dll"]) == nil, "but nothing the rule does not name");
+    [server release];
 
     [installer release];
     [[NSFileManager defaultManager] removeItemAtPath:root error:NULL];
