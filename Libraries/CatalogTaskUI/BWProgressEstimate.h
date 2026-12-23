@@ -38,4 +38,11 @@
                          ofTotal:(NSInteger)total
                 secondsRemaining:(NSTimeInterval)seconds;
 
+/* "12 MB of 198 MB downloaded - About 30 seconds", or "12 MB downloaded"
+ * when the total is not known (0). Both amounts have the unit of the total,
+ * so that they can be compared. */
++ (NSString *)descriptionOfBytes:(long long)done
+                         ofTotal:(long long)total
+                secondsRemaining:(NSTimeInterval)seconds;
+
 @end

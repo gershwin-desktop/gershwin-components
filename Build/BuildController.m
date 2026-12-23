@@ -8,6 +8,7 @@
 #import "GWBuildPreflight.h"
 #import "GWBuildFailure.h"
 #import "BWProgressEstimate.h"
+#import "BWProgressPanel.h"
 #import "BWToolPath.h"
 #import <PackageManager/GWHeaderDatabase.h>
 #import <PackageManager/GWPackageManager.h>
@@ -61,8 +62,6 @@ dispatch_queue_t buildQueue(void)
     return _buildQueue;
 }
 
-/* The file manager's METRICS_PANEL_SCREEN_TOP_GAP. */
-static const CGFloat kPanelScreenTopGap = 36.0;
 static NSString *const kProgressFrameName = @"BuildProgress";
 
 #pragma mark - BuildController
@@ -196,45 +195,20 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 }
 
 /* The window of the file manager's long-running operations, with the one
-   row a build needs: same size, title, row and stop button, so a build
-   reads like a copy. */
+   row a build needs, so a build reads like a copy. */
 - (void)createProgressWindow
 {
     if (_window) return;
 
-    NSSize size = [BWProgressRow preferredSize];
-    NSRect contentRect = NSMakeRect(0, 0, size.width, size.height);
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:contentRect
-                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
-                                                          | NSWindowStyleMaskMiniaturizable
-                                                  backing:NSBackingStoreBuffered
-                                                    defer:NO];
-    [panel setTitle:NSLocalizedString(@"Progress", @"Title of the progress window")];
     // Closing only puts the window away while the build goes on; Window >
     // Progress brings it back.
-    [panel setReleasedWhenClosed:NO];
-    [panel setHidesOnDeactivate:NO];
-    [panel setFloatingPanel:NO];
+    BWProgressPanel *panel = [[BWProgressPanel alloc] initWithRowDelegate:self
+                                                             autosaveName:kProgressFrameName];
     _window = panel;
-
-    _row = [[BWProgressRow alloc] initWithFrame:contentRect];
-    [_row setDelegate:self];
-    // Escape stops the build, as it did with the Cancel button the row's
-    // stop button replaces.
-    [[_row stopButton] setKeyEquivalent:@"\e"];
+    _row = [panel row];
     [_row setTitle:[self buildingTitle]];
-    [_window setContentView:_row];
     [self reloadIcon];
-
     [_window setDelegate:self];
-    // Near the top of the screen like the file manager's Go To, Run and
-    // Progress windows (36 points below the top edge), or where the user
-    // last put it: the window keeps one size, so its saved frame fits.
-    NSRect screen = [[NSScreen mainScreen] frame];
-    [_window setFrameTopLeftPoint:NSMakePoint(NSMinX(screen) + floor((NSWidth(screen) - size.width) / 2.0),
-                                              NSMaxY(screen) - kPanelScreenTopGap)];
-    [_window setFrameUsingName:kProgressFrameName];
-    [_window setFrameAutosaveName:kProgressFrameName];
     [_window orderFront:nil];
 }
 

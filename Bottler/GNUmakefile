@@ -15,6 +15,7 @@ APP_NAME = Bottler
 
 Bottler_OBJC_FILES = \
 	main.m \
+	BTApplication.m \
 	BTBundleWriter.m \
 	BTCatalog.m \
 	BTCatalogStore.m \
@@ -23,25 +24,34 @@ Bottler_OBJC_FILES = \
 	BTDocumentTypes.m \
 	BTDotNetRuntime.m \
 	BTDownload.m \
+	BTDownloadMark.m \
 	BTFolderLock.m \
+	BTFontRules.m \
 	BTHangWatch.m \
 	BTIconFile.m \
 	BTInstallation.m \
 	BTInstalledPrograms.m \
 	BTInstallerRun.m \
 	BTListController.m \
+	BTListFilter.m \
+	BTListNames.m \
 	BTManifest.m \
+	BTNativePrograms.m \
 	BTPartInstaller.m \
 	BTPartMatcher.m \
 	BTPartScript.m \
 	BTPrefix.m \
 	BTProcessList.m \
+	BTProgramDescriptions.m \
 	BTProgramFile.m \
 	BTProgramFolder.m \
+	BTQuestion.m \
+	BTQuestionPanel.m \
 	BTRegistryText.m \
 	BTShortcut.m \
 	BTTask.m \
 	BTTaskController.m \
+	BTTaskProgress.m \
 	BTTestedPrograms.m \
 	BTWineLinks.m \
 	BTWineStore.m \
@@ -50,14 +60,19 @@ Bottler_OBJC_FILES = \
 	Launcher/BTWindowProcess.m
 
 # The build-tree directory comes first so an uninstalled build links the
-# library it was built with.
+# library it was built with; only the linker flags come before the system's
+# own directories.
 ADDITIONAL_INCLUDE_DIRS += -ILauncher -I../Libraries/CatalogTaskUI
-ADDITIONAL_LIB_DIRS += -L../Libraries/CatalogTaskUI/obj
+ADDITIONAL_LDFLAGS += -L../Libraries/CatalogTaskUI/obj
 ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3 -lX11
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
+Bottler_APPLICATION_ICON = Bottler.png
+
 Bottler_RESOURCE_FILES = \
+	Resources/Bottler.png \
 	Resources/Dependencies.plist \
+	Resources/Fonts.plist \
 	Resources/PartRules.plist \
 	Resources/TestedPrograms.plist \
 	Resources/Wine.plist \

@@ -24,6 +24,15 @@
         Date = "2026-12-23";
         Environment = { "PANGOCAIRO_BACKEND" = "fc"; };
     };
+    "JoanCharmant.Kinovea" = {
+        Reason = "Quits while it starts with the .NET Framework that comes with Wine.";
+        ProgramVersion = "2025.2.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+        Parts = (
+            { Entry = "dotnet48"; Title = ".NET Framework 4.8"; Megabytes = "889"; }
+        );
+    };
     "LiteratureAndLatte.Scrivener" = {
         Reason = "Stays at \"Loading fonts\": asks Wine for voices again and again.";
         ProgramVersion = "3.1.6.0";

@@ -29,7 +29,8 @@ typedef BOOL (^BTDownloadProgress)(long long done, long long total);
 /**
  * Waits for the download, so call it on a background thread.  An existing
  * file with the right checksum is used; any other is replaced.  size only
- * goes to the progress and may be 0 when it is not known.
+ * goes to the progress; when it is 0, the server is asked, which may not
+ * know it either.
  */
 + (BOOL)downloadURLString:(NSString *)urlString
                    toPath:(NSString *)path

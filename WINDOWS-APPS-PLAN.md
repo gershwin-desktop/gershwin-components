@@ -24,7 +24,7 @@ Decided:
 | Clones the repository | Downloads the installer, checks its SHA-256 |
 | Preflight: missing headers, looked up in a database, packages offered | Missing DLLs, looked up in winetricks, parts offered |
 | Runs `gmake`, shows progress row and log | Runs the installer in Wine, same progress row and log |
-| "Install and Launch" / "Install" | the same |
+| "Install and Launch" / "Install" | "Open" / "Done" when it is ready |
 | `-catalogBuildName <name> -autoInstallLaunch` from AppGarden | `-catalogBottleName <id> -autoInstallLaunch` from AppGarden |
 
 **Command line**
@@ -47,7 +47,7 @@ Bottler [-openPath <file or folder>] [-catalogBottleName <winget id>] [-program 
 3. **Progress row**: icon, "Installing Notepad++", bar, Stop. Stop leaves nothing behind. The installer's own windows appear as on Windows, so its license page is seen.
 4. **Missing parts**, only when something is missing: "Install required parts?" with plain names such as "Visual Basic 6 runtime". Install / Skip / Cancel, as in Build.
 5. **Which program**, only when the installer left several plausible ones: a pop-up menu, likely answer chosen.
-6. **Done.** "Notepad++ is ready." Install and Launch / Install / Cancel. The application goes to `~/Applications`.
+6. **Done.** "Notepad++ is ready." Open / Done. The application is in `~/Applications`.
 
 Opening a `setup.exe` starts at step 2 or 3; a portable program goes from its files straight to step 4. A file marked as downloaded gets one warning first, Cancel is the default.
 
@@ -87,7 +87,7 @@ A trial of steps 2 and 3 on 15 Windows files (plug-ins, installers, tools) repor
 
 **What DLL names cannot find out:** which Windows version to imitate, registry changes, DLL overrides. For that there are a few general rules and tested settings, from the tests below, and the Compatibility window for everything else. We cannot say beforehand what works, so the list says "Not tested" once, at the bottom.
 
-**Rules and tested settings (phase 1b).** Known facts are hints for our own tests, not a table to convert.
+**Rules and tested settings (phase 1b, done; results in section 13).** Known facts are hints for our own tests, not a table to convert.
 
 1. **Look for patterns across programs**, and write them as general rules in our own words. Examples of questions: Which kinds of programs need the original `riched20` or `gdiplus` although Wine has its own? When does an older Windows version help? Which runtimes are regularly needed that DLL names do not show?
 2. **For about 50 well-known winget programs**, chosen by us: compare the hints with what DLL matching finds. Where they differ, install the program both ways and see which works.
@@ -152,7 +152,7 @@ AppGarden shows the programs, Bottler installs them, exactly as with Build.
 
 - Many installers are 32-bit even for 64-bit programs, so the FreeBSD version needs that patch from the start. It matches the exact bytes of this Wine version and fails otherwise.
 - The Linux root on NextBSD comes from the existing `nextbsd-linux-bootstrap` / InstallDevuanRuntime. It needs root once; Wine itself does not.
-- Only when needed: Wine Mono 10.4.1, Gecko 2.47.4, DXVK 2.7.1 (only with a real Vulkan driver).
+- Always part of the shared Wine: Wine Mono 10.4.1 and Gecko 2.47.4 (85 MB to download, once). Without Gecko programs that show a page ask for it at every start. Only when needed: DXVK 2.7.1 (only with a real Vulkan driver).
 - `winetricks` (LGPL-2.1) is run as a separate program, pinned by checksum. It needs `cabextract` and `unzip`, declared in a `Dependencies.plist` so the desktop can offer the packages.
 - Measured with small programs that lack one library each: six parts installed, 17 to 23 s for a whole program. From winget: Visual C++ 2005 and 2015+ (32-bit) and 2010 (64-bit). From `winetricks`: Visual Basic 4, Visual C++ 6 and 2003 (32-bit). That the files are there was checked, not that real programs run with them. Visual Basic 5 is refused by the pinned `winetricks` as broken with Wine 11.0. Visual Basic 6 comes from `web.archive.org`, which reset every connection from the test computer, so it is untested.
 - Wine is not a sandbox. The first-open warning says that the program can read and change the person's files.
@@ -221,6 +221,7 @@ It cannot test FreeBSD or NextBSD (phase 5), graphics acceleration, sound, or th
 | Wine update breaks a program | version pinned per application |
 | Window gets the wrong Dock icon | S3 |
 | A rule or tested setting is wrong | both files can be corrected or removed, nothing depends on them |
+| A program changes the shared Wine while it runs (stores that install runtimes themselves do) | open: then no application starts until Bottler has repaired it. Copies in place of the links cost 565 MB per application, so perhaps only for stores |
 | Disk use | links; the size is shown before installing |
 
 ## 13. Spike results
@@ -253,6 +254,61 @@ It cannot test FreeBSD or NextBSD (phase 5), graphics acceleration, sound, or th
 - Only two VB6 programs could be tested, and none that needs MFC, OCX or DirectX parts.
 
 Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
+
+### Phase 1b: rules and settings from our own tests
+
+**52 well-known programs**, chosen by us, installed without windows and watched for 30 s on a private display without a graphics card. With Wine 11.0:
+
+| Outcome | Programs |
+| --- | --- |
+| Start and look right | 24 |
+| Start with a shipped setting (Geany) | 1 |
+| Start only with Wine 12.0-rc2 | 11 |
+| Fail with both: crash or empty window (Krita, Signal, Blender, Spotify, Zotero, Epic Games, GOG Galaxy) | 7 |
+| Fail with both: the installer does not finish (Discord, Chrome, calibre, TeamViewer, Acrobat Reader) | 5 |
+| Bottler has to ask which program is meant, not tried further (Git, DB Browser) | 2 |
+| Download gone (AIMP, Kindle) | 2 |
+
+- **Wine matters more than settings.** Wine 12.0-rc2 starts 11 more of them: Telegram, qBittorrent, Transmission, Anki, KeePassXC, Zoom, OBS Studio, Foxit Reader, Wireshark, MKVToolNix, Stellarium. Most are made with Qt 6 and miss `icuuc.dll`, which Wine has since 11.5 and `winetricks` cannot supply. None that ran before stopped running. Once 12.0 is released it should replace 11.0.
+- **Known needs are mostly out of date.** 30 more programs that are said to need extra parts, and to run well with them, were installed without any. 17 start as they are, 3 need a setting that is now shipped, 3 are not helped by the parts either (eDrawings, WinAuth, osu!), 7 could not be tested (downloads gone or changed, Visual Basic 6, installers that did not finish here). So the file stays small: it holds only what our test confirmed with and without the setting.
+
+| Setting in `TestedPrograms.plist` | Without it | Costs |
+| --- | --- | --- |
+| Geany: `PANGOCAIRO_BACKEND=fc` | texts unreadable | nothing |
+| Scrivener: Wine's `sapi` hidden | stays at "Loading fonts" | nothing |
+| WebCopy, Kinovea, Adventure Game Studio, ChanSort: .NET Framework 4.8 | quits, quits, empty boxes, error message | 889 MB |
+
+- The same variable that helps Geany stops Inkscape, so it is no general rule.
+- **17 further programs** with less usual needs, as they are: 8 start (Foxmail, GRLevel3, PL/SQL Developer, Google Earth Pro, RootsMagic, NewsLeecher, QQMusic, Jw_cad; the last two needed the font rule below). WinMerge starts without the texts of its menu bar, a bug of Wine 11 and 12. Kinovea needs .NET Framework 4.8. PCSX2 misses `icuuc.dll`. OpenOffice asks which of its programs is meant. Cube 2 starts through a `.bat` file, which Bottler does not take yet. HEC-RAS stops with an error and gets as far as its license with .NET Framework 4.8, Rockstar Launcher reports an error, the Battle.net installer crashes, TIM's download is refused.
+
+**What Compatibility (phase 4) should offer**, since nearly all known needs are one of these: fonts, a part (DirectX, MSXML, .NET, Visual C++), an older Windows version, a desktop of its own in a fixed size (old games), windows without a frame, a library of Wine hidden, drawing without graphics acceleration (DirectDraw, WPF) and a Chinese or Japanese system language.
+
+**General rules that came out of it**, all built:
+
+- Installers see neither Wine's `powershell.exe` nor its `winedbg.exe`: a helper that crashes no longer stops the installer with a window (Zoom, Foxit Reader).
+- With several programs in one installer the one named like the product is taken without a question (LibreOffice, Firefox, PeaZip, Inkscape). Git and DB Browser still ask, rightly.
+- Shortcuts written by Windows Installer hold short names (`PXCE~QZ3.EXE`), which are matched the way Wine makes them (PDF-XChange Editor).
+- Classic Windows fonts get the matching font of the desktop (`Fonts.plist`). Before, one font stood in for all of them, so Courier New and Consolas had letters of different widths. Now Arial, Times New Roman and Courier New are as wide as the originals, and Chinese, Japanese and Korean texts appear when the desktop has its font for them.
+- A part can leave an older Windows version behind (.NET sets Windows 7), and programs then refuse to start. It is set back to 10 after each part.
+- A classic .NET program that fails in Wine Mono often runs with .NET Framework 4.8. At 889 MB it is not installed on suspicion; Bottler should offer it after a failed start (phase 4).
+
+**Left for later:** Bottler says nothing while it waits for another Bottler to finish installing a part; it notices only after the download that an application of this name already exists.
+
+**S5 repeated.** The ten programs that did not simply start were tried again, the other twenty not:
+
+| Program | Before | Now |
+| --- | --- | --- |
+| HandBrake, Subtitle Edit | with a runtime | without help |
+| Obsidian | only after Compatibility | without help |
+| WebCopy | only after Compatibility | with the shipped setting |
+| Bulk Rename Utility | installer shown, "Ignore" | the same |
+| TagScanner | does not start | the same; runs with Wine 12.0-rc2 |
+| PhotoDemon | after Compatibility | not testable: Visual Basic 6 comes from `web.archive.org`, not reachable here |
+| Circuit Diagram | does not start | the same, also with .NET Framework 4.8 |
+| Paint.NET | does not start | its installer does not finish |
+| Kodu Game Lab | does not start | the same, XNA 4.0 cannot be installed (its `ngen.exe` is missing) |
+
+Without a visit to Compatibility 25 of 30 now start (before 23), with Wine 12.0-rc2 26. The Visual Basic 6 program counted in both was tested only before.
 
 ### S1: linked prefix - passes with one change
 

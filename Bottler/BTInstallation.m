@@ -64,6 +64,7 @@ static void tellDesktop(void)
 @synthesize knownParts = _knownParts;
 @synthesize environment = _environment;
 @synthesize hiddenLibraries = _hiddenLibraries;
+@synthesize userSettings = _userSettings;
 @synthesize installerArguments = _installerArguments;
 @synthesize silentArguments = _silentArguments;
 @synthesize longestQuiet = _longestQuiet;
@@ -76,6 +77,7 @@ static void tellDesktop(void)
 @synthesize packageDependencies = _packageDependencies;
 @synthesize chooser = _chooser;
 @synthesize status = _status;
+@synthesize installerShown = _installerShown;
 @synthesize isInstaller = _isInstaller;
 @synthesize keepsUnfinished = _keepsUnfinished;
 @synthesize missingFiles = _missingFiles;
@@ -107,6 +109,7 @@ static void tellDesktop(void)
     [_knownParts release];
     [_environment release];
     [_hiddenLibraries release];
+    [_userSettings release];
     [_installerArguments release];
     [_silentArguments release];
     [_successCodes release];
@@ -118,6 +121,7 @@ static void tellDesktop(void)
     [_packageDependencies release];
     [_chooser release];
     [_status release];
+    [_installerShown release];
     [_missingFiles release];
     [_run release];
     [super dealloc];
@@ -127,6 +131,13 @@ static void tellDesktop(void)
 {
     if (_status != nil) {
         _status(text);
+    }
+}
+
+- (void)tellInstallerShown:(BOOL)isShown
+{
+    if (_installerShown != nil) {
+        _installerShown(isShown);
     }
 }
 
@@ -162,6 +173,11 @@ static BOOL isFolder(NSString *path)
 static BOOL isPackage(NSString *path)
 {
     return [[[path pathExtension] lowercaseString] isEqual:@"msi"];
+}
+
++ (NSArray *)fileExtensions
+{
+    return @[@"exe", @"msi", @"zip"];
 }
 
 + (NSString *)defaultFolder
@@ -340,6 +356,7 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
     if (longestQuiet > 0) {
         [run setQuestion:^{
             [self tell:NSLocalizedString(@"The installer asks something in its window...", @"Installation status")];
+            [self tellInstallerShown:YES];
         }];
     }
     @synchronized (self) {
@@ -348,7 +365,11 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
             [_run finish];
         }
     }
+    if (longestQuiet <= 0) {
+        [self tellInstallerShown:YES];
+    }
     BOOL ok = [run runWithArguments:arguments folder:[path stringByDeletingLastPathComponent] error:error];
+    [self tellInstallerShown:NO];
     @synchronized (self) {
         [_run release];
         _run = nil;
@@ -667,7 +688,9 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     BTPrefix *prefix = [[[BTPrefix alloc] initWithDirectory:[writer windowsDirectory]
                                               wineDirectory:[_store wineDirectory]] autorelease];
     [self tell:NSLocalizedString(@"Preparing Windows...", @"Installation status")];
-    if (![prefix createWithError:error] || ![self goesOnWithError:error]) {
+    if (![prefix createWithError:error]
+        || (_userSettings != nil && ![prefix addUserSettings:_userSettings error:error])
+        || ![self goesOnWithError:error]) {
         return NO;
     }
     for (NSString *package in _partInstaller == nil ? nil : _packageDependencies) {
@@ -748,6 +771,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         && [BTWineLinks linkPrefix:[prefix directory] toWine:[_store wineDirectory] error:error]
         && [prefix linkPersonalFolders:_personalFolders error:error]
         && [writer writeInfo:info iconPNG:icon launcher:_launcherPath error:error]
+        && [self goesOnWithError:error]
         && [writer finishWithError:error];
 }
 

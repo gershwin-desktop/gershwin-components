@@ -34,6 +34,8 @@ typedef NS_ENUM(NSInteger, BTPartsAnswer) {
 typedef BTPartsAnswer (^BTPartsQuestion)(NSArray *parts);
 /** Tells what is being done now, for the person. */
 typedef void (^BTInstallationStatus)(NSString *text);
+/** YES when an installer begins to ask the person in windows of its own, NO when it ended. */
+typedef void (^BTInstallerShown)(BOOL isShown);
 
 /**
  * Turns one installer or program file into an application.  It takes
@@ -57,9 +59,11 @@ typedef void (^BTInstallationStatus)(NSString *text);
     NSArray *_packageDependencies;
     BTProgramChooser _chooser;
     BTInstallationStatus _status;
+    BTInstallerShown _installerShown;
     NSArray *_knownParts;
     NSDictionary *_environment;
     NSArray *_hiddenLibraries;
+    NSString *_userSettings;
     BOOL _isInstaller;
     BOOL _keepsUnfinished;
     NSArray *_missingFiles;
@@ -77,6 +81,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
  */
 - (id)initWithPath:(NSString *)path store:(BTWineStore *)store launcherPath:(NSString *)launcherPath;
 
+/** Of the files it can start with, for an open panel. */
++ (NSArray *)fileExtensions;
 /** ~/Applications. */
 + (NSString *)defaultFolder;
 /** Where the application goes; the default folder unless set. */
@@ -103,6 +109,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, copy) NSDictionary *environment;
 /** Libraries of Wine the finished program does not find, nil for none. */
 @property (nonatomic, copy) NSArray *hiddenLibraries;
+/** Added to every new Windows folder, see -[BTPrefix addUserSettings:error:]. */
+@property (nonatomic, copy) NSString *userSettings;
 /** As one text; nil gives it none. */
 @property (nonatomic, copy) NSString *installerArguments;
 /**
@@ -129,6 +137,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
 /** Packages the list says have to be there before. */
 @property (nonatomic, copy) NSArray *packageDependencies;
 @property (nonatomic, copy) BTInstallationStatus status;
+/** While it is shown, finishInstaller is worth offering. */
+@property (nonatomic, copy) BTInstallerShown installerShown;
 /** Leaves the hidden folder there when it fails, for a look inside. */
 @property (nonatomic, assign) BOOL keepsUnfinished;
 

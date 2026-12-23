@@ -212,6 +212,9 @@ static BOOL removeFolderOfLinks(const char *path)
        installers would then put their shortcuts on the person's desktop. */
     [environment setObject:home forKey:@"HOME"];
     [environment removeObjectForKey:@"XDG_CONFIG_HOME"];
+    /* With a display Wine opens a window that shows its name and the path. */
+    [environment removeObjectForKey:@"DISPLAY"];
+    [environment removeObjectForKey:@"WAYLAND_DISPLAY"];
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:[self winePath]];
     [task setArguments:@[@"wineboot", @"-i"]];
@@ -237,6 +240,17 @@ static BOOL removeFolderOfLinks(const char *path)
        the shared Wine. */
     NSString *stamp = [_directory stringByAppendingPathComponent:@".update-timestamp"];
     return [@"disable\n" writeToFile:stamp atomically:YES encoding:NSUTF8StringEncoding error:error];
+}
+
+- (BOOL)addUserSettings:(NSString *)text error:(NSError **)error
+{
+    NSString *path = [_directory stringByAppendingPathComponent:@"user.reg"];
+    NSMutableData *settings = [NSMutableData dataWithContentsOfFile:path options:0 error:error];
+    if (settings == nil) {
+        return NO;
+    }
+    [settings appendData:[text dataUsingEncoding:NSUTF8StringEncoding]];
+    return [settings writeToFile:path options:NSDataWritingAtomic error:error];
 }
 
 - (BOOL)isRunning

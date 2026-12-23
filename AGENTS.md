@@ -38,8 +38,10 @@ to the SYSTEM domain unless noted.
   and by Menu's Bluetooth extra.
 - `Libraries/CatalogTaskUI/` holds what an application that installs programs
   from a list needs, linked by `Build`: the list cell (`BWListCell`, for
-  entries that adopt `BWListEntry`), the download that keeps a cached copy by
-  ETag (`BWCachedDownload`, Foundation only), the progress row and its time
+  entries that adopt `BWListEntry`), the filter field whose arrow keys lead
+  into the list (`BWFilterField`), the download that keeps a cached copy by
+  ETag (`BWCachedDownload`, Foundation only), the progress window with its
+  row and time
   estimate, and the log window. Manual retain/release. Its texts are looked
   up in the main bundle, so an application that links it carries the keys
   its `NSLocalizedString` calls name in its own `Localizable.strings`.
@@ -55,6 +57,8 @@ to the SYSTEM domain unless noted.
   desktop). `WINDOWS-APPS-PLAN.md` holds the plan and what was measured.
   `Resources/TestedPrograms.plist` holds settings single programs need, only
   what our own test with and without them confirmed (`BTTestedPrograms`).
+  `Resources/Fonts.plist` says which font of the desktop stands in for
+  which font of Windows, in every new application (`BTFontRules`).
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
@@ -244,6 +248,12 @@ to the SYSTEM domain unless noted.
   Windows folder, shortcuts, document types and icons, a whole installation
   with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
+- `Bottler/Tests/List/`: the window with the list of Windows programs:
+  `t_ListFilter` (matches, their order, the time per key), `t_ListNames`
+  (programs of the same name told apart), `t_ProgramDescriptions` (fetching
+  and keeping descriptions, native programs of AppGarden) and `t_ListWindow`
+  (needs `DISPLAY` set to a private Xvfb): `gmake`, then run `./obj/t_*`, no
+  network. `./obj/show_list` opens the window with the real list.
 - `Books/Tests/Selection/`: ObjectTesting tools for the reading selection
   (`t_TextSelection`, headless, every state x event pair) and the copied text
   (`t_TextExtraction`, headless; `t_CopyToPasteboard` needs `DISPLAY` set to
@@ -260,6 +270,12 @@ to the SYSTEM domain unless noted.
   headless. After a change in `Bottler/WindowsMenus` run
   `gmake windows-helpers` there on a machine with mingw-w64 and commit
   `Built` and `Checksums` with it; no build machine needs mingw.
+- `Bottler/Tests/TaskWindows/`: what is shown during one installation:
+  `t_Question` (every text, sizes, telling programs of one name apart) and
+  `t_TaskProgress` (which reports of a download reach the progress row),
+  both headless, and `t_TaskController` (questions answered each way,
+  canceling in every state, against a stand-in task; set `DISPLAY` to a
+  private Xvfb): `gmake`, then run `./obj/t_*`.
 - `Books/Tests/Archive/`: `t_EPUBArchive`, the EPUB container read in
   memory with zlib (Books never unpacks a book to disk and needs no `unzip`):
   stored and deflated files, names leaving the container, damaged data.

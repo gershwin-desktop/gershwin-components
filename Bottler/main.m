@@ -4,11 +4,13 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-#import <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
+#import "BTApplication.h"
 #import "BTCommandLine.h"
 
 #include <signal.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 static int requests[2];
@@ -20,9 +22,11 @@ static void requestCancel(int signalNumber)
     (void)written;
 }
 
-/* Waits for a signal on a thread of its own: the main one waits for Wine. */
+/* Waits for a signal on a thread of its own: in the terminal the main one
+   waits for Wine. */
 @interface BTCancelWatcher : NSObject
 + (void)watch:(BTCommandLine *)commandLine;
++ (void)quit:(id)application;
 @end
 
 @implementation BTCancelWatcher
@@ -32,9 +36,18 @@ static void requestCancel(int signalNumber)
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
     char byte = 0;
     while (read(requests[0], &byte, 1) == 1) {
-        [commandLine cancel];
+        if (commandLine != nil) {
+            [commandLine cancel];
+        } else {
+            [self performSelectorOnMainThread:@selector(quit:) withObject:nil waitUntilDone:NO];
+        }
     }
     [pool release];
+}
+
++ (void)quit:(id)application
+{
+    [[NSApplication sharedApplication] terminate:application];
 }
 
 @end
@@ -68,7 +81,23 @@ int main(int argc, const char *argv[])
     sigaction(SIGINT, &action, NULL);
     sigaction(SIGTERM, &action, NULL);
     sigaction(SIGHUP, &action, NULL);
-    [NSThread detachNewThreadSelector:@selector(watch:) toTarget:[BTCancelWatcher class] withObject:commandLine];
+    BOOL usesWindows = [commandLine usesWindows];
+    [NSThread detachNewThreadSelector:@selector(watch:) toTarget:[BTCancelWatcher class]
+                           withObject:usesWindows ? nil : commandLine];
+    if (usesWindows) {
+        if (getenv("DISPLAY") == NULL) {
+            fprintf(stderr, "%s\n", [NSLocalizedString(@"There is no display. -noGui works in the terminal, but "
+                @"Windows installers need a display even then.", @"Error") UTF8String]);
+            [pool release];
+            return BTExitFailed;
+        }
+        BTApplication *delegate = [[BTApplication alloc] initWithCommandLine:commandLine];
+        [[NSApplication sharedApplication] setDelegate:delegate];
+        [NSApp run];
+        [delegate release];
+        [pool release];
+        return BTExitDone;
+    }
 
     BTExitStatus status = [commandLine run];
     /* The command line stays: the thread may still use it. */
