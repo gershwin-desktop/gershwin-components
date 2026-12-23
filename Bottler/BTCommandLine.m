@@ -310,6 +310,7 @@ static BOOL isCancellation(NSError *error)
     [installation setCatalogIdentifier:[manifest identifier]];
     [installation setKnownParts:[tested partsForIdentifier:[manifest identifier]]];
     [installation setEnvironment:[tested environmentForIdentifier:[manifest identifier]]];
+    [installation setHiddenLibraries:[tested hiddenLibrariesForIdentifier:[manifest identifier]]];
     [installation setPackageDependencies:[installer packageDependencies]];
     [installation setSuccessCodes:[installer successCodes]];
     [installation setInstallerArguments:[installer customArguments]];

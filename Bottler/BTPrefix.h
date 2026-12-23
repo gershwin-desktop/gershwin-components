@@ -16,12 +16,15 @@ extern NSString * const BTPrefixErrorDomain;
 {
     NSString *_directory;
     NSString *_wineDirectory;
+    NSArray *_hiddenLibraries;
 }
 
 - (id)initWithDirectory:(NSString *)directory wineDirectory:(NSString *)wineDirectory;
 
 @property (nonatomic, readonly) NSString *directory;
 @property (nonatomic, readonly) NSString *wineDirectory;
+/** Libraries of Wine that programs do not find, without ".dll"; nil for none. */
+@property (nonatomic, copy) NSArray *hiddenLibraries;
 - (NSString *)winePath;
 - (NSString *)wineServerPath;
 

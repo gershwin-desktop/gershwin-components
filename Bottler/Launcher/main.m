@@ -286,6 +286,7 @@ static int run(BTDesktopRequests *requests)
     BTPrefix *prefix = [[[BTPrefix alloc]
         initWithDirectory:[[bundle resourcePath] stringByAppendingPathComponent:BTWindowsFolderName]
             wineDirectory:[store wineDirectory]] autorelease];
+    [prefix setHiddenLibraries:[info objectForKey:BTHiddenLibrariesKey]];
     NSError *error = nil;
     if (![BTWineLinks pointPrefix:[prefix directory] atWine:[store wineDirectory] error:&error]) {
         return fail([error localizedDescription]);

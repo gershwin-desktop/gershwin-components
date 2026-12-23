@@ -63,6 +63,7 @@ static void tellDesktop(void)
 @synthesize catalogIdentifier = _catalogIdentifier;
 @synthesize knownParts = _knownParts;
 @synthesize environment = _environment;
+@synthesize hiddenLibraries = _hiddenLibraries;
 @synthesize installerArguments = _installerArguments;
 @synthesize silentArguments = _silentArguments;
 @synthesize longestQuiet = _longestQuiet;
@@ -105,6 +106,7 @@ static void tellDesktop(void)
     [_catalogIdentifier release];
     [_knownParts release];
     [_environment release];
+    [_hiddenLibraries release];
     [_installerArguments release];
     [_silentArguments release];
     [_successCodes release];
@@ -642,6 +644,9 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     }
     if (_environment != nil) {
         [info setObject:_environment forKey:BTEnvironmentKey];
+    }
+    if (_hiddenLibraries != nil) {
+        [info setObject:_hiddenLibraries forKey:BTHiddenLibrariesKey];
     }
     if (_catalogIdentifier != nil) {
         [info setObject:_catalogIdentifier forKey:BTCatalogIdentifierKey];

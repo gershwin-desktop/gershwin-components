@@ -29,6 +29,15 @@ static BOOL isComplete(id entry)
                                 && hasTexts(environment, [environment allKeys]))) {
         return NO;
     }
+    NSArray *hidden = [entry objectForKey:BTTestedHiddenLibraries];
+    if (hidden != nil && ![hidden isKindOfClass:[NSArray class]]) {
+        return NO;
+    }
+    for (id name in hidden) {
+        if (![name isKindOfClass:[NSString class]]) {
+            return NO;
+        }
+    }
     NSArray *parts = [entry objectForKey:BTTestedParts];
     if (parts != nil && ![parts isKindOfClass:[NSArray class]]) {
         return NO;
@@ -38,7 +47,7 @@ static BOOL isComplete(id entry)
             return NO;
         }
     }
-    return [environment count] > 0 || [parts count] > 0;
+    return [environment count] > 0 || [hidden count] > 0 || [parts count] > 0;
 }
 
 @implementation BTTestedPrograms
@@ -77,6 +86,11 @@ static BOOL isComplete(id entry)
 - (NSDictionary *)environmentForIdentifier:(NSString *)identifier
 {
     return [[_entries objectForKey:identifier] objectForKey:BTTestedEnvironment];
+}
+
+- (NSArray *)hiddenLibrariesForIdentifier:(NSString *)identifier
+{
+    return [[_entries objectForKey:identifier] objectForKey:BTTestedHiddenLibraries];
 }
 
 - (NSArray *)partsForIdentifier:(NSString *)identifier

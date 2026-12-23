@@ -59,6 +59,7 @@ typedef void (^BTInstallationStatus)(NSString *text);
     BTInstallationStatus _status;
     NSArray *_knownParts;
     NSDictionary *_environment;
+    NSArray *_hiddenLibraries;
     BOOL _isInstaller;
     BOOL _keepsUnfinished;
     NSArray *_missingFiles;
@@ -98,6 +99,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, copy) NSArray *knownParts;
 /** Variables the finished program is started with, by name. */
 @property (nonatomic, copy) NSDictionary *environment;
+/** Libraries of Wine the finished program does not find, nil for none. */
+@property (nonatomic, copy) NSArray *hiddenLibraries;
 /** As one text; nil gives it none. */
 @property (nonatomic, copy) NSString *installerArguments;
 /**

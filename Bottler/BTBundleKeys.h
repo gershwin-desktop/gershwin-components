@@ -27,6 +27,8 @@
 #define BTConsoleWindowProgram @"conhost.exe"
 /** Variables it is started with, by name; the person's own win. */
 #define BTEnvironmentKey @"BottlerEnvironment"
+/** Libraries of Wine it must not find, a list of names without ".dll". */
+#define BTHiddenLibrariesKey @"BottlerHiddenLibraries"
 /** Version of the shared Wine it was made with and keeps. */
 #define BTWineVersionKey @"BottlerWineVersion"
 /** The winget id it was installed by. */

@@ -28,6 +28,11 @@ int main(void)
     [programs release];
 
     programs = [[BTTestedPrograms alloc] initWithPath:put([NSString stringWithFormat:
+        @"{ \"Some.Pad\" = { %@ HiddenLibraries = (speech); }; }", tested]) error:&error];
+    PASS_EQUAL([programs hiddenLibrariesForIdentifier:@"Some.Pad"], @[@"speech"], "a library to hide");
+    [programs release];
+
+    programs = [[BTTestedPrograms alloc] initWithPath:put([NSString stringWithFormat:
         @"{ \"Some.Pad\" = { %@ Parts = ({ Entry = net; Title = \"The Net\"; Megabytes = 889; }); }; }", tested]) error:&error];
     BTPartMatch *part = [[programs partsForIdentifier:@"Some.Pad"] lastObject];
     PASS([[part partIdentifier] isEqual:@"winetricks:net"] && [[part titleWithSize] isEqual:@"The Net (889 MB)"]
@@ -38,6 +43,8 @@ int main(void)
         @"{ \"Some.Pad\" = { Environment = { A = \"b\"; }; }; }",
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ }; }", tested],
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Environment = { A = (b); }; }; }", tested],
+        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ HiddenLibraries = speech; }; }", tested],
+        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ HiddenLibraries = ((speech)); }; }", tested],
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Parts = ({ Entry = net; }); }; }", tested]];
     for (NSString *text in damaged) {
         error = nil;

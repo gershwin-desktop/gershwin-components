@@ -92,6 +92,7 @@ int main(void)
     [pad setInstallerArguments:@"/S /D=\"a b\""];
     [pad setCatalogIdentifier:@"Some.Pad"];
     [pad setEnvironment:@{ @"A": @"b" }];
+    [pad setHiddenLibraries:@[@"speech"]];
     NSString *path = [pad runWithError:&error];
     PASS_EQUAL([path lastPathComponent], @"Pad.app", "the application has the name of the product");
     PASS([readFile([root stringByAppendingPathComponent:@"calls"]) rangeOfString:@"setup.exe /S /D=a b"].length > 0,
@@ -100,7 +101,8 @@ int main(void)
     NSDictionary *expected = @{ @"BottlerProgram": @"C:\\Program Files\\Pad\\pad.exe", @"NSApplicationVersion": @"2.5",
                                 @"BottlerArguments": @[@"--one", @"t w o"], @"BottlerCatalogIdentifier": @"Some.Pad",
                                 @"BottlerWorkingFolder": @"C:\\Program Files\\Pad", @"BottlerWineVersion": @"1",
-                                @"NSIcon": @"Pad.png", @"BottlerEnvironment": @{ @"A": @"b" } };
+                                @"NSIcon": @"Pad.png", @"BottlerEnvironment": @{ @"A": @"b" },
+                                @"BottlerHiddenLibraries": @[@"speech"] };
     for (NSString *key in expected) {
         PASS_EQUAL([info objectForKey:key], [expected objectForKey:key], "%s", [key UTF8String]);
     }

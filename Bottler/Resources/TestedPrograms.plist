@@ -24,4 +24,11 @@
         Date = "2026-12-23";
         Environment = { "PANGOCAIRO_BACKEND" = "fc"; };
     };
+    /* Stays at "Loading fonts": asks Wine for voices again and again. */
+    "LiteratureAndLatte.Scrivener" = {
+        ProgramVersion = "3.1.6.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+        HiddenLibraries = ( sapi );
+    };
 }
