@@ -137,6 +137,10 @@ static NSError *streamError(NSInteger code, NSString *description)
     BOOL starving;
     StreamPlayer *player;        // not retained: the player outlives the thread
     NSUInteger generation;
+    // A thread opens or plays this stream and uses the decoders.  Set before
+    // the thread starts, cleared by it when it is done with them; guarded by
+    // the player's _pauseCondition.
+    BOOL threadUsesStream;
 }
 @end
 
@@ -504,6 +508,7 @@ static int interruptCallback(void *opaque)
     [self setCurrentURL:urlString];
     [_attempt release];
     _attempt = [[StreamOpenAttempt alloc] init];
+    ((StreamOpenAttempt *)_attempt)->threadUsesStream = YES;
 
     // Connecting to a network stream can take seconds; the playback thread
     // does it, so the caller's run loop keeps going.
@@ -530,10 +535,12 @@ static int interruptCallback(void *opaque)
         if (attempt->cancelled) {
             // Abandoned while connecting: the player has moved on and owns
             // nothing of this attempt any more
+            [self threadIsDoneWith:attempt];
             return;
         }
         if (!opened) {
             _connecting = NO;
+            [self threadIsDoneWith:attempt];
             [self postToMain:@selector(mainDidFail:)
                       object:error ?: streamError(-1, NSLocalizedString(@"Cannot open the stream", @""))
                   generation:generation];
@@ -847,11 +854,11 @@ static int interruptCallback(void *opaque)
     }
     // A thread still opening the stream, or still finishing it, owns the
     // decoders; a second one must not start on them
-    if (!_formatCtx || (_playbackThread && ![_playbackThread isFinished])) {
+    if (!_formatCtx || [self threadUsesStream]) {
         return;
     }
 
-    // A thread that ended at the end of the stream is gone already
+    // The thread that reached the end of the stream is done with it
     [_playbackThread release];
     _playbackThread = nil;
 
@@ -860,6 +867,7 @@ static int interruptCallback(void *opaque)
     atomic_store(&_isPlaying, YES);
     _decodeErrorCount = 0;
     [self anchorClockAt:_position];
+    ((StreamOpenAttempt *)_attempt)->threadUsesStream = YES;
 
     _playbackThread = [[NSThread alloc] initWithTarget:self
                                               selector:@selector(playbackLoop)
@@ -944,15 +952,38 @@ static int interruptCallback(void *opaque)
     _shouldStop = YES;
     _paused = NO;
     [_pauseCondition broadcast];
-    [_pauseCondition unlock];
-
-    while (!abandon && _playbackThread && ![_playbackThread isFinished]) {
-        [NSThread sleepForTimeInterval:0.005];
+    // Only until the thread is done with the decoders, never until it has
+    // exited: its exit takes the lock of every NSConnection, and the caller
+    // may hold one.  Distributed Objects runs the run loop inside a message
+    // it sends with that lock held, and the menu action that ends up here can
+    // arrive there.
+    while (!abandon && ((StreamOpenAttempt *)_attempt)->threadUsesStream) {
+        [_pauseCondition wait];
     }
+    [_pauseCondition unlock];
     [_playbackThread release];
     _playbackThread = nil;
     atomic_store(&_isPlaying, NO);
     _connecting = NO;
+}
+
+- (BOOL)threadUsesStream
+{
+    [_pauseCondition lock];
+    BOOL uses = ((StreamOpenAttempt *)_attempt)->threadUsesStream;
+    [_pauseCondition unlock];
+    return uses;
+}
+
+// The opening or playback thread, as the last thing it does with the stream:
+// from here on the caller of -stop may free the decoders and the attempt, and
+// -play may start another thread on them.
+- (void)threadIsDoneWith:(StreamOpenAttempt *)attempt
+{
+    [_pauseCondition lock];
+    attempt->threadUsesStream = NO;
+    [_pauseCondition broadcast];
+    [_pauseCondition unlock];
 }
 
 - (void)close
@@ -1139,6 +1170,8 @@ static int interruptCallback(void *opaque)
         }
         BOOL ended = !_shouldStop;
         atomic_store(&_isPlaying, NO);
+        // Before the message, so that its receiver can play again
+        [self threadIsDoneWith:attempt];
         if (ended && !failed) {
             [self postToMain:@selector(mainDidStop:) object:nil generation:generation];
         }
