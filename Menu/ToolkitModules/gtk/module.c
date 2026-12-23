@@ -8,7 +8,8 @@
  * Distributed Objects.  It is built without GTK, GDK or GLib headers: the
  * module is loaded into a process that already runs GTK, so every function it
  * needs is resolved with dlsym() from the global scope.  The same binary
- * therefore serves GTK 2 and GTK 3. */
+ * therefore serves GTK 2 and GTK 3.  Windows without a menu bar but with menu
+ * buttons in a header bar hand over those (popover.c). */
 
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -17,7 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include "gad.h"
+#include "header.h"
 
 typedef unsigned long GType;
 typedef int gboolean;
@@ -27,6 +28,7 @@ typedef gboolean (*GSourceFunc)(void *);
 
 
 #define FLUSH_DELAY_MS 100
+#define HEADER_TICK_MS 500
 #define SNAPSHOT_TIMEOUT_MS 250
 #define MAX_DEPTH 16
 
@@ -65,6 +67,9 @@ static void (*p_g_signal_emit_by_name)(void *, const char *, ...);
 static unsigned long (*p_gdk_x11_window_get_xid)(void *);
 static unsigned long (*p_gdk_x11_drawable_get_xid)(void *);
 
+static GList *(*p_gtk_window_list_toplevels)(void);
+static gboolean (*p_gtk_widget_get_mapped)(void *);
+
 static gboolean (*p_g_type_check_instance_is_a)(void *, GType);
 static GType (*p_g_type_from_name)(const char *);
 static void *(*p_g_type_class_ref)(GType);
@@ -81,7 +86,8 @@ static GType t_menu_bar, t_menu_item, t_separator, t_check, t_label, t_bin, t_co
 
 typedef struct
 {
-  void *menubar;
+  void *menubar;              /* NULL for the menu buttons of a header bar */
+  void *header_window;        /* the window with the header bar, else NULL */
   unsigned long xid;
   int dirty;
   int dead;
@@ -89,6 +95,7 @@ typedef struct
   int last_connected;
   int dynamic;                /* menus here that need a fill signal */
   unsigned long long sig;     /* node_signature of what Menu.app was sent */
+  unsigned long long state_sig; /* the same with the state, header bars only */
 } Entry;
 
 static Entry **gEntries;
@@ -121,6 +128,8 @@ static int load_symbols(void)
   LOAD(gtk_widget_get_window);
   LOAD(gtk_widget_hide);
   LOAD(gtk_widget_show);
+  LOAD(gtk_window_list_toplevels);
+  LOAD(gtk_widget_get_mapped);
   LOAD(g_type_check_instance_is_a);
   LOAD(g_type_from_name);
   LOAD(g_type_class_ref);
@@ -329,6 +338,37 @@ static void emit_fill_signal(void *item, void *submenu, int mode)
     }
 }
 
+/* item is what opens the menu, or NULL when a menu button does. */
+static void fill_from_menu(GadNode *node, void *item, void *submenu, Entry *e, int depth)
+{
+  int mode = (int)(long)p_g_object_get_data(submenu, "gad-fill-mode");
+  /* A menu the application rebuilds whenever it is opened has to be asked
+     again, or it keeps the contents of the first time. */
+  if (mode && gRefresh)
+    emit_fill_signal(item, submenu, mode);
+  fill_children(node, submenu, e, depth);
+  /* Many applications fill a menu only when it is about to be used.  The
+     signals that announce that are emitted by hand, least intrusive first:
+     "show" on the menu reaches the handlers without mapping anything,
+     "select" would pop the menu up, so it is undone at once, and
+     "activate" on an item with a submenu only runs the handlers. */
+  if (node->nchildren == 0 && gProbe && (item == NULL || p_gtk_widget_get_sensitive(item))
+      && p_g_object_get_data(submenu, "gad-probed") == NULL)
+    {
+      int last = item ? MODE_ACTIVATE : MODE_SHOW;
+      p_g_object_set_data(submenu, "gad-probed", (void *)1);
+      for (mode = MODE_SHOW; mode <= last && node->nchildren == 0; mode++)
+        {
+          emit_fill_signal(item, submenu, mode);
+          fill_children(node, submenu, e, depth);
+          if (node->nchildren)
+            p_g_object_set_data(submenu, "gad-fill-mode", (void *)(long)mode);
+        }
+    }
+  if (p_g_object_get_data(submenu, "gad-fill-mode"))
+    gDynamic++;
+}
+
 static GadNode *node_for_item(void *item, Entry *e, int depth)
 {
   GadNode *node = gad_node_new();
@@ -354,31 +394,7 @@ static GadNode *node_for_item(void *item, Entry *e, int depth)
   if (submenu)
     {
       node->has_submenu = 1;
-      int mode = (int)(long)p_g_object_get_data(submenu, "gad-fill-mode");
-      /* A menu the application rebuilds whenever it is opened has to be asked
-         again, or it keeps the contents of the first time. */
-      if (mode && gRefresh)
-        emit_fill_signal(item, submenu, mode);
-      fill_children(node, submenu, e, depth + 1);
-      /* Many applications fill a menu only when it is about to be used.  The
-         signals that announce that are emitted by hand, least intrusive first:
-         "show" on the menu reaches the handlers without mapping anything,
-         "select" would pop the menu up, so it is undone at once, and
-         "activate" on an item with a submenu only runs the handlers. */
-      if (node->nchildren == 0 && gProbe && p_gtk_widget_get_sensitive(item)
-          && p_g_object_get_data(submenu, "gad-probed") == NULL)
-        {
-          p_g_object_set_data(submenu, "gad-probed", (void *)1);
-          for (mode = MODE_SHOW; mode <= MODE_ACTIVATE && node->nchildren == 0; mode++)
-            {
-              emit_fill_signal(item, submenu, mode);
-              fill_children(node, submenu, e, depth + 1);
-              if (node->nchildren)
-                p_g_object_set_data(submenu, "gad-fill-mode", (void *)(long)mode);
-            }
-        }
-      if (p_g_object_get_data(submenu, "gad-fill-mode"))
-        gDynamic++;
+      fill_from_menu(node, item, submenu, e, depth + 1);
     }
   return node;
 }
@@ -407,14 +423,57 @@ static void fill_children(GadNode *parent, void *shell, Entry *e, int depth)
 
 enum { BUILD_PLAIN, BUILD_TRACK, BUILD_REFRESH };
 
+/* A header bar's window may be gone since the last look at the program. */
+static int is_toplevel(void *window)
+{
+  int found = 0;
+  GList *all = p_gtk_window_list_toplevels();
+  for (GList *w = all; w; w = w->next)
+    {
+      found = found || w->data == window;
+    }
+  p_g_list_free(all);
+  return found;
+}
+
+static void fill_gtk_menu(GadNode *parent, void *menu)
+{
+  fill_from_menu(parent, NULL, menu, NULL, 1);
+}
+
+static GadNode *build_header_tree(Entry *e, int mode, int *dynamic)
+{
+  static const int modes[] = { [BUILD_PLAIN] = GAD_BUILD_PLAIN, [BUILD_TRACK] = GAD_BUILD_PROBE,
+                               [BUILD_REFRESH] = GAD_BUILD_REFRESH };
+  GadNode *root = NULL;
+  *dynamic = 0;
+  if (is_toplevel(e->header_window))
+    {
+      root = gad_header_build(e->header_window, modes[mode], dynamic, fill_gtk_menu);
+    }
+  return root ? root : gad_node_new();
+}
+
 static GadNode *build_tree(Entry *e, int mode)
 {
-  GadNode *root = gad_node_new();
+  int header_dynamic = 0;
+  GadNode *root = NULL;
   gProbe = (mode != BUILD_PLAIN);
   gRefresh = (mode == BUILD_REFRESH);
   gDynamic = 0;
-  if (root && e->menubar)
-    fill_children(root, e->menubar, mode == BUILD_TRACK ? e : NULL, 0);
+  if (e->header_window)
+    {
+      root = build_header_tree(e, mode, &header_dynamic);
+      gDynamic += header_dynamic;
+    }
+  else
+    {
+      root = gad_node_new();
+      if (root && e->menubar)
+        {
+          fill_children(root, e->menubar, mode == BUILD_TRACK ? e : NULL, 0);
+        }
+    }
   gProbe = gRefresh = 0;
   if (mode != BUILD_PLAIN)
     {
@@ -446,13 +505,14 @@ static void apply_visibility(Entry *e)
 
 static void push_entry(Entry *e)
 {
-  if (e->dead || e->menubar == NULL)
+  if (e->dead || (e->menubar == NULL && e->header_window == NULL))
     return;
   GadNode *root = build_tree(e, BUILD_TRACK);
   if (root == NULL)
     return;
   gad_bridge_push(e->xid, root);
   e->sig = gad_node_signature(root, 0, GAD_SIGNATURE_SEED);
+  e->state_sig = gad_node_signature(root, 1, GAD_SIGNATURE_SEED);
   gad_node_free(root);
   e->last_connected = gad_bridge_connected();
   apply_visibility(e);
@@ -505,6 +565,137 @@ static Entry *entry_for_xid(unsigned long xid)
   return (live == 1) ? only : NULL;
 }
 
+static Entry *new_entry(unsigned long xid)
+{
+  Entry *e = calloc(1, sizeof *e);
+  Entry **grown = realloc(gEntries, sizeof(Entry *) * (size_t)(gEntryCount + 1));
+  if (e == NULL || grown == NULL)
+    {
+      free(e);
+      return NULL;
+    }
+  gEntries = grown;
+  gEntries[gEntryCount++] = e;
+  e->xid = xid;
+  return e;
+}
+
+/* ---- header bars ---- */
+
+static int gHeaders;  /* this GTK has menu buttons */
+
+static Entry *header_entry(void *window)
+{
+  for (int i = 0; i < gEntryCount; i++)
+    {
+      if (gEntries[i]->header_window == window)
+        {
+          return gEntries[i];
+        }
+    }
+  return NULL;
+}
+
+static void drop_dynamic(Entry *e)
+{
+  __atomic_fetch_sub(&gDynamicTotal, e->dynamic, __ATOMIC_RELAXED);
+  e->dynamic = 0;
+}
+
+static int has_menu_bar(unsigned long xid)
+{
+  for (int i = 0; i < gEntryCount; i++)
+    {
+      if (!gEntries[i]->dead && gEntries[i]->menubar && gEntries[i]->xid == xid)
+        {
+          return 1;
+        }
+    }
+  return 0;
+}
+
+static void look_at_header(void *window)
+{
+  unsigned long xid = window_xid(window);
+  Entry *e = header_entry(window);
+  GadNode *root;
+  if (xid == 0 || has_menu_bar(xid))
+    {
+      return;
+    }
+  if (e == NULL)
+    {
+      e = new_entry(xid);
+      if (e == NULL)
+        {
+          return;
+        }
+      e->header_window = window;
+      push_entry(e);
+      return;
+    }
+  if (e->dead)
+    {
+      e->dead = 0;
+      e->xid = xid;
+      push_entry(e);
+      return;
+    }
+  root = build_tree(e, BUILD_TRACK);
+  if (gad_node_signature(root, 1, GAD_SIGNATURE_SEED) != e->state_sig)
+    {
+      push_entry(e);
+    }
+  gad_node_free(root);
+}
+
+/* The state of the items changes without a signal of the menu button, so the
+   header bars are looked at on a timer; only a change is sent. */
+static gboolean header_tick_cb(void *data)
+{
+  GList *all = p_gtk_window_list_toplevels();
+  (void)data;
+  for (int i = 0; i < gEntryCount; i++)
+    {
+      Entry *e = gEntries[i];
+      int here = 0;
+      for (GList *w = all; w && e->header_window && !e->dead; w = w->next)
+        {
+          here = here || (w->data == e->header_window && p_gtk_widget_get_mapped(w->data)
+                          && gad_header_has_menus(w->data));
+        }
+      if (e->header_window && !e->dead && !here)
+        {
+          e->dead = 1;
+          drop_dynamic(e);
+          gad_bridge_unregister(e->xid);
+        }
+    }
+  for (GList *w = all; w; w = w->next)
+    {
+      if (p_g_object_get_data(w->data, "gad-header") && p_gtk_widget_get_mapped(w->data)
+          && gad_header_has_menus(w->data))
+        {
+          look_at_header(w->data);
+        }
+    }
+  p_g_list_free(all);
+  return 1;
+}
+
+/* A menu bar takes the place of the header bar's menus. */
+static void forget_header(unsigned long xid)
+{
+  for (int i = 0; i < gEntryCount; i++)
+    {
+      if (gEntries[i]->header_window && gEntries[i]->xid == xid)
+        {
+          gEntries[i]->dead = 1;
+          drop_dynamic(gEntries[i]);
+        }
+    }
+}
+
 static void register_menubar(void *menubar)
 {
   if (p_g_object_get_data(menubar, "gad-entry") != NULL)
@@ -512,17 +703,11 @@ static void register_menubar(void *menubar)
   unsigned long xid = window_xid(menubar);
   if (xid == 0)
     return;
-  Entry *e = calloc(1, sizeof *e);
-  Entry **grown = realloc(gEntries, sizeof(Entry *) * (size_t)(gEntryCount + 1));
-  if (e == NULL || grown == NULL)
-    {
-      free(e);
-      return;
-    }
-  gEntries = grown;
-  gEntries[gEntryCount++] = e;
+  Entry *e = new_entry(xid);
+  if (e == NULL)
+    return;
+  forget_header(xid);
   e->menubar = menubar;
-  e->xid = xid;
   p_g_object_set_data(menubar, "gad-entry", e);
   p_g_signal_connect_data(menubar, "destroy", (void (*)(void))destroy_cb, e, NULL, 0);
   p_g_signal_connect_data(menubar, "show", (void (*)(void))show_cb, e, NULL, 0);
@@ -535,6 +720,11 @@ static gboolean map_hook(void *hint, unsigned n, const GValue *values, void *dat
   (void)data;
   if (n > 0 && values[0].data[0].p && is_a(values[0].data[0].p, t_menu_bar))
     register_menubar(values[0].data[0].p);
+  else if (n > 0 && gHeaders && (gad_is_a_name(values[0].data[0].p, "GtkHeaderBar")
+                                 || gad_is_a_name(values[0].data[0].p, "HdyHeaderBar")))
+    {
+      p_g_object_set_data(p_gtk_widget_get_toplevel(values[0].data[0].p), "gad-header", (void *)1);
+    }
   return 1;
 }
 
@@ -567,8 +757,18 @@ static gboolean activate_idle(void *data)
   GadNode *cur = node ? gad_node_at_path(node, a->path, a->len) : NULL;
   if (cur == NULL || cur == node)
     fprintf(stderr, "gtk-appmenu-do: no menu item at the requested path for window 0x%lx\n", a->xid);
-  else if (!cur->has_submenu && !cur->separator && p_gtk_widget_get_sensitive(cur->widget))
-    p_gtk_menu_item_activate(cur->widget);
+  else if (!cur->has_submenu && !cur->separator && cur->widget
+           && p_gtk_widget_get_sensitive(cur->widget))
+    {
+      if (is_a(cur->widget, t_menu_item))
+        {
+          p_gtk_menu_item_activate(cur->widget);
+        }
+      else
+        {
+          gad_popover_activate(cur->widget);
+        }
+    }
   gad_node_free(node);
   free(a->path);
   free(a);
@@ -644,6 +844,7 @@ static void *snapshot_call(void *arg)
       unsigned long long sig = gad_node_signature(r->tree, 0, GAD_SIGNATURE_SEED);
       r->changed = (sig != e->sig);
       e->sig = sig;
+      e->state_sig = gad_node_signature(r->tree, 1, GAD_SIGNATURE_SEED);
     }
   return r;
 }
@@ -730,4 +931,9 @@ void gtk_module_init(int *argc, char ***argv)
   gad_bridge_start();
   p_g_signal_add_emission_hook(signal_id, 0, (void *)map_hook, NULL, NULL);
   p_g_timeout_add(2000, tick_cb, NULL);
+  gHeaders = gad_popover_init();
+  if (gHeaders)
+    {
+      p_g_timeout_add(HEADER_TICK_MS, header_tick_cb, NULL);
+    }
 }

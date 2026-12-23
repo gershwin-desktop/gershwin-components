@@ -5,17 +5,22 @@ set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
 OUT=$(mktemp -d "${TMPDIR:-/tmp}/gad-smoke.XXXXXX")
-mkdir -p "$OUT/modules" "$OUT/platformthemes" "$OUT/lib"
+mkdir -p "$OUT/modules" "$OUT/platformthemes" "$OUT/lib" "$OUT/gio/modules"
 cp obj/modules/libgtk-appmenu-do.so "$OUT/modules/"
 cp obj/platformthemes/*.so "$OUT/platformthemes/"
-cp obj/lib/libgad-qt-core.so obj/lib/libgad-egui*.so "$OUT/lib/"
+cp obj/lib/libgad-qt-core.so obj/lib/libgad-gtk4-core.so obj/lib/libgad-egui*.so "$OUT/lib/"
+cp obj/gio/libgad-gio.so "$OUT/gio/modules/"
 export GTK_PATH=$OUT GTK_MODULES=gtk-appmenu-do
+export GIO_EXTRA_MODULES=$OUT/gio/modules
 export QT_PLUGIN_PATH=$OUT QT_QPA_PLATFORMTHEME=gad
 export GNUSTEP_USER_ROOT=$OUT/gs
 
 fail=0
 check() { # name file pattern
   grep -q -- "$3" "$2" || { echo "FAIL [$1]: missing $3"; fail=1; }
+}
+absent() { # name file pattern
+  ! grep -q -- "$3" "$2" || { echo "FAIL [$1]: unwanted $3"; fail=1; }
 }
 
 run() { # name script activate-path [script argument]
@@ -48,6 +53,43 @@ check gtk3 $OUT/gtk3-app.app "ACTIVATED Open"
 run gmenu gtk3-gmenu-app 0,0
 check gmenu $OUT/gtk3-gmenu-app.server "keyEquivalent = e; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = Export"
 check gmenu $OUT/gtk3-gmenu-app.app "ACTIVATED Export"
+
+# programs without a menu bar: menu buttons in a header bar
+run gtk3header gtk3-header-app 0,0
+S=$OUT/gtk3-header-app.server
+check gtk3header $S "VALIDATE ((File, 1, 0), (\"New Window\", 1, 0), (Wrap, 1, 1), (Off, 0, 0)"
+check gtk3header $S "keyEquivalent = n; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = \"New Window\""
+check gtk3header $S "title = Larger; }); title = Zoom; }"
+check gtk3header $S "title = \"Recent 1\""
+check gtk3header $S "^REFRESH.*title = \"Recent 2\""
+check gtk3header $S "enabled = 0;[^{]*title = \"Built Off\""
+check gtk3header $S "enabled = 1;[^{]*title = \"Built Off\""
+check gtk3header $S "(Help, 1, 0), (\"About Test\", 1, 0)"
+absent gtk3header $S "title = Plain"
+check gtk3header $OUT/gtk3-header-app.app "ACTIVATED new"
+
+if python3 -c 'import gi; gi.require_version("Gtk", "4.0")' 2>/dev/null; then
+  for mode in header bar; do
+    run gtk4$mode gtk4-header-app 0,0 $mode
+    S=$OUT/gtk4-header-app.server
+    check gtk4$mode $S "(\"New Window\", 1, 0), (Wrap, 1, 1), (Off, 0, 0), (\"Page Off\", 0, 0), (Order, 0, 0), (\"By Name\", 1, 0), (\"By Size\", 1, 1)"
+    check gtk4$mode $S "enabled = 1;[^{]*title = Off; }"
+    check gtk4$mode $S "title = \"Never Seen\""
+    absent gtk4$mode $S "VALIDATE.*Never Seen"
+    absent gtk4$mode $S "Lone Heading"
+    check gtk4$mode $S "isSeparator = 1"
+    check gtk4$mode $S "^REFRESH.*title = \"Device [2-9]"
+    check gtk4$mode $OUT/gtk4-header-app.app "ACTIVATED new"
+    check gtk4$mode $OUT/gtk4-header-app.app "FOCUS KEPT True"
+    if [ $mode = header ]; then
+      check gtk4$mode $S "title = \"Made Item\""
+      check gtk4$mode $S "^REFRESH.*title = \"Recent 2\""
+      absent gtk4$mode $S "title = Plain"
+    else
+      check gtk4$mode $OUT/gtk4-header-app.app "MENUBAR VISIBLE False"
+    fi
+  done
+fi
 
 # Qt 5 and Qt 6 through their Python bindings, when installed; no Qt headers needed
 for q in 5 6; do
@@ -86,9 +128,6 @@ export GAD_PRELOAD=$OUT/lib/libgad-egui.so
 cp obj/egui-app "$OUT/photocraft"
 cp obj/egui-app "$OUT/wordcraft"
 cp obj/egui-app "$OUT/othercraft"
-absent() { # name file pattern
-  ! grep -q -- "$3" "$2" || { echo "FAIL [$1]: unwanted $3"; fail=1; }
-}
 run egui photocraft 0,0
 S=$OUT/photocraft.server
 check egui $S "keyEquivalent = o; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = \"Open"

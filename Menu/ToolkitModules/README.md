@@ -2,7 +2,8 @@
 
 Part of Menu: the protocol these modules speak is `../GNUStepMenuIPC.h`.
 
-They show the menu bar of GTK 2/3/4, Qt 5/6 and some egui programs in Menu.app, using the same
+They show the menu bar of GTK 2/3/4, Qt 5/6 and some egui programs, and the header bar menus
+of GTK 3/4 programs without a menu bar, in Menu.app, using the same
 Distributed Objects protocol (`io.github.gershwin-desktop.MenuServer` and
 `io.github.gershwin-desktop.MenuClient.<pid>`) that GNUstep applications use through the Eau
 theme. No D-Bus is involved.
@@ -31,13 +32,12 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
 - `gtk/module.c`: a GTK module. On the first map of a `GtkMenuBar` it walks the items,
   pushes them to Menu.app, hides the in-window menu bar while Menu.app is reachable and
   pushes again (debounced 100 ms) when items change.
+- `gtk/popover.c`, `gtk/headerrules.c`: the menus of programs without a menu bar, for GTK 3
+  and GTK 4. See Header bars below.
 - `gtk4/`: GTK 4 has no modules, but GLib loads the GIO modules of `$GIO_EXTRA_MODULES`
   in every program. `gio-stub.c` is such a module, tiny and without dependencies; only in
   a program that runs GTK 4 does it load `libgad-gtk4-core.so`, which brings Foundation.
-  `gtk4.c` finds the `GtkPopoverMenuBar` of each window and reads its `GMenuModel`
-  (labels, sections, submenus, `accel` attributes, application accelerators). GTK 4 keeps
-  the state of a window's own actions to itself, so those items are shown enabled;
-  `app.` actions are asked directly. Activation is `gtk_widget_activate_action_variant`.
+  `gtk4.c` looks at each window for a `GtkPopoverMenuBar`, else for a header bar.
 - `qt/`: a Qt platform theme plugin that is no theme. Qt loads it when it creates its
   platform theme (`QT_QPA_PLATFORMTHEME=gad`), on the main thread; the plugin declines to
   provide a theme, so Qt uses its own. Qt 6 only accepts a platform plugin built for
@@ -55,6 +55,34 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
   hides the in-window menu bar while Menu.app is reachable, and answers activation, state
   and refresh requests of Menu.app on the main thread.
 - `egui/`: PhotoCraft, VectorCraft and WordCraft, as released. See below.
+
+## Header bars
+
+GNOME programs have no menu bar but menu buttons in a header bar. In a window without a menu
+bar, every visible `GtkMenuButton` of a header bar (GTK, libadwaita, libhandy) that has a menu
+becomes a menu of Menu.app. The rule:
+
+- The main menu becomes File. It is the button marked as primary, the one with the
+  `open-menu` icon, or the one with an About item. So does a button without any name.
+- Items of File whose action is called about, help or shortcuts go to Help, at the right end.
+- Every other button is a menu of its own, in the order of the window, named by its tooltip,
+  or by its label when there is no tooltip or one longer than 24 characters.
+- The names File and Help are GTK's and the program's own translations.
+
+The buttons stay in the window. A window with a menu bar is never looked at for buttons, and
+a popover made of anything but a menu (a list, a slider, a color chooser) is left out, as are
+such widgets inside a menu.
+
+GTK makes a button for each item as soon as a popover gets its menu, long before it opens,
+and keeps the text, the check mark, the disabled state and the key of that button right, for
+every group of actions. The module reads those buttons and clicks them, so it needs to know
+no actions. Items hidden by `hidden-when` have no button. A section's heading is a disabled
+item. The menus of a `GtkPopoverMenuBar` are read the same way.
+
+A menu made on use (`gtk_menu_button_set_create_popup_func`, a handler that waits for the
+button or the popover) is opened and closed again before the window is drawn, when the user
+starts using the menu bar and once when the window appears. Submenus with a `submenu-action`
+have that action switched on, as GTK does.
 
 ## egui
 
@@ -99,7 +127,9 @@ that does not accept the variables may refuse to start.
     make test     # ObjectTesting unit tests (tests/Unit)
     make check    # unit tests plus end to end runs against a mock Menu.app on a private
                   # Xvfb display: GTK 3 (menu, key equivalents, check state, menus filled
-                  # on use, GMenuModel bar), a GTK 2 program when its headers exist, and
+                  # on use, GMenuModel bar), header bars in GTK 3 and
+                  # GTK 4 and a GTK 4 menu bar (check marks, disabled and hidden items,
+                  # menus made on use) when PyGObject is installed, a GTK 2 program when its headers exist, and
                   # Qt 5 and Qt 6 through PyQt when installed, and egui with a
                   # stand-in for the programs (tests/egui-app.m)
 
@@ -113,9 +143,12 @@ that does not accept the variables may refuse to start.
   and the module asks again, so menus rebuilt on every use change too.
 - Key equivalents are single keys with modifiers; function keys, arrows and key
   sequences are not passed on. Control is sent as Command.
-- GTK 4: items of window actions are always shown enabled, and a program that does not
-  use a `GtkPopoverMenuBar` (client-side header bars, popover buttons) has nothing to hand
-  over.
+- Header bars: a menu made of the program's own widgets instead of a menu model or model
+  buttons is not shown (the theme chooser of Text Editor, the zoom buttons of Files).
+- Header bars: opening a menu once to have it filled runs the program's code for it, as a
+  click on the button would. This happens only for menus that show they wait for it.
+- Header bars and GTK 4 menu bars are looked at every 500 ms, so a menu that appears may take
+  as long. Opening a menu reads it again at once.
 - Qt: the menu bar of a `QMainWindow`, or the first `QMenuBar` below any other top-level
   widget, is found; only QtWidgets, not Qt Quick or QML menu bars (they would have to be read
   through the meta-object system, whose calling convention differs between Qt 5 and 6). The Qt libraries must run on a GLib main loop, which is the default on Linux.
