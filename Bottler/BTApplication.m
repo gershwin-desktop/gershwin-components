@@ -220,6 +220,7 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
             @"Error")];
         [alert runModal];
     }
+    [self quitWhenIdle];
 }
 
 - (void)taskController:(BTTaskController *)controller didFinishWithPath:(NSString *)path launch:(BOOL)launch
@@ -233,9 +234,12 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
         return;
     }
     if (path != nil && launch) {
-        [self launchApplicationAtPath:path];
+        /* A step of its own: the task ends in a timer of several modes, and the
+           run loop of an alert would let that timer fire a second time. */
+        [self performSelector:@selector(launchApplicationAtPath:) withObject:path afterDelay:0];
+    } else {
+        [self quitWhenIdle];
     }
-    [self quitWhenIdle];
 }
 
 #pragma mark - List

@@ -40,9 +40,27 @@ if button "Install" exists
     click button "Install"
 end
 wait until button "Done" timeout 300s
-click button "Done"
-wait until not exists window "BottlerTest" timeout 10s
 shell "test -x $HOME/Applications/BottlerTest.app/BottlerTest"
+# An application that is gone cannot be opened: one message, no crash
+shell "rm -rf $HOME/Applications/BottlerTest.app"
+click button "Open"
+wait until button "OK" timeout 20s
+# It is still being placed
+wait 1s
+click button "OK"
+wait 2s
+assert not exists application "Bottler"
+
+# "Open" starts the new application: the editor every Windows folder has
+shell "cp $(find $HOME/Library -path '*x86_64-windows/notepad.exe' | head -1) /tmp/bottler-uitest-$(id -u)/BottlerTest.exe"
+shell "openapp Bottler -GSFilePath /tmp/bottler-uitest-$(id -u)/BottlerTest.exe >/dev/null 2>&1 &"
+wait until menu bar "Bottler" timeout 20s
+activate application "Bottler"
+wait until button "Done" timeout 120s
+click button "Open"
+wait until xwindow "Untitled - Notepad" count >= 1 timeout 60s
+shell "pkill -x -f $HOME/Applications/BottlerTest.app/BottlerTest"
+wait until not exists xwindow "Untitled - Notepad" timeout 20s
 
 shell "rm -rf $HOME/Applications/BottlerTest.app /tmp/bottler-uitest-$(id -u)"
-log "Bottler shows its list, refuses what is no program and makes an application"
+log "Bottler shows its list, refuses what is no program, makes an application and opens it"
