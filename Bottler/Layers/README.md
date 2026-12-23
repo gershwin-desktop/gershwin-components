@@ -14,6 +14,11 @@ Undecided whether Bottler will use it; `Bottler` itself does not build it.
   complete (`Loader/sites.h`), so that no program searches the libraries and
   all of them share their memory. It names the calls it had to leave alone;
   each has to be looked at.
+- `Registry/`: a registry put together from layers before a start and taken
+  apart afterwards, in the text form of Wine (`registry.h`); `registry-layers`
+  does it by hand. `Bottler/Tests/Registry` has the unit tests.
+- `Tests/registries.py`: the same with real registries, compared by a reader of
+  its own.
 - `collect-libraries.py`: collects every library Wine links to or opens by name
   from the packages of a Linux system. `left-out.list` says what is missing on
   purpose, and why.

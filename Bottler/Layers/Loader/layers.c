@@ -20,6 +20,9 @@
  *   layer DIR     its layers: first the one that takes all changes, then the
  *                 others from top to bottom, which are never changed
  *
+ * Programs that run without the layers get the variable NAME from
+ * LAYERED_FOLDERS_OUTSIDE_NAME when that is set, such as the name of the user.
+ *
  * A layer is an ordinary folder. What was removed from a lower layer is noted
  * in the first one as an empty file ".wh.NAME"; ".wh..wh..opq" in a folder says
  * that nothing below it counts. Every descriptor the program holds is a real
@@ -2030,6 +2033,33 @@ again:
 	return LF_HANDLED;
 }
 
+#define OUTSIDE "LAYERED_FOLDERS_OUTSIDE_"
+
+/* Whether an entry NAME=value of the environment is given another value for
+ * programs of the computer, by OUTSIDE NAME=value. */
+static int is_other_outside(char **envp, const char *entry)
+{
+	size_t n = 0;
+
+	while (entry[n] && entry[n] != '=') {
+		n++;
+	}
+	for (; *envp; envp++) {
+		if (lf_begins(*envp, OUTSIDE)) {
+			const char *name = *envp + sizeof(OUTSIDE) - 1;
+			size_t i = 0;
+
+			while (i <= n && name[i] == entry[i]) {
+				i++;
+			}
+			if (i > n) {
+				return 1;
+			}
+		}
+	}
+	return 0;
+}
+
 static int h_execve(syscall_frame_t *f, long *res)
 {
 	char **envp = (char **)f->a[2];
@@ -2054,8 +2084,10 @@ static int h_execve(syscall_frame_t *f, long *res)
 
 		for (n = 0; envp && envp[n]; n++) {
 			/* a program of the computer knows nothing of the layers */
-			if (!lf_begins(envp[n], "LAYERED_FOLDERS") ||
-			    (s.ours && lf_begins(envp[n], "LAYERED_FOLDERS="))) {
+			if (lf_begins(envp[n], OUTSIDE)) {
+				changed[k++] = envp[n] + (s.ours ? 0 : sizeof(OUTSIDE) - 1);
+			} else if (lf_begins(envp[n], "LAYERED_FOLDERS") ? s.ours && lf_begins(envp[n], "LAYERED_FOLDERS=")
+			    : s.ours || !is_other_outside(envp, envp[n])) {
 				changed[k++] = envp[n];
 			}
 		}
