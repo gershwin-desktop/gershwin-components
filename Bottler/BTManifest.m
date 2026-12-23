@@ -659,6 +659,43 @@ static NSString *LanguageOf(NSString *locale)
     return [self textForKey:@"PackageUrl" language:nil];
 }
 
+#pragma mark Icon
+
+- (NSString *)iconURLStringWithSHA256:(NSString **)sha256
+{
+    NSArray *themes = [NSArray arrayWithObjects:@"default", @"light", nil];
+    BTYAMLMap *best = nil;
+    NSUInteger bestTheme = NSNotFound;
+    NSInteger bestSize = 0;
+    for (BTYAMLMap *icon in [[_locales objectForKey:[_defaultLocale lowercaseString]] objectForKey:@"Icons"])
+    {
+        NSString *type = [icon objectForKey:@"IconFileType"];
+        /* An icon that cannot be used is no reason to refuse the program. */
+        if (![[[[NSURL URLWithString:[icon objectForKey:@"IconUrl"]] scheme] lowercaseString] isEqual:@"https"]
+            || !IsHash([[icon objectForKey:@"IconSha256"] lowercaseString])
+            || !([type isEqual:@"ico"] || [type isEqual:@"png"]))
+        {
+            continue;
+        }
+        NSString *name = [icon objectForKey:@"IconTheme"];
+        NSUInteger theme = name != nil ? [themes indexOfObject:name] : 0;
+        /* "256x256", or "custom" for a file that holds several sizes. */
+        NSString *resolution = [icon objectForKey:@"IconResolution"];
+        NSInteger size = [resolution isEqual:@"custom"] ? NSIntegerMax : [resolution integerValue];
+        if (best == nil || theme < bestTheme || (theme == bestTheme && size > bestSize))
+        {
+            best = icon;
+            bestTheme = theme;
+            bestSize = size;
+        }
+    }
+    if (best != nil && sha256 != NULL)
+    {
+        *sha256 = [[best objectForKey:@"IconSha256"] lowercaseString];
+    }
+    return [best objectForKey:@"IconUrl"];
+}
+
 #pragma mark Choosing
 
 static NSUInteger LanguageRank(NSString *locale, NSString *language)

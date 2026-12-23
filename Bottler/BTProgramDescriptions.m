@@ -13,6 +13,8 @@ static NSString * const BTVersionsKey = @"VersionListSHA256";
 static NSString * const BTTextKey = @"Description";
 static NSString * const BTLicenseKey = @"License";
 static NSString * const BTRepositoriesKey = @"Repositories";
+static NSString * const BTIconURLKey = @"IconURL";
+static NSString * const BTIconSHA256Key = @"IconSHA256";
 
 static NSString *OneLine(NSString *text)
 {
@@ -29,10 +31,16 @@ static NSString *OneLine(NSString *text)
 /* The file lies in a folder anyone can empty or damage. */
 static BOOL IsRecord(id record)
 {
-    return [record isKindOfClass:[NSDictionary class]]
-        && [[record objectForKey:BTTextKey] isKindOfClass:[NSString class]]
-        && [[record objectForKey:BTLicenseKey] isKindOfClass:[NSString class]]
-        && [[record objectForKey:BTRepositoriesKey] isKindOfClass:[NSArray class]];
+    if (![record isKindOfClass:[NSDictionary class]]
+        || ![[record objectForKey:BTRepositoriesKey] isKindOfClass:[NSArray class]]) {
+        return NO;
+    }
+    for (NSString *key in @[BTTextKey, BTLicenseKey, BTIconURLKey, BTIconSHA256Key]) {
+        if (![[record objectForKey:key] isKindOfClass:[NSString class]]) {
+            return NO;
+        }
+    }
+    return YES;
 }
 
 @implementation BTProgramDescriptions
@@ -113,6 +121,16 @@ static BOOL IsRecord(id record)
     return [[self recordForEntry:entry] objectForKey:BTRepositoriesKey];
 }
 
+- (NSString *)iconURLStringForEntry:(BTCatalogEntry *)entry
+{
+    return [self textForKey:BTIconURLKey ofEntry:entry];
+}
+
+- (NSString *)iconSHA256ForEntry:(BTCatalogEntry *)entry
+{
+    return [self textForKey:BTIconSHA256Key ofEntry:entry];
+}
+
 #pragma mark Fetching
 
 - (void)wishForEntries:(NSArray *)entries
@@ -181,11 +199,14 @@ static BOOL IsRecord(id record)
             [_failed addObject:[entry identifier]];
             return;
         }
+        NSString *iconSHA256 = @"";
+        NSString *iconURLString = [manifest iconURLStringWithSHA256:&iconSHA256] ?: @"";
         NSDictionary *record = [NSDictionary dictionaryWithObjectsAndKeys:
             [entry versionListSHA256], BTVersionsKey,
             OneLine([manifest textForKey:@"ShortDescription" language:_language] ?: @""), BTTextKey,
             OneLine([manifest license] ?: @""), BTLicenseKey,
-            [BTNativePrograms repositoriesOfManifest:manifest], BTRepositoriesKey, nil];
+            [BTNativePrograms repositoriesOfManifest:manifest], BTRepositoriesKey,
+            iconURLString, BTIconURLKey, iconSHA256, BTIconSHA256Key, nil];
         [_programs setObject:record forKey:[entry identifier]];
         _isChanged = YES;
     }

@@ -128,10 +128,12 @@
     NSString *text = [NSString stringWithFormat:
         @"PackageIdentifier: %@\nPackageVersion: \"1.0\"\nPackageLocale: en-US\nPublisher: Maker\n"
         "PackageName: %@\nPackageUrl: https://github.com/Maker/%@\nLicense: Free\n"
-        "ShortDescription: \"What %@\\n  does.\"\nInstallers:\n- Architecture: x64\n  InstallerType: inno\n"
+        "ShortDescription: \"What %@\\n  does.\"\nIcons:\n- IconUrl: https://example.org/icon.png\n"
+        "  IconFileType: png\n  IconSha256: %@\nInstallers:\n- Architecture: x64\n  InstallerType: inno\n"
         "  InstallerUrl: https://example.org/setup.exe\n  InstallerSha256: %@\n"
         "ManifestType: merged\nManifestVersion: 1.6.0\n",
-        [entry identifier], [entry name], [entry name], [entry name], [entry versionListSHA256]];
+        [entry identifier], [entry name], [entry name], [entry name],
+        [entry versionListSHA256], [entry versionListSHA256]];
     return [BTManifest manifestWithData:[text dataUsingEncoding:NSUTF8StringEncoding] error:error];
 }
 
