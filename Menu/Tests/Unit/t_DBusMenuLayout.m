@@ -188,10 +188,13 @@ int main(void)
              [NSArray arrayWithObjects:leafItem(153, @"_New"), leafItem(154, @"_Quit"), nil]),
         [NSNumber numberWithInt:148], nil];
     NSArray *path = [NSArray arrayWithObjects:@"File", @"Quit", nil];
-    NSNumber *current = [DBusMenuLayout currentIdForTitlePath:path
-                                                  fromService:@":1.607"
-                                                   objectPath:@"/m"
-                                                   connection:conn];
+    NSNumber *first = [NSNumber numberWithInt:0];
+    NSArray *firsts = [NSArray arrayWithObjects:first, first, nil];
+    NSNumber *current = [[DBusMenuLayout currentItemForTitlePath:path
+                                                     occurrences:firsts
+                                                     fromService:@":1.607"
+                                                      objectPath:@"/m"
+                                                      connection:conn] objectAtIndex:0];
     PASS_EQUAL(current, [NSNumber numberWithInt:154],
                "a renumbered item is found by its title path, mnemonics ignored");
     NSArray *expectedCalls = [NSArray arrayWithObjects:@"GetLayout 0", @"AboutToShow 148",
@@ -211,8 +214,9 @@ int main(void)
                     leafItem(7, @"Copy"), nil]), nil])
         forKey:[NSNumber numberWithInt:0]];
     path = [NSArray arrayWithObjects:@"Edit", @"Copy", nil];
-    current = [DBusMenuLayout currentIdForTitlePath:path fromService:@":1.9"
-                                         objectPath:@"/m" connection:conn];
+    current = [[DBusMenuLayout currentItemForTitlePath:path occurrences:firsts
+                                           fromService:@":1.9" objectPath:@"/m"
+                                            connection:conn] objectAtIndex:0];
     PASS_EQUAL(current, [NSNumber numberWithInt:7],
                "a hidden item with the same title is not the one shown in the menu");
     expectedCalls = [NSArray arrayWithObject:@"GetLayout 0"];
@@ -220,11 +224,11 @@ int main(void)
                "a complete tree costs one GetLayout and no AboutToShow");
 
     path = [NSArray arrayWithObjects:@"Edit", @"Paste", nil];
-    PASS([DBusMenuLayout currentIdForTitlePath:path fromService:@":1.9"
-                                    objectPath:@"/m" connection:conn] == nil,
+    PASS([DBusMenuLayout currentItemForTitlePath:path occurrences:firsts fromService:@":1.9"
+                                      objectPath:@"/m" connection:conn] == nil,
          "an item the app no longer has is not found");
-    PASS([DBusMenuLayout currentIdForTitlePath:[NSArray array] fromService:@":1.9"
-                                    objectPath:@"/m" connection:conn] == nil,
+    PASS([DBusMenuLayout currentItemForTitlePath:[NSArray array] occurrences:[NSArray array]
+                                     fromService:@":1.9" objectPath:@"/m" connection:conn] == nil,
          "an empty path finds nothing");
 
     PASS_EQUAL([DBusMenuLayout displayLabel:@"Save _As..."], @"Save As...",

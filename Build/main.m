@@ -8,24 +8,11 @@
 #import <Foundation/Foundation.h>
 #import "BuildApplication.h"
 #import "BuildController.h"
+#import "BWToolPath.h"
 #import "CatalogEntry.h"
 #import "GWBuildPreflight.h"
 
 #include <signal.h>
-
-static NSString *toolPath(NSString *name)
-{
-    NSString *p = [NSTask launchPathForTool:name];
-    if (p) return p;
-    NSArray *dirs = @[@"/usr/local/bin", @"/usr/local/sbin",
-                       @"/usr/bin", @"/bin", @"/usr/sbin", @"/sbin"];
-    for (NSString *dir in dirs) {
-        p = [dir stringByAppendingPathComponent:name];
-        if ([[NSFileManager defaultManager] isExecutableFileAtPath:p])
-            return p;
-    }
-    return nil;
-}
 
 /* Builds and installs every library in Libraries/ and libs/ of a clone, so
    the application finds them when it is built.  Returns NO when one fails. */
@@ -43,9 +30,9 @@ static BOOL buildLibrariesInRepository(NSString *repoRoot, NSString *makePath)
                 continue;
             }
             fprintf(stderr, "=== Building library: %s ===\n", [item UTF8String]);
-            NSString *install = (getuid() == 0 || !toolPath(@"sudo"))
+            NSString *install = (getuid() == 0 || !BWToolPath(@"sudo"))
                 ? [NSString stringWithFormat:@"'%@' install %@", makePath, BUILD_INSTALL_DOMAIN_ARGUMENT]
-                : [NSString stringWithFormat:@"'%@' -E '%@' install %@", toolPath(@"sudo"), makePath,
+                : [NSString stringWithFormat:@"'%@' -E '%@' install %@", BWToolPath(@"sudo"), makePath,
                    BUILD_INSTALL_DOMAIN_ARGUMENT];
             NSString *command = [NSString stringWithFormat:@"cd '%@' && '%@' all 2>&1 && %@ 2>&1",
                                  libDir, makePath, install];
@@ -158,7 +145,7 @@ int main(int argc, const char *argv[])
 
                 fprintf(stderr, "Cloning %s...\n", [entry.gitURL UTF8String]);
                 NSTask *gitTask = [[NSTask alloc] init];
-                [gitTask setLaunchPath:toolPath(@"git")];
+                [gitTask setLaunchPath:BWToolPath(@"git")];
                 [gitTask setArguments:[entry cloneArgumentsForURL:entry.gitURL directory:cloneDir]];
                 [gitTask setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
                 [gitTask setStandardError:[NSFileHandle fileHandleWithNullDevice]];
@@ -215,8 +202,8 @@ int main(int argc, const char *argv[])
             if (makefilePath) {
                 NSString *dir = [makefilePath stringByDeletingLastPathComponent];
                 if ([dir length] == 0) dir = @".";
-                NSString *makePath = toolPath(@"gmake");
-                if (!makePath) makePath = toolPath(@"make");
+                NSString *makePath = BWToolPath(@"gmake");
+                if (!makePath) makePath = BWToolPath(@"make");
 
                 // Run pre-build steps (autoreconf, configure)
                 NSFileManager *fm = [NSFileManager defaultManager];
@@ -237,7 +224,7 @@ int main(int argc, const char *argv[])
                             needsAutoreconf = YES;
                     }
                     if (needsAutoreconf) {
-                        NSString *ar = toolPath(@"autoreconf");
+                        NSString *ar = BWToolPath(@"autoreconf");
                         if (ar) {
                             fprintf(stderr, "Running autoreconf -i in %s\n", [dir UTF8String]);
                             system([[NSString stringWithFormat: @"cd '%@' && autoreconf -i 2>&1", dir] UTF8String]);

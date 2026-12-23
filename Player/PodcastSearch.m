@@ -5,6 +5,7 @@
  */
 
 #import "PodcastSearch.h"
+#import "PodcastHTTP.h"
 #import "PlayerAsync.h"
 #import "Podcast.h"
 
@@ -86,9 +87,7 @@
                                                  timeoutInterval:15.0];
             NSURLResponse *response = nil;
             NSError *connectionError = nil;
-            NSData *data = [NSURLConnection sendSynchronousRequest:request
-                                                 returningResponse:&response
-                                                             error:&connectionError];
+            NSData *data = PodcastHTTPGet(request, &response, &connectionError);
 
             PlayerRunOnMainThread(^{
                 @autoreleasepool {

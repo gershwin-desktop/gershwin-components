@@ -56,7 +56,7 @@ static NSArray *ItemsForNode(const GadNode *node)
       d[@"keyEquivalent"] = [NSString stringWithUTF8String:child->key] ?: @"";
       d[@"keyEquivalentModifierMask"] = @(child->mods);
       /* GTK programs react to Control, not to the Command shown for it. */
-      if (child->key[0] != '\0')
+      if (child->key[0] != '\0' && !child->key_is_own)
         d[@"shortcutViaMenu"] = @YES;
       if (child->has_submenu)
         d[@"submenu"] = DictionaryForNode(child, title);
@@ -85,6 +85,37 @@ static void CollectStates(const GadNode *node, NSMutableArray *out)
       if (child->has_submenu)
         CollectStates(child, out);
     }
+}
+
+/* The states of all items.  The reader has only the title to go by, so a title
+   whose items differ would give all of them the state of the last: a disabled
+   "Layer" item would switch off the whole Layer menu.  Such titles are left
+   out; those items keep the state of the last push, which goes by position. */
+static NSArray *StatesForMenu(const GadNode *root)
+{
+  NSMutableArray *all = [NSMutableArray array];
+  NSMutableArray *states = [NSMutableArray array];
+  NSMutableDictionary *byTitle = [NSMutableDictionary dictionary];
+  NSMutableSet *ambiguous = [NSMutableSet set];
+  CollectStates(root, all);
+  for (NSArray *state in all)
+    {
+      NSString *title = [state objectAtIndex:0];
+      NSArray *known = [byTitle objectForKey:title];
+      if (known != nil && ![known isEqual:state])
+        {
+          [ambiguous addObject:title];
+        }
+      [byTitle setObject:state forKey:title];
+    }
+  for (NSArray *state in all)
+    {
+      if (![ambiguous containsObject:[state objectAtIndex:0]])
+        {
+          [states addObject:state];
+        }
+    }
+  return states;
 }
 
 @implementation GADBridge
@@ -272,8 +303,7 @@ static void CollectStates(const GadNode *node, NSMutableArray *out)
   GadNode *root = gad_module_snapshot([windowId unsignedLongValue]);
   if (root == NULL)
     return nil;
-  NSMutableArray *flat = [NSMutableArray array];
-  CollectStates(root, flat);
+  NSArray *flat = StatesForMenu(root);
   gad_node_free(root);
   return flat;
 }

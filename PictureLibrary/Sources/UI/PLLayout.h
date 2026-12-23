@@ -10,6 +10,54 @@
 #import <AppKit/AppKit.h>
 #import "AppearanceMetrics.h"
 
+// PictureLibrary's own metrics: values the rules of AppearanceMetrics.h imply
+// but do not name.  They are kept here, so that the copy of that file
+// stays the theme's unchanged.
+//
+// Where a checkbox's or radio button's title starts, from the left of
+// the control: the box and the gap the cell leaves after it.  Notes under
+// a checkbox line up with its title.
+static const float METRICS_CHECKBOX_TITLE_INDENT = 20.0;
+// Between a control and the informative text under it, set in the small
+// system font, which belongs to the control rather than to the next group
+static const float METRICS_NOTE_GAP = 2.0;
+// Sliders and the pop-up buttons beside push buttons share their height
+static const float METRICS_SLIDER_HEIGHT = 20.0;
+// Bevel buttons showing an icon, as in a window's bottom bar: as high as
+// a text field, a little wider than high, and the icon they show
+static const float METRICS_BEVEL_BUTTON_HEIGHT = 22.0;
+static const float METRICS_BEVEL_BUTTON_WIDTH = 28.0;
+static const float METRICS_BEVEL_ICON_SIDE = 14.0;
+// Rows of lists and tables: in the small system font, and in the system font
+static const float METRICS_SMALL_ROW_HEIGHT = 17.0;
+static const float METRICS_ROW_HEIGHT = 20.0;
+// The label font, emphasized: headings of groups in a source list, and
+// names under pictures where little room is left
+#define METRICS_FONT_LABEL_BOLD_10 ([NSFont boldSystemFontOfSize: 10])
+// The photo grid: the smallest, largest and first size of the square a
+// thumbnail is fitted into, and the stars under a photo
+static const float METRICS_THUMBNAIL_MIN_SIDE = 64.0;
+static const float METRICS_THUMBNAIL_MAX_SIDE = 320.0;
+static const float METRICS_THUMBNAIL_DEFAULT_SIDE = 160.0;
+static const float METRICS_RATING_STAR_SIDE = 10.0;
+// A slider in a bottom bar, between its two glyphs
+static const float METRICS_BAR_SLIDER_WIDTH = 120.0;
+// Toolbar controls are text-field high; each segment of a toolbar
+// segmented control is 30px wide, the search field 180px
+static const float METRICS_TOOLBAR_SEGMENT_WIDTH = 30.0;
+static const float METRICS_TOOLBAR_SEARCH_WIDTH = 180.0;
+// A badge on a picture (Imported, Video) is a pill in the emphasized
+// label font, its height the text's and this much more, rounded up to
+// the 2px grid.  Its text keeps half the height from either end, so no
+// letter runs into the round ends.
+static const float METRICS_BADGE_VERTICAL_PADDING = 2.0;
+// A text field for a short name beside push buttons in a bar, such as
+// the event name of an import: it shrinks to the narrower width before
+// the buttons move to a row of their own, and grows no wider than the
+// wider one while it shares their row
+static const float METRICS_NAME_FIELD_MIN_WIDTH = 140.0;
+static const float METRICS_NAME_FIELD_MAX_WIDTH = 260.0;
+
 /**
  * Controls made and placed by the appearance metrics, shared by the
  * application's windows and dialogs.

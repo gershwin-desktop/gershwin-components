@@ -11,6 +11,9 @@ static NSString *functionKey(unichar key)
     return [NSString stringWithCharacters:&key length:1];
 }
 
+const int PlayerMenuSpeedTags[] = { 50, 75, 100, 125, 150, 175, 200, 250, 300 };
+const int PlayerMenuSpeedTagCount = sizeof(PlayerMenuSpeedTags) / sizeof(PlayerMenuSpeedTags[0]);
+
 @implementation PlayerMenu
 
 + (NSMenuItem *)addItemTo:(NSMenu *)menu
@@ -56,6 +59,9 @@ static NSString *functionKey(unichar key)
     NSMenu *file = [self addSubmenu:NSLocalizedString(@"File", @"") to:mainMenu];
     [self addItemTo:file title:NSLocalizedString(@"Open...", @"") action:@selector(openFile:) key:@"o" target:target];
     [self addItemTo:file title:NSLocalizedString(@"Open URL...", @"") action:@selector(openURL:) key:@"u" target:target];
+    [file addItem:[NSMenuItem separatorItem]];
+    [self addItemTo:file title:NSLocalizedString(@"Add Audiobook...", @"")
+             action:@selector(addAudiobook:) key:@"O" target:target];
 
     // For the text fields: radio search and the URL dialog
     NSMenu *edit = [self addSubmenu:NSLocalizedString(@"Edit", @"") to:mainMenu];
@@ -105,9 +111,69 @@ static NSString *functionKey(unichar key)
     [[[mainMenu itemArray] lastObject] setTag:PlayerMenuPodcastsMenuTag];
     [self addItemTo:podcasts title:NSLocalizedString(@"Browse Podcasts", @"")
              action:@selector(toggleBrowsePodcasts:) key:@"p" target:target];
+    // What SoundLibrary offers too, on the subscriptions both share
+    [self addItemTo:podcasts title:NSLocalizedString(@"Subscribe to Podcast...", @"")
+             action:@selector(subscribeToPodcastFeed:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Unsubscribe", @"")
+             action:@selector(unsubscribeFromPodcast:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Refresh All Podcasts", @"")
+             action:@selector(refreshAllPodcasts:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Import Podcasts...", @"")
+             action:@selector(importPodcasts:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Export Podcasts...", @"")
+             action:@selector(exportPodcasts:) key:@"" target:target];
+    [podcasts addItem:[NSMenuItem separatorItem]];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Up Next", @"")
+             action:@selector(showUpNext:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Play Next", @"")
+             action:@selector(playEpisodeNext:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Play Later", @"")
+             action:@selector(playEpisodeLater:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Mark as Played", @"")
+             action:@selector(markEpisodePlayed:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Mark as Unplayed", @"")
+             action:@selector(markEpisodeUnplayed:) key:@"" target:target];
+    [podcasts addItem:[NSMenuItem separatorItem]];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Skip Back 15 Seconds", @"")
+             action:@selector(skipBack:) key:@"" target:target];
+    [self addItemTo:podcasts title:NSLocalizedString(@"Skip Forward 30 Seconds", @"")
+             action:@selector(skipForward:) key:@"" target:target];
     item = (NSMenuItem *)[NSMenuItem separatorItem];
     [item setTag:PlayerMenuSubscriptionListTag];
     [podcasts addItem:item];
+
+    NSMenu *books = [self addSubmenu:NSLocalizedString(@"Audiobooks", @"") to:mainMenu];
+    [[[mainMenu itemArray] lastObject] setTag:PlayerMenuAudiobooksMenuTag];
+    [self addItemTo:books title:NSLocalizedString(@"Browse Audiobooks", @"")
+             action:@selector(toggleBrowseAudiobooks:) key:@"b" target:target];
+    [books addItem:[NSMenuItem separatorItem]];
+    item = [self addItemTo:books title:NSLocalizedString(@"Previous Chapter", @"")
+                    action:@selector(previousChapter:) key:functionKey(NSLeftArrowFunctionKey) target:target];
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    item = [self addItemTo:books title:NSLocalizedString(@"Next Chapter", @"")
+                    action:@selector(nextChapter:) key:functionKey(NSRightArrowFunctionKey) target:target];
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    [self addItemTo:books title:NSLocalizedString(@"Add Bookmark...", @"")
+             action:@selector(addBookmark:) key:@"d" target:target];
+    [books addItem:[NSMenuItem separatorItem]];
+    [self addItemTo:books title:NSLocalizedString(@"Faster", @"")
+             action:@selector(increaseSpeed:) key:@"]" target:target];
+    [self addItemTo:books title:NSLocalizedString(@"Slower", @"")
+             action:@selector(decreaseSpeed:) key:@"[" target:target];
+    NSMenu *speed = [self addSubmenu:NSLocalizedString(@"Speed", @"") to:books];
+    int i;
+    for (i = 0; i < PlayerMenuSpeedTagCount; i++) {
+        int tag = PlayerMenuSpeedTags[i];
+        NSString *title = [NSString stringWithFormat:@"%gx", tag / 100.0];
+        item = [self addItemTo:speed title:title action:@selector(setPlaybackSpeed:) key:@"" target:target];
+        [item setTag:tag];
+    }
+    [books addItem:[NSMenuItem separatorItem]];
+    [self addItemTo:books title:NSLocalizedString(@"Remove Audiobook", @"")
+             action:@selector(removeAudiobook:) key:@"" target:target];
+    item = (NSMenuItem *)[NSMenuItem separatorItem];
+    [item setTag:PlayerMenuAudiobookListTag];
+    [books addItem:item];
 
     NSMenu *window = [self addSubmenu:NSLocalizedString(@"Window", @"") to:mainMenu];
     [self addItemTo:window title:NSLocalizedString(@"Minimize", @"")

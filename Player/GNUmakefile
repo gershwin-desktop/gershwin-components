@@ -48,6 +48,8 @@ Player_HEADER_FILES = \
 	PlayerToolbar.h \
 	PlayerAsync.h \
 	PlayerMediaInfo.h \
+	PlayerResumeStore.h \
+	PlayerTimeStretch.h \
 	RadioStation.h \
 	RadioBrowser.h \
 	StreamPlayer.h \
@@ -59,7 +61,20 @@ Player_HEADER_FILES = \
 	PodcastChapter.h \
 	PodcastSearch.h \
 	PodcastFeedParser.h \
-	PodcastManager.h
+	PodcastManager.h \
+	Audiobook.h \
+	AudiobookLibrary.h \
+	AudiobookPlayback.h \
+	PodcastLibrary.h \
+	PodcastShowSettings.h \
+	PodcastQueue.h \
+	PodcastShowNotes.h \
+	PodcastOPML.h \
+	PodcastListening.h \
+	PodcastNotesText.h \
+	PodcastHTTP.h \
+	PodcastSharedFile.h \
+	PodcastPlaybackMemory.h
 
 Player_OBJC_FILES = \
 	PlayerController.m \
@@ -75,6 +90,7 @@ Player_OBJC_FILES = \
 	PlayerToolbar.m \
 	PlayerAsync.m \
 	PlayerMediaInfo.m \
+	PlayerResumeStore.m \
 	RadioStation.m \
 	RadioBrowser.m \
 	StreamPlayer.m \
@@ -87,7 +103,21 @@ Player_OBJC_FILES = \
 	PodcastSearch.m \
 	PodcastFeedParser.m \
 	PodcastManager.m \
-	PlayerController+Podcast.m
+	Audiobook.m \
+	AudiobookLibrary.m \
+	AudiobookPlayback.m \
+	PodcastLibrary.m \
+	PodcastShowSettings.m \
+	PodcastQueue.m \
+	PodcastShowNotes.m \
+	PodcastOPML.m \
+	PodcastListening.m \
+	PodcastNotesText.m \
+	PodcastHTTP.m \
+	PodcastSharedFile.m \
+	PodcastPlaybackMemory.m \
+	PlayerController+Podcast.m \
+	PlayerController+Audiobook.m
 
 Player_OBJC_FILES += Player_main.m
 

@@ -550,11 +550,20 @@ BOOL startXorgLikeShellScript(void)
         // the frame the kernel drew, so the splash carries over to the
         // greeter without a black frame (modesetting with glamor copies the
         // console framebuffer). NextBSD compiles as FreeBSD, so it is
-        // detected by nextbsd-version, which only NextBSD images have.
+        // detected by nextbsd-version, which only NextBSD images have. The
+        // Pi images ship Xorg in /usr/X11, the amd64 images the package in
+        // /usr/local; both need these arguments, or a PC shows seconds of
+        // black between the splash and the greeter.
         if (access("/bin/nextbsd-version", F_OK) == 0) {
-            execl("/usr/X11/bin/Xorg", "Xorg", ":0", "-auth", "/var/run/xauth",
-                  "vt1", "-background", "none", "-nolisten", "tcp", (char *)NULL);
-            // Fall through to the generic paths if /usr/X11 has no Xorg.
+            static const char *const nextbsdXorgPaths[] = {
+                "/usr/X11/bin/Xorg", "/usr/local/bin/Xorg"
+            };
+            for (size_t i = 0; i < sizeof(nextbsdXorgPaths) / sizeof(nextbsdXorgPaths[0]); i++) {
+                execl(nextbsdXorgPaths[i], "Xorg", ":0", "-auth", "/var/run/xauth",
+                      "vt1", "-background", "none", "-nolisten", "tcp", (char *)NULL);
+            }
+            NSDebugLLog(@"gwcomp", @"[ERROR] Failed to exec Xorg on NextBSD");
+            exit(1);
         }
 
         if (vtArg) {

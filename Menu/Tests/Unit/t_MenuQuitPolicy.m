@@ -233,6 +233,10 @@ int main(void)
              "the moved item has the program's title for its states");
   PASS_EQUAL(MenuQuitProgramTitleOfItem([file itemAtIndex: 0], taken), [[file itemAtIndex: 0] title],
              "another item has its own");
+  PASS(MenuQuitProgramMenuOfItem(quit, taken) == file,
+       "the moved item is still one of File for the program");
+  PASS(MenuQuitProgramMenuOfItem([app itemAtIndex: 0], nil) == app,
+       "an item that was not taken is in the menu it stands in");
   MenuQuitPutBack(taken);
   PASS([file numberOfItems] == 5 && [file itemAtIndex: 4] == quit
        && [[file itemAtIndex: 3] isSeparatorItem],

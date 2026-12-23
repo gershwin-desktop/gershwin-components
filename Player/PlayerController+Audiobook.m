@@ -1,0 +1,958 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "PlayerController.h"
+#import "PlayerController+Private.h"
+#import "PlayerMenu.h"
+#import "PlayerAsync.h"
+#import "PlayerMediaInfo.h"
+#import "PlayerResumeStore.h"
+#import "AppearanceMetrics.h"
+#import "Audiobook.h"
+#import "AudiobookLibrary.h"
+#import "AudiobookPlayback.h"
+
+// While a book plays its place is kept this often, so a crash or a power
+// cut loses no more than that
+static const NSTimeInterval kBookSaveInterval = 15.0;
+static const CGFloat kBookRowHeight = 44.0;
+static const CGFloat kBookmarksHeight = 88.0;
+static const float kSpeedStep = 0.25f;
+
+@implementation PlayerController (Audiobook)
+
+#pragma mark - Views
+
+- (NSScrollView *)scrollViewWithTable:(NSTableView *)table
+{
+    NSScrollView *scroll = [[[NSScrollView alloc] initWithFrame:NSZeroRect] autorelease];
+    [scroll setDocumentView:table];
+    [scroll setHasVerticalScroller:YES];
+    [scroll setAutohidesScrollers:YES];
+    [scroll setBorderType:NSBezelBorder];
+    [scroll setHidden:YES];
+    [contentView addSubview:scroll];
+    return scroll;
+}
+
+- (PlayerContextTableView *)tableWithColumns:(NSArray *)columns doubleAction:(SEL)action
+{
+    PlayerContextTableView *table = [[[PlayerContextTableView alloc] initWithFrame:NSZeroRect] autorelease];
+    [table setUsesAlternatingRowBackgroundColors:YES];
+    for (NSArray *spec in columns) {
+        NSTableColumn *column = [[[NSTableColumn alloc] initWithIdentifier:[spec objectAtIndex:0]] autorelease];
+        [[column headerCell] setStringValue:[spec objectAtIndex:1]];
+        // Never narrower than its heading: German says Bookmark at length
+        CGFloat heading = ceil([[column headerCell] cellSize].width);
+        [column setWidth:MAX([[spec objectAtIndex:2] doubleValue], heading)];
+        [column setEditable:NO];
+        [table addTableColumn:column];
+    }
+    [table setDataSource:self];
+    [table setDelegate:self];
+    [table setTarget:self];
+    [table setDoubleAction:action];
+    [table setAllowsEmptySelection:YES];
+    [table setAllowsMultipleSelection:NO];
+    // The last column takes what the window gives or takes, so nothing
+    // is cut off at the right
+    [table setColumnAutoresizingStyle:NSTableViewLastColumnOnlyAutoresizingStyle];
+    return table;
+}
+
+- (NSButton *)audiobookButtonWithTitle:(NSString *)title action:(SEL)action
+{
+    // As wide as its title needs: German says Add Bookmark in longer words
+    NSButton *button = PlayerMakePushButton(title);
+    [button setTarget:self];
+    [button setAction:action];
+    [button setRefusesFirstResponder:YES];
+    [button setHidden:YES];
+    [contentView addSubview:button];
+    return button;
+}
+
+- (void)createAudiobookViews
+{
+    bookCovers = [[NSMutableDictionary alloc] init];
+    shownChapterIndex = NSNotFound;
+
+    bookTableView = [self tableWithColumns:@[
+        @[@"cover", @"", @(kBookRowHeight + 4)],
+        @[@"title", NSLocalizedString(@"Title", @""), @170],
+        @[@"author", NSLocalizedString(@"Author", @""), @110],
+        @[@"progress", NSLocalizedString(@"Progress", @""), @150]]
+                              doubleAction:@selector(openSelectedBook:)];
+    [bookTableView setRowHeight:kBookRowHeight];
+    NSImageCell *coverCell = [[[NSImageCell alloc] init] autorelease];
+    [coverCell setImageScaling:NSImageScaleProportionallyUpOrDown];
+    [[bookTableView tableColumnWithIdentifier:@"cover"] setDataCell:coverCell];
+    PlayerProgressCell *progressCell = [[[PlayerProgressCell alloc] init] autorelease];
+    [progressCell setFont:METRICS_FONT_SYSTEM_REGULAR_11];
+    [[bookTableView tableColumnWithIdentifier:@"progress"] setDataCell:progressCell];
+    bookScrollView = [self scrollViewWithTable:bookTableView];
+
+    chapterTableView = [self tableWithColumns:@[
+        @[@"number", @"", @32],
+        @[@"title", NSLocalizedString(@"Chapter", @""), @300],
+        @[@"length", NSLocalizedString(@"Length", @""), @70]]
+                                 doubleAction:@selector(playSelectedChapter:)];
+    [[[chapterTableView tableColumnWithIdentifier:@"length"] dataCell] setAlignment:NSRightTextAlignment];
+    chapterScrollView = [self scrollViewWithTable:chapterTableView];
+
+    bookmarkTableView = [self tableWithColumns:@[
+        @[@"time", NSLocalizedString(@"Bookmark", @""), @70],
+        @[@"chapter", NSLocalizedString(@"Chapter", @""), @150],
+        @[@"note", NSLocalizedString(@"Note", @""), @200]]
+                                  doubleAction:@selector(playSelectedBookmark:)];
+    bookmarkScrollView = [self scrollViewWithTable:bookmarkTableView];
+    NSMenu *bookmarkMenu = [[[NSMenu alloc] initWithTitle:@""] autorelease];
+    [[bookmarkMenu addItemWithTitle:NSLocalizedString(@"Remove Bookmark", @"")
+                             action:@selector(removeBookmark:) keyEquivalent:@""] setTarget:self];
+    [bookmarkTableView setMenu:bookmarkMenu];
+
+    booksBackButton = [self audiobookButtonWithTitle:NSLocalizedString(@"< Audiobooks", @"")
+                                              action:@selector(backToBooks:)];
+    addBookmarkButton = [self audiobookButtonWithTitle:NSLocalizedString(@"Add Bookmark", @"")
+                                                action:@selector(addBookmark:)];
+
+    speedPopUp = [[[NSPopUpButton alloc] initWithFrame:NSZeroRect pullsDown:NO] autorelease];
+    int i;
+    for (i = 0; i < PlayerMenuSpeedTagCount; i++) {
+        int tag = PlayerMenuSpeedTags[i];
+        [speedPopUp addItemWithTitle:[NSString stringWithFormat:@"%gx", tag / 100.0]];
+        [[speedPopUp lastItem] setTag:tag];
+    }
+    [speedPopUp setTarget:self];
+    [speedPopUp setAction:@selector(setPlaybackSpeed:)];
+    [speedPopUp setToolTip:NSLocalizedString(@"Speed", @"")];
+    [speedPopUp setRefusesFirstResponder:YES];
+    PlayerFitPopUp(speedPopUp, 0);
+    [speedPopUp setHidden:YES];
+    [contentView addSubview:speedPopUp];
+
+    bookTimelineView = [[[PlayerTimelineView alloc] initWithFrame:NSZeroRect] autorelease];
+    [bookTimelineView setTarget:self];
+    [bookTimelineView setAction:@selector(bookTimelineSeek:)];
+    [bookTimelineView setHidden:YES];
+    [contentView addSubview:bookTimelineView];
+}
+
+#pragma mark - Mode
+
+- (AudiobookLibrary *)library
+{
+    return [AudiobookLibrary sharedLibrary];
+}
+
+- (IBAction)toggleBrowseAudiobooks:(id)sender
+{
+    [self requestMode:PlayerModeRequestToggleAudiobooks];
+}
+
+- (void)setUpAudiobookModeResuming:(BOOL)resume
+{
+    [self setRadioStatus:@""];
+    [self showBook:nil];
+    [bookTableView reloadData];
+    [self rebuildAudiobookMenu];
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    Audiobook *last = [[self library] bookWithIdentifier:[defaults stringForKey:PlayerDefaultsAudiobook]];
+    if (resume && last) {
+        [self selectBookInList:last];
+        [self showBook:last];
+        if ([defaults boolForKey:PlayerDefaultsAudiobookPlaying]) {
+            [self playBook:last atTime:[[self library] resumePositionOfBook:last]];
+        }
+    } else if ([[[self library] books] count] == 0) {
+        [self setRadioStatus:NSLocalizedString(@"Add audiobooks with File > Add Audiobook..., or drop them here.", @"")];
+    }
+}
+
+- (void)tearDownAudiobookMode
+{
+    [self keepBookPosition];
+    [bookSession stop];
+    [self runBookSaveTimer:NO];
+    [self runPositionTimer:NO];
+}
+
+- (void)saveAudiobookStateForQuit
+{
+    PlayerPlaybackState state = [bookSession state];
+    [self keepBookPosition];
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setObject:[[bookPlayback book] identifier] ?: @"" forKey:PlayerDefaultsAudiobook];
+    [defaults setBool:state == PlayerPlaybackPlaying || state == PlayerPlaybackOpening
+               forKey:PlayerDefaultsAudiobookPlaying];
+}
+
+#pragma mark - Layout
+
+// Bottom up like the podcast screens: transport, volume and status at the
+// bottom; on a book's screen its timeline and bookmarks above them, the
+// chapters taking the rest under a row with Back, the speed and Add
+// Bookmark
+- (void)layoutAudiobookMode
+{
+    NSRect bounds = [contentView bounds];
+    CGFloat W = NSWidth(bounds);
+    CGFloat H = NSHeight(bounds);
+    CGFloat left = METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat right = W - METRICS_CONTENT_SIDE_MARGIN;
+
+    // The same rows as Radio's and Podcasts', so nothing moves on switching
+    CGFloat y = [self layoutStreamControlsFrom:left to:right];
+
+    CGFloat top = H - METRICS_CONTENT_TOP_MARGIN;
+    if (shownBook == nil) {
+        [bookScrollView setFrame:NSMakeRect(left, y, right - left, top - y)];
+    } else {
+        [self layoutTimelineRowFrom:left to:right y:y];
+        [bookTimelineView setFrame:[podcastTimelineView frame]];
+        y += [self timelineRowHeight] + METRICS_SPACE_12;
+        [bookmarkScrollView setFrame:NSMakeRect(left, y, right - left, kBookmarksHeight)];
+        y += kBookmarksHeight + METRICS_SPACE_12;
+
+        // Back at the left; the speed and Add Bookmark at the right, as far
+        // apart as push and pop-up buttons go
+        CGFloat rowY = top - METRICS_BUTTON_HEIGHT;
+        [booksBackButton setFrameOrigin:NSMakePoint(left, rowY)];
+        CGFloat x = right - NSWidth([addBookmarkButton frame]);
+        [addBookmarkButton setFrameOrigin:NSMakePoint(x, rowY)];
+        x -= METRICS_SPACE_12 + NSWidth([speedPopUp frame]);
+        [speedPopUp setFrameOrigin:NSMakePoint(x, rowY)];
+        [chapterScrollView setFrame:NSMakeRect(left, y, right - left, rowY - METRICS_SPACE_12 - y)];
+    }
+    // The carousel's GL subwindow stays on screen when hidden
+    [self setPictureFrame:NSZeroRect];
+}
+
+#pragma mark - The book that plays
+
+- (NSTimeInterval)currentBookTime
+{
+    return [bookPlayback currentTime];
+}
+
+// Kept in the playback memory and written out: on pause, stop, quit,
+// switching books and every little while as it plays
+- (void)keepBookPosition
+{
+    [bookPlayback keepPosition];
+    [[self library] save];
+}
+
+- (void)bookSaveTimerFired:(NSTimer *)timer
+{
+    [self keepBookPosition];
+    [bookTableView reloadData];
+}
+
+- (void)runBookSaveTimer:(BOOL)run
+{
+    if (!run) {
+        [bookSaveTimer invalidate];
+        bookSaveTimer = nil;
+        return;
+    }
+    if (!bookSaveTimer) {
+        bookSaveTimer = [NSTimer scheduledTimerWithTimeInterval:kBookSaveInterval target:self
+                                                       selector:@selector(bookSaveTimerFired:)
+                                                       userInfo:nil repeats:YES];
+    }
+}
+
+- (void)playBook:(Audiobook *)book atTime:(NSTimeInterval)time
+{
+    if (!book) {
+        return;
+    }
+    [[NSUserDefaults standardUserDefaults] setObject:[book identifier] forKey:PlayerDefaultsAudiobook];
+    [bookPlayback playBook:book atTime:time];
+    [[self library] save];
+    [self showBook:book];
+    [self render];
+}
+
+- (void)seekBookTo:(NSTimeInterval)time
+{
+    [bookPlayback seekToTime:time];
+    [self renderPosition];
+}
+
+- (Audiobook *)selectedListedBook
+{
+    NSInteger row = [bookTableView selectedRow];
+    NSArray *books = [[self library] books];
+    return row >= 0 && (NSUInteger)row < [books count] ? [books objectAtIndex:(NSUInteger)row] : nil;
+}
+
+- (void)audiobookPlayPause
+{
+    PlayerPlaybackState state = [bookSession state];
+    Audiobook *chosen = shownBook ?: [self selectedListedBook] ?: [bookPlayback book];
+    BOOL sameBook = [bookPlayback isCurrentBook:chosen];
+    if (state == PlayerPlaybackPlaying || state == PlayerPlaybackOpening) {
+        if (!sameBook && shownBook == nil && chosen) {
+            [self playBook:chosen atTime:[[self library] resumePositionOfBook:chosen]];
+            return;
+        }
+        [bookSession togglePlayPause];
+        [self keepBookPosition];
+        return;
+    }
+    if (state == PlayerPlaybackPaused && (sameBook || !chosen)) {
+        // After a long pause the last seconds are heard again
+        NSTimeInterval here = [self currentBookTime];
+        NSTimeInterval resume = [[self library] resumePositionOfBook:[bookPlayback book]];
+        [bookSession togglePlayPause];
+        if (resume < here - 0.5) {
+            [self seekBookTo:resume];
+        }
+        return;
+    }
+    if (chosen) {
+        [self playBook:chosen atTime:[[self library] resumePositionOfBook:chosen]];
+    }
+}
+
+- (void)audiobookStop
+{
+    [bookPlayback stop];
+    [[self library] save];
+    [self render];
+}
+
+- (void)audiobookSkipBy:(NSTimeInterval)seconds
+{
+    [bookPlayback skipBy:seconds];
+    [self renderPosition];
+}
+
+- (IBAction)previousChapter:(id)sender
+{
+    if ([bookPlayback book]) {
+        [self seekBookTo:[[bookPlayback book] previousChapterStartFromTime:[self currentBookTime]]];
+    }
+}
+
+- (IBAction)nextChapter:(id)sender
+{
+    NSTimeInterval next = [[bookPlayback book] nextChapterStartFromTime:[self currentBookTime]];
+    if ([bookPlayback book] && next >= 0) {
+        [self seekBookTo:next];
+    }
+}
+
+- (void)bookTimelineSeek:(id)sender
+{
+    [self seekBookTo:[bookTimelineView currentTime]];
+}
+
+#pragma mark - Speed
+
+- (void)setSpeedOfCurrentBook:(float)speed
+{
+    Audiobook *book = shownBook ?: [bookPlayback book];
+    if (!book) {
+        return;
+    }
+    speed = [PlayerResumeStore clampedSpeed:speed];
+    [[self library] setSpeed:speed ofBook:book];
+    [[self library] save];
+    if ([bookPlayback isCurrentBook:book]) {
+        [bookSession setPlaybackRate:speed];
+    }
+    [self showSpeed];
+    [bookTableView reloadData];
+    [self revalidateMenu];
+}
+
+- (float)speedOfShownBook
+{
+    Audiobook *book = shownBook ?: [bookPlayback book];
+    return book ? [[self library] speedOfBook:book] : 1.0f;
+}
+
+- (IBAction)setPlaybackSpeed:(id)sender
+{
+    NSInteger tag = [sender isKindOfClass:[NSPopUpButton class]] ? [[sender selectedItem] tag] : [sender tag];
+    [self setSpeedOfCurrentBook:tag / 100.0f];
+}
+
+- (IBAction)increaseSpeed:(id)sender
+{
+    [self setSpeedOfCurrentBook:[self speedOfShownBook] + kSpeedStep];
+}
+
+- (IBAction)decreaseSpeed:(id)sender
+{
+    [self setSpeedOfCurrentBook:[self speedOfShownBook] - kSpeedStep];
+}
+
+// The pop-up shows the nearest of its speeds to the book's
+- (void)showSpeed
+{
+    float speed = [self speedOfShownBook];
+    NSInteger best = 0;
+    float distance = INFINITY;
+    NSInteger i;
+    for (i = 0; i < [speedPopUp numberOfItems]; i++) {
+        float d = fabsf([[speedPopUp itemAtIndex:i] tag] / 100.0f - speed);
+        if (d < distance) {
+            distance = d;
+            best = i;
+        }
+    }
+    [speedPopUp selectItemAtIndex:best];
+}
+
+#pragma mark - Screens
+
+- (void)selectBookInList:(Audiobook *)book
+{
+    NSUInteger index = 0;
+    for (Audiobook *listed in [[self library] books]) {
+        if ([[listed identifier] isEqualToString:[book identifier]]) {
+            [bookTableView selectRowIndexes:[NSIndexSet indexSetWithIndex:index] byExtendingSelection:NO];
+            [bookTableView showRowFully:(NSInteger)index];
+            return;
+        }
+        index++;
+    }
+}
+
+- (void)showBook:(Audiobook *)book
+{
+    if (book != shownBook) {
+        [shownBook release];
+        shownBook = [book retain];
+    }
+    shownChapterIndex = NSNotFound;
+    [chapterTableView reloadData];
+    [bookmarkTableView reloadData];
+    if (book) {
+        NSMutableArray *times = [NSMutableArray array];
+        NSMutableArray *titles = [NSMutableArray array];
+        for (AudiobookChapter *chapter in [book chapters]) {
+            [times addObject:@([chapter bookStart])];
+            [titles addObject:[chapter title]];
+        }
+        [bookTimelineView setChapterTimes:times titles:titles];
+        [self showSpeed];
+        [self updateCurrentChapterMark];
+    }
+    [self render];
+    [mainWindow makeFirstResponder:book ? chapterTableView : bookTableView];
+}
+
+- (IBAction)backToBooks:(id)sender
+{
+    [self keepBookPosition];
+    [bookTableView reloadData];
+    [self showBook:nil];
+    if ([bookPlayback book]) {
+        [self selectBookInList:[bookPlayback book]];
+    }
+}
+
+- (void)openSelectedBook:(id)sender
+{
+    NSInteger row = [bookTableView clickedRow];
+    NSArray *books = [[self library] books];
+    if (row < 0) {
+        row = [bookTableView selectedRow];
+    }
+    if (row < 0 || (NSUInteger)row >= [books count]) {
+        return;
+    }
+    [self openBook:[books objectAtIndex:(NSUInteger)row]];
+}
+
+// Opening a book plays it where it was left, unless it is the one
+// playing already
+- (void)openBook:(Audiobook *)book
+{
+    if ([bookPlayback isCurrentBook:book] && [bookPlayback isActive]) {
+        [self showBook:[bookPlayback book]];
+        return;
+    }
+    [self playBook:book atTime:[[self library] resumePositionOfBook:book]];
+}
+
+- (void)playSelectedChapter:(id)sender
+{
+    NSInteger row = [chapterTableView clickedRow];
+    if (row < 0) {
+        row = [chapterTableView selectedRow];
+    }
+    if (row < 0 || !shownBook) {
+        return;
+    }
+    NSTimeInterval start = [shownBook startOfChapterAtIndex:(NSUInteger)row];
+    if ([bookPlayback book] == shownBook && [bookSession state] != PlayerPlaybackStopped
+        && [bookSession state] != PlayerPlaybackEmpty) {
+        [self seekBookTo:start];
+        if ([bookSession state] == PlayerPlaybackPaused) {
+            [bookSession togglePlayPause];
+        }
+    } else {
+        [self playBook:shownBook atTime:start];
+    }
+}
+
+- (NSArray *)shownBookmarks
+{
+    return shownBook ? [[[self library] store] bookmarksForKey:[shownBook identifier]] : @[];
+}
+
+- (void)playSelectedBookmark:(id)sender
+{
+    NSInteger row = [bookmarkTableView clickedRow];
+    NSArray *marks = [self shownBookmarks];
+    if (row < 0) {
+        row = [bookmarkTableView selectedRow];
+    }
+    if (row < 0 || (NSUInteger)row >= [marks count]) {
+        return;
+    }
+    NSTimeInterval time = [[marks objectAtIndex:(NSUInteger)row] time];
+    if ([bookPlayback book] == shownBook && [bookSession state] != PlayerPlaybackStopped
+        && [bookSession state] != PlayerPlaybackEmpty) {
+        [self seekBookTo:time];
+        if ([bookSession state] == PlayerPlaybackPaused) {
+            [bookSession togglePlayPause];
+        }
+    } else {
+        [self playBook:shownBook atTime:time];
+    }
+}
+
+- (void)updateCurrentChapterMark
+{
+    if (!shownBook || shownBook != [bookPlayback book]) {
+        return;
+    }
+    NSUInteger index = [[bookPlayback book] chapterIndexAtTime:[self currentBookTime]];
+    if (index == shownChapterIndex) {
+        return;
+    }
+    shownChapterIndex = index;
+    [chapterTableView reloadData];
+    [chapterTableView showRowFully:(NSInteger)index];
+}
+
+- (NSString *)titleOfCurrentChapter
+{
+    NSArray *chapters = [[bookPlayback book] chapters];
+    NSUInteger index = [[bookPlayback book] chapterIndexAtTime:[self currentBookTime]];
+    return index < [chapters count] ? [[chapters objectAtIndex:index] title] : nil;
+}
+
+#pragma mark - Showing state
+
+- (PlayerViewInputs)audiobookViewInputs
+{
+    PlayerViewInputs inputs = PlayerViewInputsMake(PlayerModeAudiobook);
+    inputs.browsingBooks = shownBook == nil;
+    inputs.itemName = [[bookPlayback book] title];
+    inputs.duration = [[bookPlayback book] duration];
+    inputs.position = [self currentBookTime];
+    inputs.lastError = [bookSession lastError];
+    inputs.pendingPause = [bookSession isPausePending];
+    inputs.buffering = [bookSession isBuffering];
+    inputs.dragHover = dragHover;
+    inputs.fullscreen = isFullscreen;
+    inputs.hasItems = [[[self library] books] count] > 0;
+    inputs.hasPrevious = [bookPlayback book] != nil;
+    inputs.hasNext = [bookPlayback book] != nil
+        && [[bookPlayback book] nextChapterStartFromTime:inputs.position] >= 0;
+    return inputs;
+}
+
+- (void)showAudiobookPosition:(PlayerViewState)view
+{
+    [bookTimelineView setEnabled:view.sliderEnabled];
+    [bookTimelineView setDuration:[[bookPlayback book] duration]];
+    [bookTimelineView setCurrentTime:view.sliderEnabled ? view.sliderValue : 0];
+    [self updateCurrentChapterMark];
+    PlayerPlaybackState state = [bookSession state];
+    NSString *chapter = [self titleOfCurrentChapter];
+    if (state == PlayerPlaybackPlaying && chapter) {
+        [self setRadioStatus:[NSString stringWithFormat:@"%@ - %@", [[bookPlayback book] title], chapter]];
+    }
+}
+
+- (void)audiobookSessionDidChangeState
+{
+    PlayerPlaybackState state = [bookSession state];
+    BOOL playing = state == PlayerPlaybackPlaying;
+    if (playerMode == PlayerModeAudiobook) {
+        [self runPositionTimer:playing];
+    }
+    [self runBookSaveTimer:playing];
+    [bookPlayback sessionDidChangeState];
+    if (state == PlayerPlaybackPaused || state == PlayerPlaybackStopped) {
+        [[self library] save];
+        [bookTableView reloadData];
+    }
+    if (state == PlayerPlaybackStopped && [bookPlayback book]) {
+        NSError *error = [bookSession lastError];
+        [self setRadioStatus:error
+            ? [NSString stringWithFormat:NSLocalizedString(@"Cannot play: %@", @""), [error localizedDescription]]
+            : [NSString stringWithFormat:NSLocalizedString(@"%@ - Stopped", @""), [[bookPlayback book] title]]];
+    }
+    [self render];
+}
+
+- (void)audiobookSessionDidChangeTrack
+{
+    [bookPlayback sessionDidChangeTrack];
+    [[self library] save];
+    [self updateCurrentChapterMark];
+    [self render];
+}
+
+#pragma mark - Adding and removing
+
+- (IBAction)addAudiobook:(id)sender
+{
+    NSOpenPanel *panel = [NSOpenPanel openPanel];
+    [panel setCanChooseFiles:YES];
+    [panel setCanChooseDirectories:YES];
+    [panel setAllowsMultipleSelection:YES];
+    [panel setAllowedFileTypes:[Audiobook audioExtensions]];
+    [panel setTitle:NSLocalizedString(@"Add Audiobook", @"")];
+    if ([panel runModal] != NSFileHandlingPanelOKButton) {
+        return;
+    }
+    NSMutableArray *paths = [NSMutableArray array];
+    for (NSURL *url in [panel URLs]) {
+        [paths addObject:[url path]];
+    }
+    [self addAudiobookPaths:paths];
+}
+
+// Read on a thread of its own: a folder of a hundred files takes a while
+- (void)addAudiobookPaths:(NSArray *)paths
+{
+    if ([paths count] == 0) {
+        return;
+    }
+    [self requestMode:PlayerModeRequestBook];
+    if (shownBook) {
+        [self showBook:nil];
+    }
+    booksBeingAdded += [paths count];
+    [self setRadioStatus:NSLocalizedString(@"Adding audiobook...", @"")];
+    NSArray *kept = [[paths copy] autorelease];
+    PlayerRunInBackground(^{
+        for (NSString *path in kept) {
+            Audiobook *book = [Audiobook audiobookWithContentsOfPath:path];
+            PlayerRunOnMainThread(^{
+                [self audiobookRead:book fromPath:path];
+            });
+        }
+    });
+}
+
+- (void)audiobookRead:(Audiobook *)book fromPath:(NSString *)path
+{
+    booksBeingAdded = booksBeingAdded > 0 ? booksBeingAdded - 1 : 0;
+    if (!book) {
+        [self setRadioStatus:[NSString stringWithFormat:
+            NSLocalizedString(@"\"%@\" has no audio to play.", @""), [path lastPathComponent]]];
+        return;
+    }
+    [bookCovers removeObjectForKey:[book identifier]];
+    [[self library] addBook:book];
+    [bookTableView reloadData];
+    [self rebuildAudiobookMenu];
+    if (booksBeingAdded == 0) {
+        [self setRadioStatus:[NSString stringWithFormat:NSLocalizedString(@"Added \"%@\"", @""), [book title]]];
+        if (playerMode == PlayerModeAudiobook && shownBook == nil) {
+            [self selectBookInList:book];
+        }
+    }
+    [self render];
+}
+
+- (IBAction)removeAudiobook:(id)sender
+{
+    Audiobook *book = [[(shownBook ?: [self selectedListedBook]) retain] autorelease];
+    if (!book) {
+        return;
+    }
+    // Its place and bookmarks cannot be had back
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setMessageText:[NSString stringWithFormat:
+        NSLocalizedString(@"Remove \"%@\" from Audiobooks?", @""), [book title]]];
+    [alert setInformativeText:NSLocalizedString(
+        @"Its place and bookmarks are forgotten. The files stay where they are.", @"")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Remove", @"")];
+    [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"")];
+    if ([alert runModal] != NSAlertFirstButtonReturn) {
+        return;
+    }
+    if ([bookPlayback isCurrentBook:book]) {
+        [bookPlayback forgetBook];
+    }
+    [[self library] removeBook:book];
+    [bookCovers removeObjectForKey:[book identifier]];
+    // Whatever was said of it, an error included, is said no more
+    [self setRadioStatus:[[[self library] books] count] > 0
+        ? [NSString stringWithFormat:NSLocalizedString(@"Removed \"%@\"", @""), [book title]]
+        : NSLocalizedString(@"Add audiobooks with File > Add Audiobook..., or drop them here.", @"")];
+    [self showBook:nil];
+    [bookTableView reloadData];
+    [self rebuildAudiobookMenu];
+    [self render];
+}
+
+#pragma mark - Bookmarks
+
+- (NSString *)runBookmarkNoteDialogAt:(NSString *)time
+{
+    // The one prompt of the program, so every prompt measures alike
+    return [self runTextDialogTitled:NSLocalizedString(@"Add Bookmark", @"")
+                              prompt:[NSString stringWithFormat:
+                                  NSLocalizedString(@"Bookmark at %@, with a note (optional):", @""), time]
+                         placeholder:nil
+                             okTitle:NSLocalizedString(@"Add", @"")];
+}
+
+- (IBAction)addBookmark:(id)sender
+{
+    if (![bookPlayback book]) {
+        return;
+    }
+    // Taken before the dialog, which may stay open while the book plays on
+    NSTimeInterval time = [self currentBookTime];
+    Audiobook *book = [[[bookPlayback book] retain] autorelease];
+    NSString *note = [self runBookmarkNoteDialogAt:PlayerFormatTime(time)];
+    if (!note) {
+        return;
+    }
+    [[[self library] store] addBookmarkAtTime:time note:note forKey:[book identifier]];
+    [[self library] save];
+    [bookmarkTableView reloadData];
+    [self setRadioStatus:[NSString stringWithFormat:NSLocalizedString(@"Bookmark added at %@", @""),
+                          PlayerFormatTime(time)]];
+}
+
+// Only the bookmarks' context menu has this; it acts on the row it was
+// opened on
+- (void)removeBookmark:(id)sender
+{
+    NSInteger row = [bookmarkTableView menuRow];
+    NSArray *marks = [self shownBookmarks];
+    if (row >= 0 && (NSUInteger)row < [marks count]) {
+        [[[self library] store] removeBookmark:[marks objectAtIndex:(NSUInteger)row]
+                                        forKey:[shownBook identifier]];
+        [[self library] save];
+        [bookmarkTableView reloadData];
+    }
+}
+
+#pragma mark - Audiobooks menu
+
+- (void)rebuildAudiobookMenu
+{
+    NSMenu *menu = [[[NSApp mainMenu] itemWithTag:PlayerMenuAudiobooksMenuTag] submenu];
+    NSInteger separator = [menu indexOfItemWithTag:PlayerMenuAudiobookListTag];
+    if (separator < 0) {
+        return;
+    }
+    while ([menu numberOfItems] > separator + 1) {
+        [menu removeItemAtIndex:[menu numberOfItems] - 1];
+    }
+    for (Audiobook *book in [[self library] books]) {
+        NSMenuItem *item = (NSMenuItem *)[menu addItemWithTitle:[book title]
+                                                         action:@selector(audiobookChosen:)
+                                                  keyEquivalent:@""];
+        [item setTarget:self];
+        [item setRepresentedObject:book];
+    }
+}
+
+- (void)audiobookChosen:(id)sender
+{
+    Audiobook *book = [sender representedObject];
+    [self requestMode:PlayerModeRequestBook];
+    [self selectBookInList:book];
+    [self openBook:book];
+}
+
+- (BOOL)isAudiobookMenuItem:(NSMenuItem *)item
+{
+    SEL action = [item action];
+    return action == @selector(toggleBrowseAudiobooks:) || action == @selector(addAudiobook:)
+        || action == @selector(removeAudiobook:) || action == @selector(previousChapter:)
+        || action == @selector(nextChapter:) || action == @selector(addBookmark:)
+        || action == @selector(increaseSpeed:) || action == @selector(decreaseSpeed:)
+        || action == @selector(setPlaybackSpeed:) || action == @selector(audiobookChosen:);
+}
+
+- (BOOL)validateAudiobookMenuItem:(NSMenuItem *)item
+{
+    SEL action = [item action];
+    BOOL inBooks = playerMode == PlayerModeAudiobook;
+    Audiobook *book = shownBook ?: [bookPlayback book];
+    if (action == @selector(toggleBrowseAudiobooks:)) {
+        [item setState:inBooks ? NSOnState : NSOffState];
+        return YES;
+    }
+    if (action == @selector(addAudiobook:)) {
+        return YES;
+    }
+    if (action == @selector(audiobookChosen:)) {
+        Audiobook *listed = [item representedObject];
+        [item setState:inBooks && [bookPlayback isCurrentBook:listed] ? NSOnState : NSOffState];
+        return YES;
+    }
+    if (action == @selector(removeAudiobook:)) {
+        return inBooks && (shownBook != nil || [self selectedListedBook] != nil);
+    }
+    if (action == @selector(previousChapter:) || action == @selector(addBookmark:)) {
+        return inBooks && [bookPlayback book] != nil;
+    }
+    if (action == @selector(nextChapter:)) {
+        return inBooks && [bookPlayback book] != nil
+            && [[bookPlayback book] nextChapterStartFromTime:[self currentBookTime]] >= 0;
+    }
+    float speed = [self speedOfShownBook];
+    if (action == @selector(setPlaybackSpeed:)) {
+        [item setState:fabsf([item tag] / 100.0f - speed) < 0.01f ? NSOnState : NSOffState];
+        return inBooks && book != nil;
+    }
+    if (action == @selector(increaseSpeed:)) {
+        return inBooks && book != nil && speed < PlayerResumeMaximumSpeed;
+    }
+    return inBooks && book != nil && speed > PlayerResumeMinimumSpeed;
+}
+
+#pragma mark - Tables
+
+- (NSImage *)coverOfBook:(Audiobook *)book
+{
+    NSImage *image = [bookCovers objectForKey:[book identifier]];
+    if (image) {
+        return image;
+    }
+    if ([book coverPath]) {
+        image = [[[NSImage alloc] initWithContentsOfFile:[book coverPath]] autorelease];
+    }
+    if (!image && [book coverMediaPath]) {
+        NSData *data = [[PlayerMediaInfo infoForItem:[book coverMediaPath]] artwork];
+        image = data ? [[[NSImage alloc] initWithData:data] autorelease] : nil;
+    }
+    if (!image) {
+        image = [self placeholderCoverWithTitle:[book title]];
+    }
+    [bookCovers setObject:image forKey:[book identifier]];
+    return image;
+}
+
+- (NSInteger)audiobookNumberOfRowsInTableView:(NSTableView *)tableView
+{
+    if (tableView == bookTableView) {
+        return (NSInteger)[[[self library] books] count];
+    }
+    if (tableView == chapterTableView) {
+        return (NSInteger)[[shownBook chapters] count];
+    }
+    if (tableView == bookmarkTableView) {
+        return (NSInteger)[[self shownBookmarks] count];
+    }
+    return 0;
+}
+
+- (id)audiobookTableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)column
+                     row:(NSInteger)row
+{
+    NSString *identifier = [column identifier];
+    if (row < 0) {
+        return nil;
+    }
+    if (tableView == bookTableView) {
+        NSArray *books = [[self library] books];
+        if ((NSUInteger)row >= [books count]) {
+            return nil;
+        }
+        Audiobook *book = [books objectAtIndex:(NSUInteger)row];
+        if ([identifier isEqualToString:@"cover"]) {
+            return [self coverOfBook:book];
+        }
+        if ([identifier isEqualToString:@"title"]) {
+            return [book title];
+        }
+        if ([identifier isEqualToString:@"author"]) {
+            return [[book author] length] > 0 ? [book author] : NSLocalizedString(@"Unknown Author", @"");
+        }
+        NSString *text = [[self library] progressTextOfBook:book];
+        float speed = [[self library] speedOfBook:book];
+        return fabsf(speed - 1.0f) < 0.01f ? text : [NSString stringWithFormat:@"%@ (%gx)", text, speed];
+    }
+    if (tableView == chapterTableView) {
+        NSArray *chapters = [shownBook chapters];
+        if ((NSUInteger)row >= [chapters count]) {
+            return nil;
+        }
+        AudiobookChapter *chapter = [chapters objectAtIndex:(NSUInteger)row];
+        if ([identifier isEqualToString:@"number"]) {
+            return [NSString stringWithFormat:@"%ld", (long)row + 1];
+        }
+        if ([identifier isEqualToString:@"title"]) {
+            return [chapter title];
+        }
+        return PlayerFormatTime([chapter duration]);
+    }
+    if (tableView == bookmarkTableView) {
+        NSArray *marks = [self shownBookmarks];
+        if ((NSUInteger)row >= [marks count]) {
+            return nil;
+        }
+        PlayerBookmark *mark = [marks objectAtIndex:(NSUInteger)row];
+        if ([identifier isEqualToString:@"time"]) {
+            return PlayerFormatTime([mark time]);
+        }
+        if ([identifier isEqualToString:@"chapter"]) {
+            NSArray *chapters = [shownBook chapters];
+            NSUInteger index = [shownBook chapterIndexAtTime:[mark time]];
+            return index < [chapters count] ? [[chapters objectAtIndex:index] title] : @"";
+        }
+        return [mark note];
+    }
+    return nil;
+}
+
+// The chapter playing is drawn bold; cells draw no background of their
+// own over the alternating rows
+- (void)audiobookTableView:(NSTableView *)tableView willDisplayCell:(id)cell
+            forTableColumn:(NSTableColumn *)column row:(NSInteger)row
+{
+    if ([cell respondsToSelector:@selector(setDrawsBackground:)]) {
+        [cell setDrawsBackground:NO];
+    }
+    if ([cell respondsToSelector:@selector(setTextColor:)]) {
+        [cell setTextColor:[tableView isRowSelected:row]
+            ? [NSColor selectedTextColor] : [NSColor controlTextColor]];
+    }
+    if (tableView == bookTableView && [cell isKindOfClass:[PlayerProgressCell class]]) {
+        NSArray *books = [[self library] books];
+        if (row >= 0 && (NSUInteger)row < [books count]) {
+            [cell setProgress:[[self library] progressOfBook:[books objectAtIndex:(NSUInteger)row]]];
+            [cell setOnSelection:[tableView isRowSelected:row]];
+        }
+    }
+    if (tableView == chapterTableView && [cell respondsToSelector:@selector(setFont:)]) {
+        BOOL current = shownBook == [bookPlayback book] && (NSUInteger)row == shownChapterIndex;
+        [cell setFont:current ? METRICS_FONT_SYSTEM_BOLD_13 : METRICS_FONT_SYSTEM_REGULAR_13];
+    }
+}
+
+@end

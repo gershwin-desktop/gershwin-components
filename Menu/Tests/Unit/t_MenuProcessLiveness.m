@@ -43,8 +43,14 @@ int main(void)
 #if defined(__linux__) || defined(__FreeBSD__)
     PASS(!MenuProcessIsAlive(child), "an ended child not yet reaped has ended");
 #endif
+#if defined(__linux__)
+    PASS(MenuProcessNamedByWindow(child) == 0,
+         "a number without a program behind it is no window's process");
+#endif
     waitpid(child, NULL, 0);
     PASS(!MenuProcessIsAlive(child), "a reaped child is gone");
+    PASS(MenuProcessNamedByWindow(getpid()) == getpid(), "a program of this user is");
+    PASS(MenuProcessNamedByWindow(0) == 0, "no number, no process");
   END_SET("processes")
 
   [pool release];

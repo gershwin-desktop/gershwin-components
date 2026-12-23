@@ -530,3 +530,13 @@ NSString *MenuQuitProgramTitleOfItem(NSMenuItem *item, NSArray *taken)
     }
     return [item title];
 }
+
+NSMenu *MenuQuitProgramMenuOfItem(NSMenuItem *item, NSArray *taken)
+{
+    for (NSDictionary *entry in taken) {
+        if ([entry objectForKey:@"item"] == item) {
+            return [entry objectForKey:@"menu"];
+        }
+    }
+    return [item menu];
+}

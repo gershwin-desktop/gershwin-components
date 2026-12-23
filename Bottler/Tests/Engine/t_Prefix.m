@@ -1,0 +1,124 @@
+/* t_Prefix.m - paths, personal folders, text size and environment of one
+   program's Windows folder, and what the launcher passes on; no Wine runs.
+
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+#import "BTTestFolder.h"
+#import "Testing.h"
+#import "BTLaunchArguments.h"
+#import "BTPrefix.h"
+
+int main(void)
+{
+    NSAutoreleasePool *pool = [NSAutoreleasePool new];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *root = newTestFolder();
+    NSString *folder = [root stringByAppendingPathComponent:@"Windows"];
+    NSString *home = [NSString stringWithFormat:@"drive_c/users/%@", NSUserName()];
+    BTPrefix *prefix = [[[BTPrefix alloc] initWithDirectory:folder wineDirectory:@"/opt/wine"] autorelease];
+    NSError *error = nil;
+
+    putPrefix(folder);
+    NSString *program = [folder stringByAppendingPathComponent:@"drive_c/Program Files/P/p.exe"];
+    PASS_EQUAL([prefix windowsPathForPath:program], @"C:\\Program Files\\P\\p.exe", "a path in the Windows folder");
+    PASS_EQUAL([prefix windowsPathForPath:@"/home/me/a b.txt"], @"Z:\\home\\me\\a b.txt", "any other path");
+    PASS_EQUAL([prefix pathForWindowsPath:@"c:\\PROGRAM files/p\\P.EXE"], program, "found without regard to case");
+    PASS([prefix pathForWindowsPath:@"C:\\none.exe"] == nil && [prefix pathForWindowsPath:@"D:\\p.exe"] == nil
+         && [prefix pathForWindowsPath:@""] == nil && [prefix pathForWindowsPath:nil] == nil,
+         "nothing for what does not exist");
+
+    NSString *document = putFile(root, @"my letter.txt", @"letter");
+    NSArray *given = @[@"-GSFilePath", document, @"-autolaunch", @"YES", @"-NSHost", @"x", document,
+                       @"/nonexistent", @"-GSOpenURL", @"https://example.org/", @"/S", @"-GSFilePath"];
+    NSString *windowsDocument = [prefix windowsPathForPath:document];
+    PASS_EQUAL(BTLaunchArguments(given, nil, prefix),
+               (@[windowsDocument, windowsDocument, @"/nonexistent", @"https://example.org/", @"/S"]),
+               "documents become Windows paths, the desktop's own options go");
+    PASS_EQUAL(BTLaunchArguments(@[@"-GSFilePath", document, @"-GSFilePath", @"/a.pdf"],
+                                 @{ @"txt": @[@"--read", @"file=%1"] }, prefix),
+               (@[@"--read", [@"file=" stringByAppendingString:windowsDocument], @"Z:\\a.pdf"]),
+               "a document is opened the way the program asked for");
+
+    NSDictionary *environment = [prefix environmentWithBase:@{ @"LANG": @"de_DE.UTF-8", @"WINEARCH": @"win32",
+                                                               @"WINEPREFIX": @"/other" }];
+    PASS([[environment objectForKey:@"WINEPREFIX"] isEqual:folder] && [environment objectForKey:@"WINEARCH"] == nil
+         && [environment objectForKey:@"LC_ALL"] == nil, "a UTF-8 locale stays, settings for another Wine go");
+    environment = [prefix environmentWithBase:@{ @"LANG": @"de_DE.UTF-8", @"LC_ALL": @"C" }];
+    PASS_EQUAL([environment objectForKey:@"LC_ALL"], @"C.UTF-8", "a locale without UTF-8 is replaced");
+    PASS_EQUAL([environment objectForKey:@"WINEDLLOVERRIDES"], @"winemenubuilder.exe=d", "Wine makes no menu entries");
+    [prefix setHiddenLibraries:@[@"speech", @"fax"]];
+    PASS_EQUAL([[prefix environmentWithBase:@{}] objectForKey:@"WINEDLLOVERRIDES"],
+               @"winemenubuilder.exe,speech,fax=d", "libraries can be hidden");
+    [prefix setHiddenLibraries:nil];
+    PASS_EQUAL([[prefix environmentWithBase:@{}] objectForKey:@"LC_ALL"], @"C.UTF-8", "as is a missing one");
+    PASS(![prefix isRunning], "nothing is running");
+
+    /* As Wine makes it. */
+    NSString *devices = [folder stringByAppendingPathComponent:@"dosdevices"];
+    [fm createDirectoryAtPath:devices withIntermediateDirectories:YES attributes:nil error:NULL];
+    symlink("../drive_c", [[devices stringByAppendingString:@"/c:"] fileSystemRepresentation]);
+    PASS([prefix prepareDrivesWithError:&error], "the drives can be made");
+    NSString *drives = linkAt(devices);
+    PASS([drives hasPrefix:@"/tmp/"], "outside of the application");
+    PASS_EQUAL(linkAt([drives stringByAppendingString:@"/c:"]), [folder stringByAppendingPathComponent:@"drive_c"],
+               "drive C is the application's own");
+    PASS_EQUAL(linkAt([drives stringByAppendingString:@"/z:"]), @"/", "drive Z is everything");
+    NSString *moved = [root stringByAppendingPathComponent:@"Moved"];
+    [fm moveItemAtPath:folder toPath:moved error:NULL];
+    BTPrefix *other = [[[BTPrefix alloc] initWithDirectory:moved wineDirectory:@"/opt/wine"] autorelease];
+    PASS([other prepareDrivesWithError:&error]
+         && [linkAt([drives stringByAppendingString:@"/c:"]) isEqual:[moved stringByAppendingPathComponent:@"drive_c"]],
+         "a moved application is followed");
+    NSString *copy = [root stringByAppendingPathComponent:@"Copy"];
+    [fm copyItemAtPath:moved toPath:copy error:NULL];
+    BTPrefix *second = [[[BTPrefix alloc] initWithDirectory:copy wineDirectory:@"/opt/wine"] autorelease];
+    PASS([second prepareDrivesWithError:&error]
+         && ![linkAt([copy stringByAppendingPathComponent:@"dosdevices"]) isEqual:drives]
+         && [linkAt([drives stringByAppendingString:@"/c:"]) hasPrefix:moved], "a copy has its own drives");
+    PASS([fm removeItemAtPath:copy error:NULL] && ![fm fileExistsAtPath:copy], "and can be removed");
+    [fm moveItemAtPath:moved toPath:folder error:NULL];
+
+    putFile(folder, @"user.reg", @"WINE REGISTRY Version 2\n\n[Control Panel\\\\Desktop] 1\n#time=1\n");
+    PASS([prefix setDotsPerInch:192 error:&error]
+         && [readFile([folder stringByAppendingPathComponent:@"user.reg"]) rangeOfString:@"\"LogPixels\"=dword:000000c0"].length > 0,
+         "the text size is stored");
+    PASS([prefix addUserSettings:@"\n[Software\\\\Test]\n\"One\"=\"1\"\n" error:&error]
+         && [readFile([folder stringByAppendingPathComponent:@"user.reg"]) hasSuffix:@"\n\n[Software\\\\Test]\n\"One\"=\"1\"\n"]
+         && [readFile([folder stringByAppendingPathComponent:@"user.reg"]) hasPrefix:@"WINE REGISTRY"],
+         "a section is added");
+
+    putFile(folder, [home stringByAppendingPathComponent:@"Documents/Desktop.ini"], @"");
+    putFile(folder, [home stringByAppendingPathComponent:@"Documents/Samples/one.txt"], @"sample");
+    putFile(folder, [home stringByAppendingPathComponent:@"Desktop/P.lnk"], @"shortcut");
+    putFile(folder, [home stringByAppendingPathComponent:@"Documents/P/new"], @"new");
+    putFile(folder, [home stringByAppendingPathComponent:@"Documents/P/kept"], @"installer's");
+    putFile(root, @"Home/Documents/P/kept", @"mine");
+    [fm createDirectoryAtPath:[folder stringByAppendingPathComponent:[home stringByAppendingPathComponent:@"Documents/Shots"]]
+        withIntermediateDirectories:YES attributes:nil error:NULL];
+    NSDictionary *personal = @{ @"Documents": [root stringByAppendingPathComponent:@"Home/Documents"],
+                                @"Desktop": [root stringByAppendingPathComponent:@"Home/Desktop"],
+                                @"Videos": [root stringByAppendingPathComponent:@"Home/Movies"] };
+    PASS([prefix linkPersonalFolders:personal error:&error], "personal folders can be linked");
+    for (NSString *name in personal) {
+        PASS_EQUAL(linkAt([[folder stringByAppendingPathComponent:home] stringByAppendingPathComponent:name]),
+                   [personal objectForKey:name], "%s leads to the person's own", [name UTF8String]);
+    }
+    PASS_EQUAL(readFile([root stringByAppendingPathComponent:@"Home/Documents/Samples/one.txt"]), @"sample",
+               "what an installer put there is kept");
+    PASS([readFile([root stringByAppendingPathComponent:@"Home/Documents/P/new"]) isEqual:@"new"]
+         && [readFile([root stringByAppendingPathComponent:@"Home/Documents/P/kept"]) isEqual:@"mine"],
+         "folders are joined, the person's files stay");
+    PASS(![fm fileExistsAtPath:[root stringByAppendingPathComponent:@"Home/Documents/Shots"]],
+         "empty folders are not brought");
+    PASS([[fm contentsOfDirectoryAtPath:[personal objectForKey:@"Desktop"] error:NULL] count] == 0,
+         "a shortcut does not reach the desktop");
+    PASS([prefix linkPersonalFolders:personal error:&error]
+         && readFile([root stringByAppendingPathComponent:@"Home/Documents/Samples/one.txt"]) != nil,
+         "linking twice changes nothing");
+
+    [fm removeItemAtPath:root error:NULL];
+    [pool release];
+    return 0;
+}

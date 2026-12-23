@@ -2,8 +2,9 @@
 
 A small D-Bus message bus daemon for the session bus and the system bus. It
 passes messages and keeps track of names and match rules; it has no policy
-language, no XML configuration and no service activation. It is plain C
-(about 3700 lines), single threaded around `poll(2)`, and needs nothing but
+language and no XML configuration, and it starts services only from
+`*.service` files (see "Service activation"). It is plain C
+(about 4600 lines), single threaded around `poll(2)`, and needs nothing but
 libc. It is written for Linux, FreeBSD and OpenBSD and so far built and
 tested on Linux only.
 
@@ -16,7 +17,7 @@ tested on Linux only.
 
 Other options: `--print-address[=FD]`, `--print-pid[=FD]`, `--pid-file=FILE`,
 `--fork`/`--nofork`, `--syslog`, `--verbose`, `--version`,
-`--system-uid-max=UID`, `--owner-group=GROUP`. `--config-file` and
+`--system-uid-max=UID`, `--owner-group=GROUP`, `--servicedir=DIR` (repeatable). `--config-file` and
 `--nopidfile` are accepted and ignored, so init scripts written for
 dbus-daemon keep working. Addresses: `unix:path=`, `unix:abstract=` (Linux),
 `unix:tmpdir=`, `unix:dir=`, `unix:runtime=yes`. SIGTERM and SIGINT stop the
@@ -82,13 +83,57 @@ minibus (`Tests/README.md`; `gmake check` runs it).
 - `org.freedesktop.DBus.Monitoring.BecomeMonitor`, Introspectable,
   Properties (`Features`, `Interfaces`), Peer (`Ping`, `GetMachineId`).
 - `NoReply` to callers whose callee disconnects without answering.
+- Service activation (next section).
+
+## Service activation
+
+The bus starts a service when a client asks for it, from the `*.service` files
+found in the service directories. They are scanned once at startup. `--system`
+searches `/usr/local/share/dbus-1/system-services` and then
+`/usr/share/dbus-1/system-services`; `--session` and a bare address search
+nothing, so they do not activate anything. Each `--servicedir=DIR` is appended
+to the list; for a name in several directories the first one wins. A missing
+directory is skipped, an unreadable one stops the bus from starting.
+
+A file needs `Name=` and `Exec=` in the `[D-BUS Service]` section (otherwise it
+is skipped); `User=` is honored and all other keys, such as `SystemdService=`,
+are ignored. `Exec` is split at whitespace, a double quoted word may contain
+blanks and, inside the quotes, a backslash escapes a quote or a backslash. No
+shell is involved.
+
+- `ListActivatableNames` lists the bus and every service name.
+- `StartServiceByName` of a name without service file is `ServiceUnknown`
+  (also when somebody owns the name), of a name that is owned `2`. Otherwise the
+  service is started and the reply `1` comes when the name has an owner.
+- A method call to an unowned name with a service file starts the service as
+  well and waits for it, unless the caller set `NO_AUTO_START` (then the
+  answer is `NameHasNoOwner`, as in dbus-daemon). At most 64 calls and 8 MiB
+  wait per name (`LimitsExceeded` beyond that); they are delivered in order
+  when the name gets an owner. Calls of a client that disconnects meanwhile are
+  dropped.
+- A start fails with `Spawn.ChildExited` (the child exited with a status other
+  than 0 or was killed before the name appeared), `Spawn.ExecFailed` (exec,
+  setuid or an unknown or not permitted `User=`) or `TimedOut` (25 seconds
+  without an owner). Callers waiting for the name get that error, calls that
+  expect no reply are dropped. A child that exits with status 0 is not a
+  failure, daemons fork and the parent leaves. At most 64 services start at
+  once; one start per name.
+- The child has only descriptors 0 to 2, all on `/dev/null`, default signal
+  handlers and mask, and `DBUS_STARTER_BUS_TYPE` (`system` or `session`) and
+  `DBUS_STARTER_ADDRESS` (the first listening address) in its environment.
+
+Limitation: starting a service whose `User=` is another user needs minibus to
+run as root (it does `initgroups`, `setgid`, `setuid`). A minibus that was
+dropped to an unprivileged user with `--user`, or started by one, cannot start
+such services: they fail with `Spawn.ExecFailed`; run them from the init system
+instead. Waiting for `exec` blocks the bus for the time the `exec` takes.
 
 ## Deliberate differences from dbus-daemon
 
-- No service activation: `StartServiceByName` answers `ServiceUnknown`,
-  `ListActivatableNames` lists only the bus itself (as dbus-daemon does when
-  it has no service files), `UpdateActivationEnvironment` is accepted and
-  does nothing.
+- Service activation is bare: no `SystemdService=`, no activation environment
+  (`UpdateActivationEnvironment` is accepted and does nothing), no reload of the
+  service files (`ReloadConfig` does nothing), no `ActivatableServicesChanged`
+  signal, no activation through a setuid helper.
 - No configuration file and no policy (see above). `ReloadConfig` does nothing.
 - No `org.freedesktop.DBus.Debug.Stats` interface; `Features` is empty.
 - The bus id from `GetId` is the GUID of the SASL `OK` line.
@@ -126,12 +171,11 @@ message are looked up once for all match rules; and the loop sleeps in
 `Tests/system-sandbox.sh` starts avahi-daemon, upowerd and NetworkManager
 against a system bus inside private mount and network namespaces and queries
 them (busctl, nmcli, avahi-browse/publish, dbus-monitor, a service restart).
-With minibus every answer is the same as with dbus-daemon. What differs is
-activation: dbus-daemon starts `nm-dispatcher`, `polkitd`, `wpa_supplicant`
-and `login1` on demand, minibus does not, so a system using minibus as its
-system bus has to start the services it needs from its init system
-(for example `nm-dispatcher --persist` for NetworkManager's dispatcher
-scripts, `wpa_supplicant -u`, elogind).
+With minibus every answer is the same as with dbus-daemon. Activation was
+not implemented when this was measured, so these runs started `nm-dispatcher`,
+`polkitd`, `wpa_supplicant` and `login1` from the init system (for example
+`nm-dispatcher --persist`, `wpa_supplicant -u`, elogind); with `--system` minibus
+now starts services from the system service directories itself.
 
 On a Gershwin Live system (Devuan 6 in QEMU, with a persistence disk so the
 change survives a reboot) the init script `/etc/init.d/dbus` was changed to

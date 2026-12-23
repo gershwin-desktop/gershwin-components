@@ -47,6 +47,22 @@
 /// the start and the end of a title stay readable.
 NSTextField *PlayerMakeLabel(NSFont *font);
 
+/// The height LABEL needs to show all of its text, wrapped, WIDTH wide;
+/// even, so what follows it stays on the 2 px grid.
+CGFloat PlayerLabelHeight(NSTextField *label, CGFloat width);
+
+/// A push button METRICS_BUTTON_HEIGHT high, its title METRICS_SPACE_24
+/// from each side and at least METRICS_BUTTON_MIN_WIDTH wide.
+NSButton *PlayerMakePushButton(NSString *title);
+
+/// Makes a pop-up button wide enough for its longest item, and at least
+/// MINWIDTH, METRICS_BUTTON_HEIGHT high.
+void PlayerFitPopUp(NSPopUpButton *popUp, CGFloat minWidth);
+
+/// Puts a dialog where an alert comes down: centered on OVER (the screen
+/// without it), a little below its top.
+void PlayerPlaceDialog(NSWindow *dialog, NSWindow *over);
+
 /// A seek bar: a track with a playhead at the current time and small tick
 /// marks for chapters. Click or drag anywhere to scrub; -action fires once
 /// the mouse goes up, the same "seek once, not while dragging" rule
@@ -78,6 +94,45 @@ NSTextField *PlayerMakeLabel(NSFont *font);
 /// length; nil/empty draws no marks.
 - (void)setChapterTimes:(NSArray *)times titles:(NSArray *)titles;
 @end
+
+/// A table whose context menu acts on the row right-clicked: that row is
+/// chosen and kept in -menuRow; no menu shows below the rows.
+@interface PlayerContextTableView : NSTableView
+{
+    NSInteger _menuRow;
+    NSInteger _pendingRow;     // to show once the list has a size
+}
+/// The row of the last context menu, -1 if none.
+@property (nonatomic, readonly) NSInteger menuRow;
+/// Scrolls so that the whole row is in view, none of it under the header
+/// or past the edge; asked before the list is laid out, once it is.
+- (void)showRowFully:(NSInteger)row;
+@end
+
+/// Text with a thin bar below it of how much of something is done, such as
+/// the time left of an audiobook and how much of it is heard.
+@interface PlayerProgressCell : NSTextFieldCell
+{
+    double _progress;
+    BOOL _onSelection;
+}
+/// 0 to 1.
+@property (nonatomic, assign) double progress;
+/// Drawn on a selected row: the bar is drawn light, as the text is.
+@property (nonatomic, assign) BOOL onSelection;
+/// Where the bar goes in a cell of this frame.
+- (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped;
+@end
+
+/// Lays out the Volume: label, the volume slider and the Mute checkbox as
+/// one group centered on midX, the slider's top at y + its height.
+void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
+                           CGFloat sliderWidth, CGFloat midX, CGFloat y);
+
+/// The frame for a view drawn in an X subwindow of its own, such as the
+/// carousel's: X refuses a window of no size, so one hidden or of no size
+/// is parked as a single pixel outside the window instead.
+NSRect PlayerSubwindowFrame(NSRect frame, BOOL hidden);
 
 /// Asks the window manager to show the window full screen (above the menu
 /// bar and the Dock, without titlebar) or to bring it back; the window

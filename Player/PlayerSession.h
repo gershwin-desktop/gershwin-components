@@ -54,6 +54,7 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
     NSTimeInterval _crossfadeDuration;  // negative: _fadeDuration
     NSTimeInterval _outgoingFade;       // how long _outgoing fades out
     BOOL _handingOver;                  // a track that ends opens the next
+    BOOL _playedThrough;                // the last stop was the list's end
     PlayerMediaFactory _mediaFactory;
     NSMutableArray *_fadingMedia; // tracks fading out under the current one
     // Audible while the next item opens; it fades out once that one plays
@@ -66,6 +67,7 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
     // (a media player reporting before -playURL: returns): handled after
     NSMutableArray *_queuedEvents;
     BOOL _handling;
+    float _playbackRate;
 }
 
 @property (nonatomic, assign) id<PlayerSessionDelegate> delegate;
@@ -91,6 +93,10 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// Every item is joined live, in the middle (radio): each fades in once it
 /// plays.  Otherwise only stream URLs do; a track starts at full volume.
 @property (nonatomic, assign) BOOL fadesInEveryItem;
+/// How fast every item plays, 1 being normal (see StreamPlayer); kept
+/// for the items opened later.  Media players that cannot change speed
+/// play at normal speed.
+@property (nonatomic, assign) float playbackRate;
 /// The player of the current item.
 @property (nonatomic, readonly) id<MediaPlayback> media;
 
@@ -107,6 +113,10 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// follow in a fresh random order.  Unlike -openItems:, a failure is
 /// shown in the window only.
 - (void)playItems:(NSArray *)items fromIndex:(NSUInteger)index;
+/// The same, starting that item at the time (seconds into it); < 0 plays
+/// it from its beginning.  Shuffle is not applied: the items play in the
+/// order given (the chapters of a book).
+- (void)playItems:(NSArray *)items fromIndex:(NSUInteger)index atTime:(NSTimeInterval)time;
 /// Plays the given playlist item unless it is already the one playing.
 /// Returns NO if there is no such item.
 - (BOOL)playItemAtIndex:(NSUInteger)index;
@@ -132,6 +142,12 @@ typedef id<MediaPlayback> (^PlayerMediaFactory)(void);
 /// Pause was pressed while opening: the item lands paused once open.
 - (BOOL)isPausePending;
 - (NSTimeInterval)currentTime;
+/// YES when playback stopped because the last item played to its end,
+/// not because of Stop or a failure; NO again once anything else plays.
+- (BOOL)playedThrough;
+/// Where the current item plays, or, while it opens, where it will start;
+/// 0 when nothing is open or opening.
+- (NSTimeInterval)position;
 - (NSTimeInterval)duration;
 - (BOOL)hasVideo;
 /// The size in pixels the picture is shown at (see StreamPlayer).

@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_MediaRemote t_PlayerMediaInfo t_PlayerMenu t_PlayerPlaybackMachine t_PlayerPlaylist t_PlayerSession t_PlayerSessionMedia t_PlayerToolbar t_PlayerViews t_PlayerViewState t_PodcastFeedParser t_Podcast t_RadioManager t_StreamPlayer
+TEST_TOOL_NAME =  t_Audiobook t_AudiobookPlayback t_MediaRemote t_PlayerMediaInfo t_PlayerMenu t_PlayerPlaybackMachine t_PlayerPlaylist t_PlayerResumeStore t_PlayerSession t_PlayerSessionMedia t_PlayerTimeStretch t_PlayerToolbar t_PlayerViews t_PlayerViewState t_PodcastFeedParser t_Podcast t_RadioManager t_StreamPlayer
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -21,13 +21,17 @@ ADDITIONAL_OBJCFLAGS += -Wno-deprecated
 ADDITIONAL_OBJCCFLAGS += -Wno-deprecated
 
 
+t_Audiobook_OBJC_FILES=t_Audiobook.m
+t_AudiobookPlayback_OBJC_FILES=t_AudiobookPlayback.m
 t_MediaRemote_OBJC_FILES=t_MediaRemote.m
 t_PlayerMediaInfo_OBJC_FILES=t_PlayerMediaInfo.m
 t_PlayerMenu_OBJC_FILES=t_PlayerMenu.m
 t_PlayerPlaybackMachine_OBJC_FILES=t_PlayerPlaybackMachine.m
 t_PlayerPlaylist_OBJC_FILES=t_PlayerPlaylist.m
+t_PlayerResumeStore_OBJC_FILES=t_PlayerResumeStore.m
 t_PlayerSession_OBJC_FILES=t_PlayerSession.m
 t_PlayerSessionMedia_OBJC_FILES=t_PlayerSessionMedia.m
+t_PlayerTimeStretch_OBJC_FILES=t_PlayerTimeStretch.m
 t_PlayerToolbar_OBJC_FILES=t_PlayerToolbar.m
 t_PlayerViews_OBJC_FILES=t_PlayerViews.m
 t_PlayerViewState_OBJC_FILES=t_PlayerViewState.m

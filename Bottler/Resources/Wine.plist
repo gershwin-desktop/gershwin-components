@@ -1,0 +1,35 @@
+{
+    Version = "11.0-2";
+    Parts = (
+        {
+            URL = "https://github.com/Kron4ek/Wine-Builds/releases/download/11.0/wine-11.0-amd64-wow64.tar.xz";
+            SHA256 = "39574efa1132c3ca0d5c77dd2eddbe4a49cca0d6cc2c290ff4924493a1c40314";
+            Size = 73144724;
+            Folder = "";
+        },
+        {
+            URL = "https://dl.winehq.org/wine/wine-mono/10.4.1/wine-mono-10.4.1-x86.tar.xz";
+            SHA256 = "a16606ef0724202e6a6848ece6e0cbba64d11e2f11aefe744af1d93c6d9f99bb";
+            Size = 39590692;
+            Folder = "share/wine/mono";
+        },
+        {
+            URL = "https://dl.winehq.org/wine/wine-gecko/2.47.4/wine-gecko-2.47.4-x86.tar.xz";
+            SHA256 = "2cfc8d5c948602e21eff8a78613e1826f2d033df9672cace87fed56e8310afb6";
+            Size = 43025064;
+            Folder = "share/wine/gecko";
+        },
+        {
+            URL = "https://dl.winehq.org/wine/wine-gecko/2.47.4/wine-gecko-2.47.4-x86_64.tar.xz";
+            SHA256 = "fd88fc7e537d058d7a8abf0c1ebc90c574892a466de86706a26d254710a82814";
+            Size = 41935496;
+            Folder = "share/wine/gecko";
+        },
+        {
+            URL = "https://raw.githubusercontent.com/Winetricks/winetricks/20260125/src/winetricks";
+            SHA256 = "431f82fc74000e6c864409f1d8fb495d696c03928808e3e8acffc45179312a7b";
+            Size = 830687;
+            Folder = "share/bottler/winetricks";
+        }
+    );
+}

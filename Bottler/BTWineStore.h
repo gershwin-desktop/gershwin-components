@@ -1,0 +1,56 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+#import "BTDownload.h"
+
+extern NSString * const BTWineStoreErrorDomain;
+
+typedef NS_ENUM(NSInteger, BTWineStoreError) {
+    BTWineStoreErrorUnpack = 1,
+    BTWineStoreErrorFile
+};
+
+/**
+ * The Windows support all applications share, one folder per version below
+ * ~/Library/Application Support/Bottler.  What to download is in Wine.plist.
+ */
+@interface BTWineStore : NSObject
+{
+    NSString *_directory;
+    NSString *_version;
+}
+
+/** ~/Library/Application Support/Bottler. */
++ (NSString *)defaultDirectory;
+
+- (id)initWithDirectory:(NSString *)directory version:(NSString *)version;
+
+@property (nonatomic, readonly) NSString *version;
+/** The folder with bin, lib and share of this version. */
+- (NSString *)wineDirectory;
+/** NO as long as an installation was not completed. */
+- (BOOL)isInstalled;
+
+/**
+ * Downloads, checks and unpacks the parts (dictionaries with URL, Size,
+ * SHA256 and Folder, the place below the Wine folder, empty for Wine
+ * itself; what is no .tar.xz is stored there as it is) and records what is
+ * there.  Nothing is left behind when it fails.  Waits, so call it on a
+ * background thread.
+ */
+- (BOOL)installParts:(NSArray *)parts progress:(BTDownloadProgress)progress error:(NSError **)error;
+
+/**
+ * Paths, relative to the Wine folder, that are gone or are no longer as they
+ * were installed; compares sizes and times, never contents, because it runs
+ * before every start of a program.  Nil when there is no record.
+ */
+- (NSArray *)changedFiles;
+/** Notes the present state of the Wine folder as the right one. */
+- (BOOL)writeRecordWithError:(NSError **)error;
+
+@end

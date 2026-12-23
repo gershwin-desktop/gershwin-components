@@ -5,6 +5,7 @@
  */
 
 #import "RadioManager.h"
+#import "PodcastHTTP.h"
 #import "PlayerAsync.h"
 #import "RadioStation.h"
 #import "RadioBrowser.h"
@@ -237,7 +238,7 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
         return;
     }
     if (!stations) {
-        NSString *errMsg = error ? [error localizedDescription] : failure;
+        NSString *errMsg = error ? PodcastNetworkErrorText(error) : failure;
         if (_delegate != nil && [_delegate respondsToSelector:@selector(radioManager:didFailWithError:)]) {
             [_delegate radioManager:self didFailWithError:errMsg];
         }
@@ -329,6 +330,16 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
     [_session togglePlayPause];
 }
 
+- (float)playbackRate
+{
+    return [_session playbackRate];
+}
+
+- (void)setPlaybackRate:(float)rate
+{
+    [_session setPlaybackRate:rate];
+}
+
 - (void)seekToTime:(NSTimeInterval)seconds
 {
     [_session seekToTime:seconds];
@@ -390,10 +401,8 @@ static const NSTimeInterval kDefaultFadeDuration = 1.0;
         [req setTimeoutInterval:15.0];
 
         NSError *error = nil;
-        NSHTTPURLResponse *response = nil;
-        NSData *data = [NSURLConnection sendSynchronousRequest:req
-                                             returningResponse:&response
-                                                         error:&error];
+        NSURLResponse *response = nil;
+        NSData *data = PodcastHTTPGet(req, &response, &error);
 
         if (error || !data || [data length] == 0) {
             PlayerRunOnMainThread(^{

@@ -25,10 +25,11 @@ Environment: `MINIBUS_TEST_DAEMON` (real|minibus, default minibus),
 `MINIBUS_BIN` (default `../obj/minibus` relative to this directory),
 `MINIBUS_TEST_NOBUILD=1`, `MINIBUS_TEST_SERIAL=1`, `MINIBUS_TEST_CLIENTS`
 (t_Scale crowd; default 900 real, 1100 minibus), `MINIBUS_TEST_FLOOD_MB`
-(default 96), `MINIBUS_TEST_TMP`. minibus is started as
+(default 96), `MINIBUS_TEST_TMP`, `MINIBUS_REAL_DAEMON` (reference binary, default
+`/usr/bin/dbus-daemon`; set it where that was replaced by minibus). minibus is started as
 `minibus --address=unix:path=<private>/s --nofork --print-address`; the real
 daemon with `test-bus.conf` (permissive policy, ANONYMOUS allowed, no
-activation, big limits).
+service directories except where `th_start_svc` adds them, big limits).
 
 ## Files
 
@@ -48,6 +49,7 @@ activation, big limits).
 | `t_Fds` | SCM_RIGHTS, negotiation, count mismatches, fd leaks of the daemon |
 | `t_Scale` | 900-1100 clients (beyond FD_SETSIZE), fan-out, slow readers, churn |
 | `t_Cli` | `--print-address`, `--print-pid`, signals, stale and live sockets |
+| `t_Activation` | service files, `ListActivatableNames`, `StartServiceByName`, calls that start a service and wait, `ChildExited`/`ExecFailed`/`TimedOut` (takes 25 s: the timeout runs alongside the other cases); the services are this tool started with `--service`; caps, `User=` and quoting escapes are minibus only |
 | `t_System` | minibus only: system bus policy and socket modes, address forms, command line options, limits, reserved names (skips itself against the real daemon) |
 | `interop.sh` | dbus-send, dbus-monitor, busctl, gdbus, python-dbus, GDBus; missing tools are skipped |
 | `OBSERVED-BEHAVIOUR.md` | what the real daemon does, including its quirks |
@@ -56,15 +58,15 @@ activation, big limits).
 
 | area | real dbus-daemon | minibus |
 |---|---|---|
-| `ListActivatableNames` | `["org.freedesktop.DBus"]` | `[]` |
-| `StartServiceByName` | `ServiceUnknown` | `ServiceUnknown` (same) |
+| `ListActivatableNames`, `StartServiceByName` | with service files: the same (t_Activation, `--servicedir` for minibus, a generated config for the reference) | same |
+| `StartServiceByName` of an invalid name | `ServiceUnknown` | `InvalidArgs` |
 | `UpdateActivationEnvironment`, `ReloadConfig` | accepted | accepted (no-op) |
 | second daemon on a live socket | steals it | must refuse and exit non-zero |
 | SIGINT | killed by the signal, socket file stays | clean exit 0, socket removed |
 | `--pid-file=`, bare path, `--session`, `--system`, `--syslog`, `--config-file=` | not (all) accepted | accepted (t_Cli, minibus only) |
 | `eavesdrop='true'` match rules | work (policy allows) | not required (t_Monitor tests it for real only) |
 | `Debug.Stats`, `Verbose` interfaces | exist | not required (not tested) |
-| security policy, XML config, activation | yes | none: no AccessDenied for anything |
+| security policy, XML config | yes | none: no AccessDenied for anything |
 
 Everything else is asserted identically for both. Where the real daemon does
 something the specification does not prescribe (see OBSERVED-BEHAVIOUR.md) the

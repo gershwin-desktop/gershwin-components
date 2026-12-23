@@ -4,11 +4,28 @@
 <dict>
 	<key>os_overrides</key>
 	<dict>
+		<key>arch</key>
+		<dict>
+			<key>packages</key>
+			<array>
+				<string>thunderbird</string>
+				<string>libdbusmenu-gtk3</string>
+			</array>
+		</dict>
+		<key>debian</key>
+		<dict>
+			<key>packages</key>
+			<array>
+				<string>thunderbird</string>
+				<string>libdbusmenu-gtk3-4</string>
+			</array>
+		</dict>
 		<key>freebsd</key>
 		<dict>
 			<key>packages</key>
 			<array>
 				<string>thunderbird</string>
+				<string>libdbusmenu</string>
 			</array>
 			<key>postinstall_command</key>
 			<string>/usr/local/bin/thunderbird</string>

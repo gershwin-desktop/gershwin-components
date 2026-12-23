@@ -1,0 +1,92 @@
+# sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
+ifeq ($(GNUSTEP_MAKEFILES),)
+ export PATH := $(PATH):/System/Library/Tools
+ GNUSTEP_MAKEFILES := $(shell gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null || /System/Library/Tools/gnustep-config --variable=GNUSTEP_MAKEFILES 2>/dev/null)
+endif
+ifeq ($(GNUSTEP_MAKEFILES),)
+ GNUSTEP_MAKEFILES := /System/Library/Makefiles
+endif
+export GNUSTEP_MAKEFILES
+include $(GNUSTEP_MAKEFILES)/common.make
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+
+APP_NAME = Bottler
+
+Bottler_OBJC_FILES = \
+	main.m \
+	BTApplication.m \
+	BTBundleWriter.m \
+	BTCatalog.m \
+	BTCatalogStore.m \
+	BTCommandLine.m \
+	BTDocumentIcons.m \
+	BTDocumentTypes.m \
+	BTDotNetRuntime.m \
+	BTDownload.m \
+	BTDownloadMark.m \
+	BTFolderLock.m \
+	BTFontRules.m \
+	BTHangWatch.m \
+	BTIconFile.m \
+	BTInstallation.m \
+	BTInstalledPrograms.m \
+	BTInstallerRun.m \
+	BTListController.m \
+	BTListFilter.m \
+	BTListNames.m \
+	BTManifest.m \
+	BTNativePrograms.m \
+	BTPartInstaller.m \
+	BTPartMatcher.m \
+	BTPartScript.m \
+	BTPrefix.m \
+	BTProcessList.m \
+	BTProgramDescriptions.m \
+	BTProgramFile.m \
+	BTProgramFolder.m \
+	BTQuestion.m \
+	BTQuestionPanel.m \
+	BTRegistryText.m \
+	BTShortcut.m \
+	BTTask.m \
+	BTTaskController.m \
+	BTTaskProgress.m \
+	BTTestedPrograms.m \
+	BTWineLinks.m \
+	BTWineStore.m \
+	BTYAMLReader.m \
+	BTZipFile.m \
+	Launcher/BTWindowProcess.m
+
+# The build-tree directory comes first so an uninstalled build links the
+# library it was built with; only the linker flags come before the system's
+# own directories.
+ADDITIONAL_INCLUDE_DIRS += -ILauncher -I../Libraries/CatalogTaskUI
+ADDITIONAL_LDFLAGS += -L../Libraries/CatalogTaskUI/obj
+ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3 -lX11
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra
+
+Bottler_APPLICATION_ICON = Bottler.png
+
+Bottler_RESOURCE_FILES = \
+	Resources/Bottler.png \
+	Resources/Dependencies.plist \
+	Resources/Fonts.plist \
+	Resources/PartRules.plist \
+	Resources/TestedPrograms.plist \
+	Resources/Wine.plist \
+	Launcher/obj/BottlerLauncher
+
+include $(GNUSTEP_MAKEFILES)/application.make
+
+# Every application Bottler makes gets a copy of this program and folder.
+before-all::
+	$(MAKE) -C Launcher
+
+after-all::
+	mkdir -p Bottler.app/Resources/WindowsMenus
+	cp WindowsMenus/Built/* Bottler.app/Resources/WindowsMenus/
+
+after-clean::
+	$(MAKE) -C Launcher clean

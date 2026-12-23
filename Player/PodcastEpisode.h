@@ -12,9 +12,9 @@
 /**
  * PodcastEpisode
  *
- * One entry (<item>) of a podcast's RSS/Atom feed. Episodes are not
- * persisted - the feed is re-read each time a show's episode list is
- * opened.
+ * One entry (<item>) of a podcast's RSS feed. Player re-reads the feed
+ * each time a show's episode list is opened; -propertyList lets a
+ * library keep what it read (PodcastLibrary).
  */
 @interface PodcastEpisode : NSObject
 {
@@ -29,6 +29,11 @@
     NSString *_guid;
     NSArray *_chapters;
     NSString *_chaptersURL;
+    long long _enclosureLength;
+    NSString *_link;
+    NSString *_notesHTML;
+    NSString *_feedURL;
+    NSString *_localID;
 }
 
 @property (nonatomic, retain) NSString *title;
@@ -52,6 +57,39 @@
 /// Podcast Namespace <podcast:chapters url>: a JSON file of chapters to
 /// fetch lazily, only used when -chapters is nil.
 @property (nonatomic, retain) NSString *chaptersURL;
+
+/// <enclosure length="...">, the file's size in bytes; 0 when the feed
+/// did not say (many feeds write 0).
+@property (nonatomic, assign) long long enclosureLength;
+/// The episode's own web page (<link>), nil if the feed has none.
+@property (nonatomic, retain) NSString *link;
+/// The richest show notes the feed has: <content:encoded>, else
+/// <description>, else <itunes:summary>; HTML as the feed wrote it.
+@property (nonatomic, retain) NSString *notesHTML;
+
+/// The feed of the show the episode belongs to, set by whoever read or
+/// kept it; nil when not known.
+@property (nonatomic, retain) NSString *feedURL;
+/// What the episode is known by within its feed, when the guid (else
+/// the address) is not enough: the feed lists another item under it
+/// too. Set by the feed reader; nil otherwise.
+@property (nonatomic, retain) NSString *localID;
+
+/// What the episode is known by across readings of its feed, in the
+/// played marks, downloads and playback memory: its feed's address and
+/// its guid (else its address), so that two shows that both number their
+/// episodes "1" are not taken for one. Never its title, which feeds edit.
+- (NSString *)identifier;
+/// What it was known by before episodes were known within their show:
+/// the guid, else the address. For moving what was kept under it.
+- (NSString *)legacyIdentifier;
+/// The duration in seconds, 0 if the feed gave none or it cannot be read.
+- (NSTimeInterval)durationSeconds;
+
+/// The episode as a property list, to be kept between launches.
+- (NSDictionary *)propertyList;
+/// An episode kept with -propertyList; nil if it has nothing to play.
++ (instancetype)episodeWithPropertyList:(NSDictionary *)plist;
 
 /// Duration formatted as H:MM:SS / M:SS for display, from whatever form
 /// the feed used; the raw string if it cannot be normalized.

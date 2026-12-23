@@ -979,3 +979,111 @@
 /* ./Sources/Model/PLDatabase.m:753 */
 "The library is closed." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306F\U9589\U3058\U3066\U3044\U307E\U3059\U3002";
 
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:52 */
+"DEVICES" = "\U30C7\U30D0\U30A4\U30B9";
+
+/* ./Sources/UI/PLCardImportPane.m:94 */
+"Eject the card" = "\U30AB\U30FC\U30C9\U3092\U53D6\U308A\U51FA\U3059";
+
+/* ./Sources/UI/PLCardImportPane.m:115 */
+"Event Name:" = "\U30A4\U30D9\U30F3\U30C8\U540D:";
+
+/* ./Sources/UI/PLCardImportPane.m:122 */
+"Optional" = "\U7701\U7565\U53EF";
+
+/* ./Sources/UI/PLCardImportPane.m:124 */
+"The imported photos make one event with this name; without one they are grouped by date" = "\U8AAD\U307F\U8FBC\U3093\U3060\U5199\U771F\U306F\U3053\U306E\U540D\U524D\U306E1\U3064\U306E\U30A4\U30D9\U30F3\U30C8\U306B\U306A\U308A\U307E\U3059\U3002\U540D\U524D\U304C\U306A\U3044\U5834\U5408\U306F\U65E5\U4ED8\U3067\U307E\U3068\U3081\U3089\U308C\U307E\U3059";
+
+/* ./Sources/UI/PLCardImportPane.m:126 */
+"Import All New" = "\U65B0\U3057\U3044\U9805\U76EE\U3092\U3059\U3079\U3066\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/UI/PLCardImportPane.m:127 */
+"Import Selected" = "\U9078\U629E\U9805\U76EE\U3092\U8AAD\U307F\U8FBC\U3080";
+
+/* ./Sources/UI/PLCardImportPane.m:297 */
+"Reading the card..." = "\U30AB\U30FC\U30C9\U3092\U8AAD\U307F\U8FBC\U3093\U3067\U3044\U307E\U3059...";
+
+/* ./Sources/UI/PLCardImportPane.m:299, ./Sources/Model/PLViewState.m:82 */
+"There are no photos on this card." = "\U3053\U306E\U30AB\U30FC\U30C9\U306B\U306F\U5199\U771F\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/PLCardImportPane.m:446 */
+"Video" = "\U30D3\U30C7\U30AA";
+
+/* ./Sources/UI/PLCardImportPane.m:448 */
+"Imported" = "\U8AAD\U307F\U8FBC\U307F\U6E08\U307F";
+
+/* ./Sources/UI/PLMainWindowController.m:1056, ./Sources/UI/PLMainWindowController.m:1123 */
+"OK" = "OK";
+
+/* ./Sources/UI/PLMainWindowController.m:1057 */
+"Eject" = "\U53D6\U308A\U51FA\U3059";
+
+/* ./Sources/UI/PLMainWindowController.m:1122 */
+"\"%@\" could not be ejected" = "\U300C%@\U300D\U3092\U53D6\U308A\U51FA\U305B\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/UI/PLMainWindowController.m:1124 */
+"A program may still be using the card. Close it and try again." = "\U30AB\U30FC\U30C9\U3092\U307E\U3060\U4F7F\U7528\U3057\U3066\U3044\U308B\U30D7\U30ED\U30B0\U30E9\U30E0\U304C\U3042\U308B\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002\U305D\U306E\U30D7\U30ED\U30B0\U30E9\U30E0\U3092\U9589\U3058\U3066\U304B\U3089\U3001\U3082\U3046\U4E00\U5EA6\U304A\U8A66\U3057\U304F\U3060\U3055\U3044\U3002";
+
+/* ./Sources/Model/PLCardImport.m:139 */
+"%@ item" = "%@\U500B\U306E\U9805\U76EE";
+
+/* ./Sources/Model/PLCardImport.m:140 */
+"%@ items" = "%@\U500B\U306E\U9805\U76EE";
+
+/* ./Sources/Model/PLCardImport.m:142 */
+"%@, %@ new" = "%@\U3001\U65B0\U898F%@";
+
+/* ./Sources/Model/PLCardImport.m:144 */
+"%@, %@ selected" = "%@\U3001%@\U500B\U3092\U9078\U629E";
+
+/* ./Sources/Model/PLCardImport.m:224 */
+"Import complete" = "\U8AAD\U307F\U8FBC\U307F\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F";
+
+/* ./Sources/Model/PLCardImport.m:223 */
+"Some photos were not imported" = "\U4E00\U90E8\U306E\U5199\U771F\U306F\U8AAD\U307F\U8FBC\U307E\U308C\U307E\U305B\U3093\U3067\U3057\U305F";
+
+/* ./Sources/Model/PLCardImport.m:231 */
+"%@ was imported." = "%@\U3092\U8AAD\U307F\U8FBC\U307F\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Model/PLCardImport.m:232 */
+"%@ were imported." = "%@\U3092\U8AAD\U307F\U8FBC\U307F\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Model/PLCardImport.m:237 */
+"%@ already in the library was skipped." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U3059\U3067\U306B\U3042\U308B%@\U306F\U30B9\U30AD\U30C3\U30D7\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Model/PLCardImport.m:238 */
+"%@ already in the library were skipped." = "\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U3059\U3067\U306B\U3042\U308B%@\U306F\U30B9\U30AD\U30C3\U30D7\U3057\U307E\U3057\U305F\U3002";
+
+/* ./Sources/Model/PLCardImport.m:247 */
+"%lu file could not be read: %@" = "%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Model/PLCardImport.m:248 */
+"%lu files could not be read: %@" = "%lu\U500B\U306E\U30D5\U30A1\U30A4\U30EB\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Model/PLCardImport.m:254 */
+"%lu copy did not match the card and was not kept: %@" = "%lu\U500B\U306E\U30B3\U30D4\U30FC\U304C\U30AB\U30FC\U30C9\U306E\U5185\U5BB9\U3068\U4E00\U81F4\U3057\U306A\U304B\U3063\U305F\U305F\U3081\U3001\U4FDD\U6301\U3057\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Model/PLCardImport.m:255 */
+"%lu copies did not match the card and were not kept: %@" = "%lu\U500B\U306E\U30B3\U30D4\U30FC\U304C\U30AB\U30FC\U30C9\U306E\U5185\U5BB9\U3068\U4E00\U81F4\U3057\U306A\U304B\U3063\U305F\U305F\U3081\U3001\U4FDD\U6301\U3057\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+
+/* ./Sources/Model/PLCardImport.m:260 */
+"%lu video was left on the card; the library keeps photos only." = "%lu\U672C\U306E\U30D3\U30C7\U30AA\U306F\U30AB\U30FC\U30C9\U306B\U6B8B\U3057\U307E\U3057\U305F\U3002\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U306F\U5199\U771F\U3060\U3051\U304C\U4FDD\U5B58\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Model/PLCardImport.m:261 */
+"%lu videos were left on the card; the library keeps photos only." = "%lu\U672C\U306E\U30D3\U30C7\U30AA\U306F\U30AB\U30FC\U30C9\U306B\U6B8B\U3057\U307E\U3057\U305F\U3002\U30E9\U30A4\U30D6\U30E9\U30EA\U306B\U306F\U5199\U771F\U3060\U3051\U304C\U4FDD\U5B58\U3055\U308C\U307E\U3059\U3002";
+
+/* ./Sources/Model/PLCardImport.m:265 */
+"The originals on the card were not changed." = "\U30AB\U30FC\U30C9\U4E0A\U306E\U30AA\U30EA\U30B8\U30CA\U30EB\U306F\U5909\U66F4\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+
+/* ./Sources/UI/PLCardImportPane.m:449 */
+"Unreadable" = "\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093";
+
+/* ./Sources/Model/PLCameraCard.m:296 */
+"%@ could not be started." = "%@\U3092\U8D77\U52D5\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+
+/* ./Sources/Model/PLCameraCard.m:307 */
+"%@ failed: %@" = "%@\U304C\U5931\U6557\U3057\U307E\U3057\U305F: %@";
+
+/* ./Sources/Model/PLCameraCard.m:310 */
+"%@ failed with status %d." = "%@\U304C\U72B6\U614B%d\U3067\U5931\U6557\U3057\U307E\U3057\U305F\U3002";

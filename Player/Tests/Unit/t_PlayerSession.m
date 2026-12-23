@@ -11,106 +11,9 @@
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "PlayerPlaylist.h"
+#import "FakeMedia.h"
 #include "../../PlayerSession.m"
 
-/* Records what the session asks of the media player. */
-@interface FakeMedia : NSObject <MediaPlayback>
-{
-@public
-  id<StreamPlayerDelegate> delegate;
-  NSString *openedURL;
-  NSMutableSet *unopenable;
-  BOOL playing;
-  BOOL paused;
-  NSTimeInterval position;
-  NSTimeInterval length;
-  float volume;
-  BOOL muted;
-  int opens;
-  BOOL slow;          /* playURL: stays connecting until -finishConnecting */
-  BOOL connecting;
-  float gain;         /* fade gain and the last fade asked for */
-  float fadeTarget;
-  NSTimeInterval fadeDuration;
-  int closes;
-}
-- (void)finishTrack;
-- (void)finishConnecting;
-- (void)failWhilePlaying;
-@end
-
-@implementation FakeMedia
-- (id)init
-{
-  self = [super init];
-  unopenable = [NSMutableSet new];
-  length = 100;
-  gain = 1.0f;
-  return self;
-}
-- (void)setDelegate:(id<StreamPlayerDelegate>)d { delegate = d; }
-- (id<StreamPlayerDelegate>)delegate { return delegate; }
-/* Like StreamPlayer, reports the outcome through the delegate; a fast
- * fake reports before returning, which the session must cope with too. */
-- (void)playURL:(NSString *)url
-{
-  [self close];
-  if ([unopenable containsObject: url])
-    {
-      [delegate streamPlayer: (StreamPlayer *)self didFailWithError:
-        [NSError errorWithDomain: @"Fake" code: 1
-                        userInfo: @{NSLocalizedDescriptionKey: @"broken"}]];
-      return;
-    }
-  ASSIGN(openedURL, url);
-  opens++;
-  if (slow)
-    {
-      connecting = YES;
-      return;
-    }
-  playing = YES;
-  [delegate streamPlayerDidStartPlaying: (StreamPlayer *)self];
-}
-- (BOOL)isConnecting { return connecting; }
-- (void)finishConnecting
-{
-  connecting = NO;
-  playing = YES;
-  [delegate streamPlayerDidStartPlaying: (StreamPlayer *)self];
-}
-- (void)failWhilePlaying
-{
-  playing = NO;
-  [delegate streamPlayer: (StreamPlayer *)self didFailWithError:
-    [NSError errorWithDomain: @"Fake" code: 2
-                    userInfo: @{NSLocalizedDescriptionKey: @"connection lost"}]];
-}
-- (void)play { if (openedURL) { playing = YES; paused = NO; } }
-- (void)pause { if (playing) paused = YES; }
-- (void)stop { playing = NO; paused = NO; }
-- (void)close { [self stop]; connecting = NO; DESTROY(openedURL); position = 0; closes++; }
-- (float)fadeGain { return gain; }
-- (void)setFadeGain:(float)g { gain = g; fadeTarget = g; fadeDuration = 0; }
-/* A ramp is taken as already on its way: the gain counts as its target,
- * so a fade towards silence is not audible any more for what follows */
-- (void)fadeToGain:(float)g duration:(NSTimeInterval)d { fadeTarget = g; fadeDuration = d; gain = g; }
-- (void)seekToTime:(NSTimeInterval)t { position = t; }
-- (NSTimeInterval)currentTime { return position; }
-- (NSTimeInterval)duration { return openedURL ? length : 0; }
-- (BOOL)isPlaying { return playing; }
-- (BOOL)hasVideo { return NO; }
-- (float)volume { return volume; }
-- (void)setVolume:(float)v { volume = v; }
-- (BOOL)muted { return muted; }
-- (void)setMuted:(BOOL)m { muted = m; }
-- (void)finishTrack
-{
-  playing = NO;
-  position = length;
-  [delegate streamPlayerDidStop: (StreamPlayer *)self];
-}
-@end
 
 /* Counts the session's notifications. */
 @interface SessionWatcher : NSObject <PlayerSessionDelegate>
@@ -810,6 +713,66 @@ int main(void)
     [s stop];
     PASS(m->closes == closes + 1, "stop cuts it off at once");
   END_SET("fading switched off")
+
+  START_SET("speed and starting in the middle")
+    FakeMedia *m = [[FakeMedia new] autorelease];
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];
+    PASS([s playbackRate] == 1.0f, "items play at normal speed by default");
+    [s setPlaybackRate: 1.5f];
+    PASS(m->rate == 1.5f, "a speed goes to the media player at once");
+    [[s playlist] setShuffle: YES];
+    [s playItems: tracks() fromIndex: 1 atTime: 42];
+    PASS([s state] == PlayerPlaybackPlaying && [m->openedURL isEqual: @"/music/2.mp3"],
+         "a list can be played from an item");
+    PASS(m->position == 42, "starting that item at the time asked for");
+    PASS(m->rate == 1.5f, "at the speed set before");
+    PASS([[[s playlist] items] isEqual: tracks()] && ![[s playlist] shuffle],
+         "in the order given, not shuffled");
+    m->rate = 0;
+    [m finishTrack];
+    PASS([m->openedURL isEqual: @"/music/3.mp3"] && m->rate == 1.5f,
+         "the next item plays at the same speed");
+    [s setPlaybackRate: -2];
+    PASS([s playbackRate] == 1.0f, "a speed that makes no sense is normal");
+  END_SET("speed and starting in the middle")
+
+  START_SET("where an item opening will start")
+    FakeMedia *m = [[FakeMedia new] autorelease];
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];
+    PASS([s position] == 0, "nothing loaded is at the start");
+    m->slow = YES;
+    [s playItems: tracks() fromIndex: 1 atTime: 42];
+    PASS([s state] == PlayerPlaybackOpening && [s position] == 42,
+         "an item still opening is where it will start");
+    [s skipBy: 5];
+    PASS([s position] == 47, "skips while it opens add up there");
+    [m finishConnecting];
+    PASS([s state] == PlayerPlaybackPlaying && [s position] == 47 && m->position == 47,
+         "and it starts there once open");
+    m->position = 60;
+    PASS([s position] == 60, "an open item is where it plays");
+    [s stop];
+    PASS([s position] == 0, "a stopped one has no position");
+  END_SET("where an item opening will start")
+
+  START_SET("a list that played through")
+    FakeMedia *m = [[FakeMedia new] autorelease];
+    PlayerSession *s = [[[PlayerSession alloc] initWithMedia: m] autorelease];
+    [s playItems: tracks() fromIndex: 1 atTime: -1];
+    PASS(![s playedThrough], "a list just started has not played through");
+    [m finishTrack];
+    PASS([s state] == PlayerPlaybackPlaying && ![s playedThrough],
+         "an item ending with more to come is no end of the list");
+    [m finishTrack];
+    PASS([s state] == PlayerPlaybackStopped && [s playedThrough],
+         "the last item ending is");
+    [s playItems: tracks() fromIndex: 2 atTime: -1];
+    PASS(![s playedThrough], "playing again forgets it");
+    [s stop];
+    PASS([s state] == PlayerPlaybackStopped && ![s playedThrough],
+         "and Stop is no end of the list");
+  END_SET("a list that played through")
+
 
   [arp release];
   return 0;

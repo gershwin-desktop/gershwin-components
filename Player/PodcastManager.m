@@ -5,14 +5,19 @@
  */
 
 #import "PodcastManager.h"
+#import "PodcastHTTP.h"
 #import "PlayerAsync.h"
 #import "Podcast.h"
 #import "PodcastEpisode.h"
 #import "PodcastSearch.h"
 #import "PodcastFeedParser.h"
+#import "PodcastSharedFile.h"
+#import "PodcastOPML.h"
 
 static NSString *const kPodcastSubscriptionsDefaultsKey = @"PlayerPodcastSubscriptions";
 static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayedEpisodes";
+
+NSString *const PodcastManagerFilesDidChangeNotification = @"PodcastManagerFilesDidChangeNotification";
 
 @implementation PodcastManager
 
@@ -27,12 +32,21 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
     @synchronized(self) {
         if (shared == nil) {
             shared = [[self alloc] init];
+            // The other program's subscriptions and marks show here soon
+            shared->_lookTimer = [[NSTimer scheduledTimerWithTimeInterval:3.0 target:shared
+                                                                 selector:@selector(lookAtFiles:)
+                                                                 userInfo:nil repeats:YES] retain];
         }
     }
     return shared;
 }
 
 - (instancetype)init
+{
+    return [self initWithDirectory:PodcastStorageDirectory()];
+}
+
+- (instancetype)initWithDirectory:(NSString *)directory
 {
     self = [super init];
     if (self) {
@@ -42,9 +56,16 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
         _downloadingArtworkKeys = [[NSMutableSet alloc] init];
         _artworkQueue = [[NSOperationQueue alloc] init];
         [_artworkQueue setMaxConcurrentOperationCount:3];
-        _playedEpisodeIdentifiers = [[NSMutableSet alloc] initWithArray:
-            [[NSUserDefaults standardUserDefaults] arrayForKey:kPodcastPlayedEpisodesDefaultsKey] ?: @[]];
-        [self loadSubscriptions];
+        _subscriptions = [[NSMutableArray alloc] init];
+        _addedDates = [[NSMutableDictionary alloc] init];
+        _playedEpisodeDates = [[NSMutableDictionary alloc] init];
+        _subscriptionsFile = [[PodcastSharedFile alloc] initWithPath:
+            [directory stringByAppendingPathComponent:@"Subscriptions.plist"]];
+        _playedFile = [[PodcastSharedFile alloc] initWithPath:
+            [directory stringByAppendingPathComponent:@"Played Episodes.plist"]];
+        [self takeSubscriptions:[_subscriptionsFile read]];
+        [self takePlayed:[_playedFile read]];
+        [self takeOverDefaults];
     }
     return self;
 }
@@ -60,7 +81,12 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
     [_downloadingArtworkKeys release];
     [_artworkQueue cancelAllOperations];
     [_artworkQueue release];
-    [_playedEpisodeIdentifiers release];
+    [_lookTimer invalidate];
+    [_lookTimer release];
+    [_playedEpisodeDates release];
+    [_addedDates release];
+    [_subscriptionsFile release];
+    [_playedFile release];
     [super dealloc];
 }
 
@@ -71,29 +97,118 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
 
 #pragma mark - Subscriptions
 
-- (void)loadSubscriptions
+/// The file's shows, in the order they were subscribed to
+- (void)takeSubscriptions:(NSDictionary *)plist
 {
-    NSArray *plists = [[NSUserDefaults standardUserDefaults] arrayForKey:kPodcastSubscriptionsDefaultsKey];
-    NSMutableArray *podcasts = [[NSMutableArray alloc] init];
-    for (NSDictionary *plist in plists) {
-        Podcast *podcast = [Podcast podcastWithPropertyList:plist];
+    NSDictionary *shows = [plist isKindOfClass:[NSDictionary class]] ? [plist objectForKey:@"Shows"] : nil;
+    [_subscriptions removeAllObjects];
+    [_addedDates removeAllObjects];
+    if (![shows isKindOfClass:[NSDictionary class]]) {
+        return;
+    }
+    for (NSString *feed in shows) {
+        Podcast *podcast = [Podcast podcastWithPropertyList:[shows objectForKey:feed]];
+        NSDate *added = [[shows objectForKey:feed] objectForKey:@"Added"];
         if (podcast) {
-            [podcasts addObject:podcast];
+            [_subscriptions addObject:podcast];
+            [_addedDates setObject:[added isKindOfClass:[NSDate class]] ? added : [NSDate distantPast]
+                            forKey:[podcast feedURL]];
         }
     }
-    [_subscriptions release];
-    _subscriptions = podcasts;
+    [_subscriptions sortUsingComparator:^NSComparisonResult(Podcast *x, Podcast *y) {
+        NSComparisonResult r = [[_addedDates objectForKey:[x feedURL]] compare:[_addedDates objectForKey:[y feedURL]]];
+        return r != NSOrderedSame ? r : [[x feedURL] compare:[y feedURL]];
+    }];
 }
 
 - (void)saveSubscriptions
 {
-    NSMutableArray *plists = [NSMutableArray array];
+    NSMutableDictionary *shows = [NSMutableDictionary dictionary];
     for (Podcast *podcast in _subscriptions) {
-        [plists addObject:[podcast propertyList]];
+        NSMutableDictionary *plist = [NSMutableDictionary dictionaryWithDictionary:[podcast propertyList]];
+        [plist setValue:[_addedDates objectForKey:[podcast feedURL]] forKey:@"Added"];
+        [shows setObject:plist forKey:[podcast feedURL]];
     }
+    id written = [_subscriptionsFile save:[NSDictionary dictionaryWithObject:shows forKey:@"Shows"]];
+    if (written) {
+        // With what the other program subscribed to meanwhile
+        [self takeSubscriptions:written];
+    }
+}
+
+- (void)takePlayed:(NSDictionary *)plist
+{
+    NSDictionary *played = [plist isKindOfClass:[NSDictionary class]] ? [plist objectForKey:@"Played"] : nil;
+    [_playedEpisodeDates removeAllObjects];
+    if ([played isKindOfClass:[NSDictionary class]]) {
+        [_playedEpisodeDates addEntriesFromDictionary:played];
+    }
+}
+
+- (void)savePlayed
+{
+    id written = [_playedFile save:[NSDictionary dictionaryWithObject:
+        [NSDictionary dictionaryWithDictionary:_playedEpisodeDates] forKey:@"Played"]];
+    if (written) {
+        [self takePlayed:written];
+    }
+}
+
+/// Kept in this program's defaults before both programs shared them:
+/// added to the shared files once, then gone from the defaults
+- (void)takeOverDefaults
+{
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    [defaults setObject:plists forKey:kPodcastSubscriptionsDefaultsKey];
+    NSArray *plists = [defaults arrayForKey:kPodcastSubscriptionsDefaultsKey];
+    NSArray *played = [defaults arrayForKey:kPodcastPlayedEpisodesDefaultsKey];
+    if (plists == nil && played == nil) {
+        return;
+    }
+    NSUInteger n = 0;
+    for (NSDictionary *plist in plists) {
+        Podcast *podcast = [Podcast podcastWithPropertyList:plist];
+        if (podcast && ![self isSubscribed:podcast]) {
+            [_subscriptions addObject:podcast];
+            // In the order the defaults had them
+            [_addedDates setObject:[NSDate dateWithTimeIntervalSinceNow:(NSTimeInterval)n++ / 1000.0]
+                            forKey:[podcast feedURL]];
+        }
+    }
+    for (NSString *identifier in played) {
+        if ([identifier isKindOfClass:[NSString class]] && [_playedEpisodeDates objectForKey:identifier] == nil) {
+            [_playedEpisodeDates setObject:[NSDate date] forKey:identifier];
+        }
+    }
+    [self saveSubscriptions];
+    [self savePlayed];
+    [defaults removeObjectForKey:kPodcastSubscriptionsDefaultsKey];
+    [defaults removeObjectForKey:kPodcastPlayedEpisodesDefaultsKey];
     [defaults synchronize];
+}
+
+- (BOOL)reloadIfChanged
+{
+    BOOL subscriptions = [_subscriptionsFile changedOnDisk];
+    BOOL played = [_playedFile changedOnDisk];
+    if (subscriptions) {
+        [self takeSubscriptions:[_subscriptionsFile read]];
+    }
+    if (played) {
+        [self takePlayed:[_playedFile read]];
+    }
+    if (subscriptions && _delegate != nil
+        && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateSubscriptions:)]) {
+        [_delegate podcastManagerDidUpdateSubscriptions:self];
+    }
+    return subscriptions || played;
+}
+
+- (void)lookAtFiles:(NSTimer *)timer
+{
+    if ([self reloadIfChanged]) {
+        [[NSNotificationCenter defaultCenter] postNotificationName:PodcastManagerFilesDidChangeNotification
+                                                            object:self];
+    }
 }
 
 - (BOOL)isSubscribed:(Podcast *)podcast
@@ -106,12 +221,32 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
     return NO;
 }
 
+- (void)takeDetailsOfFeed:(PodcastFeed *)feed forShow:(Podcast *)podcast
+{
+    BOOL changed = NO;
+    for (Podcast *existing in _subscriptions) {
+        if ([existing isSamePodcastAs:podcast]) {
+            changed = [existing takeDetailsOfFeed:feed] || changed;
+        }
+    }
+    [podcast takeDetailsOfFeed:feed];
+    if (!changed) {
+        return;
+    }
+    [self saveSubscriptions];
+    if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateSubscriptions:)]) {
+        [_delegate podcastManagerDidUpdateSubscriptions:self];
+    }
+}
+
 - (void)subscribeToPodcast:(Podcast *)podcast
 {
-    if (!podcast || [self isSubscribed:podcast]) {
+    // Without a feed there is nothing to subscribe to
+    if (!podcast || [podcast feedURL] == nil || [self isSubscribed:podcast]) {
         return;
     }
     [_subscriptions addObject:podcast];
+    [_addedDates setObject:[NSDate date] forKey:[podcast feedURL]];
     [self saveSubscriptions];
     if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateSubscriptions:)]) {
         [_delegate podcastManagerDidUpdateSubscriptions:self];
@@ -130,11 +265,76 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
     if (index == NSNotFound) {
         return;
     }
+    [_addedDates removeObjectForKey:[[_subscriptions objectAtIndex:index] feedURL]];
     [_subscriptions removeObjectAtIndex:index];
     [self saveSubscriptions];
     if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateSubscriptions:)]) {
         [_delegate podcastManagerDidUpdateSubscriptions:self];
     }
+}
+
+- (void)subscribeToFeedAddress:(NSString *)typed
+                    completion:(void (^)(Podcast *show, NSArray *episodes, NSString *error))completion
+{
+    NSString *address = PodcastFeedAddress(typed);
+    if (address == nil) {
+        completion(nil, nil, NSLocalizedString(@"Type the address of the feed, as in https://example.com/feed.xml.", @""));
+        return;
+    }
+    Podcast *wanted = [Podcast podcastWithPropertyList:[NSDictionary dictionaryWithObject:address forKey:@"feedURL"]];
+    for (Podcast *existing in _subscriptions) {
+        if ([existing isSamePodcastAs:wanted]) {
+            completion(existing, nil, nil);
+            return;
+        }
+    }
+    void (^done)(Podcast *, NSArray *, NSString *) = [completion copy];
+    [PodcastFeedParser fetchFeedURL:address etag:nil lastModified:nil completion:^(PodcastFeedFetch *result) {
+        if ([result outcome] != PodcastFetchRead) {
+            done(nil, nil, [result errorText] ?: NSLocalizedString(@"The feed could not be read.", @""));
+            [done release];
+            return;
+        }
+        PodcastFeed *feed = [result feed];
+        NSMutableDictionary *plist = [NSMutableDictionary dictionaryWithObject:address forKey:@"feedURL"];
+        [plist setValue:[feed title] ?: address forKey:@"name"];
+        [plist setValue:[feed author] forKey:@"artistName"];
+        [plist setValue:[feed imageURL] forKey:@"artworkURL"];
+        Podcast *show = [Podcast podcastWithPropertyList:plist];
+        [self subscribeToPodcast:show];
+        done(show, [feed episodes], nil);
+        [done release];
+    }];
+}
+
+- (NSString *)importPodcastsFromData:(NSData *)data added:(NSArray **)added
+{
+    NSArray *shows = [PodcastOPML podcastsInData:data];
+    NSMutableArray *subscribed = [NSMutableArray array];
+    for (Podcast *show in shows) {
+        if (![self isSubscribed:show]) {
+            [self subscribeToPodcast:show];
+            [subscribed addObject:show];
+        }
+    }
+    if (added) {
+        *added = subscribed;
+    }
+    if (shows == nil) {
+        return nil;
+    }
+    if ([shows count] == 0) {
+        return NSLocalizedString(@"That file lists no podcasts.", @"");
+    }
+    NSUInteger n = [subscribed count];
+    return n == 0 ? NSLocalizedString(@"You are subscribed to all of these podcasts already.", @"")
+        : n == 1 ? NSLocalizedString(@"Subscribed to 1 podcast.", @"")
+        : [NSString stringWithFormat:NSLocalizedString(@"Subscribed to %lu podcasts.", @""), (unsigned long)n];
+}
+
+- (void)forgetReadEpisodes
+{
+    [_episodeCache removeAllObjects];
 }
 
 #pragma mark - Search
@@ -158,7 +358,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
         if (!podcasts) {
             if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManagerDidUpdateStatus:status:)]) {
                 [_delegate podcastManagerDidUpdateStatus:self status:
-                    [error localizedDescription] ?: NSLocalizedString(@"Search failed", @"")];
+                    error ? PodcastNetworkErrorText(error) : NSLocalizedString(@"Search failed", @"")];
             }
             return;
         }
@@ -210,7 +410,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
         }
         if (_delegate != nil && [_delegate respondsToSelector:@selector(podcastManager:didUpdateEpisodesForShow:episodes:error:)]) {
             [_delegate podcastManager:self didUpdateEpisodesForShow:podcast episodes:episodes
-                                  error:episodes ? nil : ([error localizedDescription] ?: NSLocalizedString(@"Could not load episodes", @""))];
+                                  error:episodes ? nil : (error ? PodcastNetworkErrorText(error) : NSLocalizedString(@"Could not load episodes", @""))];
         }
     }];
 }
@@ -301,7 +501,7 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
                 NSURLRequest *request = [NSURLRequest requestWithURL:url
                                                          cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                                      timeoutInterval:15.0];
-                data = [NSURLConnection sendSynchronousRequest:request returningResponse:NULL error:NULL];
+                data = PodcastHTTPGet(request, NULL, NULL);
             }
 
             PlayerRunOnMainThread(^{
@@ -328,25 +528,59 @@ static NSString *const kPodcastPlayedEpisodesDefaultsKey = @"PlayerPodcastPlayed
 
 - (NSString *)identifierForEpisode:(PodcastEpisode *)episode
 {
-    return [episode guid] ?: [episode streamURL];
+    return [episode identifier];
 }
 
 - (BOOL)isEpisodePlayed:(PodcastEpisode *)episode
 {
     NSString *identifier = [self identifierForEpisode:episode];
-    return identifier != nil && [_playedEpisodeIdentifiers containsObject:identifier];
+    if (identifier == nil) {
+        return NO;
+    }
+    if ([_playedEpisodeDates objectForKey:identifier]) {
+        return YES;
+    }
+    // Marked before episodes were known within their show: the mark moves
+    // to the first show's episode asked about
+    NSString *legacy = [episode legacyIdentifier];
+    NSDate *date = legacy && ![legacy isEqualToString:identifier] ? [_playedEpisodeDates objectForKey:legacy] : nil;
+    if (date) {
+        [_playedEpisodeDates setObject:date forKey:identifier];
+        [_playedEpisodeDates removeObjectForKey:legacy];
+        [self savePlayed];
+        return YES;
+    }
+    return NO;
 }
 
 - (void)markEpisodePlayed:(PodcastEpisode *)episode
 {
     NSString *identifier = [self identifierForEpisode:episode];
-    if (identifier == nil || [_playedEpisodeIdentifiers containsObject:identifier]) {
+    if (identifier == nil || [_playedEpisodeDates objectForKey:identifier]) {
         return;
     }
-    [_playedEpisodeIdentifiers addObject:identifier];
-    [[NSUserDefaults standardUserDefaults] setObject:[_playedEpisodeIdentifiers allObjects]
-                                              forKey:kPodcastPlayedEpisodesDefaultsKey];
-    [[NSUserDefaults standardUserDefaults] synchronize];
+    [_playedEpisodeDates setObject:[NSDate date] forKey:identifier];
+    [self savePlayed];
+}
+
+- (void)markEpisodes:(NSArray *)episodes played:(BOOL)played
+{
+    BOOL changed = NO;
+    for (PodcastEpisode *episode in episodes) {
+        NSString *identifier = [self identifierForEpisode:episode];
+        if (identifier == nil || ([_playedEpisodeDates objectForKey:identifier] != nil) == played) {
+            continue;
+        }
+        if (played) {
+            [_playedEpisodeDates setObject:[NSDate date] forKey:identifier];
+        } else {
+            [_playedEpisodeDates removeObjectForKey:identifier];
+        }
+        changed = YES;
+    }
+    if (changed) {
+        [self savePlayed];
+    }
 }
 
 @end

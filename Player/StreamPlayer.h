@@ -82,6 +82,9 @@
 /// larger than fits into it (keeping their shape), so that a 4K stream in
 /// a window does not cost a 4K picture per frame.  Zero: the video's own.
 - (void)setVideoOutputSize:(NSSize)size;
+/// How fast the media plays, 1 being normal; the pitch stays the same.
+- (void)setPlaybackRate:(float)rate;
+- (float)playbackRate;
 @end
 
 /// The size a frame of videoWidth x videoHeight is delivered at to fit
@@ -239,6 +242,14 @@ const char *StreamPlayerMemToMemDecoderName(int codecID);
     id<StreamPlayerAudioProcessor> _audioProcessor;
     NSLock *_processorLock;
 
+    // Speed: set from the main thread, applied by the playback thread to
+    // the sound it sends to the device (PlayerTimeStretch)
+    volatile float _playbackRate;
+    volatile BOOL _stretchNeedsReset;
+    void *_stretch;          // PlayerTimeStretch *, playback thread
+    int16_t *_stretchBuffer;
+    int _stretchBufferFrames;
+
     // Generation counter - incremented by each openURL: so that delegate
     // messages still on their way from the previous stream are dropped.
     volatile NSUInteger _generation;
@@ -263,6 +274,10 @@ const char *StreamPlayerMemToMemDecoderName(int codecID);
 @property (nonatomic, copy) NSString *audioDriverName;
 /// Processes every frame heard, before the volume applies; retained.
 @property (retain) id<StreamPlayerAudioProcessor> audioProcessor;
+/// 1 plays at normal speed; 0.5 to 3 play slower or faster at the same
+/// pitch.  Applies at once.  The sound device paces the faster speed:
+/// played silently (no device), a stream keeps its normal speed.
+@property (nonatomic, assign) float playbackRate;
 @property (nonatomic, readonly, copy) NSString *currentURL;
 /// YES if the stream contains a video track.
 @property (nonatomic, readonly) BOOL hasVideo;

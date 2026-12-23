@@ -26,12 +26,19 @@ PL_MODEL = \
 	../Sources/Model/PLViewState.m \
 	../Sources/Model/PLPanZoom.m \
 	../Sources/Model/PLSlideshowTiming.m \
-	../Sources/Model/PLSoundtrackLibrary.m
+	../Sources/Model/PLSoundtrackLibrary.m \
+	../Sources/Model/PLCameraCard.m \
+	../Sources/Model/PLCardImport.m
 
-$(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(PL_MODEL)))
-$(foreach f,$(PL_MODEL),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
+# The card watcher and the main thread hand-over are Foundation only too
+PL_IMPORT = \
+	../Sources/Import/PLMainThread.m \
+	../Sources/Import/PLCardWatcher.m
 
-ADDITIONAL_INCLUDE_DIRS += -I../Sources/Model
+$(foreach t,$(TEST_TOOL_NAME),$(eval $(t)_OBJC_FILES += $(PL_MODEL) $(PL_IMPORT)))
+$(foreach f,$(PL_MODEL) $(PL_IMPORT),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
+
+ADDITIONAL_INCLUDE_DIRS += -I../Sources/Model -I../Sources/Import
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
 
 # SQLite, the library's store

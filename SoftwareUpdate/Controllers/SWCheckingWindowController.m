@@ -7,7 +7,8 @@
 #import "SWCheckingWindowController.h"
 #import "AppearanceMetrics.h"
 
-static const float kWinWidth = METRICS_WIN_MIN_WIDTH;
+// As wide as an alert: the text starts right of the icon, as in one
+static const float kWinWidth = METRICS_ALERT_MIN_WIDTH;
 static const float kWinHeight = 155.0;
 static const float kBarHeight = 20.0;
 static const float kLineHeight = 20.0;

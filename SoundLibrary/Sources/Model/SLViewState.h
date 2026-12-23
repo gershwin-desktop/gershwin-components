@@ -57,6 +57,10 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 @property (nonatomic, assign) BOOL buffering;
 @property (nonatomic, assign) BOOL hasNext;
 @property (nonatomic, assign) BOOL hasPrevious;
+/// A podcast episode plays: the buttons skip within it.
+@property (nonatomic, assign) BOOL episode;
+/// Up Next holds an episode to play after it.
+@property (nonatomic, assign) BOOL hasNextEpisode;
 @property (nonatomic, copy) NSString *errorText;
 
 @property (nonatomic, copy) NSString *nowPlayingTitle;
@@ -100,6 +104,13 @@ SLRepeatMode SLRepeatModeAfter(SLRepeatMode mode);
 @property (nonatomic, readonly) BOOL playEnabled;
 @property (nonatomic, readonly) BOOL nextEnabled;
 @property (nonatomic, readonly) BOOL previousEnabled;
+/// The Controls menu's next and previous say what they do: the next and
+/// previous song, or while an episode plays the next of Up Next and the
+/// episode's own start (its skips have items of their own).
+@property (nonatomic, readonly) NSString *nextMenuTitle;
+@property (nonatomic, readonly) NSString *previousMenuTitle;
+@property (nonatomic, readonly) BOOL nextMenuEnabled;
+@property (nonatomic, readonly) BOOL previousMenuEnabled;
 
 /// The status display: two lines, the times and the position bar.
 @property (nonatomic, readonly) NSString *displayTitle;

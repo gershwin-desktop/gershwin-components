@@ -18,12 +18,21 @@ extern NSString *const PlayerDefaultsPodcastShow;
 extern NSString *const PlayerDefaultsPodcastEpisode;
 extern NSString *const PlayerDefaultsPodcastPosition;
 extern NSString *const PlayerDefaultsPodcastPlaying;
+extern NSString *const PlayerDefaultsAudiobook;
+extern NSString *const PlayerDefaultsAudiobookPlaying;
 
 /// Shared between PlayerController.m and its Radio/Podcast categories
 @interface PlayerController (Private)
+/// A small window asking for one line of text; nil when cancelled.
+- (NSString *)runTextDialogTitled:(NSString *)title prompt:(NSString *)prompt
+                      placeholder:(NSString *)placeholder okTitle:(NSString *)okTitle;
 - (void)rememberRadioPlaying:(BOOL)playing;
 - (void)setRadioStatus:(NSString *)status;
 - (void)placeRadioSpinner;
+/// Lays out the transport, volume, radio text and status rows at the
+/// bottom alike in Radio, Podcasts and Audiobooks; returns the top of them.
+- (CGFloat)layoutStreamControlsFrom:(CGFloat)left to:(CGFloat)right;
+- (CGFloat)timelineRowHeight;
 - (void)prepareRadioIconsAround:(NSUInteger)index;
 - (NSTextField *)labelWithFont:(NSFont *)font;
 - (NSButton *)iconButtonWithImage:(NSImage *)image title:(NSString *)title action:(SEL)action;
@@ -54,6 +63,7 @@ extern NSString *const PlayerDefaultsPodcastPlaying;
 - (void)revalidateMenu;
 - (void)updateTrackInfo;
 - (float)volume;
+- (NSImage *)placeholderCoverWithTitle:(NSString *)title;
 @end
 
 #endif /* PlayerController_Private_h */

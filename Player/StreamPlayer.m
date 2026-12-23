@@ -5,6 +5,7 @@
  */
 
 #import "StreamPlayer.h"
+#include "PlayerTimeStretch.h"
 
 #include <time.h>
 #include <ao/ao.h>
@@ -289,6 +290,7 @@ static int interruptCallback(void *opaque)
     self = [super init];
     if (self) {
         _volume = 1.0f;
+        _playbackRate = 1.0f;
         _fadeFrom = 1.0f;
         _fadeTo = 1.0f;
         _usesAudioDevice = YES;
@@ -323,6 +325,11 @@ static int interruptCallback(void *opaque)
     [_processorLock release];
     frameQueueFree(_soundQueue);
     frameQueueFree(_pictureQueue);
+    if (_stretch) {
+        PlayerTimeStretchFree((PlayerTimeStretch *)_stretch);
+        free(_stretch);
+    }
+    free(_stretchBuffer);
     [super dealloc];
 }
 
@@ -404,14 +411,51 @@ static int interruptCallback(void *opaque)
     }
 }
 
+- (float)playbackRate
+{
+    return _playbackRate;
+}
+
+- (void)setPlaybackRate:(float)rate
+{
+    if (!(rate > 0)) {
+        rate = 1.0f;
+    }
+    // The wall clock goes on from where it is, at the new rate
+    BOOL running = _clockFromWall && atomic_load(&_isPlaying) && !_paused;
+    double position = running ? [self wallClockPosition] : 0.0;
+    _playbackRate = MAX(0.5f, MIN(3.0f, rate));
+    if (running) {
+        [self anchorClockAt:position];
+    }
+}
+
 - (NSString *)currentURL
 {
     return [[_currentURL retain] autorelease];
 }
 
+// Without the sound device the wall clock is the media clock, going at
+// the playback rate: a second of real time is RATE seconds of media.
+- (double)wallRate
+{
+    float rate = _playbackRate;
+    return rate > 0.0f ? rate : 1.0;
+}
+
+- (double)wallElapsed
+{
+    return (monotonicSeconds() - _clockOrigin) * [self wallRate];
+}
+
+- (void)anchorClockAt:(double)mediaTime
+{
+    _clockOrigin = monotonicSeconds() - mediaTime / [self wallRate];
+}
+
 - (double)wallClockPosition
 {
-    double t = monotonicSeconds() - _clockOrigin;
+    double t = [self wallElapsed];
     if (t < 0.0) {
         t = 0.0;
     }
@@ -497,7 +541,7 @@ static int interruptCallback(void *opaque)
         }
 
         _decodeErrorCount = 0;
-        _clockOrigin = monotonicSeconds() - _position;
+        [self anchorClockAt:_position];
         atomic_store(&_isPlaying, YES);
         _connecting = NO;
         [self postToMain:@selector(mainDidStart:) object:nil generation:generation];
@@ -794,7 +838,7 @@ static int interruptCallback(void *opaque)
     if (atomic_load(&_isPlaying)) {
         if (_paused) {
             [_pauseCondition lock];
-            _clockOrigin = monotonicSeconds() - _position;
+            [self anchorClockAt:_position];
             _paused = NO;
             [_pauseCondition broadcast];
             [_pauseCondition unlock];
@@ -815,7 +859,7 @@ static int interruptCallback(void *opaque)
     _paused = NO;
     atomic_store(&_isPlaying, YES);
     _decodeErrorCount = 0;
-    _clockOrigin = monotonicSeconds() - _position;
+    [self anchorClockAt:_position];
 
     _playbackThread = [[NSThread alloc] initWithTarget:self
                                               selector:@selector(playbackLoop)
@@ -867,7 +911,7 @@ static int interruptCallback(void *opaque)
     if (threaded) {
         _seekTarget = seconds;
         _position = seconds;
-        _clockOrigin = monotonicSeconds() - seconds;
+        [self anchorClockAt:seconds];
     }
     [_seekLock unlock];
     if (threaded || !_formatCtx) {
@@ -875,7 +919,7 @@ static int interruptCallback(void *opaque)
     }
     seconds = [self clampedSeekTime:seconds];
     _position = seconds;
-    _clockOrigin = monotonicSeconds() - seconds;
+    [self anchorClockAt:seconds];
     [self performSeekTo:seconds];
 }
 
@@ -1115,7 +1159,7 @@ static int interruptCallback(void *opaque)
     [self performSeekTo:target];
     [_seekLock lock];
     if (_seekTarget < 0.0) {
-        _clockOrigin = monotonicSeconds() - target;
+        [self anchorClockAt:target];
     }
     [_seekLock unlock];
     return YES;
@@ -1137,6 +1181,8 @@ static int interruptCallback(void *opaque)
     }
     frameQueueClear(_soundQueue);
     frameQueueClear(_pictureQueue);
+    // Sound held for the speed belongs to the place left
+    _stretchNeedsReset = YES;
     _position = seconds;
 }
 
@@ -1149,7 +1195,7 @@ static int interruptCallback(void *opaque)
 // otherwise the wall clock.
 - (double)masterClock
 {
-    return _clockFromWall ? monotonicSeconds() - _clockOrigin : _position;
+    return _clockFromWall ? [self wallElapsed] : _position;
 }
 
 // Sleeps until the media clock reaches t (minus lead).  Returns early on
@@ -1339,10 +1385,14 @@ static int interruptCallback(void *opaque)
     }
 
     int16_t *samples = (int16_t *)_audioBuffer;
-    int sampleCount = converted * 2;  // stereo
     [_processorLock lock];
     [_audioProcessor processSamples:samples frames:converted sampleRate:_audioSampleRate];
     [_processorLock unlock];
+    converted = [self stretchSamples:&samples frames:converted];
+    if (converted <= 0) {
+        return YES;
+    }
+    int sampleCount = converted * 2;  // stereo
     float volume = _muted ? 0.0f : _volume;
     // The fade is interpolated across the frame, so it has no steps
     double now = monotonicSeconds();
@@ -1353,7 +1403,39 @@ static int interruptCallback(void *opaque)
         float gain = gainStart + (gainEnd - gainStart) * (float)(i / 2) / (float)converted;
         samples[i] = (int16_t)(samples[i] * gain);
     }
-    return [self writeAudio:(const char *)_audioBuffer length:sampleCount * (int)sizeof(int16_t)];
+    return [self writeAudio:(const char *)samples length:sampleCount * (int)sizeof(int16_t)];
+}
+
+// Another speed than normal: the sound the device gets is shorter or
+// longer, and as it plays the device paces the media clock that much
+// faster or slower.  Returns the frames now in *samples.
+- (int)stretchSamples:(int16_t **)samples frames:(int)frames
+{
+    float rate = _playbackRate;
+    if (!_stretch) {
+        if (fabsf(rate - 1.0f) < PLAYER_TIME_STRETCH_NORMAL_TOLERANCE) {
+            return frames;
+        }
+        _stretch = calloc(1, sizeof(PlayerTimeStretch));
+        if (!_stretch) {
+            return frames;
+        }
+        PlayerTimeStretchInit((PlayerTimeStretch *)_stretch, _audioSampleRate);
+    }
+    PlayerTimeStretch *ts = (PlayerTimeStretch *)_stretch;
+    if (_stretchNeedsReset || ts->rate != _audioSampleRate) {
+        _stretchNeedsReset = NO;
+        if (ts->rate != _audioSampleRate) {
+            PlayerTimeStretchFree(ts);
+            PlayerTimeStretchInit(ts, _audioSampleRate);
+        } else {
+            PlayerTimeStretchReset(ts);
+        }
+    }
+    int made = PlayerTimeStretchProcess(ts, *samples, frames, rate,
+                                        &_stretchBuffer, &_stretchBufferFrames);
+    *samples = _stretchBuffer;
+    return made;
 }
 
 - (void)decodeVideoPacket:(AVPacket *)pkt

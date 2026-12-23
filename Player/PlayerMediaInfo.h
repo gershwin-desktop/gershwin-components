@@ -21,6 +21,7 @@
     NSTimeInterval _duration;
     NSInteger _bitRate;
     NSInteger _sampleRate;
+    NSArray *_chapters;
 }
 
 /// nil for a file that cannot be read, and for stream URLs: probing them
@@ -49,6 +50,10 @@
 - (NSInteger)bitRate;
 /// Of the first audio stream, 0 if there is none.
 - (NSInteger)sampleRate;
+/// The chapter marks of the file, in order: dictionaries with "title"
+/// (may be empty), "start" and "end" (seconds, NSNumber).  Empty when the
+/// file has none.
+- (NSArray *)chapters;
 /// The embedded cover picture (JPEG or PNG data), nil if there is none.
 - (NSData *)artwork;
 

@@ -24,7 +24,7 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
 
 - (instancetype) initWithController: (KCKeychainWindowController *)controller
 {
-  CGFloat width = METRICS_WIN_MIN_WIDTH;
+  CGFloat width = KC_FORM_WIDTH;
   CGFloat height = METRICS_CONTENT_TOP_MARGIN + KCFormHeight(4)
     + METRICS_SPACE_16 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
   NSPanel *panel = [[NSPanel alloc]

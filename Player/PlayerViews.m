@@ -5,6 +5,7 @@
  */
 
 #import "PlayerViews.h"
+#import "PlayerAppearance.h"
 #import <GNUstepGUI/GSDisplayServer.h>
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
@@ -327,6 +328,71 @@ NSTextField *PlayerMakeLabel(NSFont *font)
     return label;
 }
 
+CGFloat PlayerLabelHeight(NSTextField *label, CGFloat width)
+{
+    // The cell does not wrap when asked for its size, so measure the text
+    // in the width the cell leaves it and add back what the cell takes
+    NSRect bounds = NSMakeRect(0, 0, width, METRICS_WIN_MAX_HEIGHT);
+    NSRect title = [[label cell] titleRectForBounds:bounds];
+    NSDictionary *attributes = [NSDictionary dictionaryWithObject:[label font] forKey:NSFontAttributeName];
+    NSRect text = [[label stringValue] boundingRectWithSize:NSMakeSize(NSWidth(title), METRICS_WIN_MAX_HEIGHT)
+                                                    options:NSStringDrawingUsesLineFragmentOrigin
+                                                 attributes:attributes];
+    CGFloat height = ceil(NSHeight(text)) + NSHeight(bounds) - NSHeight(title);
+    return 2 * ceil(height / 2);
+}
+
+NSButton *PlayerMakePushButton(NSString *title)
+{
+    NSButton *button = [[[NSButton alloc] initWithFrame:NSZeroRect] autorelease];
+    [button setBezelStyle:NSRoundedBezelStyle];
+    [button setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    [button setTitle:title];
+    NSDictionary *attributes = [NSDictionary dictionaryWithObject:METRICS_FONT_SYSTEM_REGULAR_13
+                                                           forKey:NSFontAttributeName];
+    CGFloat text = [title sizeWithAttributes:attributes].width;
+    // An even width keeps the spacing in multiples of 2
+    CGFloat width = MAX(METRICS_BUTTON_MIN_WIDTH, 2 * ceil((text + 2 * METRICS_SPACE_24) / 2));
+    [button setFrameSize:NSMakeSize(width, METRICS_BUTTON_HEIGHT)];
+    return button;
+}
+
+void PlayerFitPopUp(NSPopUpButton *popUp, CGFloat minWidth)
+{
+    // The cell's size holds the longest item, the arrows and the bezel
+    CGFloat needed = ceil([[popUp cell] cellSize].width);
+    CGFloat width = MAX(minWidth, 2 * ceil(needed / 2));
+    [popUp setFrameSize:NSMakeSize(width, METRICS_BUTTON_HEIGHT)];
+}
+
+void PlayerPlaceDialog(NSWindow *dialog, NSWindow *over)
+{
+    NSRect parent = over ? [over frame] : [[NSScreen mainScreen] visibleFrame];
+    NSRect frame = [dialog frame];
+    [dialog setFrameOrigin:NSMakePoint(floor(NSMidX(parent) - NSWidth(frame) / 2),
+                                       NSMaxY(parent) - METRICS_ICON_SIDE - NSHeight(frame))];
+}
+
+void PlayerLayoutVolumeRow(NSTextField *label, NSSlider *slider, NSButton *mute,
+                           CGFloat sliderWidth, CGFloat midX, CGFloat y)
+{
+    /* Each control as wide as its own words: German says Volume and Mute
+     * in longer words, which widths made for English cut short */
+    CGFloat labelWidth = ceil([[label cell] cellSize].width);
+    CGFloat muteWidth = ceil([[mute cell] cellSize].width);
+    CGFloat width = labelWidth + METRICS_SPACE_8 + sliderWidth + METRICS_SPACE_8 + muteWidth;
+    CGFloat x = floor(midX - width / 2.0);
+    // The label and the checkbox centered on the slider's line
+    CGFloat labelHeight = ceil([[label cell] cellSize].height);
+    [label setFrame:NSMakeRect(x, y + floor((METRICS_BUTTON_HEIGHT - labelHeight) / 2.0),
+                               labelWidth, labelHeight)];
+    x += labelWidth + METRICS_SPACE_8;
+    [slider setFrame:NSMakeRect(x, y, sliderWidth, METRICS_BUTTON_HEIGHT)];
+    x += sliderWidth + METRICS_SPACE_8;
+    [mute setFrame:NSMakeRect(x, y + floor((METRICS_BUTTON_HEIGHT - METRICS_RADIO_BUTTON_SIZE) / 2.0),
+                              muteWidth, METRICS_RADIO_BUTTON_SIZE)];
+}
+
 @implementation PlayerTimelineView
 
 @synthesize target = _target;
@@ -522,3 +588,142 @@ NSTextField *PlayerMakeLabel(NSFont *font)
 
 @end
 
+@implementation PlayerContextTableView
+
+@synthesize menuRow = _menuRow;
+
+- (instancetype)initWithFrame:(NSRect)frame
+{
+    self = [super initWithFrame:frame];
+    if (self) {
+        _menuRow = -1;
+        _pendingRow = -1;
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [[NSNotificationCenter defaultCenter] removeObserver:self];
+    [super dealloc];
+}
+
+// Scrolled while the list has no height, a row ends up below the top by
+// that much once it gets one: asked then, it is shown when laid out
+- (BOOL)hasRoomForRows
+{
+    return NSHeight([[self superview] bounds]) >= [self rowHeight];
+}
+
+- (void)showRowFully:(NSInteger)row
+{
+    if (row < 0 || row >= [self numberOfRows]) {
+        _pendingRow = -1;
+        return;
+    }
+    if (![self hasRoomForRows]) {
+        _pendingRow = row;
+        return;
+    }
+    _pendingRow = -1;
+    [self scrollRectToVisible:[self rectOfRow:row]];
+}
+
+- (void)viewDidMoveToSuperview
+{
+    [super viewDidMoveToSuperview];
+    NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
+    [center removeObserver:self name:NSViewFrameDidChangeNotification object:nil];
+    NSView *clip = [self superview];
+    if (clip) {
+        [clip setPostsFrameChangedNotifications:YES];
+        [center addObserver:self selector:@selector(clipFrameDidChange:)
+                       name:NSViewFrameDidChangeNotification object:clip];
+    }
+}
+
+- (void)clipFrameDidChange:(NSNotification *)note
+{
+    if (_pendingRow >= 0 && [self hasRoomForRows]) {
+        [self showRowFully:_pendingRow];
+    }
+}
+
+// NSTableView leaves -clickedRow alone on a right-click, so the menu
+// would act on whatever was clicked or chosen before
+- (NSMenu *)menuForEvent:(NSEvent *)event
+{
+    NSPoint point = [self convertPoint:[event locationInWindow] fromView:nil];
+    NSInteger row = [self rowAtPoint:point];
+    _menuRow = row >= 0 && row < [self numberOfRows] ? row : -1;
+    if (_menuRow < 0 || [self menu] == nil) {
+        return nil;
+    }
+    [self selectRowIndexes:[NSIndexSet indexSetWithIndex:(NSUInteger)_menuRow] byExtendingSelection:NO];
+    return [super menuForEvent:event];
+}
+
+@end
+
+@implementation PlayerProgressCell
+
+@synthesize progress = _progress;
+@synthesize onSelection = _onSelection;
+
+// A line of small text with the bar METRICS_NOTE_GAP under it, the two
+// centered in the row together
+static const CGFloat kProgressBarHeight = 4.0;
+
+static CGFloat progressGroupHeight(void)
+{
+    return METRICS_SMALL_ROW_HEIGHT + METRICS_NOTE_GAP + kProgressBarHeight;
+}
+
+- (NSRect)textRectForFrame:(NSRect)frame flipped:(BOOL)flipped
+{
+    NSRect text = frame;
+    CGFloat inset = floor((NSHeight(frame) - progressGroupHeight()) / 2.0);
+    text.size.height = MIN(NSHeight(frame), METRICS_SMALL_ROW_HEIGHT);
+    text.origin.y = flipped ? NSMinY(frame) + inset
+                            : NSMaxY(frame) - inset - METRICS_SMALL_ROW_HEIGHT;
+    return text;
+}
+
+- (NSRect)barRectForFrame:(NSRect)frame flipped:(BOOL)flipped
+{
+    NSRect text = [self textRectForFrame:frame flipped:flipped];
+    // In line with the text, which the cell draws a little inside its frame
+    NSRect bar = NSInsetRect(frame, METRICS_NOTE_GAP, 0);
+    bar.size.height = kProgressBarHeight;
+    bar.origin.y = flipped ? NSMaxY(text) + METRICS_NOTE_GAP
+                           : NSMinY(text) - METRICS_NOTE_GAP - kProgressBarHeight;
+    return bar;
+}
+
+- (void)drawInteriorWithFrame:(NSRect)frame inView:(NSView *)view
+{
+    BOOL flipped = [view isFlipped];
+    [super drawInteriorWithFrame:[self textRectForFrame:frame flipped:flipped] inView:view];
+
+    // The bar's usual color is the selection's, so on a selected row it
+    // takes the color the theme gives the text there while it draws
+    NSColor *fill = _onSelection ? [self textColor] : [NSColor selectedControlColor];
+    NSColor *track = _onSelection ? [fill colorWithAlphaComponent:0.35]
+                                  : [NSColor colorWithCalibratedWhite:0.0 alpha:0.15];
+    NSRect bar = [self barRectForFrame:frame flipped:flipped];
+    [track set];
+    NSRectFillUsingOperation(bar, NSCompositeSourceOver);
+    bar.size.width = floor(NSWidth(bar) * MAX(0.0, MIN(1.0, _progress)));
+    [fill set];
+    NSRectFill(bar);
+}
+
+@end
+
+NSRect PlayerSubwindowFrame(NSRect frame, BOOL hidden)
+{
+    if (hidden || NSWidth(frame) < 1 || NSHeight(frame) < 1) {
+        return NSMakeRect(-2, -2, 1, 1);
+    }
+    return frame;
+}

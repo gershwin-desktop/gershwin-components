@@ -53,6 +53,11 @@ Books/Tests/OPDS
 Books/Tests/PageNumbers
 Books/Tests/Selection x
 BootEnvironments/Tests
+Bottler/Tests/Engine
+Bottler/Tests/List x
+Bottler/Tests/Menus
+Bottler/Tests/TaskWindows x
+Bottler/Tests/Unit
 Build/Tests x
 Color/Tests/Unit
 Console/Tests/Unit
@@ -71,6 +76,7 @@ Help/Tests/Text
 ItemFlow/Tests
 Keyboard/Tests/Unit
 Keychain/Tests/Model
+Libraries/CatalogTaskUI/Tests x
 Libraries/MIDINetworkBackend/Tests
 LoginWindow/Tests
 MIDI/Tests
@@ -99,6 +105,8 @@ Sound/Tests/Unit
 SoundLibrary/Tests x
 StartupDisk/Tests
 Stickies/Tests/Unit x
+Storage/Tests/Unit
+Storage/Tests/Window x
 SudoAskPass/Tests
 SystemProfiler/Tests/Unit
 Todo/Tests/Model

@@ -7,7 +7,7 @@
 #import <objc/runtime.h>
 #import "PLMainWindowController+Private.h"
 #import "PLGlyphs.h"
-#import "AppearanceMetrics.h"
+#import "PLLayout.h"
 
 static NSString *const kToolbarIdentifier = @"PictureLibraryMainToolbar";
 static NSString *const kImportItem = @"PictureLibraryImport";

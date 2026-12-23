@@ -6,6 +6,11 @@
 
 #import "PLLayout.h"
 
+/* The width a checkbox is made with, before its caller places it: wide
+ * enough that no title is cut off meanwhile.  METRICS_WIN_MIN_WIDTH, which
+ * it was, is only a few points now, so that a user can shrink any window. */
+static const CGFloat kCheckboxStartWidth = 500.0;
+
 NSButton *PLMakePushButton(NSString *title, id target, SEL action)
 {
     NSButton *button = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, METRICS_BUTTON_MIN_WIDTH,
@@ -63,7 +68,7 @@ CGFloat PLLabelHeight(NSTextField *label, CGFloat width)
 
 NSButton *PLMakeCheckbox(NSString *title, id target, SEL action)
 {
-    NSButton *box = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, METRICS_WIN_MIN_WIDTH,
+    NSButton *box = [[NSButton alloc] initWithFrame:NSMakeRect(0, 0, kCheckboxStartWidth,
                                                                METRICS_RADIO_BUTTON_SIZE)];
     [box setButtonType:NSSwitchButton];
     [box setTitle:title];

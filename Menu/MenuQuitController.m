@@ -5,6 +5,7 @@
  */
 
 #import "MenuQuitController.h"
+#import "MenuProcessLiveness.h"
 #import "MenuQuitPolicy.h"
 #import "MenuDesktopEntryNames.h"
 #import "MenuInstanceTakeover.h"
@@ -177,7 +178,7 @@ static NSDictionary *WindowRecord(Display *display, Window window)
         }
         XFree(data);
     }
-    [record setObject:@(pid) forKey:@"pid"];
+    [record setObject:@(MenuProcessNamedByWindow((pid_t)pid)) forKey:@"pid"];
 
     XTextProperty machine;
     if (XGetWMClientMachine(display, window, &machine) != 0) {

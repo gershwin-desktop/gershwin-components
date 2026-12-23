@@ -1,0 +1,32 @@
+include $(GNUSTEP_MAKEFILES)/common.make
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+# The program every application Bottler makes gets a copy of.  It is a
+# resource of Bottler and not installed as a tool of its own.
+TOOL_NAME = BottlerLauncher
+
+vpath %.m .. ../../Libraries/CatalogTaskUI
+ADDITIONAL_INCLUDE_DIRS += -I.. -I../../Libraries/CatalogTaskUI
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra
+
+BottlerLauncher_OBJC_FILES = \
+	main.m \
+	BTDesktopRequests.m \
+	BTLaunchArguments.m \
+	BTMenuAnswer.m \
+	BTMenuBridge.m \
+	BTMenuHelper.m \
+	BTMenuStream.m \
+	BTMenuTitle.m \
+	BTMenuWindow.m \
+	BTWindowProcess.m \
+	BTPrefix.m \
+	BTRegistryText.m \
+	BTWineLinks.m \
+	BTWineStore.m \
+	BTDownload.m \
+	BTFolderLock.m \
+	BWToolPath.m
+BottlerLauncher_TOOL_LIBS += -lcrypto -lm -lX11
+
+include $(GNUSTEP_MAKEFILES)/tool.make

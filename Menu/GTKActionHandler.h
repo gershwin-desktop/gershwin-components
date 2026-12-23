@@ -25,19 +25,22 @@
                     actionPath:(NSString *)actionPath
                 dbusConnection:(GNUDBusConnection *)dbusConnection;
 
-// Legacy method for compatibility
-+ (void)setupActionForMenuItem:(NSMenuItem *)menuItem;
-
 // GTK menu item action handler
 + (void)gtkMenuItemAction:(id)sender;
 
-// Query action state for stateful actions
-+ (NSDictionary *)getActionState:(NSString *)actionName
-                     serviceName:(NSString *)serviceName
-                      actionPath:(NSString *)actionPath
-                  dbusConnection:(GNUDBusConnection *)dbusConnection;
+/* Runs an action (its name with its target, see GTKActionNameWithTarget) of
+ * the program in front; a click and the item's shortcut both come here. */
++ (BOOL)activateAction:(NSString *)actionWithTarget
+             onService:(NSString *)serviceName
+              menuPath:(NSString *)menuPath
+        dbusConnection:(GNUDBusConnection *)dbusConnection;
 
-// Cleanup method
-+ (void)cleanup;
+/* Asks the program which of its actions are enabled and what state they
+ * have, and shows it in the items: disabled, check mark, radio mark. */
++ (void)showStatesInMenu:(NSMenu *)menu
+                ofWindow:(unsigned long)windowId
+               onService:(NSString *)serviceName
+                menuPath:(NSString *)menuPath
+          dbusConnection:(GNUDBusConnection *)dbusConnection;
 
 @end

@@ -114,7 +114,7 @@ static const CGFloat kMiniButtonWidth = 28.0;
   [_dateFormatter setTimeStyle: NSDateFormatterNoStyle];
 
   [window setTitle: NSLocalizedString(@"Keychain", nil)];
-  [window setMinSize: NSMakeSize(METRICS_WIN_MIN_WIDTH + 100, 320)];
+  [window setMinSize: NSMakeSize(KC_FORM_WIDTH + 100, 320)];
   NSView *content = [window contentView];
 
   CGFloat side = METRICS_CONTENT_SIDE_MARGIN;

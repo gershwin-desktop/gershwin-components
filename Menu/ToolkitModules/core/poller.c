@@ -252,8 +252,9 @@ static void *snapshot_call(void *arg)
     {
       unsigned long long sig = gad_node_signature(r->tree, 0, GAD_SIGNATURE_SEED);
       r->changed = (sig != e->ssig);
+      /* Only the structure is handed over here.  States Menu.app cannot match
+         by title, and a tree that comes too late, are left to the next tick. */
       e->ssig = sig;
-      e->sig = gad_node_signature(r->tree, 1, GAD_SIGNATURE_SEED);
     }
   return r;
 }

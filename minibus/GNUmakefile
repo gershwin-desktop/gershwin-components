@@ -7,7 +7,7 @@ CFLAGS ?= -O2
 CFLAGS += -std=gnu11 -Wall -Wextra -D_GNU_SOURCE
 OBJDIR = obj
 SRCS = src/minibus_main.c src/mb_main.c src/mb_bus.c src/mb_conn.c \
-	src/mb_driver.c src/mb_match.c src/mb_msg.c
+	src/mb_driver.c src/mb_match.c src/mb_msg.c src/mb_activate.c
 OBJS = $(SRCS:src/%.c=$(OBJDIR)/%.o)
 DEPS = $(OBJS:.o=.d)
 
@@ -30,6 +30,7 @@ clean:
 install: all
 	mkdir -p $(DESTDIR)$(TOOLS_DIR)
 	install -m 755 $(OBJDIR)/minibus $(DESTDIR)$(TOOLS_DIR)/minibus
+	install -m 755 minibus-launch $(DESTDIR)$(TOOLS_DIR)/minibus-launch
 
 check: all
 	cd Tests && ./run.sh

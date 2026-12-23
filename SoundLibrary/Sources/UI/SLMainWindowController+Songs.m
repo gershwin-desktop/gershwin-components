@@ -723,11 +723,19 @@ static NSArray *defaultColumns(void)
 
 - (IBAction)playNext:(id)sender
 {
+    if (self.selectedSource.kind == SLSourcePodcasts) {
+        [self playEpisodeNext:sender];
+        return;
+    }
     [self.playback queueTracks:[self selectedTracks] next:YES];
 }
 
 - (IBAction)addToComingUp:(id)sender
 {
+    if (self.selectedSource.kind == SLSourcePodcasts) {
+        [self playEpisodeLater:sender];
+        return;
+    }
     [self.playback queueTracks:[self selectedTracks] next:NO];
 }
 
@@ -862,6 +870,10 @@ static NSArray *defaultColumns(void)
     if ([self.browserTables indexOfObjectIdenticalTo:table] != NSNotFound
         && [cell respondsToSelector:@selector(setFont:)]) {
         [cell setFont:row == 0 ? METRICS_FONT_SYSTEM_BOLD_11 : METRICS_FONT_SYSTEM_REGULAR_11];
+    }
+    if ([self isStreamTable:table]) {
+        [self streamTable:table willDisplayCell:cell column:column row:row];
+        return;
     }
     if (table == self.songTable && [cell respondsToSelector:@selector(setTextColor:)]) {
         id t = (NSUInteger)row < [self.songRows count] ? self.songRows[row] : nil;
@@ -1035,6 +1047,9 @@ static NSArray *defaultColumns(void)
 - (BOOL)tableView:(NSTableView *)table writeRowsWithIndexes:(NSIndexSet *)rows
      toPasteboard:(NSPasteboard *)pboard
 {
+    if (table == self.episodeTable) {
+        return [self tableView:table writeUpNextRows:rows toPasteboard:pboard];
+    }
     if (table != self.songTable || [rows count] == 0) {
         return NO;
     }
@@ -1054,6 +1069,9 @@ static NSArray *defaultColumns(void)
 - (NSDragOperation)tableView:(NSTableView *)table validateDrop:(id<NSDraggingInfo>)info
                  proposedRow:(NSInteger)row proposedDropOperation:(NSTableViewDropOperation)op
 {
+    if (table == self.episodeTable) {
+        return [self tableView:table validateUpNextDrop:info row:row];
+    }
     if (table != self.songTable) {
         return NSDragOperationNone;
     }
@@ -1085,6 +1103,9 @@ static NSArray *defaultColumns(void)
 - (BOOL)tableView:(NSTableView *)table acceptDrop:(id<NSDraggingInfo>)info
               row:(NSInteger)row dropOperation:(NSTableViewDropOperation)op
 {
+    if (table == self.episodeTable) {
+        return [self tableView:table acceptUpNextDrop:info row:row];
+    }
     NSPasteboard *pboard = [info draggingPasteboard];
     SLPlaylist *playlist = self.selectedSource.kind == SLSourcePlaylist ? self.selectedSource.playlist : nil;
     if ([info draggingSource] == self.songTable && playlist && self.draggedRows) {

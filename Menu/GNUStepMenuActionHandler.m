@@ -18,12 +18,39 @@
 static NSMutableDictionary *sendPortCache = nil;
 static NSLock *sendPortCacheLock = nil;
 
+/* Every connection made with a port, at most one per thread and client.  They
+   are only kept, never used from here: a send port becomes invalid when the
+   last connection that has sent something over it goes away, and the cache then
+   had nothing to offer when the user opened a menu.  The connection a port came
+   from alone is not enough, as it may never have sent anything.  Guarded by the
+   same lock. */
+static NSMutableDictionary *portKeepers = nil;
+
+/* The main thread's root proxies.  Asking for one waits for the client's
+   answer, while a oneway message through one that is kept waits for nothing. */
+static NSMutableDictionary *rootProxies = nil;
+
+/* When each client that is not answering was last waited for.  Without it a
+   hung program would stop the menu bar at every click.  Guarded by the same
+   lock as the ports. */
+static NSMutableDictionary *silentSince = nil;
+
+/* A client that runs again says so itself; this is for one that has nothing to
+   say, because the window it was asked about is gone. */
+static const NSTimeInterval SILENCE_LIMIT = 10.0;
+
+/* The user chose an item, so it is worth waiting for a client that is busy. */
+static const NSTimeInterval ACTION_LIMIT = 5.0;
+
 @implementation GNUStepMenuActionHandler
 
 + (void)initialize
 {
     if (self == [GNUStepMenuActionHandler class]) {
         sendPortCache = [[NSMutableDictionary alloc] init];
+        portKeepers = [[NSMutableDictionary alloc] init];
+        rootProxies = [[NSMutableDictionary alloc] init];
+        silentSince = [[NSMutableDictionary alloc] init];
         sendPortCacheLock = [[NSLock alloc] init];
     }
 }
@@ -38,6 +65,7 @@ static NSLock *sendPortCacheLock = nil;
     NSPort *sendPort = [sendPortCache objectForKey:clientName];
     if (sendPort && ![sendPort isValid]) {
         [sendPortCache removeObjectForKey:clientName];
+        [portKeepers removeObjectForKey:clientName];
         sendPort = nil;
     }
     [sendPortCacheLock unlock];
@@ -52,7 +80,13 @@ static NSLock *sendPortCacheLock = nil;
               clientName, [sendPort class], [receivePort class]);
         return nil;
     }
-    return [NSConnection connectionWithReceivePort:receivePort sendPort:sendPort];
+    NSConnection *connection = [NSConnection connectionWithReceivePort:receivePort sendPort:sendPort];
+    [sendPortCacheLock lock];
+    if (connection && [sendPortCache objectForKey:clientName] == sendPort) {
+        [[portKeepers objectForKey:clientName] addObject:connection];
+    }
+    [sendPortCacheLock unlock];
+    return connection;
 }
 
 /* Record the port of a connection discovered by a background probe, so the
@@ -65,6 +99,84 @@ static NSLock *sendPortCacheLock = nil;
     NSPort *existing = [sendPortCache objectForKey:clientName];
     if (existing == nil || ![existing isValid]) {
         [sendPortCache setObject:sendPort forKey:clientName];
+        [portKeepers setObject:[NSMutableSet setWithObject:connection] forKey:clientName];
+    }
+    [sendPortCacheLock unlock];
+}
+
++ (BOOL)clientIsSilent:(NSString *)clientName
+{
+    [sendPortCacheLock lock];
+    NSDate *since = [silentSince objectForKey:clientName];
+    BOOL silent = since != nil && -[since timeIntervalSinceNow] < SILENCE_LIMIT;
+    [sendPortCacheLock unlock];
+    return silent;
+}
+
++ (id)proxyForClient:(NSString *)clientName waitingAtMost:(NSTimeInterval)limit
+{
+    if ([self clientIsSilent:clientName]) return nil;
+    return [self keptProxyForClient:clientName waitingAtMost:limit];
+}
+
++ (id)keptProxyForClient:(NSString *)clientName waitingAtMost:(NSTimeInterval)limit
+{
+    id proxy = [rootProxies objectForKey:clientName];
+    NSConnection *connection = [proxy connectionForProxy];
+    if (proxy != nil && ![connection isValid]) {
+        [rootProxies removeObjectForKey:clientName];
+        proxy = nil;
+    }
+    if (proxy == nil) {
+        connection = [self existingConnectionForClient:clientName];
+    }
+    /* -rootProxy waits for the reply timeout, which is for ever by default. */
+    [connection setRequestTimeout:limit];
+    [connection setReplyTimeout:limit];
+    if (proxy == nil && connection != nil) {
+        @try {
+            proxy = [connection rootProxy];
+        } @catch (NSException *e) {
+            NSLog(@"GNUStepMenuActionHandler: menu client %@ does not answer: %@", clientName, [e reason]);
+            [self clientDidNotAnswer:clientName forWindow:0];
+            return nil;
+        }
+        if (proxy != nil) {
+            /* Gives the proxy the signatures, which it would otherwise ask
+               the client for. */
+            [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
+            [rootProxies setObject:proxy forKey:clientName];
+        }
+    }
+    return proxy;
+}
+
++ (void)clientDidNotAnswer:(NSString *)clientName forWindow:(unsigned long)windowId
+{
+    [sendPortCacheLock lock];
+    [silentSince setObject:[NSDate date] forKey:clientName];
+    [sendPortCacheLock unlock];
+
+    /* Oneway, so it waits in the client's queue; the menu the client then sends
+       says that it runs again, and is up to date as well. */
+    id proxy = [rootProxies objectForKey:clientName];
+    @try {
+        if (windowId != 0) {
+            [(id<GSGNUstepMenuClient>)proxy requestMenuUpdateForWindow:@(windowId)];
+        } else {
+            [(id<GSGNUstepMenuClient>)proxy requestApplicationMenuUpdate];
+        }
+    } @catch (NSException *e) {
+        NSLog(@"GNUStepMenuActionHandler: cannot ask menu client %@ for its menu: %@", clientName, [e reason]);
+    }
+}
+
++ (void)clientIsAlive:(NSString *)clientName
+{
+    [sendPortCacheLock lock];
+    /* Clients push thousands of states per second; nearly always none is silent. */
+    if ([silentSince count] > 0 && clientName != nil) {
+        [silentSince removeObjectForKey:clientName];
     }
     [sendPortCacheLock unlock];
 }
@@ -130,53 +242,32 @@ static NSLock *sendPortCacheLock = nil;
 
     NSDebugLLog(@"gwcomp", @"GNUStepMenuActionHandler: Main thread - getting connection to client %@", clientName);
 
-    /* Menu item selection runs on the main thread.  Only use a connection that
-       is already cached: a blocking connectionWithRegisteredName: here would
-       freeze the menu bar if this client (e.g. Workspace) is stalled.  The
-       background probes cache connections eagerly, so a healthy client is
-       normally found here. */
-    NSConnection *connection = [self existingConnectionForClient:clientName];
-    if (!connection) {
-        /* The background probe may not have cached this client's connection
-           yet (a freshly relaunched app registers its MenuClient after Menu
-           scanned).  Fall back to a name lookup here - the client pushed its
-           menu, so it is alive and registered.  On a slow VM the name lookup
-           can transiently fail; retry briefly so a menu action is not silently
-           dropped (which made the About box never appear in the uitests).
-           The lookup already blocks on the DO name server, so a bounded retry
-           adds no new freeze risk. */
-        for (int i = 0; i < 5 && !connection; i++) {
-            @try {
-                connection = [NSConnection connectionWithRegisteredName:clientName
-                                                                   host:nil];
-                if (connection)
-                    [self cacheConnection:connection forClient:clientName];
-            } @catch (NSException *e) {
-                connection = nil;
-            }
-            if (!connection && i < 4)
-                [NSThread sleepForTimeInterval:0.2];
+    /* Opening the menu has normally made the proxy, and the action is then
+       only queued, also for a client that is busy. */
+    id proxy = [self keptProxyForClient:clientName waitingAtMost:ACTION_LIMIT];
+    /* The background probe may not have cached this client's port yet (a
+       freshly relaunched app registers its MenuClient after Menu scanned).  The
+       client pushed its menu, so it is alive and registered, but on a slow VM
+       the name lookup can transiently fail; retry briefly so a menu action is
+       not silently dropped (which made the About box never appear in the
+       uitests). */
+    for (int i = 0; i < 5 && proxy == nil && ![self clientIsSilent:clientName]; i++) {
+        if (i > 0) {
+            [NSThread sleepForTimeInterval:0.2];
         }
+        @try {
+            [self cacheConnection:[NSConnection connectionWithRegisteredName:clientName host:nil]
+                        forClient:clientName];
+        } @catch (NSException *e) {
+            NSLog(@"GNUStepMenuActionHandler: cannot look up menu client %@: %@", clientName, [e reason]);
+        }
+        proxy = [self keptProxyForClient:clientName waitingAtMost:ACTION_LIMIT];
     }
-    if (!connection) {
-        NSLog(@"GNUStepMenuActionHandler: dropping '%@' for window %@: no connection to menu client %@",
+    if (!proxy) {
+        NSLog(@"GNUStepMenuActionHandler: dropping '%@' for window %@: menu client %@ cannot be reached",
               menuItemTitle, windowId, clientName);
         return;
     }
-    
-    NSDebugLLog(@"gwcomp", @"GNUStepMenuActionHandler: Have connection to client %@", clientName);
-
-    id proxy = [connection rootProxy];
-    if (!proxy) {
-        NSLog(@"GNUStepMenuActionHandler: dropping '%@': no root proxy for menu client %@",
-              menuItemTitle, clientName);
-        return;
-    }
-
-    [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
-    
-    NSDebugLLog(@"gwcomp", @"GNUStepMenuActionHandler: Proxy protocol set, about to call activateMenuItemAtPath");
-    NSDebugLLog(@"gwcomp", @"GNUStepMenuActionHandler: Proxy responds to selector: %d", [proxy respondsToSelector:@selector(activateMenuItemAtPath:forWindow:)]);
 
     @try {
         // The oneway modifier ensures this doesn't block waiting for a response

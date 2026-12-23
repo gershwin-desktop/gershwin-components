@@ -38,7 +38,7 @@ static NSMutableSet *KCOpenPanels(void)
 {
   if ((self = [super init]) != nil)
     {
-      CGFloat width = METRICS_WIN_MIN_WIDTH;
+      CGFloat width = KC_FORM_WIDTH;
       CGFloat inner = width - 2 * METRICS_CONTENT_SIDE_MARGIN;
       CGFloat fieldX = METRICS_CONTENT_SIDE_MARGIN + KCFormLabelWidth + METRICS_SPACE_8;
       CGFloat fieldW = width - fieldX - METRICS_CONTENT_SIDE_MARGIN;

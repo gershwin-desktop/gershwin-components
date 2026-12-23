@@ -14,6 +14,7 @@
 #include <signal.h>
 #include <stdarg.h>
 #include <grp.h>
+#include <pwd.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -27,6 +28,7 @@
 #define DEFAULT_MAX_CONN 4096
 #define DEFAULT_MAX_INCOMPLETE 256
 #define DEFAULT_AUTH_TIMEOUT_MS 30000
+#define MAX_EXTRA_SERVICE_DIRS 32
 
 static mb_bus *g_bus;
 static int g_listen_mode = -1;      /* chmod of the socket file, -1 leaves the umask result */
@@ -102,6 +104,7 @@ void mb_bus_free(mb_bus *b)
         mb_reply *r = b->replies[h];
         while (r) { mb_reply *nx = r->next; free(r); r = nx; }
     }
+    mb_act_free(b);
     close(b->wakefd[0]);
     close(b->wakefd[1]);
     free(b);
@@ -387,6 +390,10 @@ void mb_bus_run(mb_bus *b)
             if (c->deadline_ms && (!next_deadline || c->deadline_ms < next_deadline))
                 next_deadline = c->deadline_ms;
         }
+        int64_t act_deadline = mb_act_next_deadline(b);
+        if (act_deadline && (!next_deadline || act_deadline < next_deadline)) {
+            next_deadline = act_deadline;
+        }
         int timeout = -1;
         if (next_deadline) {
             int64_t d = next_deadline - now;
@@ -401,6 +408,8 @@ void mb_bus_run(mb_bus *b)
             char tmp[64];
             while (read(b->wakefd[0], tmp, sizeof tmp) > 0) { }
             if (!b->running) break;
+            /* SIGCHLD wakes the loop through the same pipe */
+            mb_act_reap(b);
         }
         for (int i = 0; i < b->nlisteners; i++)
             if (pfds[1 + (size_t)i].revents & POLLIN) accept_clients(b, b->listeners[i].fd);
@@ -427,6 +436,7 @@ void mb_bus_run(mb_bus *b)
             mb_conn *c = b->conns[i];
             if (c->deadline_ms && c->deadline_ms <= now) c->closing = true;
         }
+        mb_act_expire(b, now);
         reap(b);
     }
     free(pfds);
@@ -444,12 +454,24 @@ static void on_signal(int sig)
     }
 }
 
+static void on_sigchld(int sig)
+{
+    (void)sig;
+    int saved = errno;
+    if (g_bus) {
+        char x = 2;
+        if (write(g_bus->wakefd[1], &x, 1) < 0) { }
+    }
+    errno = saved;
+}
+
 static void usage(FILE *f)
 {
     fprintf(f, "usage: minibus [--session | --system | --address=ADDR | SOCKET-PATH]\n"
                "               [--print-address[=FD]] [--print-pid[=FD]] [--pid-file=FILE]\n"
                "               [--fork | --nofork] [--syslog] [--verbose] [--version]\n"
-               "               [--system-uid-max=UID] [--owner-group=GROUP]\n"
+               "               [--system-uid-max=UID] [--owner-group=GROUP] [--user=NAME]\n"
+               "               [--servicedir=DIR]...\n"
                "On the system bus, root, uids up to --system-uid-max (default 999) and members\n"
                "of --owner-group may own names. --config-file and --nopidfile are ignored.\n");
 }
@@ -464,13 +486,29 @@ static void write_fd_line(int fd, const char *text)
     }
 }
 
+/* dbus-launch passes the descriptor as a separate argument: --print-pid 5 */
+static bool is_fd_number(const char *s)
+{
+    if (!*s) {
+        return false;
+    }
+    for (; *s; s++) {
+        if (*s < '0' || *s > '9') {
+            return false;
+        }
+    }
+    return true;
+}
+
 int mb_main(int argc, char **argv)
 {
-    const char *address = NULL, *pid_file = NULL, *owner_group = NULL;
+    const char *address = NULL, *pid_file = NULL, *owner_group = NULL, *run_user = NULL;
     long sys_uid_max = 999;
     char *addr_buf = NULL;
     bool system_bus = false, session_bus = false, do_fork = false;
     int print_address_fd = -1, print_pid_fd = -1;
+    const char *extra_dirs[MAX_EXTRA_SERVICE_DIRS];
+    int nextra_dirs = 0;
 
     for (int i = 1; i < argc; i++) {
         const char *a = argv[i];
@@ -478,12 +516,21 @@ int mb_main(int argc, char **argv)
         else if (!strcmp(a, "--session")) session_bus = true;
         else if (!strncmp(a, "--address=", 10)) address = a + 10;
         else if (!strcmp(a, "--address") && i + 1 < argc) address = argv[++i];
-        else if (!strcmp(a, "--print-address")) print_address_fd = 1;
+        else if (!strcmp(a, "--print-address")) print_address_fd = i + 1 < argc && is_fd_number(argv[i + 1]) ? atoi(argv[++i]) : 1;
         else if (!strncmp(a, "--print-address=", 16)) print_address_fd = atoi(a + 16);
-        else if (!strcmp(a, "--print-pid")) print_pid_fd = 1;
+        else if (!strcmp(a, "--print-pid")) print_pid_fd = i + 1 < argc && is_fd_number(argv[i + 1]) ? atoi(argv[++i]) : 1;
         else if (!strncmp(a, "--print-pid=", 12)) print_pid_fd = atoi(a + 12);
         else if (!strncmp(a, "--pid-file=", 11)) pid_file = a + 11;
         else if (!strncmp(a, "--owner-group=", 14)) owner_group = a + 14;
+        else if (!strncmp(a, "--user=", 7)) run_user = a + 7;
+        else if (!strncmp(a, "--servicedir=", 13)) {
+            if (nextra_dirs == MAX_EXTRA_SERVICE_DIRS) {
+                fprintf(stderr, "minibus: too many --servicedir options\n");
+                free(addr_buf);
+                return 1;
+            }
+            extra_dirs[nextra_dirs++] = a + 13;
+        }
         else if (!strncmp(a, "--system-uid-max=", 17)) sys_uid_max = strtol(a + 17, NULL, 10);
         else if (!strcmp(a, "--verbose") || !strcmp(a, "-v")) g_verbose = 1;
         else if (!strcmp(a, "--syslog") || !strcmp(a, "--syslog-only")) g_syslog = true;
@@ -606,6 +653,29 @@ int mb_main(int argc, char **argv)
     }
     free(addr_buf);
 
+    /* the system bus looks in the standard places first; --servicedir adds to them */
+    const char *service_dirs[MAX_EXTRA_SERVICE_DIRS + 2];
+    int nservice_dirs = 0;
+    if (system_bus) {
+        service_dirs[nservice_dirs++] = "/usr/local/share/dbus-1/system-services";
+        service_dirs[nservice_dirs++] = "/usr/share/dbus-1/system-services";
+    }
+    for (int i = 0; i < nextra_dirs; i++) {
+        service_dirs[nservice_dirs++] = extra_dirs[i];
+    }
+    if (!mb_act_configure(b, service_dirs, nservice_dirs, actual ? actual : "", err, sizeof err)) {
+        if (report >= 0) {
+            char l[300];
+            snprintf(l, sizeof l, "ERR %s\n", err);
+            write_fd_line(report, l);
+        } else {
+            fprintf(stderr, "minibus: %s\n", err);
+        }
+        free(actual);
+        mb_bus_free(b);
+        return 1;
+    }
+
     if (pid_file) {
         FILE *f = fopen(pid_file, "w");
         if (!f) {
@@ -621,6 +691,22 @@ int mb_main(int argc, char **argv)
         fclose(f);
     }
 
+    /* After the socket and the pid file exist (both may need root), the system bus
+     * runs as an unprivileged user, as dbus-daemon does from its configuration. A
+     * failure is a failed start, so a caller can fall back instead of running as root. */
+    if (run_user) {
+        struct passwd *pw = getpwnam(run_user);
+        if (!pw || initgroups(run_user, pw->pw_gid) != 0 || setgid(pw->pw_gid) != 0 || setuid(pw->pw_uid) != 0) {
+            char l[300];
+            snprintf(l, sizeof l, "cannot run as %s: %s\n", run_user, pw ? strerror(errno) : "no such user");
+            if (report >= 0) { write_fd_line(report, "ERR "); write_fd_line(report, l); }
+            else fprintf(stderr, "minibus: %s", l);
+            free(actual);
+            mb_bus_free(b);
+            return 1;
+        }
+    }
+
     if (report >= 0) {
         write_fd_line(report, "OK ");
         write_fd_line(report, actual ? actual : "");
@@ -629,14 +715,22 @@ int mb_main(int argc, char **argv)
         int dn = open("/dev/null", O_RDWR);
         if (dn >= 0) { dup2(dn, 0); dup2(dn, 1); dup2(dn, 2); if (dn > 2) close(dn); }
     } else {
+        /* The reader (dbus-run-session) waits for the end of the stream, as it
+         * gets from dbus-daemon, which closes these descriptors after writing. */
         if (print_address_fd >= 0 && actual) {
             write_fd_line(print_address_fd, actual);
             write_fd_line(print_address_fd, "\n");
+            if (print_address_fd > 2) {
+                close(print_address_fd);
+            }
         }
         if (print_pid_fd >= 0) {
             char l[32];
             snprintf(l, sizeof l, "%ld\n", (long)getpid());
             write_fd_line(print_pid_fd, l);
+            if (print_pid_fd > 2 && print_pid_fd != print_address_fd) {
+                close(print_pid_fd);
+            }
         }
     }
     free(actual);
@@ -647,6 +741,9 @@ int mb_main(int argc, char **argv)
     sa.sa_handler = on_signal;
     sigaction(SIGTERM, &sa, NULL);
     sigaction(SIGINT, &sa, NULL);
+    sa.sa_handler = on_sigchld;
+    sa.sa_flags = SA_RESTART | SA_NOCLDSTOP;
+    sigaction(SIGCHLD, &sa, NULL);
 
     mb_bus_run(b);
 

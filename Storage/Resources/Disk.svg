@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <!-- A disk drive: an aluminium case with a light -->
+  <defs>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000" stop-opacity="0.32"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="top" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fbfcfd"/>
+      <stop offset="1" stop-color="#d5dae0"/>
+    </linearGradient>
+    <linearGradient id="front" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#c3cad2"/>
+      <stop offset="1" stop-color="#8e97a1"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="64" cy="104" rx="54" ry="8" fill="url(#shadow)"/>
+  <path d="M22 40 L106 40 L118 70 L10 70 Z" fill="url(#top)" stroke="#7d8691" stroke-width="2" stroke-linejoin="round"/>
+  <rect x="10" y="70" width="108" height="28" rx="4" fill="url(#front)" stroke="#6f7883" stroke-width="2"/>
+  <rect x="20" y="80" width="56" height="4" rx="2" fill="#7a838d"/>
+  <rect x="20" y="88" width="40" height="3" rx="1.5" fill="#a3abb4"/>
+  <circle cx="102" cy="84" r="4" fill="#7cd36f" stroke="#3f7a38" stroke-width="1"/>
+  <path d="M26 44 L102 44 L110 62 L18 62 Z" fill="#fff" fill-opacity="0.35"/>
+</svg>

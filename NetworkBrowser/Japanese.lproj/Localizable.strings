@@ -1,129 +1,135 @@
-/* ./NetworkBrowser.m:67 */
 "Network Browser cannot look for services." = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30D6\U30E9\U30A6\U30B6\U306F\U30B5\U30FC\U30D3\U30B9\U3092\U691C\U7D22\U3067\U304D\U307E\U305B\U3093\U3002";
 
-/* ./NetworkBrowser.m:69 */
 "The system libraries were built without service discovery (DNS-SD), so the lists will stay empty. To fix this, install the DNS-SD compatibility library (libavahi-compat-libdnssd-dev on Debian) and rebuild the base library with it." = "\U30B7\U30B9\U30C6\U30E0\U30E9\U30A4\U30D6\U30E9\U30EA\U304C\U30B5\U30FC\U30D3\U30B9\U691C\U51FA\UFF08DNS-SD\UFF09\U306A\U3057\U3067\U30D3\U30EB\U30C9\U3055\U308C\U3066\U3044\U308B\U305F\U3081\U3001\U30EA\U30B9\U30C8\U306F\U7A7A\U306E\U307E\U307E\U306B\U306A\U308A\U307E\U3059\U3002\U89E3\U6C7A\U3059\U308B\U306B\U306F\U3001DNS-SD\U4E92\U63DB\U30E9\U30A4\U30D6\U30E9\U30EA\UFF08Debian\U3067\U306Flibavahi-compat-libdnssd-dev\UFF09\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3001\U305D\U308C\U3092\U4F7F\U3063\U3066base\U30E9\U30A4\U30D6\U30E9\U30EA\U3092\U30D3\U30EB\U30C9\U3057\U76F4\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
 
-/* ./NetworkBrowser.m:73 */
 "Continue" = "\U7D9A\U3051\U308B";
 
-/* ./NetworkBrowser.m:74 */
 "Quit" = "\U7D42\U4E86";
 
-/* ./NetworkBrowser.m:95, ./NetworkBrowser.m:554, ./NetworkBrowser.m:559, ./NetworkBrowser.m:562 */
 "Network Browser" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30D6\U30E9\U30A6\U30B6";
 
-/* ./NetworkBrowser.m:122 */
 "Service Types" = "\U30B5\U30FC\U30D3\U30B9\U306E\U7A2E\U985E";
 
-/* ./NetworkBrowser.m:146 */
 "Services" = "\U30B5\U30FC\U30D3\U30B9";
 
-/* ./NetworkBrowser.m:164 */
 "Details" = "\U8A73\U7D30";
 
-/* ./NetworkBrowser.m:265 */
 "No services found on the local network." = "\U30ED\U30FC\U30AB\U30EB\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U306B\U30B5\U30FC\U30D3\U30B9\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
 
-/* ./NetworkBrowser.m:271 */
 "Select a service type to see its services." = "\U30B5\U30FC\U30D3\U30B9\U306E\U7A2E\U985E\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U305D\U306E\U30B5\U30FC\U30D3\U30B9\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
 
-/* ./NetworkBrowser.m:275 */
 "No services of this type found." = "\U3053\U306E\U7A2E\U985E\U306E\U30B5\U30FC\U30D3\U30B9\U306F\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002";
 
-/* ./NetworkBrowser.m:280 */
 "Select a service to see its details." = "\U30B5\U30FC\U30D3\U30B9\U3092\U9078\U629E\U3059\U308B\U3068\U3001\U8A73\U7D30\U304C\U8868\U793A\U3055\U308C\U307E\U3059\U3002";
 
-/* ./NetworkBrowser.m:381 */
 "Name: %@\n" = "\U540D\U524D: %@\n";
 
-/* ./NetworkBrowser.m:382, ./ServiceDetailsView.m:64 */
 "Type: %@\n" = "\U7A2E\U985E: %@\n";
 
-/* ./NetworkBrowser.m:383 */
 "Domain: %@\n" = "\U30C9\U30E1\U30A4\U30F3: %@\n";
 
-/* ./NetworkBrowser.m:387 */
 "Port: %d\n" = "\U30DD\U30FC\U30C8: %d\n";
 
-/* ./NetworkBrowser.m:389 */
 "Port: (resolving...)\n" = "\U30DD\U30FC\U30C8: \UFF08\U89E3\U6C7A\U4E2D\U2026\UFF09\n";
 
-/* ./NetworkBrowser.m:393 */
 "Host: %@\n" = "\U30DB\U30B9\U30C8: %@\n";
 
-/* ./NetworkBrowser.m:395 */
 "Host: (resolving...)\n" = "\U30DB\U30B9\U30C8: \UFF08\U89E3\U6C7A\U4E2D\U2026\UFF09\n";
 
-/* ./NetworkBrowser.m:400, ./ServiceDetailsView.m:71 */
 "Addresses:\n" = "\U30A2\U30C9\U30EC\U30B9:\n";
 
-/* ./NetworkBrowser.m:432 */
 "\nTXT Records:\n" = "\nTXT\U30EC\U30B3\U30FC\U30C9:\n";
 
-/* ./NetworkBrowser.m:563 */
 "About Network Browser" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30D6\U30E9\U30A6\U30B6\U306B\U3064\U3044\U3066";
 
-/* ./NetworkBrowser.m:567 */
 "Hide Network Browser" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30D6\U30E9\U30A6\U30B6\U3092\U96A0\U3059";
 
-/* ./NetworkBrowser.m:570 */
 "Hide Others" = "\U307B\U304B\U3092\U96A0\U3059";
 
-/* ./NetworkBrowser.m:573 */
 "Show All" = "\U3059\U3079\U3066\U3092\U8868\U793A";
 
-/* ./NetworkBrowser.m:577 */
 "Quit Network Browser" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30D6\U30E9\U30A6\U30B6\U3092\U7D42\U4E86";
 
-/* ./NetworkBrowser.m:586, ./NetworkBrowser.m:589 */
 "File" = "\U30D5\U30A1\U30A4\U30EB";
 
-/* ./NetworkBrowser.m:590 */
 "Open" = "\U958B\U304F";
 
-/* ./NetworkBrowser.m:599, ./NetworkBrowser.m:602 */
 "Edit" = "\U7DE8\U96C6";
 
-/* ./NetworkBrowser.m:603 */
 "Copy" = "\U30B3\U30D4\U30FC";
 
-/* ./NetworkBrowser.m:606 */
 "Select All" = "\U3059\U3079\U3066\U3092\U9078\U629E";
 
-/* ./NetworkBrowser.m:615, ./NetworkBrowser.m:618 */
 "Window" = "\U30A6\U30A4\U30F3\U30C9\U30A6";
 
-/* ./NetworkBrowser.m:619 */
 "Minimize" = "\U3057\U307E\U3046";
 
-/* ./NetworkBrowser.m:622 */
 "Zoom" = "\U62E1\U5927\UFF0F\U7E2E\U5C0F";
 
-/* ./NetworkBrowser.m:625 */
 "Close" = "\U9589\U3058\U308B";
 
-/* ./ServiceDetailsView.m:63 */
-"Service Name: %@\n\n" = "\U30B5\U30FC\U30D3\U30B9\U540D: %@\n\n";
-
-/* ./ServiceDetailsView.m:65 */
-"Domain: %@\n\n" = "\U30C9\U30E1\U30A4\U30F3: %@\n\n";
-
-/* ./ServiceDetailsView.m:70 */
-"Port: %ld\n\n" = "\U30DD\U30FC\U30C8: %ld\n\n";
-
-/* ./ServiceDetailsView.m:95 */
-"(Service not yet resolved)\n\n" = "\UFF08\U30B5\U30FC\U30D3\U30B9\U306F\U307E\U3060\U89E3\U6C7A\U3055\U308C\U3066\U3044\U307E\U305B\U3093\UFF09\n\n";
-
-/* ./ServiceDetailsView.m:99 */
-"Host Name: %@\n\n" = "\U30DB\U30B9\U30C8\U540D: %@\n\n";
-
-/* ./ServiceDetailsView.m:106 */
-"Properties:\n" = "\U30D7\U30ED\U30D1\U30C6\U30A3:\n";
-
-/* ./ServiceListView.m:40 */
-"Service Name" = "\U30B5\U30FC\U30D3\U30B9\U540D";
-
-/* ./TXTRecordFormatter.m:21 */
 "<binary: %lu bytes>" = "<\U30D0\U30A4\U30CA\U30EA: %lu\U30D0\U30A4\U30C8>";
 
+"Filter" = "\U30D5\U30A3\U30EB\U30BF\U30FC";
+
+"Nothing matches the filter." = "\U30D5\U30A3\U30EB\U30BF\U30FC\U306B\U4E00\U81F4\U3059\U308B\U3082\U306E\U306F\U3042\U308A\U307E\U305B\U3093\U3002";
+
+"Model: %@\n" = "\U30E2\U30C7\U30EB: %@\n";
+
+"Port: (could not be resolved)\n" = "\U30DD\U30FC\U30C8: \UFF08\U89E3\U6C7A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\UFF09\n";
+
+"Host: (could not be resolved - choose Resolve Again in the File menu)\n" = "\U30DB\U30B9\U30C8: \UFF08\U89E3\U6C7A\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F - \U30D5\U30A1\U30A4\U30EB\U30E1\U30CB\U30E5\U30FC\U306E\U300C\U518D\U89E3\U6C7A\U300D\U3092\U9078\U629E\UFF09\n";
+
+"No application opens %@ links." = "%@\U30EA\U30F3\U30AF\U3092\U958B\U3051\U308B\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+
+"Choose Copy Connection in the Edit menu to copy %@ and use it where you need it." = "\U7DE8\U96C6\U30E1\U30CB\U30E5\U30FC\U306E\U300C\U63A5\U7D9A\U3092\U30B3\U30D4\U30FC\U300D\U3067%@\U3092\U30B3\U30D4\U30FC\U3057\U3001\U5FC5\U8981\U306A\U5834\U6240\U3067\U4F7F\U3063\U3066\U304F\U3060\U3055\U3044\U3002";
+
+"OK" = "OK";
+
+"Resolve Again" = "\U518D\U89E3\U6C7A";
+
+"Copy Host and Port" = "\U30DB\U30B9\U30C8\U3068\U30DD\U30FC\U30C8\U3092\U30B3\U30D4\U30FC";
+
+"Copy Address" = "\U30A2\U30C9\U30EC\U30B9\U3092\U30B3\U30D4\U30FC";
+
+"Copy Connection" = "\U63A5\U7D9A\U3092\U30B3\U30D4\U30FC";
+
+" (link-local)" = "\UFF08\U30EA\U30F3\U30AF\U30ED\U30FC\U30AB\U30EB\UFF09";
+
+"Remote Login" = "\U30EA\U30E2\U30FC\U30C8\U30ED\U30B0\U30A4\U30F3";
+
+"SFTP File Transfer" = "SFTP\U30D5\U30A1\U30A4\U30EB\U8EE2\U9001";
+
+"Apple File Sharing" = "Apple\U30D5\U30A1\U30A4\U30EB\U5171\U6709";
+
+"Windows File Sharing" = "Windows\U30D5\U30A1\U30A4\U30EB\U5171\U6709";
+
+"Screen Sharing (VNC)" = "\U753B\U9762\U5171\U6709\UFF08VNC\UFF09";
+
+"Web Server" = "Web\U30B5\U30FC\U30D0\U30FC";
+
+"Secure Web Server" = "\U30BB\U30AD\U30E5\U30A2Web\U30B5\U30FC\U30D0\U30FC";
+
+"Printer (IPP)" = "\U30D7\U30EA\U30F3\U30BF\U30FC\UFF08IPP\UFF09";
+
+"Printer (LPD)" = "\U30D7\U30EA\U30F3\U30BF\U30FC\UFF08LPD\UFF09";
+
+"AirPlay" = "AirPlay";
+
+"AirPlay Audio" = "AirPlay\U30AA\U30FC\U30C7\U30A3\U30AA";
+
+"Computer Model" = "\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U30FC\U306E\U30E2\U30C7\U30EB";
+
+"Workstation" = "\U30EF\U30FC\U30AF\U30B9\U30C6\U30FC\U30B7\U30E7\U30F3";
+
+"Android Debug Bridge" = "Android Debug Bridge";
+
+"FTP File Transfer" = "FTP\U30D5\U30A1\U30A4\U30EB\U8EE2\U9001";
+
+"Network File System" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AF\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0";
+
+"Scanner (SANE)" = "\U30B9\U30AD\U30E3\U30CA\U30FC\UFF08SANE\UFF09";
+
+"Network MIDI" = "\U30CD\U30C3\U30C8\U30EF\U30FC\U30AFMIDI";
+
+"KDE Connect" = "KDE Connect";

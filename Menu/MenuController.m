@@ -6,6 +6,7 @@
 
 
 #import "MenuController.h"
+#import "MenuBarItemsDrawing.h"
 #import "MenuRunLoopModes.h"
 #import "MenuBarView.h"
 #import "AppMenuWidget.h"
@@ -66,14 +67,11 @@
 
 @implementation TimeMenuView
 
+/* Only the items: the bar's background view paints the one background
+ * under them (see MenuBarDrawItems). */
 - (void)drawRect:(NSRect)dirtyRect
 {
-    // Clear with transparent background to let the MenuBarView background show through
-    [[NSColor clearColor] set];
-    NSRectFill(dirtyRect);
-    
-    // Draw menu items with transparent background
-    [super drawRect:dirtyRect];
+    MenuBarDrawItems(self, dirtyRect);
 }
 
 - (BOOL)isOpaque

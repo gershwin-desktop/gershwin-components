@@ -160,3 +160,131 @@
 "yt-dlp exited with status %d" = "yt-dlp exited with status %d";
 "Failed to launch yt-dlp: %@" = "Failed to launch yt-dlp: %@";
 "yt-dlp returned no stream URL" = "yt-dlp returned no stream URL";
+
+/* Audiobooks */
+"Add Audiobook..." = "Add Audiobook...";
+"Audiobooks" = "Audiobooks";
+"Browse Audiobooks" = "Browse Audiobooks";
+"Previous Chapter" = "Previous Chapter";
+"Next Chapter" = "Next Chapter";
+"Add Bookmark..." = "Add Bookmark...";
+"Faster" = "Faster";
+"Slower" = "Slower";
+"Speed" = "Speed";
+"Remove Audiobook" = "Remove Audiobook";
+"Player - Audiobooks" = "Player - Audiobooks";
+"Player - Add Audiobook" = "Player - Add Audiobook";
+"%ld h %ld min" = "%ld h %ld min";
+"%ld min" = "%ld min";
+"Less than a minute" = "Less than a minute";
+"Finished" = "Finished";
+"%ld h %ld min left" = "%ld h %ld min left";
+"%ld min left" = "%ld min left";
+"Less than a minute left" = "Less than a minute left";
+"Chapter %lu" = "Chapter %lu";
+"Author" = "Author";
+"Progress" = "Progress";
+"Chapter" = "Chapter";
+"Length" = "Length";
+"Bookmark" = "Bookmark";
+"Note" = "Note";
+"Remove Bookmark" = "Remove Bookmark";
+"< Audiobooks" = "< Audiobooks";
+"Add Bookmark" = "Add Bookmark";
+"Add audiobooks with File > Add Audiobook..., or drop them here." = "Add audiobooks with File > Add Audiobook..., or drop them here.";
+"Add Audiobook" = "Add Audiobook";
+"Adding audiobook..." = "Adding audiobook...";
+"\"%@\" has no audio to play." = "\"%@\" has no audio to play.";
+"Added \"%@\"" = "Added \"%@\"";
+"Removed \"%@\"" = "Removed \"%@\"";
+"Remove" = "Remove";
+"Its place and bookmarks are forgotten. The files stay where they are." = "Its place and bookmarks are forgotten. The files stay where they are.";
+"Remove \"%@\" from Audiobooks?" = "Remove \"%@\" from Audiobooks?";
+"Unknown Author" = "Unknown Author";
+"Bookmark at %@, with a note (optional):" = "Bookmark at %@, with a note (optional):";
+"Add" = "Add";
+"Bookmark added at %@" = "Bookmark added at %@";
+
+"The feed could not be read." = "The feed could not be read.";
+
+"The server answered with error %ld." = "The server answered with error %ld.";
+
+"This is not a podcast feed." = "This is not a podcast feed.";
+
+"The server did not answer." = "The server did not answer.";
+
+"The server could not be found." = "The server could not be found.";
+
+"The server could not be reached." = "The server could not be reached.";
+
+"This computer is not connected to the Internet." = "This computer is not connected to the Internet.";
+
+"A secure connection to the server could not be made." = "A secure connection to the server could not be made.";
+
+"The server sent the request on to an address that does not work." = "The server sent the request on to an address that does not work.";
+
+"The file does not exist." = "The file does not exist.";
+
+"The file could not be read." = "The file could not be read.";
+
+"The connection to the server failed." = "The connection to the server failed.";
+
+"The feed is damaged and cannot be read." = "The feed is damaged and cannot be read.";
+
+"Subscribe to Podcast..." = "Subscribe to Podcast...";
+
+"Subscribe to Podcast" = "Subscribe to Podcast";
+
+"Address of the podcast's feed:" = "Address of the podcast's feed:";
+
+"Refresh All Podcasts" = "Refresh All Podcasts";
+
+"Import Podcasts..." = "Import Podcasts...";
+
+"Export Podcasts..." = "Export Podcasts...";
+
+"Import Podcasts" = "Import Podcasts";
+
+"Export Podcasts" = "Export Podcasts";
+
+"Up Next" = "Up Next";
+
+"Play Next" = "Play Next";
+
+"Play Later" = "Play Later";
+
+"Mark as Played" = "Mark as Played";
+
+"Mark as Unplayed" = "Mark as Unplayed";
+
+"Skip Back 15 Seconds" = "Skip Back 15 Seconds";
+
+"Skip Forward 30 Seconds" = "Skip Forward 30 Seconds";
+
+"Checking the feed..." = "Checking the feed...";
+
+"The podcast could not be subscribed to" = "The podcast could not be subscribed to";
+
+"The podcasts could not be imported" = "The podcasts could not be imported";
+
+"The podcasts could not be exported" = "The podcasts could not be exported";
+
+"%@ is not an OPML file." = "%@ is not an OPML file.";
+
+"%@ cannot be written." = "%@ cannot be written.";
+
+"That file lists no podcasts." = "That file lists no podcasts.";
+
+"You are subscribed to all of these podcasts already." = "You are subscribed to all of these podcasts already.";
+
+"Subscribed to 1 podcast." = "Subscribed to 1 podcast.";
+
+"Subscribed to %lu podcasts." = "Subscribed to %lu podcasts.";
+
+"Type the address of the feed, as in https://example.com/feed.xml." = "Type the address of the feed, as in https://example.com/feed.xml.";
+
+"No subscriptions. Search above, or choose Podcasts > Subscribe to Podcast." = "No subscriptions. Search above, or choose Podcasts > Subscribe to Podcast.";
+
+"No podcasts found." = "No podcasts found.";
+
+"OK" = "OK";

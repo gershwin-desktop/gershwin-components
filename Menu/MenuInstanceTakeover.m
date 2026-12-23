@@ -187,9 +187,16 @@ BOOL MenuTakeOverDisplay(void)
 
 static void (^gTakeoverLost)(void);
 
+/* Menu's crash handler gives a thread its own signal stack (S38); weak,
+   since the tests that build this file have none. */
+extern void MenuCrashPrepareThread(void) __attribute__((weak));
+
 static void *MenuTakeoverWatch(void *unused)
 {
     (void)unused;
+    if (MenuCrashPrepareThread != NULL) {
+        MenuCrashPrepareThread();
+    }
     for (;;) {
         XEvent event;
         XNextEvent(gTakeoverDisplay, &event);

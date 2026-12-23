@@ -172,7 +172,7 @@ PVAskPassword (NSString *name, BOOL wrong)
      note, the buttons at the lower right a group (20) below. */
   NSFont *titleFont = METRICS_FONT_SYSTEM_BOLD_13;
   NSFont *noteFont = METRICS_FONT_SYSTEM_REGULAR_11;
-  const CGFloat width = METRICS_WIN_MIN_WIDTH;
+  const CGFloat width = METRICS_ALERT_MIN_WIDTH;
   const CGFloat textWidth = width - METRICS_TEXT_LEFT
     - METRICS_CONTENT_SIDE_MARGIN;
   NSString *titleText = [NSString stringWithFormat:

@@ -6,7 +6,7 @@
 
 #import "PLPhotoGridView.h"
 #import "PLGlyphs.h"
-#import "AppearanceMetrics.h"
+#import "PLLayout.h"
 #include <math.h>
 
 NSString *const PLPhotoIDsPboardType = @"io.github.gershwin-desktop.PictureLibrary.PhotoIDs";
@@ -241,6 +241,26 @@ static const CGFloat kDragDistance = 4.0;
 
 #pragma mark - Drawing
 
+/// S as it is when it fits WIDTH, else the longest start of it that fits
+/// with "..." after it.
+static NSString *shortened(NSString *s, NSDictionary *attrs, CGFloat width)
+{
+    if ([s sizeWithAttributes:attrs].width <= width) {
+        return s;
+    }
+    NSUInteger low = 0, high = [s length];
+    while (low < high) {
+        NSUInteger mid = (low + high + 1) / 2;
+        NSString *t = [[s substringToIndex:mid] stringByAppendingString:@"..."];
+        if ([t sizeWithAttributes:attrs].width <= width) {
+            low = mid;
+        } else {
+            high = mid - 1;
+        }
+    }
+    return [[s substringToIndex:low] stringByAppendingString:@"..."];
+}
+
 - (void)drawText:(NSString *)s font:(NSFont *)font color:(NSColor *)color inRect:(NSRect)r
 {
     if ([s length] == 0) {
@@ -252,21 +272,8 @@ static const CGFloat kDragDistance = 4.0;
     NSDictionary *attrs = @{NSFontAttributeName: font, NSForegroundColorAttributeName: color,
                             NSParagraphStyleAttributeName: style};
     // Centered text that truncates its tail loses both ends here, so a
-    // long caption is shortened by hand to the longest start that fits
-    if ([s sizeWithAttributes:attrs].width > NSWidth(r)) {
-        NSUInteger low = 0, high = [s length];
-        while (low < high) {
-            NSUInteger mid = (low + high + 1) / 2;
-            NSString *t = [[s substringToIndex:mid] stringByAppendingString:@"..."];
-            if ([t sizeWithAttributes:attrs].width <= NSWidth(r)) {
-                low = mid;
-            } else {
-                high = mid - 1;
-            }
-        }
-        s = [[s substringToIndex:low] stringByAppendingString:@"..."];
-    }
-    [s drawInRect:r withAttributes:attrs];
+    // long caption is shortened by hand
+    [shortened(s, attrs, NSWidth(r)) drawInRect:r withAttributes:attrs];
 }
 
 - (void)drawStars:(NSInteger)rating centeredIn:(NSRect)r color:(NSColor *)color
@@ -281,6 +288,36 @@ static const CGFloat kDragDistance = 4.0;
     for (i = 0; i < rating; i++) {
         [[PLGlyphs starInRect:NSMakeRect(x + i * (side + gap), y, side, side)] fill];
     }
+}
+
+/// A small dark label in the picture's lower right corner, readable on
+/// any photo.
+- (void)drawBadge:(NSString *)badge inPicture:(NSRect)picture
+{
+    if ([badge length] == 0) {
+        return;
+    }
+    NSDictionary *attrs = @{NSFontAttributeName: METRICS_FONT_LABEL_BOLD_10,
+                            NSForegroundColorAttributeName: [NSColor whiteColor]};
+    // Off the picture's corner by half the gap between a control and its label
+    CGFloat inset = METRICS_SPACE_8 / 2;
+    CGFloat textHeight = ceil([badge sizeWithAttributes:attrs].height);
+    CGFloat height = 2 * ceil((textHeight + METRICS_BADGE_VERTICAL_PADDING) / 2);
+    // The round ends are half the height; the text stays between them,
+    // shortened on a small picture rather than cut off inside a letter
+    CGFloat end = height / 2;
+    badge = shortened(badge, attrs, NSWidth(picture) - 2 * inset - 2 * end);
+    CGFloat width = ceil([badge sizeWithAttributes:attrs].width) + 2 * end;
+    // A picture with no room for even one letter shows no badge
+    if ([badge isEqual:@"..."] || height + 2 * inset > NSHeight(picture)) {
+        return;
+    }
+    NSRect r = NSMakeRect(NSMaxX(picture) - inset - width, NSMaxY(picture) - inset - height, width, height);
+    [[NSColor colorWithCalibratedWhite:0 alpha:0.6] set];
+    [[NSBezierPath bezierPathWithRoundedRect:r xRadius:end yRadius:end] fill];
+    [badge drawInRect:NSMakeRect(NSMinX(r) + end, NSMinY(r) + floor((height - textHeight) / 2),
+                                 width - 2 * end, textHeight)
+       withAttributes:attrs];
 }
 
 - (void)drawItem:(NSUInteger)i
@@ -312,8 +349,9 @@ static const CGFloat kDragDistance = 4.0;
         [[NSColor colorWithCalibratedWhite:0 alpha:0.12] set];
         NSRectFill(NSOffsetRect(NSInsetRect(picture, -1, -1), 0, 1));
     }
+    BOOL dim = [_dataSource respondsToSelector:@selector(gridView:dimsItem:)] && [_dataSource gridView:self dimsItem:i];
     if (image) {
-        [image drawInRect:picture fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:1
+        [image drawInRect:picture fromRect:NSZeroRect operation:NSCompositeSourceOver fraction:dim ? 0.4 : 1
            respectFlipped:YES hints:nil];
     } else {
         [[NSColor colorWithCalibratedWhite:0.86 alpha:1] set];
@@ -321,6 +359,9 @@ static const CGFloat kDragDistance = 4.0;
     }
     [[NSColor colorWithCalibratedWhite:0 alpha:0.2] set];
     NSFrameRect(picture);
+    if ([_dataSource respondsToSelector:@selector(gridView:badgeOfItem:)]) {
+        [self drawBadge:[_dataSource gridView:self badgeOfItem:i] inPicture:picture];
+    }
 
     if (skimming) {
         // Where in the event the pointer is: a thin bar along the bottom

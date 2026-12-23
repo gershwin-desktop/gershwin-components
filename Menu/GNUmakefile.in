@@ -32,6 +32,7 @@ Menu_OBJC_FILES = \
 	MenuBarView.m \
 	CustomMenuPanel.m \
 	AppMenuWidget.m \
+	MenuBarItemsDrawing.m \
 	MenuProtocolManager.m \
 	CrashHandler.m \
 	GNUStepMenuImporter.m \
@@ -52,6 +53,7 @@ Menu_OBJC_FILES = \
 	MenuDBusWakeups.m \
 	MenuTrackingKeyboard.m \
 	MenuItemSubmenuSwizzle.m \
+	MenuOpeningSwizzle.m \
 	GTKMenuParser.m \
 	DBusMenuShortcutParser.m \
 	MenuShortcutItems.m \

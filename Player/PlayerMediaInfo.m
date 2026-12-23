@@ -68,6 +68,16 @@ static void addTags(AVDictionary *metadata, NSMutableDictionary *tags)
                                      length:stream->attached_pic.size];
         }
     }
+    NSMutableArray *chapters = [NSMutableArray arrayWithCapacity:ctx->nb_chapters];
+    for (i = 0; i < ctx->nb_chapters; i++) {
+        AVChapter *chapter = ctx->chapters[i];
+        double base = av_q2d(chapter->time_base);
+        AVDictionaryEntry *title = av_dict_get(chapter->metadata, "title", NULL, 0);
+        NSString *name = title ? [NSString stringWithUTF8String:title->value] : nil;
+        [chapters addObject:@{@"title": name ?: @"",
+                              @"start": @(chapter->start * base),
+                              @"end": @(chapter->end * base)}];
+    }
     NSTimeInterval duration = ctx->duration > 0 ? (NSTimeInterval)ctx->duration / AV_TIME_BASE : 0;
     NSInteger bitRate = ctx->bit_rate > 0 ? (NSInteger)ctx->bit_rate : 0;
     avformat_close_input(&ctx);
@@ -78,6 +88,7 @@ static void addTags(AVDictionary *metadata, NSMutableDictionary *tags)
     info->_sampleRate = sampleRate;
     info->_tags = [tags copy];
     info->_artwork = [artwork retain];
+    info->_chapters = [chapters copy];
     return info;
 }
 
@@ -85,6 +96,7 @@ static void addTags(AVDictionary *metadata, NSMutableDictionary *tags)
 {
     [_tags release];
     [_artwork release];
+    [_chapters release];
     [super dealloc];
 }
 
@@ -94,6 +106,7 @@ static void addTags(AVDictionary *metadata, NSMutableDictionary *tags)
 - (NSString *)genre { return [_tags objectForKey:@"genre"]; }
 - (NSString *)composer { return [_tags objectForKey:@"composer"]; }
 - (NSData *)artwork { return _artwork; }
+- (NSArray *)chapters { return _chapters; }
 - (NSString *)albumArtist { return [_tags objectForKey:@"album_artist"]; }
 - (NSDictionary *)tags { return _tags; }
 - (NSTimeInterval)duration { return _duration; }

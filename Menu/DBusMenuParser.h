@@ -28,6 +28,15 @@
                  objectPath:(NSString *)objectPath 
              dbusConnection:(GNUDBusConnection *)dbusConnection;
 
+/* Adds the items of a submenu's layout children to menu, without the
+   separators a program leaves around items it hides: none stands first,
+   last or next to another one. */
++ (void)addItemsFromLayoutChildren:(NSArray *)children
+                            toMenu:(NSMenu *)menu
+                       serviceName:(NSString *)serviceName
+                        objectPath:(NSString *)objectPath
+                    dbusConnection:(GNUDBusConnection *)dbusConnection;
+
 // Create a menu item from a layout item
 + (NSMenuItem *)createMenuItemFromLayoutItem:(id)layoutItem 
                                  serviceName:(NSString *)serviceName 

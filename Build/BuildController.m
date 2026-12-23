@@ -8,6 +8,8 @@
 #import "GWBuildPreflight.h"
 #import "GWBuildFailure.h"
 #import "BWProgressEstimate.h"
+#import "BWProgressPanel.h"
+#import "BWToolPath.h"
 #import <PackageManager/GWHeaderDatabase.h>
 #import <PackageManager/GWPackageManager.h>
 #include <dlfcn.h>
@@ -48,22 +50,6 @@ typedef NS_ENUM(NSInteger, GWBuildFileLabel) {
 - (void)setLabelColorForFilename:(NSString *)filename color:(NSInteger)color;
 @end
 
-#pragma mark - Tool path resolution
-
-static NSString *toolPath(NSString *name)
-{
-    NSString *p = [NSTask launchPathForTool:name];
-    if (p) return p;
-    NSArray *dirs = @[@"/usr/local/bin", @"/usr/local/sbin",
-                       @"/usr/bin", @"/bin", @"/usr/sbin", @"/sbin"];
-    for (NSString *dir in dirs) {
-        p = [dir stringByAppendingPathComponent:name];
-        if ([[NSFileManager defaultManager] isExecutableFileAtPath:p])
-            return p;
-    }
-    return nil;
-}
-
 #pragma mark - Background queue
 
 dispatch_queue_t buildQueue(void)
@@ -76,98 +62,7 @@ dispatch_queue_t buildQueue(void)
     return _buildQueue;
 }
 
-/* The file manager's METRICS_PANEL_SCREEN_TOP_GAP. */
-static const CGFloat kPanelScreenTopGap = 36.0;
 static NSString *const kProgressFrameName = @"BuildProgress";
-
-#pragma mark - BWLogWindowController
-
-@interface BWLogWindowController ()
-{
-    NSScrollView *_scrollView;
-    NSTextView *_logView;
-}
-- (void)appendLog:(NSString *)text;
-- (void)clearLog;
-@end
-
-@implementation BWLogWindowController
-
-- (instancetype)init
-{
-    NSRect screenFrame = NSMakeRect(0, 0, 800, 600);
-    NSScreen *screen = [NSScreen mainScreen];
-    if (screen) {
-        screenFrame = [screen frame];
-    }
-    CGFloat logHeight = screenFrame.size.height / 4.0;
-    NSRect logFrame = NSMakeRect(screenFrame.origin.x,
-                                  screenFrame.origin.y,
-                                  screenFrame.size.width,
-                                  logHeight);
-    NSWindow *logWindow = [[NSWindow alloc]
-        initWithContentRect:logFrame
-                  styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
-                           | NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable
-                    backing:NSBackingStoreBuffered
-                      defer:YES];
-    [logWindow setTitle:NSLocalizedString(@"Build Log", @"Title of the build log window")];
-    [logWindow setMinSize:NSMakeSize(400, 100)];
-
-    self = [super initWithWindow:logWindow];
-    if (self)
-    {
-        NSView *contentView = [logWindow contentView];
-        NSRect frame = [contentView bounds];
-
-        _scrollView = [[NSScrollView alloc] initWithFrame:frame];
-        [_scrollView setHasVerticalScroller:YES];
-        [_scrollView setHasHorizontalScroller:NO];
-        [_scrollView setBorderType:NSNoBorder];
-        [_scrollView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
-
-        NSSize contentSize = [_scrollView contentSize];
-        _logView = [[NSTextView alloc]
-            initWithFrame:NSMakeRect(0, 0, contentSize.width, contentSize.height)];
-        [_logView setMinSize:NSMakeSize(0.0, contentSize.height)];
-        [_logView setMaxSize:NSMakeSize(FLT_MAX, FLT_MAX)];
-        [_logView setVerticallyResizable:YES];
-        [_logView setHorizontallyResizable:NO];
-        [_logView setEditable:NO];
-        [_logView setSelectable:YES];
-        [_logView setFont:[NSFont userFixedPitchFontOfSize:10]];
-        [_logView setTextColor:[NSColor darkGrayColor]];
-        [_logView setBackgroundColor:[NSColor whiteColor]];
-        [[_logView textContainer] setContainerSize:NSMakeSize(contentSize.width, FLT_MAX)];
-        [[_logView textContainer] setWidthTracksTextView:YES];
-
-        [_scrollView setDocumentView:_logView];
-        [contentView addSubview:_scrollView];
-    }
-    return self;
-}
-
-- (void)appendLog:(NSString *)text
-{
-    if (!text || !_logView) return;
-    NSDictionary *attrs = @{
-        NSFontAttributeName: [NSFont userFixedPitchFontOfSize:10],
-        NSForegroundColorAttributeName: [NSColor darkGrayColor]
-    };
-    NSAttributedString *astr = [[NSAttributedString alloc] initWithString:text
-                                                               attributes:attrs];
-    [[_logView textStorage] appendAttributedString:astr];
-    [_logView scrollRangeToVisible:NSMakeRange([[_logView string] length], 0)];
-}
-
-- (void)clearLog
-{
-    if (!_logView) return;
-    [[_logView textStorage] replaceCharactersInRange:
-        NSMakeRange(0, [[_logView string] length]) withString:@""];
-}
-
-@end
 
 #pragma mark - BuildController
 
@@ -197,7 +92,8 @@ static NSString *const kProgressFrameName = @"BuildProgress";
     if (self) {
         self.buildOutput = [[NSMutableString alloc] init];
         self.consoleMode = NO;
-        _logController = [[BWLogWindowController alloc] init];
+        _logController = [[BWLogWindowController alloc]
+            initWithTitle:NSLocalizedString(@"Build Log", @"Title of the build log window")];
         [[_logController window] setDelegate:self];
     }
     return self;
@@ -299,45 +195,20 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 }
 
 /* The window of the file manager's long-running operations, with the one
-   row a build needs: same size, title, row and stop button, so a build
-   reads like a copy. */
+   row a build needs, so a build reads like a copy. */
 - (void)createProgressWindow
 {
     if (_window) return;
 
-    NSSize size = [BWProgressRow preferredSize];
-    NSRect contentRect = NSMakeRect(0, 0, size.width, size.height);
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:contentRect
-                                                styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
-                                                          | NSWindowStyleMaskMiniaturizable
-                                                  backing:NSBackingStoreBuffered
-                                                    defer:NO];
-    [panel setTitle:NSLocalizedString(@"Progress", @"Title of the progress window")];
     // Closing only puts the window away while the build goes on; Window >
     // Progress brings it back.
-    [panel setReleasedWhenClosed:NO];
-    [panel setHidesOnDeactivate:NO];
-    [panel setFloatingPanel:NO];
+    BWProgressPanel *panel = [[BWProgressPanel alloc] initWithRowDelegate:self
+                                                             autosaveName:kProgressFrameName];
     _window = panel;
-
-    _row = [[BWProgressRow alloc] initWithFrame:contentRect];
-    [_row setDelegate:self];
-    // Escape stops the build, as it did with the Cancel button the row's
-    // stop button replaces.
-    [[_row stopButton] setKeyEquivalent:@"\e"];
+    _row = [panel row];
     [_row setTitle:[self buildingTitle]];
-    [_window setContentView:_row];
     [self reloadIcon];
-
     [_window setDelegate:self];
-    // Near the top of the screen like the file manager's Go To, Run and
-    // Progress windows (36 points below the top edge), or where the user
-    // last put it: the window keeps one size, so its saved frame fits.
-    NSRect screen = [[NSScreen mainScreen] frame];
-    [_window setFrameTopLeftPoint:NSMakePoint(NSMinX(screen) + floor((NSWidth(screen) - size.width) / 2.0),
-                                              NSMaxY(screen) - kPanelScreenTopGap)];
-    [_window setFrameUsingName:kProgressFrameName];
-    [_window setFrameAutosaveName:kProgressFrameName];
     [_window orderFront:nil];
 }
 
@@ -502,8 +373,8 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 
 - (NSString *)resolveMakePath
 {
-    NSString *path = toolPath(@"gmake");
-    return path ?: toolPath(@"make");
+    NSString *path = BWToolPath(@"gmake");
+    return path ?: BWToolPath(@"make");
 }
 
 /* Look under both Libraries/ and libs/ for library GNUmakefiles */
@@ -619,7 +490,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
            application then fails to find it. */
         NSTask *libInstallTask = [[NSTask alloc] init];
         [libInstallTask setCurrentDirectoryPath:libDir];
-        NSString *sudoPath = (getuid() == 0) ? nil : toolPath(@"sudo");
+        NSString *sudoPath = (getuid() == 0) ? nil : BWToolPath(@"sudo");
         if (sudoPath) {
             [libInstallTask setLaunchPath:sudoPath];
             [libInstallTask setArguments:@[@"-E", makePath, @"-f", fullLibPath, @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
@@ -676,7 +547,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
         dispatch_async(dispatch_get_main_queue(), ^{
             if (_row) [_row setStatus:NSLocalizedString(@"Running autoreconf…", @"Status: running autoreconf")];
         });
-        NSString *autoreconfPath = toolPath(@"autoreconf");
+        NSString *autoreconfPath = BWToolPath(@"autoreconf");
         if (autoreconfPath) {
             BOOL ok = [self runSyncTask:autoreconfPath
                               arguments:@[@"-i"]
@@ -779,7 +650,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
             if (_row) [_row setStatus:NSLocalizedString(@"Copying source to temp directory…", @"Status: copying source files")];
 
             NSTask *cpTask = [[NSTask alloc] init];
-            [cpTask setLaunchPath:toolPath(@"cp")];
+            [cpTask setLaunchPath:BWToolPath(@"cp")];
             [cpTask setArguments:@[@"-a", directory, _objDir]];
             [cpTask launch];
             [cpTask waitUntilExit];
@@ -1308,12 +1179,12 @@ static NSString *const kProgressFrameName = @"BuildProgress";
     NSString *directory = [makefilePath stringByDeletingLastPathComponent];
     if ([directory length] == 0) directory = @".";
 
-    NSString *sudoPath = toolPath(@"sudo");
+    NSString *sudoPath = BWToolPath(@"sudo");
     if (!sudoPath) {
         [_row setStatus:NSLocalizedString(@"Error: sudo not found in PATH", @"Status: sudo not found")];
         return;
     }
-    NSString *gmakePath = toolPath(@"gmake");
+    NSString *gmakePath = BWToolPath(@"gmake");
     if (!gmakePath) {
         [_row setStatus:NSLocalizedString(@"Error: gmake not found in PATH", @"Status: gmake not found")];
         return;
@@ -2802,7 +2673,7 @@ static void closeInheritedDescriptors(int keep)
                                                     error:NULL];
 
     NSTask *gitTask = [[NSTask alloc] init];
-    [gitTask setLaunchPath:toolPath(@"git")];
+    [gitTask setLaunchPath:BWToolPath(@"git")];
     [gitTask setArguments:@[@"clone", @"--depth=1", url, cloneDir]];
     [gitTask setStandardOutput:[NSFileHandle fileHandleWithNullDevice]];
     [gitTask setStandardError:[NSFileHandle fileHandleWithNullDevice]];
@@ -2905,8 +2776,8 @@ static void closeInheritedDescriptors(int keep)
         }
     }
 
-    NSString *gmakePath = toolPath(@"gmake");
-    if (!gmakePath) gmakePath = toolPath(@"make");
+    NSString *gmakePath = BWToolPath(@"gmake");
+    if (!gmakePath) gmakePath = BWToolPath(@"make");
     if (!gmakePath) return;
 
     // Build include/lib path from other deps in GNUstepDependencies

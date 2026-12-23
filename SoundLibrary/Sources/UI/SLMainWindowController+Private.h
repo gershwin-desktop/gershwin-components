@@ -16,6 +16,7 @@
 #import "ItemFlowView.h"
 #import "SLLayout.h"
 
+@class PodcastPlaybackMemory;
 @class SLLibrary;
 @class SLAlbumRowLayout;
 @class SLCoverItem;
@@ -59,11 +60,15 @@
 @end
 @class PodcastEpisode;
 @class Podcast;
+@class PodcastQueue;
+@class SLEpisodeNotesPanel;
 @class RadioStation;
 @class SLPlaylist;
 
 /// The pasteboard type of songs dragged within the program: track IDs.
 extern NSString *const SLTrackIDsPboardType;
+/// Rows of Up Next dragged within it
+extern NSString *const SLUpNextRowsPboardType;
 /// Playlists dragged in the source list: their persistent IDs.
 extern NSString *const SLPlaylistsPboardType;
 
@@ -175,6 +180,8 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, strong) NSButton *browserButton;
 @property (nonatomic, strong) NSButton *fullScreenButton;
 @property (nonatomic, strong) NSButton *subscribeButton;
+/// Which episodes the podcast pane lists: all, unplayed, downloaded
+@property (nonatomic, strong) NSPopUpButton *episodeFilterPopUp;
 @property (nonatomic, strong) NSTextField *statusLabel;
 
 // What the list shows
@@ -204,6 +211,8 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, copy) NSString *importStatus;
 @property (nonatomic, assign) BOOL refilteringBrowser;
 @property (nonatomic, strong) NSIndexSet *draggedRows;
+/// The Podcast column, shown in the episode list in Up Next only
+@property (nonatomic, strong) NSTableColumn *upNextShowColumn;
 @property (nonatomic, strong) NSArray *podcastShows;     // what the show list lists
 @property (nonatomic, strong) NSArray *podcastEpisodes;  // of the show chosen
 /// The episode list's rows: the episodes of the show chosen, or in the
@@ -211,6 +220,15 @@ extern NSString *const SLPlaylistsPboardType;
 @property (nonatomic, copy) NSArray *episodeRows;
 /// The Album view's episodes by podcast, nil in the other views.
 @property (nonatomic, strong) SLAlbumRowLayout *podcastLayout;
+/// Up Next: the episodes to play after the one that plays
+@property (nonatomic, strong) PodcastQueue *podcastQueue;
+/// The episode that plays (or played last) and its show
+@property (nonatomic, strong) PodcastEpisode *playingEpisode;
+@property (nonatomic, strong) Podcast *playingShow;
+/// What is kept of the episode that plays (shared with Player)
+@property (nonatomic, strong) PodcastPlaybackMemory *podcastMemory;
+/// Episode Info, made when first asked for
+@property (nonatomic, strong) SLEpisodeNotesPanel *episodeNotesPanel;
 @property (nonatomic, assign) BOOL stationsRequested;
 @property (nonatomic, assign) SLSearchScope searchScope;
 @property (nonatomic, assign) BOOL browserShowsComposer;
@@ -219,6 +237,8 @@ extern NSString *const SLPlaylistsPboardType;
 
 // Shared, in SLMainWindowController.m
 - (void)updateView;
+/// The picture beside the sources, for what is chosen or plays
+- (void)updateArtwork;
 - (void)layoutContent;
 - (NSButton *)barButtonWithGlyph:(NSString *)glyph action:(SEL)action toolTip:(NSString *)tip;
 - (NSButton *)transportButton:(NSString *)glyph diameter:(CGFloat)d action:(SEL)action
@@ -301,13 +321,50 @@ extern NSString *const SLPlaylistsPboardType;
 - (id)streamTable:(NSTableView *)table valueForColumn:(NSTableColumn *)column row:(NSInteger)row;
 - (void)streamTableSelectionDidChange:(NSTableView *)table;
 - (void)streamTableDoubleClicked:(NSTableView *)table;
+/// The Controls menu's Next and Previous: songs as the buttons, while an
+/// episode plays the next of Up Next and the episode's start
+- (IBAction)nextFromMenu:(id)sender;
+- (IBAction)previousFromMenu:(id)sender;
+/// Dragging rows of Up Next to put it in order
+- (BOOL)tableView:(NSTableView *)table writeUpNextRows:(NSIndexSet *)rows toPasteboard:(NSPasteboard *)pboard;
+- (NSDragOperation)tableView:(NSTableView *)table validateUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row;
+- (BOOL)tableView:(NSTableView *)table acceptUpNextDrop:(id<NSDraggingInfo>)info row:(NSInteger)row;
 - (IBAction)subscribeToPodcast:(id)sender;
+/// Asks for the address of a feed and subscribes to it once it reads as one.
+- (IBAction)subscribeToPodcastFeed:(id)sender;
+/// Subscriptions from and to OPML files, as other podcast programs keep them
+- (IBAction)importPodcasts:(id)sender;
+/// Removes every downloaded episode of the chosen show
+- (IBAction)removePodcastDownloads:(id)sender;
+/// Whether the podcast list shows search results, not the subscriptions
+- (BOOL)searchingPodcasts;
+- (IBAction)exportPodcasts:(id)sender;
 - (IBAction)updatePodcasts:(id)sender;
+- (IBAction)refreshPodcast:(id)sender;
+- (IBAction)refreshAllPodcasts:(id)sender;
+- (IBAction)unsubscribeFromPodcast:(id)sender;
+- (IBAction)podcastSettings:(id)sender;
+- (IBAction)playEpisodeNext:(id)sender;
+- (IBAction)playEpisodeLater:(id)sender;
+- (IBAction)removeFromUpNext:(id)sender;
+/// Get Info in the podcast pane: the notes of the chosen episode
+- (void)showEpisodeInfo;
+/// Notes the place in the episode that plays, as playback goes on
+- (void)notePodcastProgress;
+- (BOOL)validateListeningItem:(NSMenuItem *)item;
+- (BOOL)validatePodcastItem:(NSMenuItem *)item;
+- (void)streamTable:(NSTableView *)table willDisplayCell:(id)cell column:(NSTableColumn *)column row:(NSInteger)row;
 - (IBAction)downloadEpisode:(id)sender;
 - (IBAction)deleteEpisodeDownload:(id)sender;
 - (IBAction)markEpisodePlayed:(id)sender;
+- (IBAction)markEpisodeUnplayed:(id)sender;
+- (IBAction)markAllEpisodesPlayed:(id)sender;
+- (IBAction)episodeFilterChosen:(id)sender;
+- (IBAction)setEpisodeFilterFromMenu:(id)sender;
 /// The episode selected in the podcast pane, nil if none.
 - (PodcastEpisode *)chosenEpisode;
+/// Every episode chosen in the podcast pane.
+- (NSArray *)chosenEpisodes;
 /// The cover items of the podcasts listed.
 - (NSArray *)podcastCoverItems;
 /// The podcast's picture, the generic one while it has none.

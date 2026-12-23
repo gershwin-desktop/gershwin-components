@@ -15,7 +15,14 @@ enum { PlayerMenuStationListTag = 9999 };
 enum { PlayerMenuSubscriptionListTag = 9998 };
 /// Tags of the main menu items holding the Radio and Podcasts menus: their
 /// titles are translated, so the lists are found by tag, not by title.
-enum { PlayerMenuRadioMenuTag = 9997, PlayerMenuPodcastsMenuTag = 9996 };
+enum { PlayerMenuRadioMenuTag = 9997, PlayerMenuPodcastsMenuTag = 9996,
+       PlayerMenuAudiobooksMenuTag = 9995 };
+/// Tag of the separator after which the Audiobooks menu lists the books.
+enum { PlayerMenuAudiobookListTag = 9994 };
+/// The speeds of Audiobooks > Speed; each item's tag is its speed in
+/// hundredths (150 for 1.5x).
+extern const int PlayerMenuSpeedTags[];
+extern const int PlayerMenuSpeedTagCount;
 
 /**
  * Builds Player's main menu.  Player commands go to the given target;

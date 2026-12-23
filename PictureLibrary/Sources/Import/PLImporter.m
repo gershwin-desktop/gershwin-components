@@ -10,6 +10,7 @@
 #import "PLImageInfo.h"
 #import "PLLibraryFolder.h"
 #import "PLMainThread.h"
+#import "PLCardImport.h"
 
 @implementation PLImporter
 {
@@ -29,9 +30,7 @@
 
 + (NSString *)duplicateKeyOfPhoto:(PLPhoto *)photo
 {
-    long long taken = photo.dateTaken ? (long long)[photo.dateTaken timeIntervalSinceReferenceDate] : 0;
-    return [NSString stringWithFormat:@"%@|%lld|%lld", [photo.originalName lowercaseString] ?: @"",
-                                      photo.fileSize, taken];
+    return [photo duplicateKey];
 }
 
 - (BOOL)importPaths:(NSArray *)paths known:(NSSet *)known
@@ -42,7 +41,7 @@
     _importing = YES;
     _cancelled = NO;
     NSDictionary *job = @{@"paths": [paths copy], @"known": [known copy] ?: [NSSet set],
-                          @"copies": @(_copiesFiles)};
+                          @"copies": @(_copiesFiles), @"verifies": @(_verifiesCopies)};
     [NSThread detachNewThreadSelector:@selector(run:) toTarget:self withObject:job];
     return YES;
 }
@@ -54,8 +53,8 @@
 
 /// A photo for the file at PATH, its original copied into the library
 /// when COPIES; nil if it cannot be read.
-- (PLPhoto *)photoForFile:(NSString *)path copies:(BOOL)copies date:(NSDate *)date known:(NSSet *)known
-                duplicate:(BOOL *)duplicate
+- (PLPhoto *)photoForFile:(NSString *)path copies:(BOOL)copies verifies:(BOOL)verifies date:(NSDate *)date
+                    known:(NSSet *)known duplicate:(BOOL *)duplicate unverified:(BOOL *)unverified
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSDictionary *attributes = [fm attributesOfItemAtPath:path error:NULL];
@@ -89,7 +88,9 @@
         NSString *target = [_folder.path stringByAppendingPathComponent:relative];
         [fm createDirectoryAtPath:[target stringByDeletingLastPathComponent] withIntermediateDirectories:YES
                        attributes:nil error:NULL];
-        if (![fm copyItemAtPath:path toPath:target error:NULL]) {
+        PLCopyOutcome outcome = [PLCopyCheck copyFileAtPath:path toPath:target verify:verifies];
+        if (outcome != PLCopyDone) {
+            *unverified = outcome == PLCopyDidNotMatch;
             return nil;
         }
         photo.path = relative;
@@ -110,6 +111,8 @@
         NSArray *files = [PLLibraryFolder pictureFilesAtPaths:job[@"paths"]];
         NSMutableSet *known = [job[@"known"] mutableCopy];
         BOOL copies = [job[@"copies"] boolValue];
+        BOOL verifies = [job[@"verifies"] boolValue];
+        NSMutableArray *unverifiedPaths = [NSMutableArray array];
         NSDate *date = [NSDate date];
         NSMutableArray *photos = [NSMutableArray array];
         NSMutableArray *failed = [NSMutableArray array];
@@ -123,7 +126,9 @@
             }
             @autoreleasepool {
                 BOOL duplicate = NO;
-                PLPhoto *p = [self photoForFile:path copies:copies date:date known:known duplicate:&duplicate];
+                BOOL unverified = NO;
+                PLPhoto *p = [self photoForFile:path copies:copies verifies:verifies date:date known:known
+                                      duplicate:&duplicate unverified:&unverified];
                 if (p) {
                     [photos addObject:p];
                     // The same picture twice in one import comes in once
@@ -132,6 +137,9 @@
                     skipped++;
                 } else {
                     [failed addObject:path];
+                    if (unverified) {
+                        [unverifiedPaths addObject:path];
+                    }
                 }
             }
             done++;
@@ -147,6 +155,7 @@
                 return;
             }
             importer->_importing = NO;
+            importer->_unverifiedPaths = [unverifiedPaths copy];
             [importer.delegate importer:importer didFinishWithPhotos:photos skipped:skipped failed:failed];
         });
     }

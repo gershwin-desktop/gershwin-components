@@ -13,6 +13,11 @@
 #include <stdlib.h>
 #include <string.h>
 #include <sys/socket.h>
+#if defined(__FreeBSD__)
+/* struct xucred, for LOCAL_PEERCRED */
+#include <sys/param.h>
+#include <sys/ucred.h>
+#endif
 #include <sys/uio.h>
 #include <sys/un.h>
 #include <time.h>

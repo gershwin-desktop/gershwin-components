@@ -11,10 +11,15 @@
 #import "PodcastFeedParser.h"
 #import "Podcast.h"
 #import "PodcastEpisode.h"
+#import "PodcastLibrary.h"
 #import "PlayerAsync.h"
+#import "PodcastHTTP.h"
 
-/// No more than this many new episodes of a show are fetched at a time
+/// Shows that follow the preference get no more than this many new
+/// episodes downloaded at a time
 static const NSUInteger kAutomaticLimit = 3;
+
+static NSString *const kRefreshDefaultsKey = @"SoundLibraryPodcastRefresh";
 
 /// One download, written to a partial file beside where it goes
 @interface SLEpisodeDownload : NSObject
@@ -34,9 +39,8 @@ static const NSUInteger kAutomaticLimit = 3;
 {
     SLPodcastDownloads *_downloads;
     NSMutableDictionary *_active;      // episode ID -> SLEpisodeDownload
-    NSMutableDictionary *_episodes;    // feed URL -> episode IDs
-    NSMutableDictionary *_episodeObjects; // feed URL -> episodes, newest first
-    NSUInteger _pendingFeeds;
+    NSMutableDictionary *_unsubscribed; // feed URL -> episodes of shows looked at, this session
+    NSMutableSet *_checking;           // feed URLs being checked
     NSMutableSet *_artworkTried;       // feed URLs whose picture was asked for
 }
 
@@ -46,19 +50,34 @@ static const NSUInteger kAutomaticLimit = 3;
     return value ? [value boolValue] : YES;
 }
 
++ (PodcastRefreshInterval)refreshInterval
+{
+    id value = [[NSUserDefaults standardUserDefaults] objectForKey:kRefreshDefaultsKey];
+    NSInteger interval = value ? [value integerValue] : PodcastRefreshHourly;
+    return interval >= PodcastRefreshManually && interval <= PodcastRefreshWeekly
+        ? (PodcastRefreshInterval)interval : PodcastRefreshHourly;
+}
+
++ (void)setRefreshInterval:(PodcastRefreshInterval)interval
+{
+    [[NSUserDefaults standardUserDefaults] setInteger:interval forKey:kRefreshDefaultsKey];
+}
+
 + (NSString *)identifierOfEpisode:(PodcastEpisode *)episode
 {
     // As Player's podcast manager knows episodes, for the played marks
-    return [episode guid] ?: [episode streamURL];
+    return [episode identifier];
 }
 
-- (instancetype)initWithListFile:(NSString *)path folder:(NSString *)folder
+- (instancetype)initWithListFile:(NSString *)path libraryFile:(NSString *)libraryPath
+                          folder:(NSString *)folder
 {
     if ((self = [super init])) {
         _downloads = [[SLPodcastDownloads alloc] initWithFile:path folder:folder];
+        _library = [[PodcastLibrary alloc] initWithFile:libraryPath];
         _active = [NSMutableDictionary dictionary];
-        _episodes = [NSMutableDictionary dictionary];
-        _episodeObjects = [NSMutableDictionary dictionary];
+        _unsubscribed = [NSMutableDictionary dictionary];
+        _checking = [NSMutableSet set];
         _artworkTried = [NSMutableSet set];
     }
     return self;
@@ -73,7 +92,19 @@ static const NSUInteger kAutomaticLimit = 3;
 
 - (NSString *)fileOfEpisode:(PodcastEpisode *)episode
 {
-    return [_downloads fileOfEpisode:[SLPodcastCenter identifierOfEpisode:episode]];
+    NSString *identifier = [SLPodcastCenter identifierOfEpisode:episode];
+    NSString *file = [_downloads fileOfEpisode:identifier];
+    NSString *legacy = [episode legacyIdentifier];
+    if (file == nil && legacy && identifier && ![legacy isEqualToString:identifier]) {
+        // Downloaded before episodes were known within their show
+        file = [_downloads fileOfEpisode:legacy];
+        if (file) {
+            [_downloads forgetEpisode:legacy];
+            [_downloads setFile:file ofEpisode:identifier];
+            [_downloads save];
+        }
+    }
+    return file;
 }
 
 - (double)progressOfEpisode:(PodcastEpisode *)episode
@@ -160,6 +191,47 @@ static const NSUInteger kAutomaticLimit = 3;
     [self changed];
 }
 
+- (NSArray *)episodeIDsOfShow:(Podcast *)show
+{
+    NSMutableArray *ids = [NSMutableArray array];
+    for (PodcastEpisode *e in [self episodesOfShow:show]) {
+        NSString *identifier = [SLPodcastCenter identifierOfEpisode:e];
+        if (identifier) {
+            [ids addObject:identifier];
+        }
+    }
+    return ids;
+}
+
+- (void)removeDownloadsOfShow:(Podcast *)show
+{
+    [_downloads removeEpisodes:[self episodeIDsOfShow:show] except:_playingEpisodeID];
+    [_downloads save];
+    [self changed];
+}
+
+- (long long)downloadSizeOfShow:(Podcast *)show
+{
+    return [_downloads sizeOfEpisodes:[self episodeIDsOfShow:show]];
+}
+
+- (long long)downloadSize
+{
+    // Only what belongs to a subscription; the rest is not the user's to free here
+    long long total = 0;
+    for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
+        total += [self downloadSizeOfShow:show];
+    }
+    return total;
+}
+
+- (NSURLRequest *)connection:(NSURLConnection *)connection willSendRequest:(NSURLRequest *)request
+            redirectResponse:(NSURLResponse *)redirectResponse
+{
+    // Hosts of episodes move them on to other addresses, relative ones too
+    return PodcastRedirectRequest(request, redirectResponse);
+}
+
 - (void)connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)response
 {
     SLEpisodeDownload *d = [self downloadOfConnection:connection];
@@ -191,24 +263,132 @@ static const NSUInteger kAutomaticLimit = 3;
 {
     SLEpisodeDownload *d = [self downloadOfConnection:connection];
     if (d) {
-        NSLog(@"SoundLibrary: the episode could not be downloaded: %@", [error localizedDescription]);
+        NSLog(@"SoundLibrary: the episode could not be downloaded: %@", PodcastNetworkErrorText(error));
         [self endDownload:d succeeded:NO];
     }
 }
 
-#pragma mark - Feeds and counts
+#pragma mark - Checking feeds
+
+- (BOOL)isUpdating
+{
+    return [_checking count] > 0;
+}
+
+- (BOOL)isRefreshingShow:(Podcast *)show
+{
+    return [show feedURL] != nil && [_checking containsObject:[show feedURL]];
+}
+
+- (NSString *)errorOfShow:(Podcast *)show
+{
+    return [_library errorOfFeed:[show feedURL]];
+}
+
+- (void)refreshShow:(Podcast *)show
+{
+    NSString *feed = [show feedURL];
+    if (feed == nil || [_checking containsObject:feed]) {
+        return;
+    }
+    [_checking addObject:feed];
+    [self changed];
+    // The validators of the last reading: an unchanged feed is not sent again
+    [PodcastFeedParser fetchFeedURL:feed etag:[_library etagOfFeed:feed] lastModified:[_library lastModifiedOfFeed:feed]
+                         completion:^(PodcastFeedFetch *result) {
+        [self->_checking removeObject:feed];
+        if (![[PodcastManager sharedManager] isSubscribed:show]) {
+            [self changed];
+            return;
+        }
+        if ([result feed]) {
+            // Imported subscriptions are named by the file, until read
+            [[PodcastManager sharedManager] takeDetailsOfFeed:[result feed] forShow:show];
+        }
+        NSArray *fresh = [self->_library noteFetch:result ofFeed:feed atDate:[NSDate date]];
+        [self downloadNewEpisodes:fresh ofShow:show];
+        [self applySettingsOfShow:show];
+        [self->_library save];
+        [self changed];
+    }];
+}
+
+- (void)refreshAll
+{
+    for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
+        [self refreshShow:show];
+    }
+}
+
+- (void)refreshDue
+{
+    PodcastRefreshInterval interval = [SLPodcastCenter refreshInterval];
+    NSDate *now = [NSDate date];
+    for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
+        NSString *feed = [show feedURL];
+        if (PodcastRefreshIsDue(interval, [_library settingsOfFeed:feed], [_library lastCheckOfFeed:feed], now)) {
+            [self refreshShow:show];
+        }
+    }
+}
+
+- (void)refreshAtLaunch
+{
+    if ([SLPodcastCenter refreshInterval] == PodcastRefreshManually) {
+        return;
+    }
+    for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
+        if ([[_library settingsOfFeed:[show feedURL]] check] != PodcastCheckNever) {
+            [self refreshShow:show];
+        }
+    }
+    // Downloads kept longer than the settings allow go, also with no check
+    for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
+        [self applySettingsOfShow:show];
+    }
+}
+
+#pragma mark - Episodes and counts
+
+- (BOOL)isEpisodePlayed:(PodcastEpisode *)episode
+{
+    return [[PodcastManager sharedManager] isEpisodePlayed:episode];
+}
+
+- (BOOL)isEpisodeNew:(PodcastEpisode *)episode ofShow:(Podcast *)show
+{
+    return ![self isEpisodePlayed:episode]
+        && [_library isEpisodeNew:episode ofFeed:[show feedURL] atDate:[NSDate date]];
+}
+
+- (void)markEpisodes:(NSArray *)episodes played:(BOOL)played
+{
+    [[PodcastManager sharedManager] markEpisodes:episodes played:played];
+    NSDate *now = [NSDate date];
+    for (PodcastEpisode *e in episodes) {
+        // Kept the first time only: deleting after a while counts from then
+        if (!played || [_library playedDateOfEpisode:e] == nil) {
+            [_library setPlayedDate:played ? now : nil ofEpisode:e];
+        }
+    }
+    if (played) {
+        // A show that keeps only unplayed episodes lets these go now
+        for (Podcast *show in [[PodcastManager sharedManager] subscriptions]) {
+            [self applySettingsOfShow:show];
+        }
+    }
+    [_library save];
+    [self changed];
+}
 
 - (NSInteger)unplayedCountOfShow:(Podcast *)show
 {
-    NSArray *ids = [show feedURL] ? _episodes[[show feedURL]] : nil;
-    if (ids == nil) {
+    NSArray *episodes = [self episodesOfShow:show];
+    if (episodes == nil) {
         return -1;
     }
     PodcastManager *manager = [PodcastManager sharedManager];
-    // The manager knows played episodes by episode objects; one stands in
-    return (NSInteger)SLUnplayedCount(ids, ^BOOL(NSString *identifier) {
-        PodcastEpisode *e = [[PodcastEpisode alloc] init];
-        [e setGuid:identifier];
+    return (NSInteger)PodcastUnplayedCount(episodes, ^BOOL(PodcastEpisode *e) {
         return [manager isEpisodePlayed:e];
     });
 }
@@ -225,85 +405,119 @@ static const NSUInteger kAutomaticLimit = 3;
 
 - (void)noteEpisodes:(NSArray *)episodes ofShow:(Podcast *)show
 {
-    if ([show feedURL] == nil) {
+    NSString *feed = [show feedURL];
+    if (feed == nil) {
         return;
     }
-    NSMutableArray *ids = [NSMutableArray array];
-    NSMutableDictionary *byID = [NSMutableDictionary dictionary];
     for (PodcastEpisode *e in episodes) {
-        NSString *identifier = [SLPodcastCenter identifierOfEpisode:e];
-        if (identifier && byID[identifier] == nil) {
-            [ids addObject:identifier];
-            byID[identifier] = e;
+        if ([e feedURL] == nil) {
+            [e setFeedURL:feed];
         }
     }
-    // Merged with what was read before, so an older copy of the feed
-    // (Player's) never hides episodes a later reading found
-    for (PodcastEpisode *e in _episodeObjects[[show feedURL]]) {
-        NSString *identifier = [SLPodcastCenter identifierOfEpisode:e];
-        if (identifier && byID[identifier] == nil) {
-            byID[identifier] = e;
-        }
-    }
-    NSArray *merged = [[byID allValues] sortedArrayUsingComparator:^NSComparisonResult(PodcastEpisode *a, PodcastEpisode *b) {
-        NSDate *da = [a pubDate] ?: [NSDate distantPast];
-        NSDate *db = [b pubDate] ?: [NSDate distantPast];
-        return [db compare:da];
-    }];
-    _episodeObjects[[show feedURL]] = merged;
-    NSMutableArray *allIDs = [NSMutableArray array];
-    for (PodcastEpisode *e in merged) {
-        [allIDs addObject:[SLPodcastCenter identifierOfEpisode:e]];
-    }
-    _episodes[[show feedURL]] = allIDs;
-    PodcastManager *manager = [PodcastManager sharedManager];
-    if ([manager isSubscribed:show]) {
-        NSArray *fresh = [_downloads noteEpisodes:ids ofFeed:[show feedURL] limit:kAutomaticLimit];
-        [_downloads save];
-        if ([SLPodcastCenter downloadsAutomatically]) {
-            for (NSString *identifier in fresh) {
-                if (![manager isEpisodePlayed:byID[identifier]]) {
-                    [self downloadEpisode:byID[identifier] ofShow:show];
-                }
+    if (![[PodcastManager sharedManager] isSubscribed:show]) {
+        // Merged with what was read before, so an older copy of the feed
+        // (Player's) never hides episodes a later reading found
+        NSMutableArray *all = [NSMutableArray arrayWithArray:episodes];
+        NSMutableSet *ids = [NSMutableSet setWithArray:[episodes valueForKey:@"identifier"]];
+        for (PodcastEpisode *e in _unsubscribed[feed]) {
+            if ([e identifier] && ![ids containsObject:[e identifier]]) {
+                [all addObject:e];
             }
         }
+        _unsubscribed[feed] = PodcastEpisodesNewestFirst(all);
+        [self changed];
+        return;
     }
+    NSArray *fresh = [_library noteEpisodes:episodes ofFeed:feed atDate:[NSDate date]];
+    [self downloadNewEpisodes:fresh ofShow:show];
+    [_library save];
     [self changed];
 }
 
 - (NSArray *)episodesOfShow:(Podcast *)show
 {
-    return [show feedURL] ? _episodeObjects[[show feedURL]] : nil;
-}
-
-- (void)updateAll
-{
-    if (_updating) {
-        return;
-    }
-    NSArray *shows = [[PodcastManager sharedManager] subscriptions];
-    if ([shows count] == 0) {
-        return;
-    }
-    _updating = YES;
-    _pendingFeeds = [shows count];
-    [self changed];
-    for (Podcast *show in shows) {
-        [PodcastFeedParser fetchEpisodesForFeedURL:[show feedURL] completion:^(NSArray *episodes, NSError *error) {
-            if (episodes) {
-                [self noteEpisodes:episodes ofShow:show];
-            }
-            if (--self->_pendingFeeds == 0) {
-                self->_updating = NO;
-                [self changed];
-            }
-        }];
-    }
+    NSString *feed = [show feedURL];
+    return feed ? ([_library episodesOfFeed:feed] ?: _unsubscribed[feed]) : nil;
 }
 
 - (void)playedEpisodesDidChange
 {
     [self changed];
+}
+
+#pragma mark - Settings
+
+- (PodcastShowSettings *)settingsOfShow:(Podcast *)show
+{
+    return [_library settingsOfFeed:[show feedURL]];
+}
+
+- (void)setSettings:(PodcastShowSettings *)settings ofShow:(Podcast *)show
+{
+    [_library setSettings:settings ofFeed:[show feedURL]];
+    [self applySettingsOfShow:show];
+    [_library save];
+    [self changed];
+}
+
+- (void)forgetShow:(Podcast *)show removingDownloads:(BOOL)removeDownloads
+{
+    if (removeDownloads) {
+        [_downloads removeEpisodes:[self episodeIDsOfShow:show] except:_playingEpisodeID];
+        [_downloads save];
+    }
+    [self forgetShow:show];
+}
+
+- (void)forgetShow:(Podcast *)show
+{
+    [_library forgetFeed:[show feedURL]];
+    [_library save];
+    [self changed];
+}
+
+- (void)downloadNewEpisodes:(NSArray *)fresh ofShow:(Podcast *)show
+{
+    NSMutableArray *wanted = [NSMutableArray array];
+    for (PodcastEpisode *e in fresh) {
+        if (![self isEpisodePlayed:e] && [self fileOfEpisode:e] == nil) {
+            [wanted addObject:e];
+        }
+    }
+    PodcastShowSettings *settings = [self settingsOfShow:show];
+    PodcastDownloadMode fallback = [SLPodcastCenter downloadsAutomatically] ? PodcastDownloadAllNew : PodcastDownloadNone;
+    NSArray *chosen = [settings episodesToDownloadAmong:wanted fallback:fallback];
+    if ([settings download] == PodcastDownloadDefault && [chosen count] > kAutomaticLimit) {
+        chosen = [chosen subarrayWithRange:NSMakeRange(0, kAutomaticLimit)];
+    }
+    for (PodcastEpisode *e in chosen) {
+        [self downloadEpisode:e ofShow:show];
+    }
+}
+
+/// Removes the downloads the show's settings no longer keep
+- (void)applySettingsOfShow:(Podcast *)show
+{
+    NSArray *episodes = [self episodesOfShow:show];
+    if ([episodes count] == 0) {
+        return;
+    }
+    NSString *playing = _playingEpisodeID;
+    PodcastLibrary *library = _library;
+    NSArray *gone = [[self settingsOfShow:show] downloadsToRemoveAmong:episodes
+        downloaded:^BOOL(PodcastEpisode *e) {
+            return [self fileOfEpisode:e] != nil && ![[e identifier] isEqual:playing];
+        }
+        played:^BOOL(PodcastEpisode *e) {
+            return [self isEpisodePlayed:e];
+        }
+        playedDate:^NSDate *(PodcastEpisode *e) {
+            return [library playedDateOfEpisode:e];
+        }
+        atDate:[NSDate date]];
+    for (PodcastEpisode *e in gone) {
+        [self deleteDownloadOfEpisode:e];
+    }
 }
 
 #pragma mark - Artwork
@@ -332,7 +546,7 @@ static NSData *fetchData(NSString *address)
     NSURLRequest *request = [NSURLRequest requestWithURL:url
                                              cachePolicy:NSURLRequestReloadIgnoringLocalCacheData
                                          timeoutInterval:20.0];
-    return [NSURLConnection sendSynchronousRequest:request returningResponse:NULL error:NULL];
+    return PodcastHTTPGet(request, NULL, NULL);
 }
 
 - (void)fetchArtworkOfShow:(Podcast *)show
@@ -347,7 +561,7 @@ static NSData *fetchData(NSString *address)
     NSString *named = [show artworkURL];
     NSString *folder = _artworkFolder;
     PlayerRunInBackground(^{
-        NSString *address = [named length] > 0 ? named : SLFeedImageURL(fetchData(feed));
+        NSString *address = [named length] > 0 ? named : [[PodcastFeedParser feedWithData:fetchData(feed) baseURL:[NSURL URLWithString:feed]] imageURL];
         NSData *data = [address length] > 0 ? fetchData(address) : nil;
         // Decoded on the main thread, as AppKit wants images made
         PlayerRunOnMainThread(^{

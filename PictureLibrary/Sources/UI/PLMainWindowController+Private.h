@@ -14,6 +14,7 @@
 #import "PLImporter.h"
 #import "PLInfoPanel.h"
 #import "PLAdjustPanel.h"
+#import "PLCardImportPane.h"
 
 @class PLPhoto;
 @class PLEvent;
@@ -22,6 +23,8 @@
 @class PLBarView;
 @class PLExporter;
 @class PLSlideshow;
+@class PLCameraCard;
+@class PLCardWatcher;
 
 /// A row of the source list.
 @interface PLSourceItem : NSObject
@@ -32,6 +35,8 @@
 @property (nonatomic, strong) NSMutableArray *children;
 /// Albums, smart albums and folders.
 @property (nonatomic, strong) PLAlbum *album;
+/// A card under DEVICES.
+@property (nonatomic, strong) PLCameraCard *card;
 @end
 
 /// The source list; Delete and Backspace delete the chosen album.
@@ -43,7 +48,7 @@
 @end
 
 @interface PLMainWindowController () <PLPhotoGridDataSource, PLPhotoGridDelegate, PLImporterDelegate,
-    NSSplitViewDelegate, NSTextFieldDelegate>
+    NSSplitViewDelegate, NSTextFieldDelegate, PLCardImportPaneDelegate>
 
 @property (nonatomic, strong) PLLibrary *library;
 @property (nonatomic, strong) PLLibraryFolder *folder;
@@ -67,8 +72,9 @@
 @property (nonatomic, strong) NSView *contentPane;
 @property (nonatomic, strong) PLSourceListView *sourceList;
 @property (nonatomic, strong) NSScrollView *sourceScroll;
-/// The headings: LIBRARY, RECENT, ALBUMS.
+/// The headings: LIBRARY, RECENT, ALBUMS, and DEVICES while a card is in.
 @property (nonatomic, strong) NSMutableArray *sourceItems;
+@property (nonatomic, strong) PLSourceItem *devicesGroup;
 @property (nonatomic, strong) PLSourceItem *selectedSource;
 @property (nonatomic, strong) NSMutableSet *openFolders;
 
@@ -98,6 +104,17 @@
 @property (nonatomic, strong) NSPopUpButton *cropAspectPopUp;
 @property (nonatomic, strong) NSButton *cropCancelButton;
 @property (nonatomic, strong) NSButton *cropApplyButton;
+
+// Importing from cards
+@property (nonatomic, strong) PLCardWatcher *cardWatcher;
+@property (nonatomic, strong) PLCardImportPane *cardPane;
+/// The import running is from a card: its event name and the videos
+/// chosen with it, for the notice at the end.
+@property (nonatomic, assign) BOOL cardImport;
+@property (nonatomic, copy) NSString *cardEventName;
+@property (nonatomic, assign) NSUInteger cardVideos;
+/// udisksctl, when this computer has it.
+@property (nonatomic, copy) NSString *ejectTool;
 
 // The bottom bar
 @property (nonatomic, strong) PLBarView *bottomBar;
@@ -155,6 +172,8 @@
 - (NSArray *)selectedPhotos;
 - (NSArray *)selectedEvents;
 - (PLAlbum *)selectedAlbum;
+/// udisksctl is here and the card has a block device to eject.
+- (BOOL)canEjectCard:(PLCameraCard *)card;
 
 @end
 
@@ -170,6 +189,10 @@
 - (void)selectSourceKind:(PLSourceKind)kind;
 - (PLSourceItem *)itemForAlbum:(PLAlbum *)album;
 - (NSMenu *)sourceListMenu;
+/// The cards mounted changed: DEVICES follows.
+- (void)reloadDevices:(NSArray *)cards;
+/// The duplicate keys of the library's photos, for importing.
+- (NSSet *)knownPhotoKeys;
 @end
 
 @interface PLMainWindowController (Viewer) <PLViewerViewDelegate, PLAdjustPanelDelegate>

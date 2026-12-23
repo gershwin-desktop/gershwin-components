@@ -1,0 +1,107 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "BTTestedPrograms.h"
+
+static BOOL hasTexts(id dictionary, NSArray *keys)
+{
+    if (![dictionary isKindOfClass:[NSDictionary class]]) {
+        return NO;
+    }
+    for (NSString *key in keys) {
+        if (![[dictionary objectForKey:key] isKindOfClass:[NSString class]]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
+static BOOL isComplete(id entry)
+{
+    if (!hasTexts(entry, @[BTTestedReason, BTTestedProgramVersion, BTTestedWineVersion, BTTestedDate])) {
+        return NO;
+    }
+    NSDictionary *environment = [entry objectForKey:BTTestedEnvironment];
+    if (environment != nil && !([environment isKindOfClass:[NSDictionary class]]
+                                && hasTexts(environment, [environment allKeys]))) {
+        return NO;
+    }
+    NSArray *hidden = [entry objectForKey:BTTestedHiddenLibraries];
+    if (hidden != nil && ![hidden isKindOfClass:[NSArray class]]) {
+        return NO;
+    }
+    for (id name in hidden) {
+        if (![name isKindOfClass:[NSString class]]) {
+            return NO;
+        }
+    }
+    NSArray *parts = [entry objectForKey:BTTestedParts];
+    if (parts != nil && ![parts isKindOfClass:[NSArray class]]) {
+        return NO;
+    }
+    for (id part in parts) {
+        if (!hasTexts(part, @[BTTestedPartEntry, BTTestedPartTitle, BTTestedPartMegabytes])) {
+            return NO;
+        }
+    }
+    return [environment count] > 0 || [hidden count] > 0 || [parts count] > 0;
+}
+
+@implementation BTTestedPrograms
+
+- (id)initWithPath:(NSString *)path error:(NSError **)error
+{
+    self = [super init];
+    if (self == nil) {
+        return nil;
+    }
+    _entries = [[NSDictionary alloc] initWithContentsOfFile:path];
+    BOOL isUsable = _entries != nil;
+    for (NSString *identifier in _entries) {
+        isUsable = isUsable && isComplete([_entries objectForKey:identifier]);
+    }
+    if (!isUsable) {
+        if (error != NULL) {
+            NSString *text = [NSString stringWithFormat:
+                NSLocalizedString(@"The file \"%@\" is missing or damaged.", @"Error with a file name"),
+                [path lastPathComponent]];
+            *error = [NSError errorWithDomain:NSCocoaErrorDomain code:NSFileReadCorruptFileError
+                                     userInfo:@{ NSLocalizedDescriptionKey: text }];
+        }
+        [self release];
+        return nil;
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_entries release];
+    [super dealloc];
+}
+
+- (NSDictionary *)environmentForIdentifier:(NSString *)identifier
+{
+    return [[_entries objectForKey:identifier] objectForKey:BTTestedEnvironment];
+}
+
+- (NSArray *)hiddenLibrariesForIdentifier:(NSString *)identifier
+{
+    return [[_entries objectForKey:identifier] objectForKey:BTTestedHiddenLibraries];
+}
+
+- (NSArray *)partsForIdentifier:(NSString *)identifier
+{
+    NSMutableArray *parts = [NSMutableArray array];
+    for (NSDictionary *part in [[_entries objectForKey:identifier] objectForKey:BTTestedParts]) {
+        [parts addObject:[BTPartMatch matchWithTitle:[part objectForKey:BTTestedPartTitle]
+                                               entry:[part objectForKey:BTTestedPartEntry]
+                                           megabytes:[[part objectForKey:BTTestedPartMegabytes] longLongValue]]];
+    }
+    return parts;
+}
+
+@end

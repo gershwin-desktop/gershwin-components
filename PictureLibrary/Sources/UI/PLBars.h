@@ -8,7 +8,7 @@
 #define PLBars_h
 
 #import <AppKit/AppKit.h>
-#import "AppearanceMetrics.h"
+#import "PLLayout.h"
 
 /// A bar's buttons with METRICS_SPACE_8 / 2 above and below.
 static const CGFloat PLBarHeight = METRICS_BEVEL_BUTTON_HEIGHT + METRICS_SPACE_8;

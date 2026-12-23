@@ -27,6 +27,10 @@ PlayerMode PlayerModeAfterRequest(PlayerMode current, PlayerModeRequest request)
         return current == PlayerModeRadio ? PlayerModeLocal : PlayerModeRadio;
     case PlayerModeRequestTogglePodcasts:
         return current == PlayerModePodcast ? PlayerModeLocal : PlayerModePodcast;
+    case PlayerModeRequestBook:
+        return PlayerModeAudiobook;
+    case PlayerModeRequestToggleAudiobooks:
+        return current == PlayerModeAudiobook ? PlayerModeLocal : PlayerModeAudiobook;
     }
     return current;
 }
@@ -38,6 +42,8 @@ static PlayerViewScreen screenOf(PlayerViewInputs in)
         return PlayerViewScreenRadio;
     case PlayerModePodcast:
         return in.browsingShows ? PlayerViewScreenPodcastShows : PlayerViewScreenPodcastEpisodes;
+    case PlayerModeAudiobook:
+        return in.browsingBooks ? PlayerViewScreenAudiobooks : PlayerViewScreenAudiobookChapters;
     case PlayerModeLocal:
         break;
     }
@@ -83,6 +89,15 @@ static PlayerViewVisibility visibilityOf(PlayerViewScreen screen, PlayerViewInpu
         v.status = YES;
         v.toolbar = YES;
         break;
+    case PlayerViewScreenAudiobooks:
+        v.audiobooks = YES;
+        v.status = YES;
+        break;
+    case PlayerViewScreenAudiobookChapters:
+        v.bookDetail = YES;
+        v.timeline = YES;
+        v.status = YES;
+        break;
     }
     return v;
 }
@@ -105,6 +120,7 @@ static NSString *titleOfMode(PlayerMode mode)
     switch (mode) {
     case PlayerModeRadio: return NSLocalizedString(@"Player - Internet Radio", @"");
     case PlayerModePodcast: return NSLocalizedString(@"Player - Podcasts", @"");
+    case PlayerModeAudiobook: return NSLocalizedString(@"Player - Audiobooks", @"");
     case PlayerModeLocal: break;
     }
     return NSLocalizedString(@"Player", nil);
@@ -123,6 +139,9 @@ static NSString *windowTitle(PlayerPlaybackState state, PlayerViewInputs in)
 {
     // What the user is doing right now says more than what plays
     if (in.dragHover) {
+        if (in.mode == PlayerModeAudiobook) {
+            return NSLocalizedString(@"Player - Add Audiobook", @"");
+        }
         return NSLocalizedString(@"Player - Add to Playlist", @"");
     }
     if (in.resolving) {
@@ -191,27 +210,35 @@ PlayerViewState PlayerViewStateMake(PlayerPlaybackState state, PlayerViewInputs 
     view.nextEnabled = choosable && in.hasNext;
     view.previousEnabled = choosable && in.hasPrevious;
 
-    // Only something open has a position; a live stream has no end
-    NSTimeInterval position = open ? in.position : 0;
-    view.sliderEnabled = open && in.duration > 0;
-    view.sliderMax = MAX(open ? in.duration : 0, 1.0);
+    // Only something open has a position; a live stream has no end.  A
+    // book has both whatever its files do: its place and its length are
+    // kept, and a stopped book can be moved on its timeline.
+    BOOL book = in.mode == PlayerModeAudiobook && in.duration > 0;
+    BOOL placed = open || book;
+    NSTimeInterval position = placed ? in.position : 0;
+    view.sliderEnabled = placed && in.duration > 0;
+    view.sliderMax = MAX(placed ? in.duration : 0, 1.0);
     view.sliderValue = MIN(position, view.sliderMax);
     view.currentTime = PlayerFormatTime(position);
-    switch (state) {
-    case PlayerPlaybackEmpty:
-        view.totalTime = PlayerFormatTime(0);
-        break;
-    case PlayerPlaybackStopped:
-        view.totalTime = @"--";
-        break;
-    case PlayerPlaybackOpening:
-        // A file or a live stream: not known until it is open
-        view.totalTime = @"--:--";
-        break;
-    case PlayerPlaybackPlaying:
-    case PlayerPlaybackPaused:
-        view.totalTime = in.duration > 0 ? PlayerFormatTime(in.duration) : NSLocalizedString(@"Live", @"");
-        break;
+    if (book) {
+        view.totalTime = PlayerFormatTime(in.duration);
+    } else {
+        switch (state) {
+        case PlayerPlaybackEmpty:
+            view.totalTime = PlayerFormatTime(0);
+            break;
+        case PlayerPlaybackStopped:
+            view.totalTime = @"--";
+            break;
+        case PlayerPlaybackOpening:
+            // A file or a live stream: not known until it is open
+            view.totalTime = @"--:--";
+            break;
+        case PlayerPlaybackPlaying:
+        case PlayerPlaybackPaused:
+            view.totalTime = in.duration > 0 ? PlayerFormatTime(in.duration) : NSLocalizedString(@"Live", @"");
+            break;
+        }
     }
 
     view.screen = screenOf(in);

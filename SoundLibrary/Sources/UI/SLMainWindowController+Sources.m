@@ -5,6 +5,7 @@
  */
 
 #import "SLMainWindowController+Private.h"
+#import "SLPodcastCenter.h"
 #import "SLUndo.h"
 #import "SLPlaybackController.h"
 #import "SLLibrary.h"
@@ -332,6 +333,8 @@ static SLSourceItem *findItem(SLSourceItem *item, SLPlaylist *playlist)
         }
     }
     [(SLImageTextCell *)cell setImage:glyph ? [self sourceIcon:glyph] : nil];
+    NSUInteger unplayed = !source.group && source.kind == SLSourcePodcasts ? [self.podcastCenter unplayedCount] : 0;
+    [(SLImageTextCell *)cell setBadge:unplayed > 0 ? [NSString stringWithFormat:@"%lu", (unsigned long)unplayed] : nil];
 }
 
 - (NSImage *)sourceIcon:(NSString *)glyph

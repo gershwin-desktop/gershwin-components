@@ -21,7 +21,7 @@
 #import "PLSoundtrackPlayer.h"
 #import "PLPreferencesWindow.h"
 #import "PLPrompt.h"
-#import "AppearanceMetrics.h"
+#import "PLLayout.h"
 
 @interface PLMainWindowController (ActionsPrivate) <PLSlideshowDelegate>
 @end

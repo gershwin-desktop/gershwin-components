@@ -8,6 +8,11 @@ TEST_TOOL_NAME = t_PreflightHeaders t_CatalogLibraries t_BuildFailure \
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Wno-nullability-completeness
 
+# Library sources are named without their directory and found through vpath:
+# with a "../../" path each object would be written outside obj/, where
+# "make clean" never removes it.
+vpath %.m ../../Libraries/CatalogTaskUI
+
 t_PreflightHeaders_OBJC_FILES = t_PreflightHeaders.m
 
 # The catalog's Libraries key (CatalogEntry.m is included by the test).
@@ -17,15 +22,15 @@ t_CatalogLibraries_OBJC_FILES = t_CatalogLibraries.m
 t_BuildFailure_OBJC_FILES = t_BuildFailure.m
 
 # The time a build has left, worded like the file manager's progress window.
-t_ProgressEstimate_OBJC_FILES = t_ProgressEstimate.m ../BWProgressEstimate.m
+t_ProgressEstimate_OBJC_FILES = t_ProgressEstimate.m BWProgressEstimate.m
 
 # The progress window's row: the file manager's layout and the stop button.
-t_ProgressRow_OBJC_FILES = t_ProgressRow.m ../BWProgressRow.m
+t_ProgressRow_OBJC_FILES = t_ProgressRow.m BWProgressRow.m
 t_ProgressRow_TOOL_LIBS += -lgnustep-gui
 
 # The preflight pulls in AppKit (NSAlert consent prompt) and PackageManager.
 t_PreflightHeaders_TOOL_LIBS += -lgnustep-gui
-ADDITIONAL_OBJCFLAGS += -I..
+ADDITIONAL_OBJCFLAGS += -I.. -I../../Libraries/CatalogTaskUI
 ADDITIONAL_LDFLAGS += -ldispatch
 ADDITIONAL_LDFLAGS += -L/System/Library/Frameworks/PackageManager.framework/Versions/1 -lPackageManager
 ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.framework/Versions/1

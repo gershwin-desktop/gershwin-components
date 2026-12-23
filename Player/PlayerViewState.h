@@ -10,12 +10,14 @@
 #import <Foundation/Foundation.h>
 #import "PlayerPlaybackMachine.h"
 
-/// What the window is for: local files, Internet radio or podcasts.  The
+/// What the window is for: local files, Internet radio, podcasts or
+/// audiobooks.  The
 /// raw values are kept in the defaults.
 typedef NS_ENUM(NSInteger, PlayerMode) {
     PlayerModeLocal,
     PlayerModeRadio,
-    PlayerModePodcast
+    PlayerModePodcast,
+    PlayerModeAudiobook
 };
 
 /// What the user chose that decides the mode
@@ -24,7 +26,9 @@ typedef NS_ENUM(NSInteger, PlayerModeRequest) {
     PlayerModeRequestStation,         // a radio station chosen
     PlayerModeRequestShow,            // a podcast show chosen
     PlayerModeRequestToggleRadio,     // Radio > Internet Radio
-    PlayerModeRequestTogglePodcasts   // Podcasts > Browse Podcasts
+    PlayerModeRequestTogglePodcasts,  // Podcasts > Browse Podcasts
+    PlayerModeRequestBook,            // an audiobook chosen or added
+    PlayerModeRequestToggleAudiobooks // Audiobooks > Browse Audiobooks
 };
 
 /// The mode a request leads to, from the current one.
@@ -35,7 +39,9 @@ typedef NS_ENUM(NSInteger, PlayerViewScreen) {
     PlayerViewScreenLocal,
     PlayerViewScreenRadio,
     PlayerViewScreenPodcastShows,
-    PlayerViewScreenPodcastEpisodes
+    PlayerViewScreenPodcastEpisodes,
+    PlayerViewScreenAudiobooks,
+    PlayerViewScreenAudiobookChapters
 };
 
 /// Which groups of views a screen shows
@@ -50,6 +56,8 @@ typedef struct {
     BOOL status;
     BOOL podcastSearch;   // with Subscribe
     BOOL episodes;        // Back, the episode table and the show notes
+    BOOL audiobooks;      // the list of books
+    BOOL bookDetail;      // a book's chapters, bookmarks and speed
     BOOL toolbar;          // the screen's toolbar
     BOOL transport;
     BOOL volume;
@@ -72,6 +80,8 @@ typedef struct {
     BOOL hasItems;
     // Podcasts: the shows are shown, where Play opens the chosen one
     BOOL browsingShows;
+    // Audiobooks: the list of books is shown rather than one book
+    BOOL browsingBooks;
     BOOL fullscreen;
     BOOL showsVideo;           // the local item has a picture
 } PlayerViewInputs;

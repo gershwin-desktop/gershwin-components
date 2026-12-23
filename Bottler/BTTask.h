@@ -1,0 +1,83 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+#import "BTInstallation.h"
+
+@class BTTask;
+
+/**
+ * Whoever shows a task: the terminal or a window.  Everything here is called
+ * on the thread the task runs on, which waits for the answers.
+ */
+@protocol BTTaskDelegate <NSObject>
+/** What is being done now, for the person. */
+- (void)task:(BTTask *)task didBegin:(NSString *)status;
+/** How far the download is that began last. */
+- (void)task:(BTTask *)task didDownload:(long long)done of:(long long)total;
+/** YES when an installer asks the person in its own windows; finishInstaller is of use until NO. */
+- (void)task:(BTTask *)task installerIsShown:(BOOL)isShown;
+/** The name of the program became known. */
+- (void)taskDidLearnName:(BTTask *)task;
+/** Before anything of this size is downloaded that all Windows programs share. */
+- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size;
+/** Which parts of Windows (BTPartMatch objects) to install. */
+- (BTPartsAnswer)task:(BTTask *)task askForParts:(NSArray *)parts;
+/** One of these BTProgramChoice objects, the likely one first; nil cancels. */
+- (BTProgramChoice *)task:(BTTask *)task chooseProgram:(NSArray *)choices;
+@end
+
+/**
+ * One program on its way from the list or a file to an application: gets
+ * the shared Wine when it is not there, downloads, installs.  Needs no
+ * display of its own, but the installer does.
+ */
+@interface BTTask : NSObject
+{
+    NSString *_path;
+    NSString *_catalogIdentifier;
+    NSString *_wantedProgram;
+    NSString *_name;
+    NSArray *_missingFiles;
+    id<BTTaskDelegate> _delegate;
+    BTInstallation *_installation;
+    BOOL _isSilent;
+    BOOL _keepsUnfinished;
+    BOOL _isCanceled;
+}
+
+/** An .exe, .msi or zip file, or a folder with a program inside. */
+- (id)initWithPath:(NSString *)path;
+/** A program of the winget list. */
+- (id)initWithCatalogIdentifier:(NSString *)identifier;
+
+/** Not retained. */
+@property (nonatomic, assign) id<BTTaskDelegate> delegate;
+/** Which one to start when there are several, such as "psftp.exe". */
+@property (nonatomic, copy) NSString *wantedProgram;
+/** Without the windows of the installer, as long as that works. */
+@property (nonatomic, assign) BOOL isSilent;
+@property (nonatomic, assign) BOOL keepsUnfinished;
+
+@property (nonatomic, readonly) NSString *path;
+@property (nonatomic, readonly) NSString *catalogIdentifier;
+/** What to call the program so far; from any thread. */
+@property (readonly) NSString *name;
+/** BTMissingFile objects the finished program still lacks. */
+@property (nonatomic, readonly) NSArray *missingFiles;
+
+/** The path of the new application.  Takes minutes, so not on the main thread. */
+- (NSString *)runWithError:(NSError **)error;
+/** From any thread: the person says that the installer is finished. */
+- (void)finishInstaller;
+/** From any thread; nothing is left behind. */
+- (void)cancel;
+@property (readonly) BOOL isCanceled;
+
+/** Whether this only says that the person canceled. */
++ (BOOL)isCancellation:(NSError *)error;
+
+@end

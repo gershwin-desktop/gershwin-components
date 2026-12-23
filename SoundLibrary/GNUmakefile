@@ -45,7 +45,8 @@ SL_MODEL = \
 	Sources/Model/SLPlaylistFiles.m \
 	Sources/Model/SLPodcastDownloads.m \
 	Sources/Model/SLPrintout.m \
-	Sources/Model/SLCovers.m
+	Sources/Model/SLCovers.m \
+	Sources/Model/SLEpisodeList.m
 
 SL_UI = \
 	Sources/Import/SLImporter.m \
@@ -71,6 +72,8 @@ SL_UI = \
 	Sources/UI/SLMainWindowController+NowPlaying.m \
 	Sources/UI/SLPlaybackController.m \
 	Sources/UI/SLPodcastCenter.m \
+	Sources/UI/SLPodcastSettingsPanel.m \
+	Sources/UI/SLEpisodeNotesPanel.m \
 	Sources/UI/SLPreferencesWindow.m \
 	Sources/UI/SLPrompt.m \
 	Sources/UI/SLSmartPlaylistEditor.m \
@@ -101,7 +104,18 @@ PLAYER_ENGINE = \
 	../Player/PodcastChapter.m \
 	../Player/PodcastSearch.m \
 	../Player/PodcastFeedParser.m \
-	../Player/PodcastManager.m
+	../Player/PodcastManager.m \
+	../Player/PodcastLibrary.m \
+	../Player/PodcastShowSettings.m \
+	../Player/PodcastQueue.m \
+	../Player/PodcastShowNotes.m \
+	../Player/PodcastOPML.m \
+	../Player/PodcastListening.m \
+	../Player/PodcastNotesText.m \
+	../Player/PodcastHTTP.m \
+	../Player/PodcastSharedFile.m \
+	../Player/PodcastPlaybackMemory.m \
+	../Player/PlayerResumeStore.m
 
 SoundLibrary_OBJC_FILES = $(SL_MODEL) $(SL_UI) $(PLAYER_ENGINE)
 
@@ -148,7 +162,7 @@ ADDITIONAL_GUI_LIBS += $(SQLITE_LIBS)
 
 -include GNUmakefile.preamble
 
-SoundLibrary_LANGUAGES = English Japanese
+SoundLibrary_LANGUAGES = English German Japanese
 SoundLibrary_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 include $(GNUSTEP_MAKEFILES)/application.make

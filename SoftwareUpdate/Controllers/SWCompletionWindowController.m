@@ -7,7 +7,8 @@
 #import "SWCompletionWindowController.h"
 #import "AppearanceMetrics.h"
 
-static const float kWinWidth = METRICS_WIN_MIN_WIDTH;
+// As wide as an alert: the text starts right of the icon, as in one
+static const float kWinWidth = METRICS_ALERT_MIN_WIDTH;
 static const float kWinHeight = 380.0;
 // Must clear the icon's own footprint (METRICS_ICON_TOP + METRICS_ICON_SIDE
 // = 88) or the table view below it draws over the icon's bottom edge - this

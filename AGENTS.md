@@ -13,7 +13,7 @@ to the SYSTEM domain unless noted.
 - Build one component: `cd <dir> && gmake`
 - Install all: `sudo gmake install` — installs `Libraries` and the
   `PackageManager` framework first, then builds the **library consumers**
-  (`AppGarden Bluetooth Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
+  (`AppGarden Bluetooth Bottler Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
   `gmake` alone skips because they link the shared libs. So a changed
   component only compiles during `install` if it links a backend from
   `Libraries/` or the `PackageManager` framework.
@@ -36,6 +36,32 @@ to the SYSTEM domain unless noted.
 - `Libraries/BluetoothBackend/` packages the Bluetooth pane's backends
   (sources stay in `Bluetooth/`) as libBluetoothBackend, linked by the pane
   and by Menu's Bluetooth extra.
+- `Libraries/CatalogTaskUI/` holds what an application that installs programs
+  from a list needs, linked by `Build`: the list cell (`BWListCell`, for
+  entries that adopt `BWListEntry`), the filter field whose arrow keys lead
+  into the list (`BWFilterField`), the download that keeps a cached copy by
+  ETag (`BWCachedDownload`, Foundation only), the progress window with its
+  row and time
+  estimate, and the log window. Manual retain/release. Its texts are looked
+  up in the main bundle, so an application that links it carries the keys
+  its `NSLocalizedString` calls name in its own `Localizable.strings`.
+  `Tests/` compiles the sources in and answers downloads from a web server
+  on the loopback address.
+- `Bottler/` turns Windows programs into ordinary applications in
+  `~/Applications`, each with its own Windows folder, on one shared Wine
+  below Application Support (`Resources/Wine.plist` says which version, from
+  where and with which SHA-256). Manual retain/release, Foundation only so
+  far: `BTCommandLine` is the terminal interface (`Bottler -h`),
+  `BTInstallation` does the steps, `Launcher/` is the program copied into
+  every application (it ends Wine with the program and answers the
+  desktop). `WINDOWS-APPS-PLAN.md` holds the plan and what was measured.
+  `Resources/TestedPrograms.plist` holds settings single programs need, only
+  what our own test with and without them confirmed (`BTTestedPrograms`).
+  `Resources/Fonts.plist` says which font of the desktop stands in for
+  which font of Windows, in every new application (`BTFontRules`).
+  Never put a file named like `c:` into an application: Foundation drops
+  the name as a drive, and removing the folder then never ends
+  (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -44,6 +70,27 @@ to the SYSTEM domain unless noted.
   and a simulation backend. `defaults write
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
+- `Menu/ToolkitModules/` hands the menus of GTK, Qt, Java, Tk and some egui programs to
+  Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
+  serves released storytold programs through their own control server: keep
+  `egui/preload.c` free of exported symbols and dependencies, since every
+  program of the session loads it, and never print or export the token. A
+  program goes into the `kPrograms` tables of `preload.c` and `menu.m` only
+  after its released binary was run with and without the module; the README
+  names those that stay out and why.
+  `java/` serves Swing programs from a preload under the same rules, through
+  JNI functions called by index: no JDK at build time, no `jni.h` copied, and
+  Swing touched on the event dispatch thread only. `tk/`
+  works from inside the Tcl interpreter: `tk/preload.c` may export
+  `Tcl_CreateInterp` and nothing else, for the same reason. The
+  environment that loads the modules is added by Workspace to each program it
+  starts; the table is in gershwin-workspace
+  (`Workspace/Resources/ToolkitEnvironment.plist`, and WorkspaceNext's own in
+  `rewrite/Workspace/Resources`), so a new module needs an entry in both. GTK programs without a
+  menu bar show the menu buttons of their header bar; which menus that makes
+  is `gtk/headerrules.c` (no GTK in it, `t_HeaderMenus`). `make check` there runs the
+  unit tests and the end to end runs on private Xvfb displays; the Java part
+  needs a JDK and is skipped without one (`GAD_JAVAS` adds java commands).
 - `MIDI/` is the MIDI pane (Network category), built in code; everything it
   shows comes from `MIDIPaneViewState` (Foundation only) and one `-render`.
 - `PackageManager/` builds the `PackageManager.framework` (cross-distro package
@@ -152,6 +199,15 @@ to the SYSTEM domain unless noted.
   rtpmidid binary in `RTPMIDID`) tests against rtpmidid on loopback. Both
   use a private GNUstep defaults directory and the user's control name, so
   no networkmidid of the user may run meanwhile.
+- `Storage/` shows what fills a disk (list, squarified treemap, largest
+  files) and moves things to `~/.Trash`. Its scanner, treemap and disk
+  list are plain C in `Sources/Core` (threads over one tree, relative to
+  directory descriptors, one disk only, hard links once, allocated and
+  apparent sizes from fstatat). `Storage/Tests/Unit`: `gmake`, then run `./obj/t_*`,
+  headless (`t_Scan` checks its totals against what the test made);
+  `Storage/Tests/Window`: `t_WindowScale` (the window's minimum and a kept
+  frame at scale factor 2; window frames are device pixels there), with
+  `DISPLAY` set to a private Xvfb; `Tests/Bench/storage-bench.c` times a scan of a real folder.
 - `Profiler/Tests/Unit/`: ObjectTesting tools for the profile model (symbol
   demangling, the perf/folded/DTrace stack parsers, call trees and the flat
   cost lists): `gmake`, then run `./obj/t_*`. `Profiler/Tests/*.uitest` drives
@@ -176,13 +232,28 @@ to the SYSTEM domain unless noted.
   the pane with DriveUI in an isolated slot (instructions in the script).
 - `Player/Tests/Unit/`: ObjectTesting tools for the playlist, the playback
   state machine and view state, the session, the FFmpeg player, radio and
-  menu. Run them with `gnustep-tests --sequential .` there (the tools share
+  menu, the speed stretcher (`t_PlayerTimeStretch`), the playback memory
+  every item shares (`t_PlayerResumeStore`: position, rewind on resume,
+  speed, bookmarks) and audiobooks (`t_Audiobook`, makes chaptered files
+  with the `ffmpeg` command, skipped without it). Run them with `gnustep-tests --sequential .` there (the tools share
   sources); everything a tool links lives in `GNUmakefile.preamble`, since the
   runner regenerates `GNUmakefile`. `t_PlayerMenu` and `t_PlayerViews` need a
   private `DISPLAY`. `Player/Tests/*.uitest` make their media with the `ffmpeg` CLI; the
   podcast and radio directories come from `Player/Tests/Fixtures` through the
   `PlayerPodcastDirectoryURL`/`PlayerRadioDirectoryURL` defaults (file://), so
   no script needs the Internet.
+- `Bottler/Tests/Unit/` (program files, the winget list and manifests, the
+  matching of missing libraries, the .NET runtime a program names) and
+  `Bottler/Tests/Engine/` (shared Wine,
+  Windows folder, shortcuts, document types and icons, a whole installation
+  with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
+  headless, no Wine and no network.
+- `Bottler/Tests/List/`: the window with the list of Windows programs:
+  `t_ListFilter` (matches, their order, the time per key), `t_ListNames`
+  (programs of the same name told apart), `t_ProgramDescriptions` (fetching
+  and keeping descriptions, native programs of AppGarden) and `t_ListWindow`
+  (needs `DISPLAY` set to a private Xvfb): `gmake`, then run `./obj/t_*`, no
+  network. `./obj/show_list` opens the window with the real list.
 - `Books/Tests/Selection/`: ObjectTesting tools for the reading selection
   (`t_TextSelection`, headless, every state x event pair) and the copied text
   (`t_TextExtraction`, headless; `t_CopyToPasteboard` needs `DISPLAY` set to
@@ -190,6 +261,21 @@ to the SYSTEM domain unless noted.
   uniquely named pasteboard). `Books/Tests/Live/copy_check.sh <N>` drags
   across two paragraphs in a claimed uitest slot, presses Command-C and checks
   the slot user's pasteboard.
+- `Bottler/Tests/Menus/`: the menus of Windows programs in the menu bar:
+  `t_MenuTitle` and `t_MenuAnswer` (titles, shortcuts and whole menus as
+  Menu wants them, damaged and oversized answers), `t_MenuStream` (the lines
+  of the helper), `t_MenuBridge` (against a stand-in Menu and helper) and
+  `t_WindowsMenuFiles` (the committed files in `Bottler/WindowsMenus/Built`
+  belong to the sources beside them): `gmake`, then run `./obj/t_*`,
+  headless. After a change in `Bottler/WindowsMenus` run
+  `gmake windows-helpers` there on a machine with mingw-w64 and commit
+  `Built` and `Checksums` with it; no build machine needs mingw.
+- `Bottler/Tests/TaskWindows/`: what is shown during one installation:
+  `t_Question` (every text, sizes, telling programs of one name apart) and
+  `t_TaskProgress` (which reports of a download reach the progress row),
+  both headless, and `t_TaskController` (questions answered each way,
+  canceling in every state, against a stand-in task; set `DISPLAY` to a
+  private Xvfb): `gmake`, then run `./obj/t_*`.
 - `Books/Tests/Archive/`: `t_EPUBArchive`, the EPUB container read in
   memory with zlib (Books never unpacks a book to disk and needs no `unzip`):
   stored and deflated files, names leaving the container, damaged data.
@@ -337,6 +423,8 @@ to the SYSTEM domain unless noted.
   `gmake`, then run each `./obj/t_*` (the GUI ones with `DISPLAY` set to a
   private Xvfb). Never run `gnustep-tests` there: it overwrites that
   `GNUmakefile` with a generated one, and most tools then fail to build.
+  `t_DBusSubmenuAboutToShow` opens real menus against a stand-in program
+  that fills and renumbers them as Firefox does (needs `DISPLAY`).
 - `Tests/run-unit.sh` runs every listed unit suite (`SUITES` in the
   script) the way CI does after `make components`: tracked makefiles with
   GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb
@@ -380,4 +468,6 @@ to the SYSTEM domain unless noted.
   `t_PreflightHeaders` and `t_CatalogLibraries` (`gmake`, then `./obj/t_*`).
 - New files: if the project is non-GPL, header
   `Copyright (c) 2026 Simon Peter / SPDX-License-Identifier: BSD-2-Clause`.
+  Property lists get no header and no comments; what must be said there is a
+  key with its value.
 - Always fix build warnings and rebuild clean before finishing.

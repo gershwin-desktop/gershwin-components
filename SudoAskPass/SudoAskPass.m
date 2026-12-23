@@ -25,7 +25,7 @@
 // details box, then the footer button row - so kCompactHeight/kExpandedHeight
 // always match what -showPasswordDialog actually lays out, the same pattern
 // SWProgressWindowController uses for its own layout constants.
-static const float kWinWidth = METRICS_WIN_MIN_WIDTH - 100.0;   // 400: a password prompt is not a full dialog
+static const float kWinWidth = METRICS_ALERT_MIN_WIDTH - 100.0;   // 400: a password prompt is not a full dialog
 // The icon and headline start METRICS_ICON_TOP below the title bar, as in an
 // alert, and the rows start below the icon, the taller of the two.
 static const float kHeaderHeight = METRICS_ICON_TOP + METRICS_ICON_SIDE + METRICS_SPACE_16

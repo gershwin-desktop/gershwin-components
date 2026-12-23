@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="0.9">
+<dict>
+	<key>ApplicationName</key>
+	<string>Bottler</string>
+	<key>ApplicationDescription</key>
+	<string>Turns Windows programs into applications</string>
+	<key>CFBundleName</key>
+	<string>Bottler</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.gershwin-desktop.Bottler</string>
+	<key>CFBundleExecutable</key>
+	<string>Bottler</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>NSIcon</key>
+	<string>Bottler.png</string>
+	<key>NSTypes</key>
+	<array>
+		<dict>
+			<key>NSName</key>
+			<string>Windows Program</string>
+			<key>NSHumanReadableName</key>
+			<string>Windows Program</string>
+			<key>NSRole</key>
+			<string>Viewer</string>
+			<key>NSUnixExtensions</key>
+			<array>
+				<string>exe</string>
+			</array>
+			<key>NSMIMETypes</key>
+			<array>
+				<string>application/x-ms-dos-executable</string>
+				<string>application/vnd.microsoft.portable-executable</string>
+			</array>
+		</dict>
+		<dict>
+			<key>NSName</key>
+			<string>Windows Installer</string>
+			<key>NSHumanReadableName</key>
+			<string>Windows Installer</string>
+			<key>NSRole</key>
+			<string>Viewer</string>
+			<key>NSUnixExtensions</key>
+			<array>
+				<string>msi</string>
+			</array>
+			<key>NSMIMETypes</key>
+			<array>
+				<string>application/x-msi</string>
+			</array>
+		</dict>
+	</array>
+	<key>Authors</key>
+	<array>
+		<string>Simon Peter</string>
+	</array>
+	<key>URL</key>
+	<string>https://github.com/gershwin-desktop/gershwin-components</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright (c) 2026 Simon Peter</string>
+	<key>CopyrightDescription</key>
+	<string>Released under the BSD 2-Clause License</string>
+</dict>
+</plist>
