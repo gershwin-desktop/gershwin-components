@@ -54,7 +54,9 @@ extern NSString *const AGAppDidGetDetailsNotification;
 @property (nonatomic, copy, readonly) NSArray<NSString *> *keywords;
 // The catalog shows group 0, its own applications, before all others.
 @property (nonatomic, readonly) NSInteger listGroup;
-// A word shown on it that tells where it is from; nil for the catalog's own.
+// Where it is from: the name of a small picture shown on it, and the word that
+// explains the picture. Both are nil for the catalog's own.
+@property (nonatomic, copy, readonly) NSString *sourceMarkIconName;
 @property (nonatomic, copy, readonly) NSString *sourceMark;
 
 // What the button says while it is installed, and the title of the alert

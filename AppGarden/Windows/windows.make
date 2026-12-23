@@ -16,8 +16,9 @@ ADDITIONAL_GUI_LIBS += $(AG_BOTTLER_LIBS)
 ADDITIONAL_OBJCFLAGS += -IWindows -DAG_WINDOWS_PROGRAMS
 
 AppGarden_RESOURCE_FILES += ../Windows/Resources/windows.tiff \
+  ../Windows/Resources/windowsmark.tiff \
   ../Windows/Resources/WindowsIcons.plist
-AG_ICONS += Windows/Resources/windows.svg
+AG_ICONS += Windows/Resources/windows.svg Windows/Resources/windowsmark.svg
 
 # gnustep-make takes localized files from one folder only, which is Resources.
 # This is the first rule make reads, and not the one it is started for.

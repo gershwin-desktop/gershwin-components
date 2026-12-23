@@ -15,7 +15,6 @@
 #import "AGInstallButton.h"
 #import "AGScreenshotView.h"
 #import "AGPlaceholderIcon.h"
-#import "AGSourceMarkView.h"
 #import "AGColors.h"
 #import "AppearanceMetrics.h"
 
@@ -262,7 +261,11 @@ static const CGFloat kAGDetailTightGap = 4.0;
   NSString *category = [self firstVisibleCategoryDisplayName];
   if ([app sourceMark] != nil)
     {
-      NSView *mark = [[AGSourceMarkView alloc] initWithMark:[app sourceMark]];
+      NSImage *image = [NSImage imageNamed:[app sourceMarkIconName]];
+      NSImageView *mark = [[NSImageView alloc] initWithFrame:
+          NSMakeRect(0.0, 0.0, [image size].width, [image size].height)];
+      [mark setImage:image];
+      [mark setToolTip:[app sourceMark]];
       [_contentView addSubview:mark];
       [metaViews addObject:mark];
       [metaViews addObject:[self labelWithString:@"  " font:METRICS_FONT_SYSTEM_REGULAR_11 color:gray]];

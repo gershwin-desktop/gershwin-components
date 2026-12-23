@@ -6,7 +6,6 @@
 #import "AGApp.h"
 #import "AGInstallButton.h"
 #import "AGPlaceholderIcon.h"
-#import "AGSourceMarkView.h"
 #import "AGTextFitting.h"
 
 static const CGFloat kAGCardWidth = 160.0;
@@ -72,6 +71,7 @@ static NSDictionary *AGSummaryAttributes(void)
   NSRect _nameRect;
   NSRect _summaryRect;
   NSRect _markRect;
+  NSImage *_markImage;
   NSTrackingRectTag _trackingTag;
   BOOL _hovered;
 }
@@ -182,9 +182,15 @@ static NSDictionary *AGSummaryAttributes(void)
 
   AGApp *app = _app;
   /* In the corner, beside the icon, where no other text is. */
-  NSSize markSize = [AGSourceMarkView sizeForMark:[app sourceMark]];
+  [self removeAllToolTips];
+  _markImage = ([app sourceMark] != nil) ? [NSImage imageNamed:[app sourceMarkIconName]] : nil;
+  NSSize markSize = (_markImage != nil) ? [_markImage size] : NSZeroSize;
   _markRect = NSMakeRect(width - METRICS_SPACE_8 - markSize.width, METRICS_SPACE_8,
                          markSize.width, markSize.height);
+  if (_markImage != nil)
+    {
+      [self addToolTipRect:_markRect owner:self userData:NULL];
+    }
   if (app == nil)
     {
       _nameText = nil;
@@ -202,6 +208,14 @@ static NSDictionary *AGSummaryAttributes(void)
 - (NSString *)title
 {
   return [_app displayName];
+}
+
+- (NSString *)view:(NSView *)view
+  stringForToolTip:(NSToolTipTag)tag
+             point:(NSPoint)point
+          userData:(void *)data
+{
+  return [_app sourceMark];
 }
 
 - (void)setApp:(AGApp *)app
@@ -335,10 +349,12 @@ static NSDictionary *AGSummaryAttributes(void)
         [_nameText drawInRect:_nameRect withAttributes:AGNameAttributes()];
       if (_summaryText != nil)
         [_summaryText drawInRect:_summaryRect withAttributes:AGSummaryAttributes()];
-      if ([_app sourceMark] != nil)
-        {
-          [AGSourceMarkView drawMark:[_app sourceMark] inRect:_markRect];
-        }
+      [_markImage drawInRect:_markRect
+                    fromRect:NSZeroRect
+                   operation:NSCompositeSourceOver
+                    fraction:1.0
+              respectFlipped:YES
+                       hints:nil];
     }
 
   /* Drawn last so a 2-point ring sits over the card edge instead of half of

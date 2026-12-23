@@ -64,6 +64,11 @@ NSString *const AGWindowsCategory = @"Windows";
   return _tested ? 1 : 2;
 }
 
+- (NSString *)sourceMarkIconName
+{
+  return @"windowsmark";
+}
+
 - (NSString *)sourceMark
 {
   return AGWindowsCategory;

@@ -159,6 +159,11 @@ static NSString *AGSummaryFromDescription(NSString *descriptionText)
   return 0;
 }
 
+- (NSString *)sourceMarkIconName
+{
+  return nil;
+}
+
 - (NSString *)sourceMark
 {
   return nil;

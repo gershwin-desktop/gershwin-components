@@ -203,6 +203,8 @@ int main(void)
     PASS([[AGWindowsApp alloc] initWithIdentifier: @"A.B" displayName: @"" maker: @"A" summary: nil
         keywords: @[] taggedOpenSource: NO tested: NO] == nil, "a program without a name is none");
     PASS_EQUAL([app sourceMark], @"Windows", "it is marked");
+    PASS([fm fileExistsAtPath: [[@"../../Resources" stringByAppendingPathComponent: [app sourceMarkIconName]]
+        stringByAppendingPathExtension: @"tiff"]], "with a picture there is");
 
     PASS([windows installedPathForApp: app] == nil,
          "without a folder for applications nothing is installed");

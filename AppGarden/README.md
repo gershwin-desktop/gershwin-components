@@ -61,7 +61,7 @@ Applications folder and starts like any other application.
   finds every entry AppGarden shows; it is fetched again after six hours,
   revalidated by its ETag.
 - With Bottler installed, the Windows programs of its list are in a category
-  "Windows" and, with a mark that says so, after all others in a search;
+  "Windows" and, with four colored panes as their mark, after all others in a search;
   never in Discover. Their Get starts Bottler (`-catalogBottleName <id>
   -autoInstallLaunch`), which asks, installs and starts the program in windows
   of its own. The list is the one Bottler keeps in `~/Library/Caches/Bottler`.
