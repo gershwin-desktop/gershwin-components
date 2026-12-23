@@ -46,6 +46,9 @@ t_BarBackground_OBJC_FILES = t_BarBackground.m $(SRC)/BarUI/MBBarWindow.m \
 	$(OLD)/MenuBarGeometry.m $(OLD)/PrimaryMonitor.m
 t_BarBackground_TOOL_LIBS += -lgnustep-gui -lX11 -lXrandr
 
+# What reads the properties of windows, and which process they name.
+FOCUS = $(SRC)/X/MBXFocus.m $(OLD)/MenuProcessLiveness.m
+
 t_AppNames_OBJC_FILES = t_AppNames.m $(SRC)/Core/MBAppNames.m \
 	$(OLD)/MenuQuitPolicy.m $(OLD)/MenuDesktopEntryNames.m
 $(SRC)/Core/MBAppNames.m_FILE_FLAGS += $(ARCFLAGS)
@@ -53,7 +56,7 @@ $(OLD)/MenuQuitPolicy.m_FILE_FLAGS += $(ARCFLAGS)
 $(OLD)/MenuDesktopEntryNames.m_FILE_FLAGS += $(ARCFLAGS)
 t_AppNames_TOOL_LIBS += -lgnustep-gui
 
-t_FocusWindows_OBJC_FILES = t_FocusWindows.m $(SRC)/X/MBXFocus.m $(SRC)/X/MBXThread.m \
+t_FocusWindows_OBJC_FILES = t_FocusWindows.m $(FOCUS) $(SRC)/X/MBXThread.m \
 	$(SRC)/X/MBXErrorTrap.m
 $(SRC)/X/MBXFocus.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/X/MBXThread.m_FILE_FLAGS += $(ARCFLAGS)
@@ -118,7 +121,7 @@ t_AboutPanel_TOOL_LIBS += -lgnustep-gui -lX11
 
 # The Processes sources spell ARC as GS_WITH_ARC, as in the old Menu.
 t_ForceQuitPanel_OBJC_FILES = t_ForceQuitPanel.m $(SRC)/Quit/MBForceQuitPanel.m \
-	$(SRC)/Quit/MBRunningApplications.m $(SRC)/X/MBXFocus.m $(OLD)/ProcessHogMonitor.m \
+	$(SRC)/Quit/MBRunningApplications.m $(FOCUS) $(OLD)/ProcessHogMonitor.m \
 	$(OLD)/MenuCloseKey.m $(PROC)/ProcessSampler.m $(PROC)/ProcessInfo.m $(PROC)/ProcessHealth.m
 $(SRC)/Quit/MBForceQuitPanel.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/Quit/MBRunningApplications.m_FILE_FLAGS += $(ARCFLAGS)
@@ -132,7 +135,7 @@ t_ForceQuitPanel_TOOL_LIBS += -lgnustep-gui -lX11
 # a part of t_MenuFocusReturn start a private Xvfb.
 TEST_TOOL_NAME += t_ShortcutSet t_MenuTrackingKeyboard t_MenuFocusReturn t_DropdownBuild t_XGrabs
 GRABS = $(SRC)/X/MBXGrabs.m $(SRC)/Core/MBShortcutSet.m $(SRC)/Model/MBMenuNode.m \
-	$(SRC)/X/MBXErrorTrap.m $(SRC)/X/MBXFocus.m
+	$(SRC)/X/MBXErrorTrap.m $(FOCUS)
 $(SRC)/Core/MBShortcutSet.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/X/MBXGrabs.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/X/MBXFocusReturn.m_FILE_FLAGS += $(ARCFLAGS)
@@ -143,7 +146,7 @@ t_ShortcutSet_TOOL_LIBS += -lX11
 t_MenuTrackingKeyboard_OBJC_FILES = t_MenuTrackingKeyboard.m $(GRABS)
 t_MenuTrackingKeyboard_TOOL_LIBS += -lX11
 
-t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m $(SRC)/X/MBXFocusReturn.m $(SRC)/X/MBXFocus.m
+t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m $(SRC)/X/MBXFocusReturn.m $(FOCUS)
 t_MenuFocusReturn_TOOL_LIBS += -lX11
 
 t_DropdownBuild_OBJC_FILES = t_DropdownBuild.m $(SRC)/BarUI/MBBarMenuView.m \
@@ -204,11 +207,24 @@ t_DBusMenuSource_OBJC_FILES = t_DBusMenuSource.m $(SRC)/DBus/MBDBus.m \
 	$(SRC)/Model/MBNormalizeMenu.m $(OLD)/MenuQuitPolicy.m
 t_DBusMenuSource_TOOL_LIBS += -lgnustep-gui -ldbus-1 -lX11 $(INTL_LIBS)
 
+# The GMenu source, against menus the test exports itself.
+TEST_TOOL_NAME += t_GMenuModel t_GMenuSource
+$(SRC)/DBus/MBGMenuModel.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/DBus/MBGMenuSource.m_FILE_FLAGS += $(ARCFLAGS)
+$(OLD)/GTKActionTarget.m_FILE_FLAGS += $(ARCFLAGS)
+GMODEL = $(SRC)/DBus/MBGMenuModel.m $(OLD)/GTKActionTarget.m $(SRC)/DBus/MBDBusMenuLayout.m \
+	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/Model/MBMenuNode.m
+t_GMenuModel_OBJC_FILES = t_GMenuModel.m $(GMODEL)
+t_GMenuModel_TOOL_LIBS += -lX11 $(INTL_LIBS)
+t_GMenuSource_OBJC_FILES = t_GMenuSource.m $(GMODEL) $(SRC)/DBus/MBGMenuSource.m \
+	$(SRC)/DBus/MBDBus.m $(SRC)/DBus/MBDBusMenuSource.m $(SRC)/DBus/MBDBusRegistry.m
+t_GMenuSource_TOOL_LIBS += -lgnustep-gui -ldbus-1 -lX11 $(INTL_LIBS)
+
 # Menu policies and Quit (S6).  t_QuitAction starts a private Xvfb.
 TEST_TOOL_NAME += t_QuitAction
 $(SRC)/Quit/MBQuitAction.m_FILE_FLAGS += $(ARCFLAGS)
 
-t_QuitAction_OBJC_FILES = t_QuitAction.m $(SRC)/Quit/MBQuitAction.m $(SRC)/X/MBXFocus.m \
+t_QuitAction_OBJC_FILES = t_QuitAction.m $(SRC)/Quit/MBQuitAction.m $(FOCUS) \
 	$(SRC)/X/MBXErrorTrap.m $(OLD)/MenuQuitPolicy.m
 t_QuitAction_TOOL_LIBS += -lgnustep-gui -lX11
 
@@ -224,7 +240,7 @@ t_SearchIndex_OBJC_FILES = t_SearchIndex.m $(SRC)/Search/MBSearchIndex.m \
 	$(SRC)/Model/MBMenuNode.m $(OLD)/MenuDesktopEntryNames.m $(OLD)/MenuQuitPolicy.m
 
 t_SearchPanel_OBJC_FILES = t_SearchPanel.m $(SRC)/Search/MBSearchPanel.m \
-	$(SRC)/Search/MBSearchIndex.m $(SRC)/Model/MBMenuNode.m $(SRC)/X/MBXFocus.m \
+	$(SRC)/Search/MBSearchIndex.m $(SRC)/Model/MBMenuNode.m $(FOCUS) \
 	$(SRC)/X/MBXFocusReturn.m $(OLD)/ActionSearchFocus.m $(OLD)/MenuApplicationActivation.m \
 	$(OLD)/MenuDesktopEntryNames.m $(OLD)/MenuQuitPolicy.m
 t_SearchPanel_TOOL_LIBS += -lgnustep-gui -lX11
@@ -268,7 +284,7 @@ t_CrashHandler_TOOL_LIBS += -L/usr/local/lib -lexecinfo
 endif
 
 t_Lifecycle_OBJC_FILES = t_Lifecycle.m $(SRC)/System/MBLifecycle.m $(SRC)/System/MBTakeover.m \
-	$(SRC)/X/MBXThread.m $(SRC)/X/MBXFocus.m $(SRC)/X/MBXErrorTrap.m
+	$(SRC)/X/MBXThread.m $(FOCUS) $(SRC)/X/MBXErrorTrap.m
 t_Lifecycle_TOOL_LIBS += -lgnustep-gui -lX11
 
 # Status items (S11).  t_StatusItemsHost starts a private Xvfb and loads

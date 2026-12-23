@@ -24,6 +24,7 @@
 #import "MBPowerKeyDevice.h"
 #import "MBDBus.h"
 #import "MBDBusMenuSource.h"
+#import "MBGMenuSource.h"
 #import "MBQuitAction.h"
 #import "MBMediaKeys.h"
 #import "MBMediaHub.h"
@@ -53,7 +54,7 @@
 @interface MBAppDelegate : NSObject <NSApplicationDelegate, MenuInspectorSource,
                                      MBXThreadDelegate, MBCoreDelegate,
                                      MBNativeSourceDelegate, MBXGrabsDelegate,
-                                     MBDBusMenuSourceDelegate>
+                                     MBDBusMenuSourceDelegate, MBGMenuSourceDelegate>
 @property (nonatomic, strong) MBBarController *bar;
 @property (nonatomic, strong) MBCore *core;
 @property (nonatomic, strong) MBXThread *xThread;
@@ -63,6 +64,7 @@
 @property (nonatomic, strong) MBMenuKeyboard *menuKeyboard;
 @property (nonatomic, strong) MBDBus *dbus;
 @property (nonatomic, strong) MBDBusMenuSource *dbusSource;
+@property (nonatomic, strong) MBGMenuSource *gmenuSource;
 @property (nonatomic, strong) MBMediaKeys *mediaKeys;
 @property (nonatomic, strong) MBMediaHub *mediaHub;
 @property (nonatomic, strong) MBSearchPanel *search;
@@ -123,11 +125,15 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
                name:MBDropdownWillOpenNotification object:nil];
     [nc addObserver:self selector:@selector(barPressed:)
                name:MBBarPressNotification object:nil];
-    /* The folders of the Menu Items folder are read as they open (Q444). */
+    [nc addObserver:self selector:@selector(dropdownDidClose:)
+               name:MBDropdownDidCloseNotification object:nil];
+    /* The folders of the Menu Items folder are read as they open (Q444),
+       and the submenus of a DBusMenu program filled (Q168). */
+    __weak MBAppDelegate *weakDelegate = self;
     MBBarSetChildrenReader(^NSArray *(MBMenuNode *node) {
         NSString *folder = [node.token isKindOfClass:[NSDictionary class]] ? node.token[@"folder"]
                                                                           : nil;
-        return folder != nil ? MBSystemMenuFolderItems(folder) : nil;
+        return folder != nil ? MBSystemMenuFolderItems(folder) : [weakDelegate openingItemsOf:node];
     });
 
     self.xThread = [[MBXThread alloc] initWithDelegate:self];
@@ -226,6 +232,11 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
         self.dbusSource.delegate = self;
         [self.dbusSource start];
         [self.dbusSource windowCameForward:self.frontWindow];
+        self.gmenuSource = [[MBGMenuSource alloc] initWithBus:self.dbus];
+        self.gmenuSource.runLoopModes = MBRunLoopModes();
+        self.gmenuSource.xCommand = self.dbusSource.xCommand;
+        self.gmenuSource.delegate = self;
+        [self.gmenuSource start];
         /* The freedesktop tray's items, as status items of the host. */
         self.tray = [[MBTrayHost alloc] initWithBus:self.dbus];
         [self.tray start];
@@ -329,6 +340,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
 - (void)xThreadReportedWindowGone:(unsigned long)window
 {
     [self.dbusSource windowGone:window];
+    [self.gmenuSource windowGone:window];
     [self.core handleWindowGone:window];
 }
 
@@ -423,6 +435,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
     }
     [self.nativeSource requestMenuForWindow:window pid:pid];
     [self.dbusSource requestMenuForWindow:window];
+    [self.gmenuSource requestMenuForWindow:window];
 }
 
 /* The window manager's switcher lists the programs with menus of their
@@ -505,28 +518,69 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
     }
 }
 
-/* A DBusMenu program fills some submenus only when asked (AboutToShow);
-   the refreshed menu comes back as a menu event (Q168). */
+- (void)gmenuSource:(MBGMenuSource *)source hasMenu:(MBMenuNode *)menu
+          forWindow:(unsigned long)window client:(NSString *)client
+{
+    (void)source;
+    /* No process number: in a sandbox the window and the bus name others. */
+    [self.core registerMenu:menu forWindow:window client:client pid:0 source:@"gtkMenus"];
+}
+
+- (void)gmenuSource:(MBGMenuSource *)source lostMenuOfWindow:(unsigned long)window
+             client:(NSString *)client
+{
+    (void)source;
+    [self.core unregisterWindow:window client:client pid:0];
+}
+
+- (void)gmenuSource:(MBGMenuSource *)source clientGone:(NSString *)client
+{
+    (void)source;
+    [self.core forgetClient:client];
+}
+
 /* A press on the bar: what the user put into the Menu Items folder since
-   is shown before the menu it opens is tracked (Q444). */
+   (Q444), and what the program changed in its menus without a word (Q117),
+   is shown before the menu it opens is tracked. */
 - (void)barPressed:(NSNotification *)notification
 {
     (void)notification;
     [self.core systemMenuMayHaveChanged];
+    unsigned long window = 0;
+    NSString *client = [self.core shownClient:&window];
+    [self.nativeSource menuBarPressedForWindow:window client:client];
+}
+
+/* The items of a DBusMenu program's submenu that is opening: the program
+   fills some only now (Q168).  They come to the core as a menu event,
+   which it holds as long as a menu is open; so the submenu asks for them. */
+- (NSArray *)openingItemsOf:(MBMenuNode *)node
+{
+    if (![node.token isKindOfClass:[NSDictionary class]] || node.token[@"dbus"] == nil) {
+        return nil;
+    }
+    unsigned long window = 0;
+    [self.core shownClient:&window];
+    [self.dbusSource openSubmenu:node forWindow:window];
+    return [self.core currentChildrenOf:node];
+}
+
+- (void)dropdownDidClose:(NSNotification *)notification
+{
+    MBMenuNode *node = [notification object];
+    if ([node.token isKindOfClass:[NSDictionary class]] && node.token[@"dbus"] != nil) {
+        unsigned long window = 0;
+        [self.core shownClient:&window];
+        [self.dbusSource closeSubmenu:node forWindow:window];
+    }
 }
 
 - (void)dropdownWillOpen:(NSNotification *)notification
 {
     /* Submenus read their icons as they open: the freed pages go back
        once the bar is quiet again (Q073). */
+    (void)notification;
     [self.memoryRelease noteActivity];
-    MBMenuNode *node = [notification object];
-    NSDictionary *token = [node.token isKindOfClass:[NSDictionary class]] ? node.token : nil;
-    if (token[@"dbus"] != nil) {
-        unsigned long window = 0;
-        [self.core shownClient:&window];
-        [self.dbusSource aboutToShow:node forWindow:window];
-    }
 }
 
 - (void)menuBeganTracking:(NSNotification *)notification
@@ -590,6 +644,10 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
         NSEvent *event = [NSApp currentEvent];
         [self.dbusSource activate:node forWindow:window
                         timestamp:(uint32_t)llround([event timestamp] * 1000)];
+    } else if (token[@"gtk"] != nil) {
+        unsigned long window = 0;
+        [self.core shownClient:&window];
+        [self.gmenuSource activate:node forWindow:window];
     } else if (token[@"open"] != nil) {
         [self openPath:token[@"open"]];
     } else if (token[@"run"] != nil) {

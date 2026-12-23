@@ -6,10 +6,25 @@
 
 #import "MBDBus.h"
 #include <dbus/dbus.h>
+#include <math.h>
 
 const int MBDBusCallTimeout = 2000;
 
 #pragma mark - Values
+
+@implementation MBDBusVariant
+
++ (instancetype)variantWithValue:(id)value signature:(NSString *)signature
+{
+    MBDBusVariant *variant = [[self alloc] init];
+    if (variant != nil) {
+        variant->_value = value;
+        variant->_signature = [signature copy];
+    }
+    return variant;
+}
+
+@end
 
 static id MBDecode(DBusMessageIter *it);
 
@@ -237,15 +252,18 @@ static BOOL MBEncode(DBusMessageIter *it, DBusSignatureIter *sig, id value)
         });
     }
     if (type == DBUS_TYPE_VARIANT) {
-        const char *contained = MBVariantSignature(value);
+        const char *contained = [value isKindOfClass:[MBDBusVariant class]]
+            ? [[value signature] UTF8String] : MBVariantSignature(value);
+        id carried = [value isKindOfClass:[MBDBusVariant class]] ? [value value] : value;
         DBusMessageIter inner;
-        if (contained == NULL
+        /* The signature of an MBDBusVariant may come from another program. */
+        if (contained == NULL || !dbus_signature_validate_single(contained, NULL)
             || !dbus_message_iter_open_container(it, DBUS_TYPE_VARIANT, contained, &inner)) {
             return NO;
         }
         DBusSignatureIter innerSig;
         dbus_signature_iter_init(&innerSig, contained);
-        if (!MBEncode(&inner, &innerSig, value)) {
+        if (!MBEncode(&inner, &innerSig, carried)) {
             dbus_message_iter_abandon_container(it, &inner);
             return NO;
         }
@@ -721,6 +739,21 @@ static void MBReleaseBlock(void *data)
     while (_connection != NULL && dbus_connection_dispatch(_connection) == DBUS_DISPATCH_DATA_REMAINS) {
     }
     _dispatching = NO;
+}
+
+- (BOOL)serveUntil:(BOOL (^)(void))done within:(NSTimeInterval)seconds
+{
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    while (!done()) {
+        NSTimeInterval left = [end timeIntervalSinceNow];
+        if (left <= 0 || _dispatching || _lost || _connection == NULL) {
+            return NO;
+        }
+        _dispatching = YES;
+        dbus_connection_read_write_dispatch(_connection, (int)ceil(left * 1000));
+        _dispatching = NO;
+    }
+    return YES;
 }
 
 #pragma mark Calls

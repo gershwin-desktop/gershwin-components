@@ -649,7 +649,8 @@ static NSString *const MBWatcherXML =
         return;
     }
     /* Programs renumber their items; the title path finds it again. */
-    NSNumber *item = MBDBusLayoutItemAtTitles(chosen.layout, token[@"titles"]) ?: token[@"id"];
+    NSNumber *item = MBDBusLayoutItemAt(chosen.layout, token[@"titles"], token[@"places"])
+        ?: token[@"id"];
     [_bus call:chosen.service path:chosen.layoutPath interface:MBMenuInterface method:@"Event"
         signature:@"isvu" arguments:@[ item, @"clicked", @"", @([self eventTime]) ] reply:nil];
 }

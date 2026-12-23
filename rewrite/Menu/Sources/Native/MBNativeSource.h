@@ -66,7 +66,8 @@ typedef NS_ENUM(NSInteger, MBNativeEventKind) {
  * gated per window and program (MenuPushGate, Q108), turned into model
  * values there, so no proxy reaches the main thread (Q109), and posted to
  * the delegate.  Requests to programs are queued on the DO thread with its
- * timeout (Q113, Q119, Q122); the main thread never waits for one. */
+ * timeout (Q113, Q119, Q122); the main thread waits only at a press on the
+ * bar, for at most 0.3 s (-menuBarPressedForWindow:client:). */
 @interface MBNativeSource : NSObject <GSGNUstepMenuServer>
 
 /* name: the server name (MBNativeServerName; the tests use their own);
@@ -98,10 +99,16 @@ typedef NS_ENUM(NSInteger, MBNativeEventKind) {
    dropped activation is logged (Q124). */
 - (void)activate:(MBMenuNode *)item client:(NSString *)client;
 
+/* The user pressed the bar while window's menus (0: the program's) are
+   shown: asked for as below, and given 0.3 s to answer, so the menu that
+   opens now shows what the program has just filled in (Q117).  A program
+   that did not answer is not waited for again until it does. */
+- (void)menuBarPressedForWindow:(unsigned long)window client:(NSString *)client;
+
 /* The bar's menu began tracking while window's menus (0: the program's)
    are shown: the client hears of the press (Q120), is asked for fresh
-   states (Q222) and for the submenus it fills when used (Q117); the
-   answers come as events. */
+   states (Q222) and for the submenus it fills when used (Q117), unless
+   the press that began it did so already; the answers come as events. */
 - (void)menuBarBeganTrackingForWindow:(unsigned long)window client:(NSString *)client;
 
 @end

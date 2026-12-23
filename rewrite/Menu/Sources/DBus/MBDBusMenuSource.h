@@ -99,9 +99,19 @@ typedef NS_ENUM(NSInteger, MBDBusMenuEventKind) {
    programs renumber their items (Q162). */
 - (void)activate:(MBMenuNode *)item forWindow:(unsigned long)window timestamp:(uint32_t)timestamp;
 
-/* A submenu is about to open: AboutToShow, and its items read again when
-   the program says they changed or there are none (Q168); the new menus
-   come as an event. */
+/* A submenu is about to open (Q168): the program is told with AboutToShow
+   and the "opened" event, as some fill it on the one (Electron, Qt) and
+   some on the other (Firefox), and given a moment to change it; its items
+   are read again and the new menus come as an event before this returns.
+   A program that does not answer holds this up for 0.5 s once, then not
+   for 10 s; the submenu keeps what it had. */
+- (void)openSubmenu:(MBMenuNode *)submenu forWindow:(unsigned long)window;
+/* It was closed: the "closed" event. */
+- (void)closeSubmenu:(MBMenuNode *)submenu forWindow:(unsigned long)window;
+
+/* The search reads a submenu that has not been opened: AboutToShow, and
+   its items read again when the program says they changed or there are
+   none; the new menus come as an event, later. */
 - (void)aboutToShow:(MBMenuNode *)submenu forWindow:(unsigned long)window;
 
 /* The window is gone (DestroyNotify). */
@@ -114,6 +124,10 @@ typedef NS_ENUM(NSInteger, MBDBusMenuEventKind) {
    _UNITY_GLOBAL_MENU, _UNITY_SUPPORTED, and the menu atoms merged into the
    window manager's _NET_SUPPORTED (never replacing it). */
 void MBDBusMenuAnnounce(Display *display);
+
+/* On the X thread.  A text property of a window (at most 1 KiB), nil
+   without one. */
+NSString *MBDBusMenuWindowText(Display *display, unsigned long window, const char *name);
 
 /* On the X thread.  A window's _KDE_NET_WM_APPMENU_SERVICE_NAME and
    _KDE_NET_WM_APPMENU_OBJECT_PATH (at most 1 KiB each); NO when one is

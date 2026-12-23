@@ -71,6 +71,10 @@
    again and, when it changed (the Menu Items folder got an entry), shown
    before the press is tracked, never after (Q444, Q219). */
 - (void)systemMenuMayHaveChanged;
+/* What submenu of the bar shows by now, its program having filled it as it
+   opened: the children of the one at the same place in the newest menus,
+   those held while a menu is open included; nil when there is none. */
+- (NSArray *)currentChildrenOf:(MBMenuNode *)submenu;
 - (void)menuEndedTracking:(id)endedMenu barMenu:(id)barMenu;
 
 #pragma mark Registrations of the sources

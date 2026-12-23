@@ -13,6 +13,12 @@
 NSString *const MBNativeServerName = @"io.github.gershwin-desktop.MenuServer";
 NSString *const MBNativeClientPrefix = @"io.github.gershwin-desktop.MenuClient";
 
+/* How long a press on the bar waits for the program's fresh menus, and how
+   long a program that did not answer is not asked again (it may just be
+   busy; what it sends ends this at once). */
+static const NSTimeInterval MBPressWait = 0.3;
+static const NSTimeInterval MBSilenceLimit = 10.0;
+
 /* Deeper menus are malformed (the old importer's bound). */
 static const NSUInteger MBNativeMaxDepth = 64;
 
@@ -147,9 +153,23 @@ static id Local(id value)
     NSString *_serverName;
     NSString *_prefix;
     NSDictionary *_gates;
+    /* The events on their way to the main thread, oldest first; guarded by
+       itself. */
+    NSMutableArray *_events;
+    /* The programs that let a request wait in vain, each with the time;
+       guarded by itself. */
+    NSMutableDictionary *_silent;
+    /* The programs a press asked that have yet to answer: the next press
+       does not wait for them again; guarded by itself. */
+    NSMutableSet *_unanswered;
+    /* Main thread: a press has just asked, tracking need not ask again. */
+    BOOL _askedAtPress;
     /* Only touched on the DO thread. */
     NSMutableSet *_watched;
     NSMutableSet *_withoutRefresh;
+    /* Fetching a root proxy waits for the program, so each is kept: what is
+       sent to a busy program then only waits in its queue. */
+    NSMutableDictionary *_proxies;
 }
 
 - (instancetype)initWithThread:(MBDOThread *)thread serverName:(NSString *)name
@@ -164,6 +184,10 @@ static id Local(id value)
         _ignoredPID = getpid();
         _watched = [NSMutableSet set];
         _withoutRefresh = [NSMutableSet set];
+        _proxies = [NSMutableDictionary dictionary];
+        _events = [NSMutableArray array];
+        _silent = [NSMutableDictionary dictionary];
+        _unanswered = [NSMutableSet set];
         /* Menus every 100 ms per window or program, states every 50 ms
            (the old Menu's intervals, Q108). */
         _gates = @{
@@ -186,15 +210,49 @@ static id Local(id value)
     return [NSString stringWithFormat:@"%@.%d", _prefix, (int)pid];
 }
 
-- (void)deliver:(MBNativeEvent *)event
+/* On the main thread: everything that has arrived, in its order.  One at a
+   time, since handling one may end up here again. */
+- (void)deliverEvents
 {
-    [self.delegate nativeSource:self didReceive:event];
+    for (;;) {
+        MBNativeEvent *event = nil;
+        @synchronized (_events) {
+            event = [_events firstObject];
+            if (event == nil) {
+                return;
+            }
+            [_events removeObjectAtIndex:0];
+        }
+        [self.delegate nativeSource:self didReceive:event];
+    }
 }
 
 - (void)post:(MBNativeEvent *)event
 {
-    [self performSelectorOnMainThread:@selector(deliver:) withObject:event waitUntilDone:NO
+    @synchronized (_events) {
+        [_events addObject:event];
+    }
+    [self performSelectorOnMainThread:@selector(deliverEvents) withObject:nil waitUntilDone:NO
                                 modes:self.runLoopModes];
+}
+
+- (BOOL)isSilent:(NSString *)client
+{
+    @synchronized (_silent) {
+        NSDate *since = _silent[client];
+        return since != nil && -[since timeIntervalSinceNow] < MBSilenceLimit;
+    }
+}
+
+- (void)setSilent:(BOOL)silent client:(NSString *)client
+{
+    @synchronized (_silent) {
+        if (silent) {
+            _silent[client] = [NSDate date];
+        } else {
+            [_silent removeObjectForKey:client];
+        }
+    }
 }
 
 /* On the DO thread: the client's connection is kept from its first push,
@@ -230,6 +288,8 @@ static id Local(id value)
 {
     [_watched removeObject:client];
     [_withoutRefresh removeObject:client];
+    [_proxies removeObjectForKey:client];
+    [self setSilent:NO client:client];
     [self post:[MBNativeEvent eventWithKind:MBNativeEventClientGone window:0 client:client]];
 }
 
@@ -270,6 +330,7 @@ static id Local(id value)
     if (client == nil || ![data isKindOfClass:[NSDictionary class]]) {
         return;
     }
+    [self setSilent:NO client:client];
     BOOL states = kind == MBNativeEventStates;
     NSString *gate = window != 0 ? (states ? @"windowState" : @"windowMenu")
                                  : (states ? @"applicationState" : @"applicationMenu");
@@ -370,9 +431,36 @@ static unsigned long WindowOf(id windowId)
 
 #pragma mark - Requests (queued on the DO thread)
 
+/* On the DO thread. */
+- (id)proxyOf:(NSString *)client connection:(NSConnection *)connection
+{
+    NSDistantObject *proxy = _proxies[client];
+    if (proxy == nil || [proxy connectionForProxy] != connection) {
+        proxy = [connection rootProxy];
+        [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
+        _proxies[client] = proxy;
+    }
+    return proxy;
+}
+
+/* On the DO thread: client let a request wait in vain.  It is asked for its
+   menus oneway, which waits in its queue: the answer says that it runs
+   again and is up to date as well. */
+- (void)clientDidNotAnswer:(NSString *)client window:(unsigned long)window
+{
+    [self setSilent:YES client:client];
+    id<GSGNUstepMenuClient> proxy = _proxies[client];
+    if (window != 0) {
+        [proxy requestMenuUpdateForWindow:@(window)];
+    } else {
+        [proxy requestApplicationMenuUpdate];
+    }
+}
+
 /* Runs body with the client's proxy on the DO thread; a failure is
    logged with what, never raised. */
-- (void)withClient:(NSString *)client what:(NSString *)what body:(void (^)(id proxy))body
+- (void)withClient:(NSString *)client window:(unsigned long)window what:(NSString *)what
+              body:(void (^)(id proxy))body
 {
     if (client == nil || MBNativePIDOfClient(client) == self.ignoredPID) {
         return;
@@ -394,9 +482,7 @@ static unsigned long WindowOf(id windowId)
             return;
         }
         @try {
-            id proxy = [connection rootProxy];
-            [proxy setProtocolForProxy:@protocol(GSGNUstepMenuClient)];
-            body(proxy);
+            body([source proxyOf:client connection:connection]);
         } @catch (NSException *e) {
             NSLog(@"MenuNext: dropping %@ for %@: %@ %@", what, client, [e name], [e reason]);
             if ([[e name] isEqualToString:NSInvalidArgumentException]
@@ -404,6 +490,8 @@ static unsigned long WindowOf(id windowId)
                 /* Only a client that does not know the method is left
                    alone; a timeout says nothing about it. */
                 [source->_withoutRefresh addObject:client];
+            } else if ([[e name] isEqualToString:NSPortTimeoutException]) {
+                [source clientDidNotAnswer:client window:window];
             }
         }
     }];
@@ -414,7 +502,7 @@ static unsigned long WindowOf(id windowId)
     if (window == 0 || pid <= 0) {
         return;
     }
-    [self withClient:[self clientForPID:pid] what:@"the menu request" body:^(id proxy) {
+    [self withClient:[self clientForPID:pid] window:window what:@"the menu request" body:^(id proxy) {
         [(id<GSGNUstepMenuClient>)proxy requestMenuUpdateForWindow:@(window)];
     }];
 }
@@ -430,49 +518,106 @@ static unsigned long WindowOf(id windowId)
     }
     NSString *what = [NSString stringWithFormat:@"\"%@\" (window %@, path %@)", item.title,
                                                 window, [path componentsJoinedByString:@"."]];
-    [self withClient:client what:what body:^(id proxy) {
+    [self withClient:client window:[window unsignedLongValue] what:what body:^(id proxy) {
         [(id<GSGNUstepMenuClient>)proxy activateMenuItemAtPath:path forWindow:window];
     }];
 }
 
-- (void)menuBarBeganTrackingForWindow:(unsigned long)window client:(NSString *)client
+/* One of the requests of an opening menu; one more to a program that left
+   the last without an answer would hold up the others' again. */
+- (void)ask:(NSString *)client window:(unsigned long)window what:(NSString *)what
+       body:(void (^)(MBNativeSource *source, id proxy))body
 {
-    /* The bar tells this for whatever program is shown; a DBusMenu program
-       (a bus name) is no client of this source: asking it finds no object-service
-       connection, and it would be declared dead and its menus dropped. */
-    if (![client hasPrefix:[_prefix stringByAppendingString:@"."]]) {
-        return;
-    }
     __weak MBNativeSource *weakSelf = self;
-    [self withClient:client what:@"the tracking notice" body:^(id proxy) {
+    [self withClient:client window:window what:what body:^(id proxy) {
+        MBNativeSource *source = weakSelf;
+        if (source != nil && ![source isSilent:client]) {
+            body(source, proxy);
+        }
+    }];
+}
+
+- (void)askForOpeningMenusOf:(unsigned long)window client:(NSString *)client
+{
+    [self withClient:client window:window what:@"the tracking notice" body:^(id proxy) {
         [(id<GSGNUstepMenuClient>)proxy menuBarDidBeginTracking];
     }];
-    [self withClient:client what:@"the state request" body:^(id proxy) {
+    if (window != 0) {
+        [self ask:client window:window what:@"the submenu refresh"
+             body:^(MBNativeSource *source, id proxy) {
+            if ([source->_withoutRefresh containsObject:client]) {
+                return;
+            }
+            NSDictionary *data = Local([(id<GSGNUstepMenuClient>)proxy
+                                           refreshedMenuDataForWindow:@(window)]);
+            if ([data isKindOfClass:[NSDictionary class]] && [data count] > 0) {
+                MBNativeEvent *event = [MBNativeEvent eventWithKind:MBNativeEventMenu
+                                                             window:window client:client];
+                [source post:[event withMenu:MBNativeMenuFromData(data, window) triples:nil
+                                     toolkit:[Typed(data, @"authoritative", [NSNumber class])
+                                                 boolValue]]];
+            }
+        }];
+    }
+    /* After the refresh: the code that fills a menu often only enables or
+       disables its items. */
+    [self ask:client window:window what:@"the state request"
+         body:^(MBNativeSource *source, id proxy) {
         id triples = Local([(id<GSGNUstepMenuClient>)proxy validateMenuStateForWindow:@(window)]);
         if ([triples isKindOfClass:[NSArray class]]) {
             MBNativeEvent *event = [MBNativeEvent eventWithKind:MBNativeEventFlatStates
                                                          window:window client:client];
-            [weakSelf post:[event withMenu:nil triples:triples toolkit:NO]];
+            [source post:[event withMenu:nil triples:triples toolkit:NO]];
         }
     }];
-    if (window == 0) {
+}
+
+/* The bar names whatever program is shown; a DBusMenu program (a bus name)
+   is no client of this source: asking it finds no object-service
+   connection, and it would be declared dead and its menus dropped. */
+- (BOOL)isClient:(NSString *)client
+{
+    return [client hasPrefix:[_prefix stringByAppendingString:@"."]];
+}
+
+- (void)menuBarPressedForWindow:(unsigned long)window client:(NSString *)client
+{
+    if (![self isClient:client] || [self isSilent:client]) {
         return;
     }
-    [self withClient:client what:@"the submenu refresh" body:^(id proxy) {
-        MBNativeSource *source = weakSelf;
-        if ([source->_withoutRefresh containsObject:client]) {
+    _askedAtPress = YES;
+    @synchronized (_unanswered) {
+        if ([_unanswered containsObject:client]) {
             return;
         }
-        NSDictionary *data = Local([(id<GSGNUstepMenuClient>)proxy
-                                       refreshedMenuDataForWindow:@(window)]);
-        if ([data isKindOfClass:[NSDictionary class]] && [data count] > 0) {
-            MBNativeEvent *event = [MBNativeEvent eventWithKind:MBNativeEventMenu
-                                                         window:window client:client];
-            [source post:[event withMenu:MBNativeMenuFromData(data, window) triples:nil
-                                 toolkit:[Typed(data, @"authoritative", [NSNumber class])
-                                             boolValue]]];
-        }
+        [_unanswered addObject:client];
+    }
+    [self askForOpeningMenusOf:window client:client];
+    __weak MBNativeSource *weakSelf = self;
+    dispatch_semaphore_t answered = dispatch_semaphore_create(0);
+    [_thread perform:^{
+        [weakSelf openingAnswered:client];
+        dispatch_semaphore_signal(answered);
     }];
+    dispatch_semaphore_wait(answered, dispatch_time(DISPATCH_TIME_NOW,
+                                                    (int64_t)(MBPressWait * NSEC_PER_SEC)));
+    [self deliverEvents];
+}
+
+- (void)openingAnswered:(NSString *)client
+{
+    @synchronized (_unanswered) {
+        [_unanswered removeObject:client];
+    }
+}
+
+- (void)menuBarBeganTrackingForWindow:(unsigned long)window client:(NSString *)client
+{
+    BOOL asked = _askedAtPress;
+    _askedAtPress = NO;
+    if (!asked && [self isClient:client]) {
+        [self askForOpeningMenusOf:window client:client];
+    }
 }
 
 @end

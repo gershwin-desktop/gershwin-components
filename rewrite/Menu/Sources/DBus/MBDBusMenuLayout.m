@@ -188,30 +188,45 @@ static BOOL MBShortcutOf(NSDictionary *properties, NSString **key, NSUInteger *m
     return NO;
 }
 
-static MBMenuNode *MBNodeFromItem(NSArray *item, NSArray *titles, NSString *service,
-                                  NSString *path, MBDBusShortcutMemory *memory, NSUInteger depth)
+static BOOL MBIsSeparator(NSDictionary *properties)
+{
+    return [properties[@"type"] isEqual:@"separator"];
+}
+
+static NSArray *MBNodesFromChildren(NSArray *parent, NSArray *titles, NSArray *places,
+                                    NSString *service, NSString *path,
+                                    MBDBusShortcutMemory *memory, NSUInteger depth);
+
+MBMenuNode *MBDBusMenuItem(NSString *title, NSString *key, NSUInteger modifiers, BOOL enabled,
+                           MBMenuState state, id token)
+{
+    /* A foreign program's Control shortcut is shown as Command, the key
+       that chooses it from Menu's grab (Q232, Q242). */
+    if (modifiers & NSControlKeyMask) {
+        modifiers = (modifiers & ~(NSUInteger)NSControlKeyMask) | NSCommandKeyMask;
+    }
+    MBMenuNode *node = [[MBMenuNode alloc] initWithTitle:title role:MBMenuRoleItem
+                                           keyEquivalent:key modifiers:modifiers
+                                                 enabled:enabled state:state children:nil
+                                                   token:token];
+    return [key length] > 0 ? [node nodeWithSubmenuTitle:nil images:nil shortcutViaMenu:YES] : node;
+}
+
+/* titles and places are the parent's; place is the item's among the items
+   of its title. */
+static MBMenuNode *MBNodeFromItem(NSArray *item, NSArray *titles, NSArray *places,
+                                  NSUInteger place, NSString *service, NSString *path,
+                                  MBDBusShortcutMemory *memory, NSUInteger depth)
 {
     NSDictionary *properties = MBDBusItemProperties(item);
-    if (!MBIsItem(item) || !MBVisible(properties)) {
-        return nil;
-    }
-    if ([properties[@"type"] isEqual:@"separator"]) {
-        return [MBMenuNode separator];
-    }
     NSString *title = MBDBusMenuLabel(properties[@"label"]);
     titles = [titles arrayByAddingObject:title];
+    places = [places arrayByAddingObject:@(place)];
     NSDictionary *token = @{ @"dbus": @YES, @"service": service ?: @"", @"path": path ?: @"",
-                             @"id": item[0], @"titles": titles };
+                             @"id": item[0], @"titles": titles, @"places": places };
     if (MBIsSubmenu(item, properties)) {
-        NSMutableArray *children = [NSMutableArray array];
-        if (depth < MBDBusMenuMaxDepth) {
-            for (id child in MBChildren(item)) {
-                MBMenuNode *node = MBNodeFromItem(child, titles, service, path, memory, depth + 1);
-                if (node != nil) {
-                    [children addObject:node];
-                }
-            }
-        }
+        NSArray *children = depth < MBDBusMenuMaxDepth
+            ? MBNodesFromChildren(item, titles, places, service, path, memory, depth + 1) : @[];
         return [MBMenuNode submenuWithTitle:title role:MBMenuRoleSubmenu children:children
                                       token:token];
     }
@@ -232,17 +247,39 @@ static MBMenuNode *MBNodeFromItem(NSArray *item, NSArray *titles, NSString *serv
                             modifiers:&modifiers]) {
         key = nil;
     }
-    /* A foreign program's Control shortcut is shown as Command, the key
-       that chooses it from Menu's grab (Q232, Q242). */
-    if (modifiers & NSControlKeyMask) {
-        modifiers = (modifiers & ~(NSUInteger)NSControlKeyMask) | NSCommandKeyMask;
-    }
     BOOL isEnabled = ![enabled isKindOfClass:[NSNumber class]] || [enabled boolValue];
-    MBMenuNode *node = [[MBMenuNode alloc] initWithTitle:title role:MBMenuRoleItem
-                                           keyEquivalent:key modifiers:modifiers
-                                                 enabled:isEnabled state:state children:nil
-                                                   token:token];
-    return [key length] > 0 ? [node nodeWithSubmenuTitle:nil images:nil shortcutViaMenu:YES] : node;
+    return MBDBusMenuItem(title, key, modifiers, isEnabled, state, token);
+}
+
+/* The children of parent that are shown.  A program hides items and leaves
+   the separators around them: none is shown first, last or next to
+   another one. */
+static NSArray *MBNodesFromChildren(NSArray *parent, NSArray *titles, NSArray *places,
+                                    NSString *service, NSString *path,
+                                    MBDBusShortcutMemory *memory, NSUInteger depth)
+{
+    NSMutableArray *nodes = [NSMutableArray array];
+    NSCountedSet *seen = [NSCountedSet set];
+    BOOL separatorDue = NO;
+    for (id child in MBChildren(parent)) {
+        NSDictionary *properties = MBDBusItemProperties(child);
+        if (!MBIsItem(child) || !MBVisible(properties)) {
+            continue;
+        }
+        if (MBIsSeparator(properties)) {
+            separatorDue = [nodes count] > 0;
+            continue;
+        }
+        if (separatorDue) {
+            [nodes addObject:[MBMenuNode separator]];
+            separatorDue = NO;
+        }
+        NSString *title = MBDBusMenuLabel(properties[@"label"]);
+        [nodes addObject:MBNodeFromItem(child, titles, places, [seen countForObject:title],
+                                        service, path, memory, depth)];
+        [seen addObject:title];
+    }
+    return nodes;
 }
 
 MBMenuNode *MBDBusMenuFromLayout(id layout, NSString *service, NSString *path,
@@ -251,13 +288,7 @@ MBMenuNode *MBDBusMenuFromLayout(id layout, NSString *service, NSString *path,
     if (!MBIsItem(layout)) {
         return nil;
     }
-    NSMutableArray *menus = [NSMutableArray array];
-    for (id child in MBChildren(layout)) {
-        MBMenuNode *node = MBNodeFromItem(child, @[], service, path, memory, 1);
-        if (node != nil) {
-            [menus addObject:node];
-        }
-    }
+    NSArray *menus = MBNodesFromChildren(layout, @[], @[], service, path, memory, 1);
     NSString *title = MBDBusMenuLabel(MBDBusItemProperties(layout)[@"label"]);
     return [MBMenuNode submenuWithTitle:title role:MBMenuRoleSubmenu children:menus token:nil];
 }
@@ -355,15 +386,20 @@ id MBDBusLayoutWithProperties(id layout, NSArray *updated, NSArray *removed)
     });
 }
 
-NSNumber *MBDBusLayoutItemAtTitles(id layout, NSArray *titles)
+NSNumber *MBDBusLayoutItemAt(id layout, NSArray *titles, NSArray *places)
 {
+    if ([titles count] == 0 || [places count] != [titles count]) {
+        return nil;
+    }
     NSArray *current = MBIsItem(layout) ? layout : nil;
-    for (NSString *title in titles) {
+    for (NSUInteger i = 0; i < [titles count]; i++) {
+        NSUInteger skip = [places[i] unsignedIntegerValue];
         NSArray *match = nil;
         for (id child in MBChildren(current)) {
             NSDictionary *properties = MBDBusItemProperties(child);
-            if (MBIsItem(child) && MBVisible(properties)
-                && [MBDBusMenuLabel(properties[@"label"]) isEqualToString:title]) {
+            if (MBIsItem(child) && MBVisible(properties) && !MBIsSeparator(properties)
+                && [MBDBusMenuLabel(properties[@"label"]) isEqualToString:titles[i]]
+                && skip-- == 0) {
                 match = child;
                 break;
             }
@@ -373,7 +409,7 @@ NSNumber *MBDBusLayoutItemAtTitles(id layout, NSArray *titles)
         }
         current = match;
     }
-    return [titles count] > 0 ? current[0] : nil;
+    return current[0];
 }
 
 NSArray *MBDBusLayoutItem(id layout, NSNumber *itemId)

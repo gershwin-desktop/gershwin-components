@@ -297,6 +297,14 @@ int main(void)
             PASS_EQUAL(record[@"instance"], @"writer", "the instance");
             PASS_EQUAL(record[@"title"], @"Letter - Writer", "the title");
             PASS([record[@"pid"] intValue] == getpid(), "the process");
+#if defined(__linux__)
+            /* A program in a sandbox writes the number it has in there: on
+               this computer another program's. */
+            SetCardinal(w, "_NET_WM_PID", XA_CARDINAL, 0x7ffffff0);
+            PASS([MBXWindowRecord(D, w)[@"pid"] intValue] == 0,
+                 "a number that is no program of this user is none");
+            SetCardinal(w, "_NET_WM_PID", XA_CARDINAL, (unsigned long)getpid());
+#endif
             PASS([record[@"deletable"] boolValue], "WM_DELETE_WINDOW");
             PASS(![record[@"gnustep"] boolValue] && ![record[@"dialog"] boolValue]
                      && ![record[@"transient"] boolValue],

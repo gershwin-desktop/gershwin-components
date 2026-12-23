@@ -238,18 +238,49 @@ int main(void)
 
     START_SET("title paths (Q162)")
         NSArray *layout = ClientLayout(NO);
-        PASS_EQUAL(MBDBusLayoutItemAtTitles(layout, @[ @"File", @"Quit" ]), @13, "File, Quit");
+        PASS_EQUAL(MBDBusLayoutItemAt(layout, @[ @"File", @"Quit" ], @[ @0, @0 ]), @13, "File, Quit");
         NSArray *renumbered = Item(0, @{}, @[ Item(7, @{ @"label": @"_File" }, @[
             Item(70, @{ @"label": @"Hidden Quit", @"visible": @NO }, nil),
             Item(71, @{ @"label": @"Quit" }, nil) ]) ]);
-        PASS_EQUAL(MBDBusLayoutItemAtTitles(renumbered, @[ @"File", @"Quit" ]), @71,
+        PASS_EQUAL(MBDBusLayoutItemAt(renumbered, @[ @"File", @"Quit" ], @[ @0, @0 ]), @71,
                    "the same titles after renumbering give the new id");
-        PASS(MBDBusLayoutItemAtTitles(renumbered, @[ @"File", @"Hidden Quit" ]) == nil,
+        PASS(MBDBusLayoutItemAt(renumbered, @[ @"File", @"Hidden Quit" ], @[ @0, @0 ]) == nil,
              "an invisible item is not found");
-        PASS(MBDBusLayoutItemAtTitles(layout, @[ @"Gone" ]) == nil
-             && MBDBusLayoutItemAtTitles(nil, @[ @"File" ]) == nil
-             && MBDBusLayoutItemAtTitles(layout, @[]) == nil, "nothing found");
+        PASS(MBDBusLayoutItemAt(layout, @[ @"Gone" ], @[ @0 ]) == nil
+             && MBDBusLayoutItemAt(nil, @[ @"File" ], @[ @0 ]) == nil
+             && MBDBusLayoutItemAt(layout, @[], @[]) == nil, "nothing found");
     END_SET("title paths (Q162)")
+
+    START_SET("items of the same title")
+        NSDictionary *page = @{ @"label": @"Page" };
+        NSArray *layout = Item(0, @{}, @[ Item(1, @{ @"label": @"History" }, @[
+            Item(10, page, nil), Item(11, @{ @"label": @"Page", @"visible": @NO }, nil),
+            Item(12, page, nil), Item(13, page, nil) ]) ]);
+        MBMenuNode *history = [MBDBusMenuFromLayout(layout, @":1.5", @"/menu", nil) children][0];
+        NSMutableArray *numbers = [NSMutableArray array];
+        for (MBMenuNode *node in history.children) {
+            [numbers addObject:MBDBusLayoutItemAt(layout, node.token[@"titles"],
+                                                  node.token[@"places"]) ?: @"none"];
+        }
+        PASS_EQUAL(numbers, (@[ @10, @12, @13 ]), "each is found, not the first of them");
+        PASS(MBDBusLayoutItemAt(layout, @[ @"History", @"Page" ], @[ @0, @3 ]) == nil,
+             "one more than there are is none");
+    END_SET("items of the same title")
+
+    START_SET("separators around items that are not shown")
+        NSDictionary *line = @{ @"type": @"separator" };
+        NSDictionary *hidden = @{ @"label": @"Hidden", @"visible": @NO };
+        NSArray *layout = Item(0, @{}, @[ Item(1, @{ @"label": @"Edit" }, @[
+            Item(10, line, nil), Item(11, hidden, nil), Item(12, line, nil),
+            Item(13, @{ @"label": @"Undo" }, nil), Item(14, line, nil), Item(15, hidden, nil),
+            Item(16, line, nil), Item(17, @{ @"label": @"Cut" }, nil), Item(18, line, nil) ]) ]);
+        MBMenuNode *edit = [MBDBusMenuFromLayout(layout, @":1.5", @"/menu", nil) children][0];
+        NSMutableArray *titles = [NSMutableArray array];
+        for (MBMenuNode *node in edit.children) {
+            [titles addObject:[node isSeparator] ? @"-" : node.title];
+        }
+        PASS_EQUAL(titles, (@[ @"Undo", @"-", @"Cut" ]), "none first, last or twice");
+    END_SET("separators around items that are not shown")
 
     [pool release];
     return 0;

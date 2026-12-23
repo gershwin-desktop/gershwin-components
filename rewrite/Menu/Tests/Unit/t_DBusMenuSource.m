@@ -444,6 +444,59 @@ int main(int argc, char **argv)
         }
     END_SET("the registrar")
 
+    START_SET("a submenu that opens (Q168)")
+        Client *client = Start(@[ @"--fill-on-opened" ]);
+        MBDBusMenuEvent *event = MenusOfClient(client, 10);
+        MBMenuNode *view = Child(event.menu, @"View");
+        [source openSubmenu:view forWindow:client.window];
+        PASS_EQUAL(Outline(MenuOf(client).menu), @"File(New,Open,-,Quit) Edit(Cut,Copy,Paste) "
+                                                  @"View(Zoom In,Zoom Out,Page)",
+                   "what the program fills in then is there at once");
+        PASS([client said:@"about-to-show 3"] && [client said:@"event 3 opened"],
+             "told in both ways");
+        [source closeSubmenu:view forWindow:client.window];
+        PASS(Wait(^BOOL { return [client said:@"event 1003 closed"]; }, 5),
+             "and of the closing, by the id it has by then");
+        [source openSubmenu:view forWindow:client.window];
+        MBMenuNode *filled = Child(MenuOf(client).menu, @"View");
+        PASS([filled.children count] == 4, "filled at each opening");
+        [source activate:[filled.children lastObject] forWindow:client.window timestamp:0];
+        PASS(Wait(^BOOL { return [client said:@"activated 1501"]; }, 5),
+             "of two items with one title the chosen one runs");
+
+        kill([client.task processIdentifier], SIGSTOP);
+        NSUInteger count = [collector.events count];
+        NSDate *start = [NSDate date];
+        [source openSubmenu:view forWindow:client.window];
+        NSTimeInterval waited = -[start timeIntervalSinceNow];
+        PASS(waited > 0.4 && waited < 0.8, "a stopped program holds it up shortly (%.2f s)",
+             waited);
+        start = [NSDate date];
+        [source openSubmenu:view forWindow:client.window];
+        PASS(-[start timeIntervalSinceNow] < 0.1, "and only once");
+        PASS([collector.events count] == count, "its menus stay as they were");
+        kill([client.task processIdentifier], SIGCONT);
+        Wait(^BOOL { return [collector.events count] > count; }, 5);
+        [source openSubmenu:view forWindow:client.window];
+        PASS([Child(MenuOf(client).menu, @"View").children count] >= 6,
+             "running again, it is asked as before");
+        Stop(client);
+        PASS(Wait(^BOOL { return HasEvent(MBDBusMenuEventUnregister, client.window); }, 5),
+             "it unregisters");
+        [collector.events removeAllObjects];
+
+        client = Start(@[ @"--children-on-about-to-show" ]);
+        event = MenusOfClient(client, 10);
+        start = [NSDate date];
+        [source openSubmenu:Child(event.menu, @"Edit") forWindow:client.window];
+        PASS([Child(MenuOf(client).menu, @"Edit").children count] == 3
+             && -[start timeIntervalSinceNow] < 0.4,
+             "a program that says nothing changed is read all the same");
+        Stop(client);
+        Wait(^BOOL { return HasEvent(MBDBusMenuEventUnregister, client.window); }, 5);
+        [collector.events removeAllObjects];
+    END_SET("a submenu that opens (Q168)")
+
     START_SET("default")
         Client *client = Start(@[]);
         MBDBusMenuEvent *event = MenusOfClient(client, 10);

@@ -41,6 +41,11 @@
    exported, so the user waits for it (Q155, R1). */
 @property (nonatomic, assign) NSTimeInterval eagerUntil;
 @property (nonatomic, assign) pid_t pid;
+/* The changes the program announced so far, whether read or not. */
+@property (nonatomic, assign) NSUInteger changes;
+/* Until then (monotonic seconds) an opening menu does not wait for the
+   program: it let one opening wait in vain. */
+@property (nonatomic, assign) NSTimeInterval silentUntil;
 /* Activations that wait for the reading in flight. */
 @property (nonatomic, strong) NSMutableArray *waiting;
 @end

@@ -55,12 +55,14 @@ is a bug.
 | media hardware | the sound, backlight and radio backends of the media keys (`MBMediaKeys`, an `NSOperationQueue` of width 1): probing the sound devices takes seconds and the mixer tools are not thread safe, so they run one at a time and never on main, X or DO (Q338, Q339; added by S9) | its own queue; the change notifications go to main with `performSelectorOnMainThread:` |
 
 Rules that follow from it:
-- The main thread never waits on X or on a connection. A request with an
+- The main thread never waits on X, and on a program only for the moment a
+  menu opens, bounded by the two waits of section 7 (an open menu keeps its
+  structure, so what the program fills in must be there before). A request with an
   answer (`validateMenuStateForWindow:`) runs on the DO thread with a 2 s
   bound (requests run one after another, so one hung program can delay the
   others by up to 2 s; Q109, Q122, S07); the answer arrives as an event.
-  The bar opens the dropdown at once with the states it has and patches
-  them when the answer comes.
+  A program that does not answer in time gets its dropdown with the items
+  and states the bar has, patched when the answer comes.
 - The DO thread never ends (the old Menu crashed when a thread with a
   connection ended, S07; `MenuDOWorker` in the old Menu is the first step).
 - The X thread is the only one with an X connection of Menu's own. AppKit
@@ -130,8 +132,8 @@ stands for it, DECISIONS.md).
 | Source | Protocol | Notes |
 |---|---|---|
 | Native (`MBNativeSource`) | `GSGNUstepMenuServer` / `GSGNUstepMenuClient` over DO (`Menu/GNUStepMenuIPC.h`, kept as is so GershwinBehaviors.bundle and the toolkit modules work unchanged) | GNUstep programs and GTK and Qt programs through the toolkit modules. Push: the program sends its menu; Menu asks once when a window comes forward (candidate 1). A dead client is noticed by its connection dying and by `MenuProcessIsAlive` (S04). |
-| DBusMenu (`MBDBusMenuSource`) | `com.canonical.dbusmenu` plus the registrar `com.canonical.AppMenu.Registrar` | Watches RegisterWindow, NameOwnerChanged and LayoutUpdated instead of polling. One documented fallback: a window whose menu is not exported yet is asked again when its name appears on the bus, and otherwise by the bounded late export retry of section 7 (often while its window is in front, bounded per coming forward), since exporting sends nothing on the bus (S02, Q155, R1). AboutToShow before a submenu opens and before search indexes it (candidate 6). |
-| GMenu (`MBGMenuSource`) | `org.gtk.Menus` / `org.gtk.Actions` | Not written: R0.6 (PROTOCOLS.md) found no program it serves; GTK programs come through the toolkit modules or DBusMenu. Its QUIRKS rows are `drop:`. |
+| DBusMenu (`MBDBusMenuSource`) | `com.canonical.dbusmenu` plus the registrar `com.canonical.AppMenu.Registrar` | Watches RegisterWindow, NameOwnerChanged and LayoutUpdated instead of polling. One documented fallback: a window whose menu is not exported yet is asked again when its name appears on the bus, and otherwise by the bounded late export retry of section 7 (often while its window is in front, bounded per coming forward), since exporting sends nothing on the bus (S02, Q155, R1). A submenu is filled as it opens: the program is told (AboutToShow, the event "opened"), given a moment, and read again before the submenu shows (`-openSubmenu:forWindow:`, Q168); search only asks for submenus still empty (candidate 6). |
+| GMenu (`MBGMenuSource`) | `org.gtk.Menus` / `org.gtk.Actions` | Programs no toolkit module reaches: LibreOffice, and GTK programs in a sandbox (Flatpak) with a menu bar. The properties GTK puts on the window name the bus name and the objects; they are read when a window without menus comes forward. `MBGMenuModel` (pure) keeps the numbered menus and the actions, `MBGMenuSource` asks for them once and applies the Changed signals. A sandboxed program's window names a process number of the sandbox, so its menus are registered without one. A program that also pushes its menus or exports a DBusMenu shows those instead. |
 
 Status items of other programs (PLAN "Status items" part 4) travel over the
 same DO thread as a second protocol of the native source.
@@ -210,6 +212,8 @@ a bug; a slice that needs a new one adds it here first.
 | Push gate | 0.1 s for menus, 0.05 s for states, once per burst and window or program, on the DO thread | programs push bursts; the newest push of a burst is shown when its interval ends (Q108) | Native source |
 | D-Bus call timeout | 2 s per call (libdbus) | the same for D-Bus programs | D-Bus |
 | libdbus timeouts | as libdbus asks | libdbus's own timeouts, through its callback | D-Bus |
+| Opening wait, DBusMenu | up to 0.5 s for each answer of the program, then up to 0.1 s for the change it announces, on the main thread; a program that let one opening wait in vain is not waited for again until it answers or 10 s have passed | the submenu that opens must show what its program fills in just then; later the shown structure must not change (Q168, Q219) | DBusMenu source |
+| Press wait, native | up to 0.3 s per press on the bar, on the main thread; the same 10 s rule | as above for programs that rebuild a menu when it is used (Q117) | Native source |
 | Late export retry | 0.05 s while the window is in front, for at most 10 s each time it comes forward; otherwise 0.2, 0.4, 0.8, 1.6, 3.2 s, once each per registration; only while its menu is not exported, one retry at a time | a program may register its window (or set its X properties) before it exports the menu, and exporting sends nothing on the bus a source could watch (Q155); while the window is in front the user waits for its menus, which the old Menu read every 0.1 s after each focus event (R1) | DBusMenu source |
 | File search debounce | 0.15 s, once per pause in typing | the file search (mdfind) starts only once typing pauses; menus and programs are searched at each key (Q327) | Search |
 | Search settle | 0.05 s, once per opening | a focus loss right after the box opens is the window manager settling, not the user leaving (Q307) | Search |

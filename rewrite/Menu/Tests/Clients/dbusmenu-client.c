@@ -109,6 +109,7 @@ static int opt_late_export_ms = -1;
 static int opt_children_on_about_to_show;
 static int opt_layout_update_after = -1;
 static int opt_churn_ms = -1;
+static int opt_fill_on_opened;
 static int opt_props_only;
 static int opt_focus_juggle;
 static int opt_juggle_delay_ms = 150;
@@ -120,6 +121,10 @@ static DBusConnection *bus;
 static char service_name[96];
 static char object_path[64];
 static int exported = 1;
+/* --fill-on-opened: the submenu to fill and when; 0: none. */
+static int fill_parent;
+static long fill_at;
+static int pages;
 static volatile sig_atomic_t quit_requested;
 
 static Display *dpy;
@@ -332,6 +337,10 @@ static void handle_event(DBusMessage *call)
         say("activated %d", (int)id);
     } else {
         say("event %d %s", (int)id, type);
+        if (opt_fill_on_opened && strcmp(type, "opened") == 0) {
+            fill_parent = id;
+            fill_at = now_ms() + 30;
+        }
     }
     send_and_free(dbus_message_new_method_return(call));
 }
@@ -349,8 +358,9 @@ static void handle_about_to_show(DBusMessage *call)
         opened[it - items] = 1;
     }
     /* Electron answers NO although it has just made the children; Menu
-       must not depend on the answer. */
-    dbus_bool_t needs_update = opt_children_on_about_to_show ? FALSE : TRUE;
+       must not depend on the answer.  Firefox answers NO as well, and
+       makes them later. */
+    dbus_bool_t needs_update = opt_children_on_about_to_show || opt_fill_on_opened ? FALSE : TRUE;
     DBusMessage *reply = dbus_message_new_method_return(call);
     dbus_message_append_args(reply, DBUS_TYPE_BOOLEAN, &needs_update, DBUS_TYPE_INVALID);
     send_and_free(reply);
@@ -444,6 +454,30 @@ static void send_layout_updated(void)
     dbus_message_append_args(sig, DBUS_TYPE_UINT32, &rev, DBUS_TYPE_INT32, &parent,
                              DBUS_TYPE_INVALID);
     send_and_free(sig);
+}
+
+/* The same menu under new ids. */
+static void renumber(void)
+{
+    for (int i = 0; i < item_count; i++) {
+        items[i].id += 1000;
+        if (items[i].parent != 0) {
+            items[i].parent += 1000;
+        }
+    }
+    revision++;
+}
+
+/* One more page in the submenu that was opened, every page of the same
+   title. */
+static void fill_opened(void)
+{
+    if (item_count < MAX_ITEMS) {
+        add_item(500 + pages++, fill_parent, "Page", 0, 0, NULL, NULL);
+    }
+    fill_parent = 0;
+    renumber();
+    send_layout_updated();
 }
 
 static void register_window(void)
@@ -571,7 +605,8 @@ static void usage(void)
 {
     fprintf(stderr,
             "usage: dbusmenu-client [--late-export MS] [--children-on-about-to-show]\n"
-            "       [--layout-update-after S] [--props-only] [--focus-juggle]\n"
+            "       [--layout-update-after S] [--fill-on-opened] [--props-only]\n"
+            "       [--focus-juggle]\n"
             "       [--juggle-delay MS] [--no-quit]\n"
             "       [--title TEXT] [--class NAME]\n");
     exit(64);
@@ -589,6 +624,8 @@ int main(int argc, char **argv)
             opt_layout_update_after = atoi(argv[++i]);
         } else if (strcmp(a, "--churn") == 0 && i + 1 < argc) {
             opt_churn_ms = atoi(argv[++i]);
+        } else if (strcmp(a, "--fill-on-opened") == 0) {
+            opt_fill_on_opened = 1;
         } else if (strcmp(a, "--props-only") == 0) {
             opt_props_only = 1;
         } else if (strcmp(a, "--focus-juggle") == 0) {
@@ -728,17 +765,14 @@ int main(int argc, char **argv)
             send_layout_updated();
             say("layout-updated");
         }
+        if (fill_parent != 0 && now_ms() >= fill_at) {
+            fill_opened();
+        }
         /* Chromium numbers the items of a rebuilt menu anew, and rebuilds
            on every tab change: the same menu under new ids. */
         if (opt_churn_ms > 0 && now_ms() >= churn_at) {
             churn_at = now_ms() + opt_churn_ms;
-            for (int i = 0; i < item_count; i++) {
-                items[i].id += 1000;
-                if (items[i].parent != 0) {
-                    items[i].parent += 1000;
-                }
-            }
-            revision++;
+            renumber();
             send_layout_updated();
             if (++churns % 100 == 0) {
                 say("churned %u", churns);

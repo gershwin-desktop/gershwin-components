@@ -38,6 +38,14 @@ extern const int MBDBusCallTimeout;
 - (void)replyError:(NSString *)name text:(NSString *)text;
 @end
 
+/* A value that travels in a variant with a type its receiver demands,
+   where the type of the Foundation value would not tell. */
+@interface MBDBusVariant : NSObject
++ (instancetype)variantWithValue:(id)value signature:(NSString *)signature;
+@property (nonatomic, readonly, strong) id value;
+@property (nonatomic, readonly, copy) NSString *signature;
+@end
+
 /* reply is nil and errorName says why when the call failed (an error
    reply, no reply within the bound, the connection gone). */
 typedef void (^MBDBusReply)(MBDBusMessage *reply, NSString *errorName);
@@ -66,6 +74,12 @@ typedef void (^MBDBusReply)(MBDBusMessage *reply, NSString *errorName);
 - (void)call:(NSString *)service path:(NSString *)path interface:(NSString *)interface
       method:(NSString *)method signature:(NSString *)signature arguments:(NSArray *)arguments
        reply:(MBDBusReply)reply;
+
+/* Serves the connection right here until done says YES or seconds are up;
+   returns whether done was reached.  For the one moment that cannot come
+   back later: a menu is about to open and its program has yet to fill it
+   (Q168).  Inside a handler of this connection it only asks done. */
+- (BOOL)serveUntil:(BOOL (^)(void))done within:(NSTimeInterval)seconds;
 
 /* Asks the bus for a name (flags as RequestName takes them); result is
    RequestName's answer, 0 when the bus did not give one. */

@@ -140,6 +140,65 @@ int main(void)
         PASS(![panel isVisible], "detached, the panel is gone");
     END_SET("opened from the bar")
 
+    START_SET("filled anew at each opening")
+        NSMutableArray *told = [NSMutableArray array];
+        NSNotificationCenter *nc = [NSNotificationCenter defaultCenter];
+        for (NSString *name in @[ MBDropdownWillOpenNotification,
+                                  MBDropdownDidCloseNotification ]) {
+            [nc addObserverForName:name object:nil queue:nil usingBlock:^(NSNotification *note) {
+                [told addObject:[NSString stringWithFormat:@"%@ %@",
+                                 [name isEqual:MBDropdownWillOpenNotification] ? @"opens" : @"closed",
+                                 [(MBMenuNode *)[note object] title]]];
+            }];
+        }
+        NSArray *nodes = BarNodes();
+        __block NSArray *now = [nodes[0] children];
+        __block int reads = 0;
+        MBBarSetChildrenReader(^NSArray *(MBMenuNode *node) {
+            if (![node.title isEqualToString:@"File"]) {
+                return nil;
+            }
+            reads++;
+            return now;
+        });
+        NSMenu *bar = MBBarMenuFromNodes(@"gs-client", nodes, target, @selector(description));
+        MBBarMenuView *view = [[[MBBarMenuView alloc] initWithFrame:NSZeroRect] autorelease];
+        [view setHorizontal:YES];
+        [bar setMenuRepresentation:view];
+        NSMenu *file = [[bar itemAtIndex:0] submenu];
+        [view attachSubmenuForItemAtIndex:0];
+        NSMenuItem *kept = [file itemAtIndex:0];
+        PASS([file numberOfItems] == 4 && reads == 1, "read once for one opening");
+        [[file menuRepresentation] attachSubmenuForItemAtIndex:3];
+        PASS([[[file itemAtIndex:3] submenu] numberOfItems] == 1, "a submenu opens in it");
+        /* The bar ends tracking by closing the dropdown itself, which then
+           still names the submenu that was open. */
+        [file close];
+        PASS_EQUAL([told componentsJoinedByString:@", "],
+                   @"opens File, opens Open Recent, closed Open Recent, closed File",
+                   "each opening and closing is told once");
+        PASS(reads == 1, "a menu that closes is not read");
+
+        [view attachSubmenuForItemAtIndex:0];
+        PASS([file itemAtIndex:0] == kept, "nothing changed: the items stay");
+        [file close];
+
+        now = [now arrayByAddingObject:Leaf(@"Close", @"w", YES, MBMenuStateOff)];
+        [view attachSubmenuForItemAtIndex:0];
+        PASS([file numberOfItems] == 5, "one more item is there as the menu opens");
+        PASS([file attachedMenu] == nil, "the submenu gone with its item is forgotten");
+        [file close];
+
+        now = [Patched(nodes, 0, 2, YES, MBMenuStateOn)[0] children];
+        [view attachSubmenuForItemAtIndex:0];
+        PASS([[file itemAtIndex:2] isEnabled] && [[file itemAtIndex:2] state] == NSOnState,
+             "and so are other states");
+        MBPatchMenuStates(bar, nodes);
+        PASS(![[file itemAtIndex:2] isEnabled], "which still follow the program while it is open");
+        [file close];
+        MBBarSetChildrenReader(nil);
+    END_SET("filled anew at each opening")
+
     MBTestXvfbStop(xvfb);
     [pool release];
     return 0;

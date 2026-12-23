@@ -96,7 +96,10 @@ MenuNext_OBJC_FILES += \
 	Sources/DBus/MBDBusShortcut.m \
 	Sources/DBus/MBDBusMenuLayout.m \
 	Sources/DBus/MBDBusRegistry.m \
-	Sources/DBus/MBDBusMenuSource.m
+	Sources/DBus/MBDBusMenuSource.m \
+	Sources/DBus/MBGMenuModel.m \
+	Sources/DBus/MBGMenuSource.m \
+	$(OLD)/GTKActionTarget.m
 DBUS_CFLAGS := $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 ADDITIONAL_INCLUDE_DIRS += -ISources/DBus
 ADDITIONAL_CPPFLAGS += $(DBUS_CFLAGS)

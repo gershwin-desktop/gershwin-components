@@ -69,5 +69,7 @@ Top-level menus after the system menu, each with its source.
 ## Findings
 
 - org.gtk.Menus served no program in any run, with or without the
-  toolkit modules.
+  toolkit modules.  Found since: LibreOffice exports its menus only this
+  way, and so do GTK programs with a menu bar in a sandbox (Flatpak),
+  where no toolkit module reaches.
 - The 2 runs agree on the source and the bar state of every row.

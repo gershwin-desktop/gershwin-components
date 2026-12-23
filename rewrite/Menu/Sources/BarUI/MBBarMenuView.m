@@ -25,6 +25,47 @@ void MBBarDrawMenuItems(NSMenuView *view, NSRect dirtyRect)
     }
 }
 
+/* A dropdown built on demand (Q097, ARCHITECTURE.md section 6): it holds
+   the values of its items and makes the items only when it is about to
+   open, so a switch to a program builds only its titles.  Never filled
+   while it is tracked: it is filled before it opens and the bar never
+   changes a shown structure (Q219). */
+@interface MBDropdownMenu : NSMenu
+- (instancetype)initWithNode:(MBMenuNode *)node title:(NSString *)title target:(id)target
+                      action:(SEL)action;
+/* The view that shows it opens it now. */
+- (void)willOpen;
+- (void)patchStates:(NSArray *)nodes;
+@end
+
+/* The toolkit asks a menu's delegate for its items at every change of it
+   too, so only the view that attaches a dropdown knows that it opens. */
+static void TellDropdown(NSMenuView *view, NSInteger index)
+{
+    NSMenu *menu = [view menu];
+    if (index < 0 || index >= [menu numberOfItems]) {
+        return;
+    }
+    NSMenu *submenu = [[menu itemAtIndex:index] submenu];
+    if ([submenu isKindOfClass:[MBDropdownMenu class]]) {
+        [(MBDropdownMenu *)submenu willOpen];
+    }
+}
+
+/* The items of a dropdown, whose submenus are dropdowns as well. */
+@interface MBDropdownView : NSMenuView
+@end
+
+@implementation MBDropdownView
+
+- (void)attachSubmenuForItemAtIndex:(NSInteger)index
+{
+    TellDropdown(self, index);
+    [super attachSubmenuForItemAtIndex:index];
+}
+
+@end
+
 @implementation MBBarMenuView
 {
     /* NSMenuView does not retain its menu, which its menu normally owns;
@@ -72,6 +113,12 @@ void MBBarDrawMenuItems(NSMenuView *view, NSRect dirtyRect)
     return NO;
 }
 
+- (void)attachSubmenuForItemAtIndex:(NSInteger)index
+{
+    TellDropdown(self, index);
+    [super attachSubmenuForItemAtIndex:index];
+}
+
 /* The release ends here: passed on, NSView would hand it up the responder
    chain to the bar view and back. */
 - (void)mouseUp:(NSEvent *)event
@@ -81,20 +128,8 @@ void MBBarDrawMenuItems(NSMenuView *view, NSRect dirtyRect)
 
 @end
 
-/* A dropdown built on demand (Q097, ARCHITECTURE.md section 6): it holds
-   the values of its items and makes the items only when the toolkit is
-   about to show it (menuNeedsUpdate:, sent right before the panel is
-   sized and ordered front), so a switch to a program builds only its
-   titles.  Never filled while it is tracked: it is filled before it opens
-   and the bar never changes a shown structure (Q219). */
-@interface MBDropdownMenu : NSMenu
-- (instancetype)initWithNode:(MBMenuNode *)node title:(NSString *)title target:(id)target
-                      action:(SEL)action;
-@property (nonatomic, readonly) BOOL filled;
-- (void)patchStates:(NSArray *)nodes;
-@end
-
 NSString *const MBDropdownWillOpenNotification = @"MBDropdownWillOpenNotification";
+NSString *const MBDropdownDidCloseNotification = @"MBDropdownDidCloseNotification";
 
 static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL lazy);
 
@@ -187,6 +222,10 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
     /* Its items come from the reader, not from the node: states of the
        node's own children do not belong to them. */
     BOOL _dynamic;
+    BOOL _filled;
+    /* Its opening was told and its closing not yet: a menu may be closed
+       more than once, or without having been opened. */
+    BOOL _open;
     __weak id _target;
     SEL _action;
 }
@@ -201,6 +240,7 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
         _target = target;
         _action = action;
         [self setAutoenablesItems:NO];
+        [self setMenuRepresentation:[[MBDropdownView alloc] initWithFrame:NSZeroRect]];
         /* GNUstep declares every delegate method required; only
            menuNeedsUpdate: is used. */
         [self setDelegate:(id<NSMenuDelegate>)self];
@@ -208,27 +248,65 @@ static NSMenuItem *ItemFromNode(MBMenuNode *node, id target, SEL action, BOOL la
     return self;
 }
 
-- (void)menuNeedsUpdate:(NSMenu *)menu
+- (void)willOpen
 {
+    _open = YES;
     [[NSNotificationCenter defaultCenter] postNotificationName:MBDropdownWillOpenNotification
                                                         object:_node];
-    /* A folder is read at each opening and the items made again only when
-       it changed (Q444); other submenus are made once. */
+    /* Read at each opening, and the items made again only when they
+       changed (Q444); other submenus are made once. */
     NSArray *fresh = ChildrenReader != nil ? ChildrenReader(_node) : nil;
-    if (_filled && (fresh == nil || [fresh isEqualToArray:_nodes])) {
+    if (fresh != nil && ![fresh isEqualToArray:_nodes]) {
+        _nodes = [fresh copy];
+        _dynamic = MBMenuDiff(_node.children, fresh) == MBMenuChangeStructure;
+        _filled = NO;
+    }
+    [self fill];
+}
+
+- (void)menuNeedsUpdate:(NSMenu *)menu
+{
+    (void)menu;
+    [self fill];
+}
+
+- (void)fill
+{
+    if (_filled) {
         return;
     }
-    if (fresh != nil) {
-        _nodes = fresh;
-        _dynamic = YES;
-    }
+    _filled = YES;
+    /* A closed menu still names the submenu that was open in it, without
+       owning it; closing that one makes it forget it before it goes away
+       with its item. */
+    [[self attachedMenu] close];
     /* A copy: the toolkit hands out its own array. */
     for (NSMenuItem *item in [[self itemArray] copy]) {
         [self removeItem:item];
     }
-    _filled = YES;
     for (MBMenuNode *node in _nodes) {
         AddNode(self, node, _target, _action, YES);
+    }
+}
+
+- (void)close
+{
+    [super close];
+    [self tellClosed];
+}
+
+- (void)closeTransient
+{
+    [super closeTransient];
+    [self tellClosed];
+}
+
+- (void)tellClosed
+{
+    if (_open) {
+        _open = NO;
+        [[NSNotificationCenter defaultCenter]
+            postNotificationName:MBDropdownDidCloseNotification object:_node];
     }
 }
 

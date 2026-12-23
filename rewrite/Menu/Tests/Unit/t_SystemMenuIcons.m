@@ -85,6 +85,13 @@ static NSArray *Titles(NSArray *nodes)
     return titles;
 }
 
+/* As tracking does it: the view of the menu attaches the item's submenu. */
+static void OpenAndClose(NSMenu *menu, NSMenuItem *item)
+{
+    [[menu menuRepresentation] attachSubmenuForItemAtIndex:[menu indexOfItem:item]];
+    [[item submenu] close];
+}
+
 int main(void)
 {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
@@ -210,20 +217,20 @@ int main(void)
              "a folder's item keeps the action that opens the folder next to its submenu");
         PASS(notesMenu != nil && [notesMenu numberOfItems] == 0,
              "the folder's submenu is empty until it opens");
-        [notesMenu update];
+        OpenAndClose(system, notesItem);
         PASS([notesMenu numberOfItems] == 1 && [[notesMenu itemAtIndex:0] isEnabled]
              && [[notesMenu itemAtIndex:0] image] != nil
              && [[[notesMenu itemAtIndex:0] title] isEqualToString:@"todo.txt"],
              "it lists the folder with a picture for each entry");
         NSMenuItem *first = [notesMenu itemAtIndex:0];
-        [notesMenu update];
+        OpenAndClose(system, notesItem);
         PASS([notesMenu itemAtIndex:0] == first, "opened again unchanged, the items stay");
         Make(@"Home/Library/Menu Items/Notes/more.txt", NO);
-        [notesMenu update];
+        OpenAndClose(system, notesItem);
         PASS([notesMenu numberOfItems] == 2, "a file added since shows when it opens again");
         [fm removeItemAtPath:[folder stringByAppendingPathComponent:@"Notes/more.txt"] error:NULL];
         [fm removeItemAtPath:[folder stringByAppendingPathComponent:@"Notes/todo.txt"] error:NULL];
-        [notesMenu update];
+        OpenAndClose(system, notesItem);
         PASS([notesMenu numberOfItems] == 1 && ![[notesMenu itemAtIndex:0] isEnabled],
              "an empty folder says so in a disabled line");
         MBBarSetChildrenReader(nil);

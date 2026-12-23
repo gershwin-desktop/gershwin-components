@@ -129,6 +129,13 @@ static int ClientMain(NSString *serverName, NSString *prefix, NSString *mode)
         [server updateMenuForWindow:@9 menuData:Data(@"b3", @[]) clientName:name];
         Run(0.3);
         [server unregisterApplication:name];
+    } else if ([mode isEqualToString:@"busy"]) {
+        [server updateMenuForWindow:@50 menuData:Data(@"busy", @[]) clientName:name];
+        Run(0.5);
+        /* Works for 1.5 s without a turn of its run loop. */
+        [server updateMenuForApplication:Data(@"works", @[]) clientName:name];
+        sleep(1);
+        usleep(500000);
     } else if ([mode isEqualToString:@"hang"]) {
         [server updateMenuForWindow:@20 menuData:Data(@"hang", @[]) clientName:name];
     } else if ([mode isEqualToString:@"burst-die"]) {
@@ -296,6 +303,58 @@ int main(int argc, char **argv)
                  "and for the submenus it fills when used (Q117)");
         END_SET("requests")
 
+        START_SET("a press on the bar (Q117)")
+            [collector.events removeAllObjects];
+            [source menuBarPressedForWindow:7 client:client];
+            /* No turn of the run loop: tracking starts right after. */
+            NSUInteger menu = [collector.events indexOfObjectPassingTest:
+                ^BOOL(MBNativeEvent *event, NSUInteger i, BOOL *stop) {
+                    return event.kind == MBNativeEventMenu;
+                }];
+            NSUInteger states = [collector.events indexOfObjectPassingTest:
+                ^BOOL(MBNativeEvent *event, NSUInteger i, BOOL *stop) {
+                    return event.kind == MBNativeEventFlatStates;
+                }];
+            PASS(menu != NSNotFound, "the fresh menus are there before the menu opens");
+            PASS(states != NSNotFound && states > menu, "then the states of their items");
+            NSUInteger count = [collector.events count];
+            [source menuBarBeganTrackingForWindow:7 client:client];
+            Wait(^BOOL { return NO; }, 0.3);
+            PASS([collector.events count] == count, "tracking does not ask again");
+            [source menuBarBeganTrackingForWindow:7 client:client];
+            PASS(Wait(^BOOL { return [collector.events count] > count; }, 5),
+                 "without a press, from the keyboard, it does");
+        END_SET("a press on the bar (Q117)")
+
+        START_SET("a program that is busy")
+            NSTask *busy = StartClient(tool, server, prefix, @"busy");
+            NSString *working = [source clientForPID:[busy processIdentifier]];
+            PASS(Wait(^BOOL { return Find(MBNativeEventMenu, 50, working, @"busy") != nil; }, 10),
+                 "its menu arrives");
+            /* Asked once while it answers, as when its menus were shown. */
+            [source requestMenuForWindow:50 pid:[busy processIdentifier]];
+            PASS(Wait(^BOOL { return Find(MBNativeEventMenu, 0, working, @"works") != nil; }, 10),
+                 "it works");
+            NSDate *pressed = [NSDate date];
+            [source menuBarPressedForWindow:50 client:working];
+            NSTimeInterval held = -[pressed timeIntervalSinceNow];
+            PASS(held > 0.2 && held < 0.6, "a press waits for it shortly (%.2f s)", held);
+            pressed = [NSDate date];
+            [source menuBarPressedForWindow:50 client:working];
+            PASS(-[pressed timeIntervalSinceNow] < 0.1, "the next one does not");
+            MBMenuNode *chosen = [[[second.menu.children objectAtIndex:0] children] objectAtIndex:0];
+            [source activate:chosen client:working];
+            PASS(Wait(^BOOL {
+                     return Find(MBNativeEventMenu, 0, working, @"activated 7 0.0") != nil;
+                 }, 10), "an item chosen meanwhile runs when it is done");
+            Wait(^BOOL { return NO; }, 0.5);
+            [collector.events removeAllObjects];
+            [source menuBarPressedForWindow:50 client:working];
+            PASS(Find(MBNativeEventMenu, 50, working, @"refreshed") != nil,
+                 "and it is asked again like any other");
+            kill([busy processIdentifier], SIGKILL);
+        END_SET("a program that is busy")
+
         START_SET("a hanging client")
             NSTask *hang = StartClient(tool, server, prefix, @"hang");
             NSString *hanging = [source clientForPID:[hang processIdentifier]];
@@ -304,12 +363,13 @@ int main(int argc, char **argv)
             longestGap = 0;
             NSDate *start = [NSDate date];
             [source menuBarBeganTrackingForWindow:20 client:hanging];
+            [source menuBarBeganTrackingForWindow:20 client:hanging];
             MBMenuNode *about = [[[second.menu.children objectAtIndex:0] children] objectAtIndex:0];
             [source activate:about client:client];
             PASS(Wait(^BOOL { return Find(MBNativeEventMenu, 0, client, @"activated 7 0.0") != nil; },
                       10), "another program is still served");
             NSTimeInterval waited = [[NSDate date] timeIntervalSinceDate:start];
-            PASS(waited < 2 * MBDOThreadTimeout + 2, "after the 2 s bounds of its requests (%.1f s)",
+            PASS(waited < MBDOThreadTimeout + 1.5, "after the 2 s bound of one request (%.1f s)",
                  waited);
             PASS(longestGap < 0.5, "the main thread never waited (longest %.2f s)", longestGap);
             PASS(Find(MBNativeEventFlatStates, 20, hanging, nil) == nil, "no states from it");

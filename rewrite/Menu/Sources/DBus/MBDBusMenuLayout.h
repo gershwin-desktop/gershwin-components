@@ -6,7 +6,7 @@
 
 #import <Foundation/Foundation.h>
 
-@class MBMenuNode;
+#import "MBMenuNode.h"
 
 /* The com.canonical.dbusmenu layout, as GetLayout answers it, decoded by
  * MBDBus: an item is [id, {properties}, [children]].  Pure functions on
@@ -55,6 +55,11 @@ NSDictionary *MBDBusItemProperties(id item);
 /* A label without its mnemonic markers: "_" goes, "__" is an underscore. */
 NSString *MBDBusMenuLabel(id label);
 
+/* An item of a foreign program that opens no submenu; key (nil: none) and
+   modifiers as the program names them. */
+MBMenuNode *MBDBusMenuItem(NSString *title, NSString *key, NSUInteger modifiers, BOOL enabled,
+                           MBMenuState state, id token);
+
 /* The program's menus as one root node, its children the bar's menus.
    Items that are invisible or malformed are left out; separators by their
    type; a submenu by its children or children-display, always enabled
@@ -62,8 +67,10 @@ NSString *MBDBusMenuLabel(id label);
    items by toggle-state; the shortcut from "shortcut", "accel",
    "accelerator" or "key-binding" (Q233), remembered and recalled through
    memory (may be nil), Control shown as Command (Q232).  Leaves carry the
-   token {"dbus": YES, "service", "path", "id", "titles"} (titles: the
-   item's title path from the bar down, Q162); an item with a key is
+   token {"dbus": YES, "service", "path", "id", "titles", "places"}
+   (titles: the item's title path from the bar down, places: which of the
+   items with the same title it is at each step, Q162); separators around
+   items left out are not shown first, last or twice; an item with a key is
    handled by Menu's grab (the program's own accelerators went with its
    exported menu bar). */
 MBMenuNode *MBDBusMenuFromLayout(id layout, NSString *service, NSString *path,
@@ -83,8 +90,9 @@ id MBDBusLayoutReplacingChildren(id layout, NSNumber *item, id subtree);
 id MBDBusLayoutWithProperties(id layout, NSArray *updated, NSArray *removed);
 
 /* The id the program uses now for the visible item at titles (top-level
-   menu first) in layout, nil when there is none (Q162). */
-NSNumber *MBDBusLayoutItemAtTitles(id layout, NSArray *titles);
+   menu first) and places (a history lists pages of the same title) in
+   layout, nil when there is none (Q162). */
+NSNumber *MBDBusLayoutItemAt(id layout, NSArray *titles, NSArray *places);
 
 /* The item with id in layout, nil when there is none. */
 NSArray *MBDBusLayoutItem(id layout, NSNumber *item);

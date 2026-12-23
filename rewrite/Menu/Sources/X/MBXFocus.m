@@ -5,6 +5,7 @@
  */
 
 #import "MBXFocus.h"
+#import "MenuProcessLiveness.h"
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
 #include <limits.h>
@@ -171,7 +172,8 @@ NSDictionary *MBXWindowRecord(Display *display, Window window)
     }
     NSMutableDictionary *record = [NSMutableDictionary dictionary];
     record[@"window"] = @((unsigned long)window);
-    pid_t pid = (pid_t)Cardinal(display, window, "_NET_WM_PID", XA_CARDINAL);
+    pid_t pid = MenuProcessNamedByWindow((pid_t)Cardinal(display, window, "_NET_WM_PID",
+                                                         XA_CARDINAL));
     record[@"pid"] = @((int)pid);
 
     XTextProperty machine;

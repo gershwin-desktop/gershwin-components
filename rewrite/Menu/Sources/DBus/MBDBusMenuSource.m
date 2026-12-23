@@ -16,6 +16,7 @@ NSString *const MBDBusMenuRegistrarName = @"com.canonical.AppMenu.Registrar";
 static NSString *const MBRegistrarPath = @"/com/canonical/AppMenu/Registrar";
 static NSString *const MBMenuInterface = @"com.canonical.dbusmenu";
 static NSString *const MBBusName = @"org.freedesktop.DBus";
+static NSString *const MBNoReply = @"org.freedesktop.DBus.Error.NoReply";
 
 /* Readings refused while a program has not exported yet (Q155): the
    backoff's attempts, and the interval while the window is in front (the
@@ -29,6 +30,13 @@ static NSTimeInterval MBNow(void)
     clock_gettime(CLOCK_MONOTONIC, &now);
     return (NSTimeInterval)now.tv_sec + (NSTimeInterval)now.tv_nsec / 1e9;
 }
+/* How long an opening menu waits for each answer of its program, for the
+   change an answer may announce (Firefox answers at once and fills the
+   menu when it draws its next frame), and how long a program that let it
+   wait in vain is not waited for again. */
+static const NSTimeInterval MBOpeningReplyWait = 0.5;
+static const NSTimeInterval MBOpeningChangeWait = 0.1;
+static const NSTimeInterval MBSilenceLimit = 10.0;
 /* Activations kept while a reading is in flight. */
 enum { MBWaitingLimit = 4 };
 
@@ -445,6 +453,7 @@ static NSString *const MBRegistrarXML =
     unsigned number = [revision isKindOfClass:[NSNumber class]] ? [revision unsignedIntValue] : 0;
     for (MBDBusRegistration *registration in [_registry registrationsOfSender:signal.sender
                                                                          path:signal.path]) {
+        registration.changes++;
         /* The revision already read: an echo of a burst (Q158). */
         if (number != 0 && number == registration.revision && registration.layout != nil
             && !registration.loading) {
@@ -463,6 +472,7 @@ static NSString *const MBRegistrarXML =
         ? arguments[1] : @[];
     for (MBDBusRegistration *registration in [_registry registrationsOfSender:signal.sender
                                                                          path:signal.path]) {
+        registration.changes++;
         if (registration.layout == nil) {
             continue;
         }
@@ -556,6 +566,13 @@ static NSString *const MBRegistrarXML =
     }
 }
 
+/* The id the program uses now for the item token names. */
+- (NSNumber *)idOf:(NSDictionary *)token in:(MBDBusRegistration *)registration
+{
+    return MBDBusLayoutItemAt(registration.layout, token[@"titles"], token[@"places"])
+        ?: token[@"id"];
+}
+
 - (void)activate:(MBMenuNode *)item forWindow:(unsigned long)window timestamp:(uint32_t)timestamp
 {
     NSDictionary *token = [item.token isKindOfClass:[NSDictionary class]] ? item.token : nil;
@@ -571,7 +588,7 @@ static NSString *const MBRegistrarXML =
     }
     NSString *service = registration != nil ? registration.service : token[@"service"];
     NSString *path = registration != nil ? registration.path : token[@"path"];
-    NSNumber *itemId = MBDBusLayoutItemAtTitles(registration.layout, token[@"titles"]) ?: token[@"id"];
+    NSNumber *itemId = [self idOf:token in:registration];
     [_bus call:service path:path interface:MBMenuInterface method:@"Event" signature:@"isvu"
         arguments:@[ itemId, @"clicked", @"", @(timestamp) ]
         reply:^(MBDBusMessage *reply, NSString *error) {
@@ -599,22 +616,108 @@ static NSString *const MBRegistrarXML =
         || ![token[@"id"] isKindOfClass:[NSNumber class]]) {
         return;
     }
-    NSNumber *item = MBDBusLayoutItemAtTitles(registration.layout, token[@"titles"]) ?: token[@"id"];
+    NSNumber *item = [self idOf:token in:registration];
     __weak MBDBusMenuSource *weakSelf = self;
     [self fetchChildrenOf:item of:registration force:[submenu.children count] == 0
                     reply:^(id subtree) {
-                        MBDBusMenuSource *me = weakSelf;
-                        if (subtree == nil || me == nil || ![me->_registry isCurrent:registration]
-                            || registration.loading) {
-                            return;
-                        }
-                        id changed = MBDBusLayoutReplacingChildren(registration.layout, item,
-                                                                   subtree);
-                        if (changed != registration.layout) {
-                            registration.layout = changed;
-                            [me postMenuOf:registration];
-                        }
+                        [weakSelf put:subtree into:item of:registration];
                     }];
+}
+
+/* The children of item read again, unless the whole menu is being read. */
+- (void)put:(id)subtree into:(NSNumber *)item of:(MBDBusRegistration *)registration
+{
+    if (subtree == nil || ![_registry isCurrent:registration] || registration.loading) {
+        return;
+    }
+    id changed = MBDBusLayoutReplacingChildren(registration.layout, item, subtree);
+    if (![changed isEqual:registration.layout]) {
+        registration.layout = changed;
+        [self postMenuOf:registration];
+    }
+}
+
+- (void)send:(NSString *)event item:(NSNumber *)item of:(MBDBusRegistration *)registration
+       reply:(MBDBusReply)reply
+{
+    [_bus call:registration.service path:registration.path interface:MBMenuInterface
+        method:@"Event" signature:@"isvu" arguments:@[ item, event, @"", @0 ] reply:reply];
+}
+
+/* Serves the bus until done; a program that takes longer is not waited
+   for again until it answers or some time has passed. */
+- (BOOL)waitFor:(MBDBusRegistration *)registration until:(BOOL (^)(void))done
+{
+    if ([_bus serveUntil:done within:MBOpeningReplyWait]) {
+        return YES;
+    }
+    registration.silentUntil = MBNow() + MBSilenceLimit;
+    return NO;
+}
+
+- (void)openSubmenu:(MBMenuNode *)submenu forWindow:(unsigned long)window
+{
+    NSDictionary *token = [submenu.token isKindOfClass:[NSDictionary class]] ? submenu.token : nil;
+    MBDBusRegistration *registration = [_registry registrationForWindow:window];
+    if (registration.layout == nil || ![token[@"id"] isKindOfClass:[NSNumber class]]
+        || MBNow() < registration.silentUntil
+        || ![self waitFor:registration until:^BOOL { return !registration.loading; }]) {
+        return;
+    }
+    NSNumber *item = [self idOf:token in:registration];
+    NSUInteger known = registration.changes;
+    __block int answers = 0;
+    __block BOOL filled = NO;
+    void (^answered)(NSString *) = ^(NSString *error) {
+        answers++;
+        if (![error isEqualToString:MBNoReply]) {
+            registration.silentUntil = 0;
+        }
+    };
+    [_bus call:registration.service path:registration.path interface:MBMenuInterface
+        method:@"AboutToShow" signature:@"i" arguments:@[ item ]
+        reply:^(MBDBusMessage *reply, NSString *error) {
+            id needs = [reply.arguments firstObject];
+            filled = [needs isKindOfClass:[NSNumber class]] && [needs boolValue];
+            answered(error);
+        }];
+    [self send:@"opened" item:item of:registration
+         reply:^(MBDBusMessage *reply, NSString *error) {
+             answered(error);
+         }];
+    if (![self waitFor:registration until:^BOOL { return answers == 2; }]) {
+        return;
+    }
+    [_bus serveUntil:^BOOL { return filled || registration.changes != known; }
+              within:MBOpeningChangeWait];
+    if (registration.loading) {
+        /* The change made the whole menu be read again. */
+        [self waitFor:registration until:^BOOL { return !registration.loading; }];
+        return;
+    }
+    /* Read without a word from the program too: Electron fills the menu
+       and says that nothing changed. */
+    __block BOOL read = NO;
+    __weak MBDBusMenuSource *weakSelf = self;
+    [_bus call:registration.service path:registration.path interface:MBMenuInterface
+        method:@"GetLayout" signature:@"iias" arguments:@[ item, @(-1), @[] ]
+        reply:^(MBDBusMessage *reply, NSString *error) {
+            NSArray *values = reply.arguments;
+            read = YES;
+            [weakSelf put:[values count] >= 2 ? values[1] : nil into:item of:registration];
+        }];
+    [self waitFor:registration until:^BOOL { return read || registration.loading; }];
+}
+
+/* Firefox keeps rebuilding an opened menu on every change until it is told
+   that the menu was closed. */
+- (void)closeSubmenu:(MBMenuNode *)submenu forWindow:(unsigned long)window
+{
+    NSDictionary *token = [submenu.token isKindOfClass:[NSDictionary class]] ? submenu.token : nil;
+    MBDBusRegistration *registration = [_registry registrationForWindow:window];
+    if (registration != nil && [token[@"id"] isKindOfClass:[NSNumber class]]) {
+        [self send:@"closed" item:[self idOf:token in:registration] of:registration reply:nil];
+    }
 }
 
 - (void)windowGone:(unsigned long)window
@@ -626,7 +729,7 @@ static NSString *const MBRegistrarXML =
 
 #pragma mark - X properties
 
-static NSString *MBReadString(Display *display, Window window, const char *name)
+NSString *MBDBusMenuWindowText(Display *display, unsigned long window, const char *name)
 {
     Atom atom = XInternAtom(display, name, True);
     if (atom == None) {
@@ -652,8 +755,8 @@ static NSString *MBReadString(Display *display, Window window, const char *name)
 BOOL MBDBusMenuReadWindowProperties(Display *display, unsigned long window,
                                     NSString **service, NSString **path)
 {
-    NSString *foundService = MBReadString(display, (Window)window, "_KDE_NET_WM_APPMENU_SERVICE_NAME");
-    NSString *foundPath = MBReadString(display, (Window)window, "_KDE_NET_WM_APPMENU_OBJECT_PATH");
+    NSString *foundService = MBDBusMenuWindowText(display, window, "_KDE_NET_WM_APPMENU_SERVICE_NAME");
+    NSString *foundPath = MBDBusMenuWindowText(display, window, "_KDE_NET_WM_APPMENU_OBJECT_PATH");
     if (foundService == nil || foundPath == nil) {
         return NO;
     }

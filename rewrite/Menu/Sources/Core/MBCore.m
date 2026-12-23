@@ -29,6 +29,17 @@ static const NSUInteger MBAskedWindowsLimit = 512;
 @implementation MBRegistration
 @end
 
+/* A program that exports its menus in several ways shows the native ones,
+   else those of a DBusMenu (Q100). */
+enum { MBOwnMenus = 2 };
+static int Precedence(NSString *source)
+{
+    if ([source isEqualToString:@"gtkMenus"]) {
+        return 0;
+    }
+    return [source isEqualToString:@"dbusmenu"] ? 1 : MBOwnMenus;
+}
+
 /* The facts of one event, gathered once (Q017): the focus report and what
    the sources registered. */
 @interface MBCoreFacts : NSObject <MBBarFacts>
@@ -262,7 +273,7 @@ static const NSUInteger MBAskedWindowsLimit = 512;
                title:(NSString **)title
 {
     MBMenuNode *root = MBNormalizeMenuForBar(registration.menu,
-                                             ![registration.source isEqualToString:@"dbusmenu"],
+                                             Precedence(registration.source) == MBOwnMenus,
                                              record, [self nameForPolicy:record]);
     *title = root.title;
     return root.children ?: @[];
@@ -341,10 +352,7 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     registration.source = source;
     MBRegistration *existing = window != 0
         ? (_windowMenus[@(window)] ?: [_goneWindows heldForWindow:window]) : nil;
-    if ([source isEqualToString:@"dbusmenu"] && existing != nil
-        && ![existing.source isEqualToString:@"dbusmenu"]) {
-        /* A program that exports its menus both ways shows the native ones
-           (Q100). */
+    if (existing != nil && Precedence(source) < Precedence(existing.source)) {
         return;
     }
     if (window != 0 && [_goneWindows hold:registration forWindow:window]) {
@@ -461,6 +469,8 @@ static const NSUInteger MBAskedWindowsLimit = 512;
         ? MBMenuDiff(_shownMenus, menus) : MBMenuChangeStructure;
     if (change == MBMenuChangeStates) {
         _shownMenus = menus;
+        /* What was held is older than this. */
+        _heldMenus = nil;
         MenuInspectorNote(@"menu", @{@"window": @(_state.window), @"states": @YES});
         [self.delegate core:self patchMenus:menus];
         return;
@@ -582,7 +592,9 @@ static const NSUInteger MBAskedWindowsLimit = 512;
 {
     unsigned long window = [record[@"window"] unsignedLongValue];
     pid_t pid = (pid_t)[record[@"pid"] intValue];
-    if (window == 0 || pid <= 0 || pid == getpid() || _windowMenus[@(window)] != nil
+    /* A program in a sandbox has no process number here, but its window's
+       properties name its menus. */
+    if (window == 0 || pid == getpid() || _windowMenus[@(window)] != nil
         || [_askedWindows containsObject:@(window)]) {
         return;
     }
@@ -633,6 +645,30 @@ static const NSUInteger MBAskedWindowsLimit = 512;
     }
     MBCoreFacts *facts = [[MBCoreFacts alloc] initWithReport:_report core:self];
     [self run:MBBarPlanForWindowGone(_state, window, facts) facts:facts depth:0];
+}
+
+/* The submenu in menus that shows what node does, by its place in the
+   program's own menus. */
+static MBMenuNode *SubmenuLike(MBMenuNode *node, NSArray *menus)
+{
+    NSDictionary *token = node.token;
+    for (MBMenuNode *menu in menus) {
+        NSDictionary *own = [menu.token isKindOfClass:[NSDictionary class]] ? menu.token : nil;
+        if (menu.children != nil && [own[@"titles"] isEqual:token[@"titles"]]
+            && [own[@"places"] isEqual:token[@"places"]]) {
+            return menu;
+        }
+        MBMenuNode *found = SubmenuLike(node, menu.children);
+        if (found != nil) {
+            return found;
+        }
+    }
+    return nil;
+}
+
+- (NSArray *)currentChildrenOf:(MBMenuNode *)submenu
+{
+    return SubmenuLike(submenu, _heldMenus ?: _shownMenus).children;
 }
 
 - (void)barMenuBeganTracking

@@ -12,6 +12,8 @@
    object is the node whose items it shows (a DBusMenu source asks its
    program to fill it, Q168). */
 extern NSString *const MBDropdownWillOpenNotification;
+/* The same once it was closed. */
+extern NSString *const MBDropdownDidCloseNotification;
 
 /* The titles on the bar: a horizontal NSMenuView, as the old Menu's
  * AppMenuView, inside the bar's one opaque view.  The bar view paints the
@@ -44,7 +46,7 @@ NSMenu *MBBarMenuFromNodes(NSString *title, NSArray *nodes, id target, SEL actio
 void MBPatchMenuStates(NSMenu *menu, NSArray *nodes);
 
 /* Reads the items of a submenu when it opens, for a submenu whose folder
-   changes while the bar stays: given the node of a submenu about to open,
+   or program changes it while the bar stays: given the node of a submenu about to open,
    its items now, or nil to show the node's own (Q444).  Set once at the
    start. */
 void MBBarSetChildrenReader(NSArray *(^reader)(MBMenuNode *node));
