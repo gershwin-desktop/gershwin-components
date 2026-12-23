@@ -34,4 +34,7 @@
    other items as well. */
 - (void)openPreferencePane:(NSString *)paneName;
 
+/* Opens a web page in the user's browser; returns at once. */
+- (void)openURLInBrowser:(NSURL *)url;
+
 @end

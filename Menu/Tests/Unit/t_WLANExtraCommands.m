@@ -23,11 +23,35 @@
 - (void) turnWLANOn: (id)sender;
 - (void) turnWLANOff: (id)sender;
 - (void) disconnectNetwork: (id)sender;
+- (void) tick;
 @end
 
 static NSMutableArray *commands = nil;
 static NSUInteger commandsOnMainThread = 0;
 static NSUInteger refreshesAfterCommands = 0;
+
+/* The joined network and what the portal probe answers about it. */
+static WLAN *joined = nil;
+static NSString *portalURL = nil;
+static BOOL portalFound = NO;
+static NSUInteger probes = 0;
+static NSMutableArray *openedURLs = nil;
+
+/* The extra's way to the menu bar, noting what it asks to be opened. */
+@interface FakeContext : NSObject
+@end
+@implementation FakeContext
+- (void) invalidatePresentation
+{
+}
+- (void) invalidateWidth
+{
+}
+- (void) openURLInBrowser: (NSURL *)url
+{
+  [openedURLs addObject: [url absoluteString]];
+}
+@end
 
 static void Note(NSString *command)
 {
@@ -83,7 +107,7 @@ static NSUInteger CommandCount(void)
 }
 - (id) connectedWLAN
 {
-  return nil;
+  return joined;
 }
 - (BOOL) setWLANEnabled: (BOOL)enabled
 {
@@ -112,6 +136,17 @@ static NSUInteger CommandCount(void)
 @interface CaptivePortalDetector : NSObject
 @end
 @implementation CaptivePortalDetector
++ (void) checkForCaptivePortalWithCompletion:
+  (void (^)(BOOL, NSString *))completion
+{
+  probes++;
+  completion(portalFound, portalURL);
+}
++ (void) checkForCaptivePortalForceWithCompletion:
+  (void (^)(BOOL, NSString *))completion
+{
+  [self checkForCaptivePortalWithCompletion: completion];
+}
 @end
 @interface NetworkAccessPointPanel : NSObject
 @end
@@ -141,6 +176,20 @@ static void RunMainUntil(NSUInteger count, NSTimeInterval timeout)
       [[NSRunLoop currentRunLoop] runMode: NSDefaultRunLoopMode
                                beforeDate: [NSDate dateWithTimeIntervalSinceNow: 0.05]];
     }
+}
+
+static void RunMainFor(NSTimeInterval interval);
+
+/* The bar ticks every extra; every fifth tick reads the WLAN state. */
+static void Refresh(WLANExtra *extra)
+{
+  int i;
+
+  for (i = 0; i < 5; i++)
+    {
+      [(id)extra tick];
+    }
+  RunMainFor(0.3);
 }
 
 static void RunMainFor(NSTimeInterval interval)
@@ -193,6 +242,29 @@ int main(void)
   RunMainFor(0.3);
   PASS(alertsMade == 1, "a connection that failed still shows one");
   END_SET("a cancelled password dialog")
+
+  START_SET("a login page found while joined by itself")
+  openedURLs = [NSMutableArray new];
+  FakeContext *context = [FakeContext new];
+  [extra setContext: (id)context];
+  joined = [WLAN new];
+  [joined setSsid: @"Cafe network"];
+  portalFound = YES;
+  Refresh(extra);
+  PASS([openedURLs count] == 0, "a portal that names no page opens nothing");
+  portalURL = @"http://portal.example.net/login";
+  Refresh(extra);
+  PASS([openedURLs isEqual: (@[ @"http://portal.example.net/login" ])],
+       "a later refresh asks again and opens the page in the browser");
+  Refresh(extra);
+  PASS([openedURLs count] == 1, "the page is opened once per network");
+  portalFound = NO;
+  [joined setSsid: @"Home network"];
+  Refresh(extra);
+  NSUInteger before = probes;
+  Refresh(extra);
+  PASS(probes == before, "a network that reaches the Internet is not probed again");
+  END_SET("a login page found while joined by itself")
 
   [extra menuExtraWillUnload];
   [extra release];

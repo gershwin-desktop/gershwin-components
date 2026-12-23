@@ -13,11 +13,6 @@ static NSString *ConfigKey(NSString *key)
     return [CONFIG_PREFIX stringByAppendingString: key];
 }
 
-/* What a running GNUstep application answers over DO (GSServicesManager). */
-@protocol BMApplicationURLOpening
-- (BOOL)application:(NSApplication *)app openURL:(NSURL *)url;
-@end
-
 @interface BuildMonitorExtra () <NSWindowDelegate>
 {
     GSMenuExtraContext *_context;
@@ -752,43 +747,7 @@ static NSString *ConfigKey(NSString *key)
     if ([parts count] == 2) {
         NSString *urlStr = [NSString stringWithFormat: @"https://github.com/%@/%@/actions",
                              parts[0], parts[1]];
-        [self openURLInBrowser: [NSURL URLWithString: urlStr]];
-    }
-}
-
-/* Hand the URL to the running Workspace over DO.  Workspace resolves the
-   user's default browser itself (mime-apps rules and the browser's desktop
-   file), which NSWorkspace openURL: cannot do for plain browsers: it
-   launches the handler with -GSOpenURL, which they ignore, and the scheme
-   map lists no browser.  The call runs off the main thread because Workspace
-   may answer slowly or show an alert, and the menu must never freeze. */
-- (void)openURLInBrowser:(NSURL *)url
-{
-    if (!url) return;
-    [NSThread detachNewThreadSelector: @selector(sendURLToWorkspace:)
-                             toTarget: self
-                           withObject: url];
-}
-
-- (void)sendURLToWorkspace:(NSURL *)url
-{
-    @autoreleasepool {
-        BOOL opened = NO;
-        @try {
-            id<BMApplicationURLOpening> workspace = (id)[NSConnection
-                rootProxyForConnectionWithRegisteredName: @"Workspace"
-                                                    host: @""];
-            opened = (workspace != nil)
-                && [workspace application: nil openURL: url];
-        } @catch (NSException *e) {
-            NSLog(@"BuildMonitorExtra: Workspace failed to open %@: %@",
-                  [url absoluteString], e);
-        }
-        if (!opened) {
-            NSLog(@"BuildMonitorExtra: could not open %@ through Workspace",
-                  [url absoluteString]);
-            NSBeep();
-        }
+        [_context openURLInBrowser: [NSURL URLWithString: urlStr]];
     }
 }
 

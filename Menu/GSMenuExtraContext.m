@@ -7,6 +7,11 @@
 #import "GSMenuExtraContext.h"
 #import "MenuExtraManager.h"
 
+/* The part of the Workspace's Distributed Objects interface used here. */
+@protocol GSMenuExtraURLOpening
+- (BOOL)application:(NSApplication *)app openURL:(NSURL *)url;
+@end
+
 @implementation GSMenuExtraContext
 
 - (instancetype)initWithManager:(MenuExtraManager *)manager
@@ -68,6 +73,42 @@
     } @catch (NSException *e) {
         NSLog(@"Menu: could not open the %@ pane: %@", paneName, e);
         NSBeep();
+    }
+}
+
+/* Hand the URL to the running Workspace over DO.  Workspace resolves the
+   user's default browser itself (mime-apps rules and the browser's desktop
+   file), which NSWorkspace openURL: cannot do for plain browsers: it
+   launches the handler with -GSOpenURL, which they ignore, and the scheme
+   map lists no browser.  The call runs off the main thread because Workspace
+   may answer slowly or show an alert, and the menu must never freeze. */
+- (void)openURLInBrowser:(NSURL *)url
+{
+    if (!url) {
+        return;
+    }
+    [NSThread detachNewThreadSelector:@selector(sendURLToWorkspace:)
+                             toTarget:self
+                           withObject:url];
+}
+
+- (void)sendURLToWorkspace:(NSURL *)url
+{
+    @autoreleasepool {
+        BOOL opened = NO;
+        @try {
+            id<GSMenuExtraURLOpening> workspace = (id)[NSConnection
+                rootProxyForConnectionWithRegisteredName:@"Workspace"
+                                                    host:@""];
+            opened = (workspace != nil)
+                && [workspace application:nil openURL:url];
+        } @catch (NSException *e) {
+            NSLog(@"Menu: Workspace failed to open %@: %@", [url absoluteString], e);
+        }
+        if (!opened) {
+            NSLog(@"Menu: could not open %@ through Workspace", [url absoluteString]);
+            NSBeep();
+        }
     }
 }
 

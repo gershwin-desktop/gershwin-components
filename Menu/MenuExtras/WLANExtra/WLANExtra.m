@@ -227,35 +227,7 @@ static NSString *findTool(NSString *name)
 
     [self invalidateIfIconChangedFrom:oldIcon];
 
-    // Captive portal / internet connectivity check on WLAN SSID change
-    NSString *currentSSID = [_connectedWLAN ssid];
-    if (currentSSID && ![currentSSID isEqualToString:_previousConnectedSSID]) {
-        _previousConnectedSSID = currentSSID;
-        _captivePortalAlertShownSSID = nil;
-        _hasInternetAccess = NO;
-        [_context invalidatePresentation];
-        [CaptivePortalDetector checkForCaptivePortalWithCompletion:^(BOOL isCaptive, NSString *redirectURL) {
-            _hasInternetAccess = !isCaptive;
-            [NSObject cancelPreviousPerformRequestsWithTarget:self
-                                                     selector:@selector(deferredInvalidatePresentation)
-                                                       object:nil];
-            [self performSelector:@selector(deferredInvalidatePresentation)
-                     withObject:nil
-                     afterDelay:0];
-            if (isCaptive && redirectURL
-                && ![_captivePortalAlertShownSSID isEqualToString:currentSSID]) {
-                _captivePortalAlertShownSSID = currentSSID;
-                [NSObject cancelPreviousPerformRequestsWithTarget:self
-                                                         selector:@selector(showCaptivePortalAlert:)
-                                                           object:nil];
-                [self performSelector:@selector(showCaptivePortalAlert:)
-                         withObject:redirectURL
-                         afterDelay:0];
-            }
-        }];
-    } else if (!currentSSID) {
-        _previousConnectedSSID = nil;
-    }
+    [self checkPortal:NO];
 }
 
 #pragma mark - Actions
@@ -901,34 +873,8 @@ static NSString *findTool(NSString *name)
             _signalStrength = signal;
         }
     }
-    /* Joining the same network again later checks it for a captive portal
-       anew, as updateState does. */
-    if (_connectedWLAN == nil) {
-        _previousConnectedSSID = nil;
-    }
-
     [self invalidateIfIconChangedFrom:oldIcon];
-
-    // Re-check internet / captive portal status when the menu was opened.
-    // Force-check bypasses the 60s rate limiter - the user explicitly
-    // asked for fresh data by opening the menu.
-    NSString *menuOpenSSID = [_connectedWLAN ssid];
-    if (forMenuOpen && menuOpenSSID) {
-        _hasInternetAccess = NO;
-        [CaptivePortalDetector checkForCaptivePortalForceWithCompletion:^(BOOL isCaptive, NSString *redirectURL) {
-            self->_hasInternetAccess = !isCaptive;
-            if (isCaptive && redirectURL
-                && ![self->_captivePortalAlertShownSSID isEqualToString:menuOpenSSID]) {
-                self->_captivePortalAlertShownSSID = menuOpenSSID;
-                [NSObject cancelPreviousPerformRequestsWithTarget:self
-                                                         selector:@selector(showCaptivePortalAlert:)
-                                                           object:nil];
-                [self performSelector:@selector(showCaptivePortalAlert:)
-                         withObject:redirectURL
-                         afterDelay:0];
-            }
-        }];
-    }
+    [self checkPortal:forMenuOpen];
 }
 
 #pragma mark - Captive Portal
@@ -938,12 +884,58 @@ static NSString *findTool(NSString *name)
     [_context invalidatePresentation];
 }
 
+/* Every refresh asks, not only a change of network: joining by itself never
+   passes through the menu, and right after joining the network may not
+   answer yet, so the probe (which limits its own rate) is repeated until
+   the Internet is reached or the login page has been opened. */
+- (void)checkPortal:(BOOL)forMenuOpen
+{
+    NSString *ssid = [_connectedWLAN ssid];
+    if (ssid == nil) {
+        _previousConnectedSSID = nil;
+        return;
+    }
+    if (![ssid isEqualToString:_previousConnectedSSID]) {
+        _previousConnectedSSID = ssid;
+        _captivePortalAlertShownSSID = nil;
+        _hasInternetAccess = NO;
+    } else if (!forMenuOpen
+               && (_hasInternetAccess || [ssid isEqualToString:_captivePortalAlertShownSSID])) {
+        return;
+    }
+    void (^done)(BOOL, NSString *) = ^(BOOL isCaptive, NSString *redirectURL) {
+        if (![ssid isEqualToString:self->_previousConnectedSSID]) {
+            return;
+        }
+        self->_hasInternetAccess = !isCaptive;
+        [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                                 selector:@selector(deferredInvalidatePresentation)
+                                                   object:nil];
+        [self performSelector:@selector(deferredInvalidatePresentation)
+                   withObject:nil
+                   afterDelay:0];
+        if (isCaptive && redirectURL
+            && ![self->_captivePortalAlertShownSSID isEqualToString:ssid]) {
+            self->_captivePortalAlertShownSSID = ssid;
+            [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                                     selector:@selector(showCaptivePortalAlert:)
+                                                       object:nil];
+            [self performSelector:@selector(showCaptivePortalAlert:)
+                       withObject:redirectURL
+                       afterDelay:0];
+        }
+    };
+    /* The user asked by opening the menu, so the rate limit is skipped. */
+    if (forMenuOpen) {
+        [CaptivePortalDetector checkForCaptivePortalForceWithCompletion:done];
+    } else {
+        [CaptivePortalDetector checkForCaptivePortalWithCompletion:done];
+    }
+}
+
 - (void)captivePortalOpenURL:(NSString *)url
 {
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/usr/bin/env"];
-    [task setArguments:@[@"open", url]];
-    [task launch];
+    [_context openURLInBrowser:[NSURL URLWithString:url]];
 }
 - (void)showCaptivePortalAlert:(NSString *)redirectURL
 {
