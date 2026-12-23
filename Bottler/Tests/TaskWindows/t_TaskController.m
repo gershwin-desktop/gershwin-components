@@ -154,9 +154,13 @@ static NSButton *buttonIn(NSView *view)
 
 static void sendKey(NSWindow *window, NSString *characters)
 {
-    [window sendEvent:[NSEvent keyEventWithType:NSKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
+    NSEvent *event = [NSEvent keyEventWithType:NSKeyDown location:NSZeroPoint modifierFlags:0 timestamp:0
         windowNumber:[window windowNumber] context:nil characters:characters charactersIgnoringModifiers:characters
-        isARepeat:NO keyCode:0]];
+        isARepeat:NO keyCode:0];
+    /* The way the application hands on a key. */
+    if (![window performKeyEquivalent:event]) {
+        [window sendEvent:event];
+    }
 }
 
 int main(void)
