@@ -1,0 +1,71 @@
+# Programs tested with the global menu bar
+
+One list for all sessions and all kinds of programs. Every program we test, for whatever
+reason, gets a row: do its menus show in Menu, and if not, why.
+
+With Menu running, check:
+
+- The menus are in the menu bar, and the bar is gone from the window.
+- A command chosen in the menu bar works, and so does a shortcut.
+- Disabled items and check marks are right.
+- After the program was killed, its menus are gone.
+
+Result is one of:
+
+- **Yes**: the menus are in the menu bar and gone from the window.
+- **Yes, bar stays**: they are in the menu bar and in the window too.
+- **Partly**: something is missing, see Notes.
+- **No**: Notes says what draws the menus and what is known about a way to get them.
+- **Open**: tried without Menu running, or only read, so the menu bar itself was not seen.
+
+"-" means not recorded. How it works, and the limits of each toolkit, are in
+`ToolkitModules/README.md`; for Windows programs in `../WINDOWS-APPS-PLAN.md`, section 13.
+Do not repeat them here. Keep the rows sorted by name; a new test of a program replaces its row.
+
+## Programs for Linux and the BSDs
+
+| Program | Version | Toolkit | Result | Notes | Date |
+| --- | --- | --- | --- | --- | --- |
+| Chrome (Flatpak) | - | Chromium | No | the package may not talk to the menu registrar; the user can grant it | 2026-12-23 |
+| DesignCraft | 0.23.0 | egui | No | left out on purpose: its control server asks for no token | 2026-12-23 |
+| FigCraft | 0.21.0 | egui | No | left out on purpose: opens an empty file when its control server is on | 2026-12-23 |
+| Firefox | 153 | own, D-Bus menus | Partly | needs libdbusmenu; disabled items are missing, check marks can be late | 2026-12-23 |
+| Firefox (Flatpak) | - | own, D-Bus menus | No | no permission for the registrar and no libdbusmenu in the sandbox | 2026-12-23 |
+| git gui | - | Tk | Yes | one pixel of the bar stays | 2026-12-23 |
+| gitk | - | Tk | Yes | one pixel of the bar stays | 2026-12-23 |
+| GridCraft | 0.20.0 | egui | Yes, bar stays | ribbon as menus; some check marks missing | 2026-12-23 |
+| IDLE | 3.13 | Tk | Yes | one pixel of the bar stays; shortcuts are shown, the program handles them | 2026-12-23 |
+| Kate (Flatpak) | - | Qt | - | hands its menus over by D-Bus; whether the bar stays is not recorded | 2026-12-23 |
+| KCalc (Flatpak) | - | Qt | - | as Kate | 2026-12-23 |
+| OBS Studio (Flatpak) | - | Qt | No | the package may not talk to the menu registrar; the user can grant it | 2026-12-23 |
+| Obsidian (Flatpak) | - | Electron | No | as OBS Studio | 2026-12-23 |
+| PhotoCraft | 0.24.6 | egui | Yes | the window manager hides the row; Place Embedded opens the menu in the window | 2026-12-23 |
+| qBittorrent (Flatpak) | - | Qt | - | as Kate | 2026-12-23 |
+| Signal (Flatpak) | - | Electron | - | as Kate | 2026-12-23 |
+| VectorCraft | 0.27.0 | egui | Yes, bar stays | no separators; some check marks missing | 2026-12-23 |
+| WordCraft | 0.21.0 | egui | Yes, bar stays | ribbon as menus; some check marks missing | 2026-12-23 |
+
+## Windows programs (made into applications by Bottler)
+
+| Program | Version | Toolkit | Result | Notes | Date |
+| --- | --- | --- | --- | --- | --- |
+| 7-Zip | - | Windows menus | Yes | | 2026-12-22 |
+| AkelPad | - | Windows menus | Yes | | 2026-12-22 |
+| Audacity | 4 | - | No | no Windows menu to read | 2026-12-22 |
+| Code::Blocks | - | Windows menus | Yes | seen with the version of the helper before the present one | 2026-12-22 |
+| Double Commander | - | Windows menus | Yes | | 2026-12-22 |
+| Firefox | - | own | No | no Windows menu to read | 2026-12-22 |
+| foobar2000 | - | - | No | no Windows menu to read | 2026-12-22 |
+| GIMP | - | GTK | No | no Windows menu to read | 2026-12-22 |
+| HeidiSQL | - | Windows menus | Yes | no menu anywhere in 1 of 8 starts, cause unknown | 2026-12-22 |
+| IrfanView | - | Windows menus | Yes | | 2026-12-22 |
+| KeePass | - | .NET | Partly | prototype: menu partly readable, the bar cannot be hidden | 2026-12-22 |
+| LeoCAD | 26.09 | Qt 6 | Open | draws its own bar; started with `-platform windows:menus=native` it makes Windows menus and the row leaves the window | 2026-12-23 |
+| MPC-HC | - | Windows menus | Yes | | 2026-12-22 |
+| Notepad++ | - | Windows menus | Yes | command, shortcut and disabled items checked | 2026-12-22 |
+| SumatraPDF | - | - | No | no Windows menu to read | 2026-12-22 |
+| TinyCAD | 3.00.04 | MFC | Yes | reported by the user; details not checked | 2026-12-23 |
+| VLC | - | Qt | Partly | prototype: menu partly readable, the bar cannot be hidden; try the option of LeoCAD | 2026-12-22 |
+| VSCodium | - | Electron | No | no Windows menu to read | 2026-12-22 |
+| WinDirStat | - | Windows menus | Yes | | 2026-12-22 |
+| WinSCP | - | - | Partly | prototype: menu partly readable, the bar cannot be hidden | 2026-12-22 |
