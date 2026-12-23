@@ -43,6 +43,8 @@ int main(void)
     putFile(root, @"extra/part.txt", @"extra");
     run(root, @[@"tar", @"-cJf", @"wine.tar.xz", @"wine-1.0-amd64"]);
     run([root stringByAppendingPathComponent:@"extra"], @[@"tar", @"-cJf", @"../extra.tar.xz", @"."]);
+    putFile(root, @"second/other.txt", @"second");
+    run([root stringByAppendingPathComponent:@"second"], @[@"tar", @"-cJf", @"../second.tar.xz", @"."]);
     TestHTTPServer *server = [[TestHTTPServer alloc] initWithHandler:
         ^NSData *(NSString *path, NSDictionary *headers) {
             (void)headers;
@@ -58,6 +60,8 @@ int main(void)
     NSArray *parts = @[partFor(wineArchive, [base stringByAppendingString:@"/wine.tar.xz"], @""),
                        partFor([root stringByAppendingPathComponent:@"extra.tar.xz"],
                                [base stringByAppendingString:@"/extra.tar.xz"], @"share/wine/extra"),
+                       partFor([root stringByAppendingPathComponent:@"second.tar.xz"],
+                               [base stringByAppendingString:@"/second.tar.xz"], @"share/wine/extra"),
                        partFor([root stringByAppendingPathComponent:@"abc"],
                                [base stringByAppendingString:@"/abc"], @"share/bottler/tool")];
 
@@ -92,6 +96,8 @@ int main(void)
                "the folder of the archive is left out");
     PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/wine/extra/part.txt"]),
                @"extra", "a further part goes to its place");
+    PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/wine/extra/other.txt"]),
+               @"second", "and shares it with another one");
     PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/bottler/tool"]),
                @"abc", "a part that is no archive is stored as it is");
     PASS([[[fm contentsOfDirectoryAtPath:directory error:NULL]

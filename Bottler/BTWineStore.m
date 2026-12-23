@@ -193,7 +193,6 @@ static long long nanosecondsOfChange(const struct stat *info)
     NSString *unpacked = [work stringByAppendingPathComponent:@"unpacked"];
     NSString *folder = [part objectForKey:@"Folder"];
     NSString *root = [work stringByAppendingPathComponent:@"wine"];
-    BOOL isWine = [folder length] == 0;
     if (![[archive pathExtension] isEqual:@"xz"]) {
         NSString *file = [root stringByAppendingPathComponent:folder];
         return [fm createDirectoryAtPath:[file stringByDeletingLastPathComponent]
@@ -202,27 +201,22 @@ static long long nanosecondsOfChange(const struct stat *info)
                                    error:error]
             && [fm moveItemAtPath:archive toPath:file error:error];
     }
+    if ([folder length] > 0) {
+        return [self unpackArchive:archive intoFolder:[root stringByAppendingPathComponent:folder] error:error];
+    }
     if (![self unpackArchive:archive intoFolder:unpacked error:error]) {
         return NO;
     }
-    if (isWine) {
-        /* The archive holds one folder named after the build. */
-        NSArray *contents = [fm contentsOfDirectoryAtPath:unpacked error:error];
-        if ([contents count] != 1) {
-            return contents == nil ? NO : fail(error, BTWineStoreErrorUnpack, [NSString stringWithFormat:
-                NSLocalizedString(@"The archive \"%@\" does not hold what was expected.", @"Error with a file name"),
-                [archive lastPathComponent]]);
-        }
-        return [fm moveItemAtPath:[unpacked stringByAppendingPathComponent:[contents objectAtIndex:0]]
-                           toPath:root
-                            error:error];
+    /* The archive of Wine holds one folder named after the build. */
+    NSArray *contents = [fm contentsOfDirectoryAtPath:unpacked error:error];
+    if ([contents count] != 1) {
+        return contents == nil ? NO : fail(error, BTWineStoreErrorUnpack, [NSString stringWithFormat:
+            NSLocalizedString(@"The archive \"%@\" does not hold what was expected.", @"Error with a file name"),
+            [archive lastPathComponent]]);
     }
-    NSString *target = [root stringByAppendingPathComponent:folder];
-    return [fm createDirectoryAtPath:[target stringByDeletingLastPathComponent]
-         withIntermediateDirectories:YES
-                          attributes:nil
-                               error:error]
-        && [fm moveItemAtPath:unpacked toPath:target error:error];
+    return [fm moveItemAtPath:[unpacked stringByAppendingPathComponent:[contents objectAtIndex:0]]
+                       toPath:root
+                        error:error];
 }
 
 - (BOOL)installParts:(NSArray *)parts progress:(BTDownloadProgress)progress error:(NSError **)error
