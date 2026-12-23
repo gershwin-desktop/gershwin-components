@@ -74,9 +74,29 @@ int main(void)
     PASS([[BTProcessList commandLinesInPrefix:[folder stringByAppendingString:@"2"]] count] == 0, "for no other folder");
     [run finish];
     [run runWithArguments:@[] folder:folder error:&error];
+    [task waitUntilExit];
+
+    /* wineserver -k ends what hangs, here with the number it left. */
+    writeScript([bin stringByAppendingPathComponent:@"wineserver"], @"#!/bin/sh\nkill \"$(cat \"$WINEPREFIX/number\")\"\n");
+    writeScript([bin stringByAppendingPathComponent:@"wine"], @"#!/bin/sh\necho $$ > \"$WINEPREFIX/number\"\n"
+        @"echo \"$WINEDLLOVERRIDES\" > \"$WINEPREFIX/overrides\"\nexec sleep 40\n");
+    run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
+    [run setLongestQuiet:4];
+    start = [NSDate date];
+    PASS([run runWithArguments:@[] folder:folder error:&error] && [run isStuck] && ![run succeededWithCodes:nil]
+         && -[start timeIntervalSinceNow] < 15, "one that does nothing is ended");
+    PASS([[NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:@"overrides"]
+                                    encoding:NSUTF8StringEncoding error:NULL] rangeOfString:@"powershell.exe,winedbg.exe=d"].length > 0,
+         "installers do not see the PowerShell that does nothing");
+    writeScript([bin stringByAppendingPathComponent:@"wineserver"], @"#!/bin/sh\nexit 0\n");
+    writeScript([bin stringByAppendingPathComponent:@"wine"], @"#!/bin/sh\n"
+        @"for i in 1 2 3 4 5 6 7 8; do head -c 100000 /dev/zero > \"$WINEPREFIX/file$i\"; sleep 1; done\n");
+    run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
+    [run setLongestQuiet:4];
+    PASS([run runWithArguments:@[] folder:folder error:&error] && ![run isStuck] && [run succeededWithCodes:nil],
+         "one that writes files may take longer");
     PASS([fm removeItemAtPath:[bin stringByAppendingPathComponent:@"wine"] error:NULL]
          && ![run runWithArguments:@[] folder:folder error:&error] && error != nil, "a missing Wine is an error");
-    [task waitUntilExit];
     [fm removeItemAtPath:root error:NULL];
     [pool release];
     return 0;

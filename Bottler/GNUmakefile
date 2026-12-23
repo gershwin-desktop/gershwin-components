@@ -21,11 +21,15 @@ Bottler_OBJC_FILES = \
 	BTCommandLine.m \
 	BTDocumentIcons.m \
 	BTDocumentTypes.m \
+	BTDotNetRuntime.m \
 	BTDownload.m \
+	BTFolderLock.m \
+	BTHangWatch.m \
 	BTIconFile.m \
 	BTInstallation.m \
 	BTInstalledPrograms.m \
 	BTInstallerRun.m \
+	BTListController.m \
 	BTManifest.m \
 	BTPartInstaller.m \
 	BTPartMatcher.m \
@@ -36,29 +40,38 @@ Bottler_OBJC_FILES = \
 	BTProgramFolder.m \
 	BTRegistryText.m \
 	BTShortcut.m \
+	BTTask.m \
+	BTTaskController.m \
+	BTTestedPrograms.m \
 	BTWineLinks.m \
 	BTWineStore.m \
 	BTYAMLReader.m \
-	BTZipFile.m
+	BTZipFile.m \
+	Launcher/BTWindowProcess.m
 
 # The build-tree directory comes first so an uninstalled build links the
 # library it was built with.
-ADDITIONAL_INCLUDE_DIRS += -I../Libraries/CatalogTaskUI
+ADDITIONAL_INCLUDE_DIRS += -ILauncher -I../Libraries/CatalogTaskUI
 ADDITIONAL_LIB_DIRS += -L../Libraries/CatalogTaskUI/obj
-ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3
+ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3 -lX11
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
 Bottler_RESOURCE_FILES = \
 	Resources/Dependencies.plist \
 	Resources/PartRules.plist \
+	Resources/TestedPrograms.plist \
 	Resources/Wine.plist \
 	Launcher/obj/BottlerLauncher
 
 include $(GNUSTEP_MAKEFILES)/application.make
 
-# Every application Bottler makes gets a copy of this program.
+# Every application Bottler makes gets a copy of this program and folder.
 before-all::
 	$(MAKE) -C Launcher
+
+after-all::
+	mkdir -p Bottler.app/Resources/WindowsMenus
+	cp WindowsMenus/Built/* Bottler.app/Resources/WindowsMenus/
 
 after-clean::
 	$(MAKE) -C Launcher clean

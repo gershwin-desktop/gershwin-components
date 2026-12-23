@@ -56,7 +56,7 @@ static NSArray *ItemsForNode(const GadNode *node)
       d[@"keyEquivalent"] = [NSString stringWithUTF8String:child->key] ?: @"";
       d[@"keyEquivalentModifierMask"] = @(child->mods);
       /* GTK programs react to Control, not to the Command shown for it. */
-      if (child->key[0] != '\0')
+      if (child->key[0] != '\0' && !child->key_is_own)
         d[@"shortcutViaMenu"] = @YES;
       if (child->has_submenu)
         d[@"submenu"] = DictionaryForNode(child, title);

@@ -13,12 +13,20 @@ BottlerLauncher_OBJC_FILES = \
 	main.m \
 	BTDesktopRequests.m \
 	BTLaunchArguments.m \
+	BTMenuAnswer.m \
+	BTMenuBridge.m \
+	BTMenuHelper.m \
+	BTMenuStream.m \
+	BTMenuTitle.m \
+	BTMenuWindow.m \
+	BTWindowProcess.m \
 	BTPrefix.m \
 	BTRegistryText.m \
 	BTWineLinks.m \
 	BTWineStore.m \
 	BTDownload.m \
+	BTFolderLock.m \
 	BWToolPath.m
-BottlerLauncher_TOOL_LIBS += -lcrypto -lm
+BottlerLauncher_TOOL_LIBS += -lcrypto -lm -lX11
 
 include $(GNUSTEP_MAKEFILES)/tool.make

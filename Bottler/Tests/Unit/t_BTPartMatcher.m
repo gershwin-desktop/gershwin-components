@@ -59,7 +59,7 @@ int main(void)
         BTPartMatcher *matcher = Matcher(
             @"( { Family = \"C++\"; Title = \"C++ runtime\"; Files = (\"fw140*.dll\", \"cxx140*.dll\");"
             @"    Entries = (\"cxxrun20*\", \"fw140\"); Winget = { \"x86_64\" = \"Example.Cxx.x64\"; }; },"
-            @"  { Family = \"Basic\"; Title = \"Basic runtime\"; Entries = (\"basicrun\"); },"
+            @"  { Family = \"Basic\"; Title = \"Basic runtime\"; Entries = (\"basicrun\"); Megabytes = 317; },"
             @"  { Family = \"Second\"; Title = \"Never reached\"; Files = (\"fw140.dll\"); Entries = (\"fwpattern\"); } )");
         BTPartMatch *match = [matcher matchForFile:@"cxx140.dll" architecture:x86];
         PASS_EQUAL([match verb], @"cxxrun2022", "the newest of a family");
@@ -79,6 +79,10 @@ int main(void)
         PASS(![match isDecided], "but not without a package for the architecture");
         match = [matcher matchForFile:@"basicvm.dll" architecture:x86];
         PASS_EQUAL([match title], @"Basic runtime", "a rule may cover all files of an entry");
+        PASS_EQUAL([match titleWithSize], @"Basic runtime (317 MB)", "a large download is named");
+        match = [BTPartMatch matchWithTitle:@"Small" winget:@"Example.Small" architecture:x64];
+        [match setDownloadSize:3000000];
+        PASS([[match titleWithSize] isEqual:@"Small"] && [match isDecided], "a small one is not");
     END_SET("With rules")
 
     START_SET("The rules Bottler ships")

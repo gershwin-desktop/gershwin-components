@@ -12,6 +12,8 @@
 #import "BTBundleKeys.h"
 #import "BTDesktopRequests.h"
 #import "BTLaunchArguments.h"
+#import "BTMenuBridge.h"
+#import "BTMenuKeys.h"
 #import "BTPrefix.h"
 #import "BTWineLinks.h"
 #import "BTWineStore.h"
@@ -133,7 +135,8 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
 
 /* windowProgram is the file name of the program that has the windows. */
 - (id)initWithPrefix:(BTPrefix *)prefix command:(NSArray *)command folder:(NSString *)folder
-       openArguments:(NSDictionary *)openArguments windowProgram:(NSString *)windowProgram;
+         environment:(NSDictionary *)own openArguments:(NSDictionary *)openArguments
+       windowProgram:(NSString *)windowProgram;
 /* Returns the launcher's exit status once the last process has ended. */
 - (int)runWithArguments:(NSArray *)arguments requests:(BTDesktopRequests *)requests;
 
@@ -142,7 +145,8 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
 @implementation BTRunningProgram
 
 - (id)initWithPrefix:(BTPrefix *)prefix command:(NSArray *)command folder:(NSString *)folder
-       openArguments:(NSDictionary *)openArguments windowProgram:(NSString *)windowProgram
+         environment:(NSDictionary *)own openArguments:(NSDictionary *)openArguments
+       windowProgram:(NSString *)windowProgram
 {
     self = [super init];
     if (self != nil) {
@@ -152,7 +156,9 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
         _openArguments = [openArguments copy];
         _windowProgram = [windowProgram copy];
         NSMutableArray *variables = [NSMutableArray array];
-        NSDictionary *environment = [prefix environmentWithBase:[[NSProcessInfo processInfo] environment]];
+        NSMutableDictionary *base = [NSMutableDictionary dictionaryWithDictionary:own];
+        [base addEntriesFromDictionary:[[NSProcessInfo processInfo] environment]];
+        NSDictionary *environment = [prefix environmentWithBase:base];
         for (NSString *name in environment) {
             [variables addObject:[NSString stringWithFormat:@"%@=%@", name, [environment objectForKey:name]]];
         }
@@ -280,6 +286,7 @@ static int run(BTDesktopRequests *requests)
     BTPrefix *prefix = [[[BTPrefix alloc]
         initWithDirectory:[[bundle resourcePath] stringByAppendingPathComponent:BTWindowsFolderName]
             wineDirectory:[store wineDirectory]] autorelease];
+    [prefix setHiddenLibraries:[info objectForKey:BTHiddenLibrariesKey]];
     NSError *error = nil;
     if (![BTWineLinks pointPrefix:[prefix directory] atWine:[store wineDirectory] error:&error]) {
         return fail([error localizedDescription]);
@@ -315,12 +322,24 @@ static int run(BTDesktopRequests *requests)
         return fail([NSString stringWithUTF8String:strerror(errno)]);
     }
     BTRunningProgram *running = [[[BTRunningProgram alloc] initWithPrefix:prefix command:command folder:folder
+                                                              environment:[info objectForKey:BTEnvironmentKey] ?: @{}
                                                             openArguments:[info objectForKey:BTOpenArgumentsKey]
                                                             windowProgram:windowProgram] autorelease];
     [requests setHandler:running];
+    BTMenuBridge *menus = nil;
+    if ([([info objectForKey:BTGlobalMenuKey] ?: @YES) boolValue]) {
+        menus = [[[BTMenuBridge alloc] initWithPrefix:prefix programs:
+            [[bundle resourcePath] stringByAppendingPathComponent:BTWindowsMenusFolderName]] autorelease];
+        /* The program can be used all the same. */
+        if (![menus startWithError:&error]) {
+            fail([error localizedDescription]);
+        }
+    }
     NSArray *arguments = [[NSProcessInfo processInfo] arguments];
-    return [running runWithArguments:[arguments subarrayWithRange:NSMakeRange(1, [arguments count] - 1)]
-                            requests:requests];
+    int result = [running runWithArguments:[arguments subarrayWithRange:NSMakeRange(1, [arguments count] - 1)]
+                                  requests:requests];
+    [menus stop];
+    return result;
 }
 
 int main(void)

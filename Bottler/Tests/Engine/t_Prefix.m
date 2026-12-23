@@ -47,6 +47,11 @@ int main(void)
          && [environment objectForKey:@"LC_ALL"] == nil, "a UTF-8 locale stays, settings for another Wine go");
     environment = [prefix environmentWithBase:@{ @"LANG": @"de_DE.UTF-8", @"LC_ALL": @"C" }];
     PASS_EQUAL([environment objectForKey:@"LC_ALL"], @"C.UTF-8", "a locale without UTF-8 is replaced");
+    PASS_EQUAL([environment objectForKey:@"WINEDLLOVERRIDES"], @"winemenubuilder.exe=d", "Wine makes no menu entries");
+    [prefix setHiddenLibraries:@[@"speech", @"fax"]];
+    PASS_EQUAL([[prefix environmentWithBase:@{}] objectForKey:@"WINEDLLOVERRIDES"],
+               @"winemenubuilder.exe,speech,fax=d", "libraries can be hidden");
+    [prefix setHiddenLibraries:nil];
     PASS_EQUAL([[prefix environmentWithBase:@{}] objectForKey:@"LC_ALL"], @"C.UTF-8", "as is a missing one");
     PASS(![prefix isRunning], "nothing is running");
 

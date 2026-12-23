@@ -61,9 +61,9 @@ static NSArray *processNumbers(void)
 }
 
 /* These files say that they are empty, so they are read to their end. */
-static NSData *processData(NSString *number, BOOL environment)
+static NSData *processFile(NSString *number, NSString *name)
 {
-    NSString *path = [NSString stringWithFormat:@"/proc/%@/%s", number, environment ? "environ" : "cmdline"];
+    NSString *path = [NSString stringWithFormat:@"/proc/%@/%@", number, name];
     NSFileHandle *file = [NSFileHandle fileHandleForReadingAtPath:path];
     NSData *data = nil;
     @try {
@@ -74,6 +74,30 @@ static NSData *processData(NSString *number, BOOL environment)
     }
     [file closeFile];
     return data;
+}
+
+static NSData *processData(NSString *number, BOOL environment)
+{
+    return processFile(number, environment ? @"environ" : @"cmdline");
+}
+
+static BTProcessWork *workOfProcess(NSString *number)
+{
+    NSString *state = lineOfArguments(processFile(number, @"stat"));
+    NSString *files = lineOfArguments(processFile(number, @"io"));
+    /* The name of the program comes first and may hold anything. */
+    NSRange name = [state rangeOfString:@") " options:NSBackwardsSearch];
+    NSRange written = [files rangeOfString:@"\nwrite_bytes: "];
+    NSArray *values = name.length == 0 ? nil
+        : [[state substringFromIndex:NSMaxRange(name)] componentsSeparatedByString:@" "];
+    if ([values count] < 13 || written.length == 0) {
+        return nil;
+    }
+    BTProcessWork *work = [[[BTProcessWork alloc] init] autorelease];
+    [work setSeconds:([[values objectAtIndex:11] doubleValue] + [[values objectAtIndex:12] doubleValue])
+        / (double)sysconf(_SC_CLK_TCK)];
+    [work setWritten:[[files substringFromIndex:NSMaxRange(written)] longLongValue]];
+    return work;
 }
 
 #else
@@ -112,23 +136,64 @@ static NSData *processData(NSString *number, BOOL environment)
     return systemValue(name, 4);
 }
 
+static BTProcessWork *workOfProcess(NSString *number)
+{
+    int name[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, [number intValue] };
+    NSData *data = systemValue(name, 4);
+    if ([data length] < sizeof(struct kinfo_proc)) {
+        return nil;
+    }
+    const struct kinfo_proc *process = [data bytes];
+    BTProcessWork *work = [[[BTProcessWork alloc] init] autorelease];
+    [work setSeconds:(double)process->ki_runtime / 1000000];
+    [work setWritten:process->ki_rusage.ru_oublock];
+    return work;
+}
+
 #endif
+
+@implementation BTProcessWork
+
+@synthesize seconds = _seconds;
+@synthesize written = _written;
+
+@end
 
 @implementation BTProcessList
 
-+ (NSArray *)commandLinesInPrefix:(NSString *)directory
+/* Command lines by process number, as the system writes that. */
+static NSDictionary *processesInPrefix(NSString *directory)
 {
-    NSMutableArray *lines = [NSMutableArray array];
+    NSMutableDictionary *lines = [NSMutableDictionary dictionary];
     const char *entry = [[@"WINEPREFIX=" stringByAppendingString:directory] fileSystemRepresentation];
     for (NSString *number in processNumbers()) {
         if (hasEntry(processData(number, YES), entry)) {
             NSString *line = lineOfArguments(processData(number, NO));
             if ([line length] > 0) {
-                [lines addObject:line];
+                [lines setObject:line forKey:number];
             }
         }
     }
     return lines;
+}
+
++ (NSArray *)commandLinesInPrefix:(NSString *)directory
+{
+    return [processesInPrefix(directory) allValues];
+}
+
++ (NSDictionary *)workInPrefix:(NSString *)directory
+{
+    NSMutableDictionary *found = [NSMutableDictionary dictionary];
+    NSDictionary *lines = processesInPrefix(directory);
+    for (NSString *number in lines) {
+        NSString *program = [[[lines objectForKey:number] componentsSeparatedByString:@"/"] lastObject];
+        BTProcessWork *work = [program hasPrefix:@"wineserver"] ? nil : workOfProcess(number);
+        if (work != nil) {
+            [found setObject:work forKey:@([number intValue])];
+        }
+    }
+    return found;
 }
 
 @end

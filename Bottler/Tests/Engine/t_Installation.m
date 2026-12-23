@@ -24,6 +24,7 @@ static NSString * const script =
     @"    cp system.reg user.reg\n"
     @"    exit 0\n"
     @"fi\n"
+    @"case \"$*\" in */silent) [ -f \"$TEST_ROOT/silent\" ] && exit $(cat \"$TEST_ROOT/silent\");; esac\n"
     @"cp -R \"$TEST_ROOT/brings/.\" drive_c/\n"
     @"cat \"$TEST_ROOT/registry\" >> system.reg\n"
     @"exit $(cat \"$TEST_ROOT/status\")\n";
@@ -68,6 +69,7 @@ int main(void)
     chmod([wine fileSystemRepresentation], 0755);
     chmod([server fileSystemRepresentation], 0755);
     putFile(root, @"launcher", @"launcher");
+    putFile(root, @"WindowsMenus/MenuHelper64.exe", @"helper");
     putFile(root, @"status", @"0");
     putData(@"setup.exe", BTTestPE(@{}));
     putData(@"brings/Program Files/Pad/pad.exe", testProgramWithIcons(@[@1, @2]));
@@ -89,6 +91,8 @@ int main(void)
     BTInstallation *pad = installation(@"setup.exe");
     [pad setInstallerArguments:@"/S /D=\"a b\""];
     [pad setCatalogIdentifier:@"Some.Pad"];
+    [pad setEnvironment:@{ @"A": @"b" }];
+    [pad setHiddenLibraries:@[@"speech"]];
     NSString *path = [pad runWithError:&error];
     PASS_EQUAL([path lastPathComponent], @"Pad.app", "the application has the name of the product");
     PASS([readFile([root stringByAppendingPathComponent:@"calls"]) rangeOfString:@"setup.exe /S /D=a b"].length > 0,
@@ -97,7 +101,8 @@ int main(void)
     NSDictionary *expected = @{ @"BottlerProgram": @"C:\\Program Files\\Pad\\pad.exe", @"NSApplicationVersion": @"2.5",
                                 @"BottlerArguments": @[@"--one", @"t w o"], @"BottlerCatalogIdentifier": @"Some.Pad",
                                 @"BottlerWorkingFolder": @"C:\\Program Files\\Pad", @"BottlerWineVersion": @"1",
-                                @"NSIcon": @"Pad.png" };
+                                @"NSIcon": @"Pad.png", @"BottlerEnvironment": @{ @"A": @"b" },
+                                @"BottlerHiddenLibraries": @[@"speech"] };
     for (NSString *key in expected) {
         PASS_EQUAL([info objectForKey:key], [expected objectForKey:key], "%s", [key UTF8String]);
     }
@@ -123,6 +128,25 @@ int main(void)
     PASS([pad runWithError:&error] != nil, "unless the list calls it a success");
     [fm removeItemAtPath:path error:NULL];
     putFile(root, @"status", @"0");
+
+    putFile(root, @"calls", @"");
+    pad = installation(@"setup.exe");
+    [pad setSilentArguments:@"/silent"];
+    [pad setInstallerArguments:@"/custom"];
+    PASS([pad runWithError:&error] != nil && [readFile([root stringByAppendingPathComponent:@"calls"])
+         rangeOfString:@"/custom"].length == 0, "a silent installation needs no second one");
+    [fm removeItemAtPath:path error:NULL];
+    putFile(root, @"silent", @"2");
+    pad = installation(@"setup.exe");
+    [pad setSilentArguments:@"/silent"];
+    [pad setInstallerArguments:@"/custom"];
+    __block NSUInteger notes = 0;
+    [pad setStatus:^(NSString *text) {
+        notes += [text rangeOfString:@"window"].length > 0;
+    }];
+    PASS([pad runWithError:&error] != nil && [readFile([root stringByAppendingPathComponent:@"calls"])
+         rangeOfString:@"/custom"].length > 0 && notes == 1, "one that fails silently is shown, and the person told");
+    [fm removeItemAtPath:path error:NULL];
 
     pad = installation(@"setup.exe");
     [pad setWantedProgram:@"other.exe"];
@@ -152,7 +176,7 @@ int main(void)
     PASS([[path lastPathComponent] isEqual:@"tool.app"]
          && [fm fileExistsAtPath:[files stringByAppendingPathComponent:@"data/a.txt"]], "a program in a zip file");
     PASS([[[fm contentsOfDirectoryAtPath:[path stringByAppendingPathComponent:@"Resources"] error:NULL]
-          sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@"Info.plist", @"Windows"])], "nothing else is left");
+          sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@"Info.plist", @"Windows", @"WindowsMenus"])], "nothing else is left");
     [fm removeItemAtPath:path error:NULL];
     putData(@"Folder/tool.exe", tool);
     putFile(root, @"Folder/a.txt", @"a");

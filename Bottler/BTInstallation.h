@@ -49,12 +49,17 @@ typedef void (^BTInstallationStatus)(NSString *text);
     NSString *_version;
     NSString *_catalogIdentifier;
     NSString *_installerArguments;
+    NSString *_silentArguments;
+    NSTimeInterval _longestQuiet;
     NSArray *_successCodes;
     BTPartInstaller *_partInstaller;
     BTPartsQuestion _partsQuestion;
     NSArray *_packageDependencies;
     BTProgramChooser _chooser;
     BTInstallationStatus _status;
+    NSArray *_knownParts;
+    NSDictionary *_environment;
+    NSArray *_hiddenLibraries;
     BOOL _isInstaller;
     BOOL _keepsUnfinished;
     NSArray *_missingFiles;
@@ -72,7 +77,9 @@ typedef void (^BTInstallationStatus)(NSString *text);
  */
 - (id)initWithPath:(NSString *)path store:(BTWineStore *)store launcherPath:(NSString *)launcherPath;
 
-/** Where the application goes; ~/Applications unless set. */
+/** ~/Applications. */
++ (NSString *)defaultFolder;
+/** Where the application goes; the default folder unless set. */
 @property (nonatomic, copy) NSString *folder;
 /**
  * Whether the file installs a program or is one.  Told by the file itself
@@ -90,8 +97,22 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *version;
 @property (nonatomic, copy) NSString *catalogIdentifier;
-/** As one text, such as "/S"; nil shows the installer's windows. */
+/** BTPartMatch objects it is known to need, whatever its files say. */
+@property (nonatomic, copy) NSArray *knownParts;
+/** Variables the finished program is started with, by name. */
+@property (nonatomic, copy) NSDictionary *environment;
+/** Libraries of Wine the finished program does not find, nil for none. */
+@property (nonatomic, copy) NSArray *hiddenLibraries;
+/** As one text; nil gives it none. */
 @property (nonatomic, copy) NSString *installerArguments;
+/**
+ * Set, such as "/S", to install without windows.  An installer that fails or
+ * hangs that way is started again with installerArguments, because its
+ * windows ask or say what is wrong.
+ */
+@property (nonatomic, copy) NSString *silentArguments;
+/** Seconds without a sign of work that count as hanging. */
+@property (nonatomic, assign) NSTimeInterval longestQuiet;
 /** Exit codes besides 0 that mean success. */
 @property (nonatomic, copy) NSArray *successCodes;
 /**

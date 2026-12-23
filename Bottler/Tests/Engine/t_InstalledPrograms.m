@@ -62,8 +62,17 @@ int main(void)
     found = look(tools, toolFiles, @[@{ @"displayname": @"Term release 0.85 (64-bit)", @"windowsinstaller": @1 }]);
     PASS([first(found) isEqual:@"C:\\T\\term.exe"] && [found needsAnswer], "several programs: ask, the likely one first");
     PASS_EQUAL([[[found choices] lastObject] program], @"C:\\T\\copy.exe", "command line programs come last");
+    PASS([found isFirstChoiceTheProduct], "no question when the product was asked for");
     found = look(tools, toolFiles, @[@{ @"displayname": @"Suite", @"displayicon": @"\"C:\\T\\keys.exe\",0" }]);
     PASS_EQUAL(first(found), @"C:\\T\\keys.exe", "the product's own icon tells more than names");
+    PASS(![found isFirstChoiceTheProduct], "but its name does not say so");
+    found = look(@{ inMenu(@"Fox.lnk"): shortcut(@"C:\\F\\fox.exe", nil),
+                    inMenu(@"Fox Private.lnk"): shortcut(@"C:\\F\\private.exe", nil) },
+                 @{ @"C:\\F\\fox.exe": @YES, @"C:\\F\\private.exe": @YES }, @[@{ @"displayname": @"Maker Fox (x64 en-US)" }]);
+    PASS([first(found) isEqual:@"C:\\F\\fox.exe"] && [found needsAnswer] && [found isFirstChoiceTheProduct],
+         "the name without its maker");
+    PASS([[BTInstalledPrograms plainNameOfProduct:@"Maker Fox (en-US)"] isEqual:@"Maker Fox"]
+         && [[BTInstalledPrograms plainNameOfProduct:@"(x64)"] isEqual:@"(x64)"], "the name of the application");
 
     NSArray *parts = @[@{ @"displayname": @"Suite Core", @"windowsinstaller": @1, @"a": @1, @"b": @1, @"c": @1 },
                        @{ @"displayname": @"Hidden", @"systemcomponent": @1, @"a": @1, @"b": @1, @"c": @1, @"d": @1 },
@@ -81,6 +90,16 @@ int main(void)
     found = look(@{}, @{ @"C:\\ProgramData\\Package Cache\\{1}\\setup.exe": @YES },
                  @[@{ @"displayname": @"Py", @"displayicon": @"C:\\ProgramData\\Package Cache\\{1}\\setup.exe,0" }]);
     PASS([[found choices] count] == 0 && ![found needsAnswer], "never the installer that keeps itself");
+    NSDictionary *files = @{ @"C:\\Program Files\\X Y\\A B+Editor.exe": @YES, @"C:\\Program Files\\X Y\\ABHost.exe": @YES,
+                             @"C:\\Program Files\\X Y\\ABHorn.exe": @YES, @"C:\\Program Files\\X Y\\A B+Edit.scr": @YES };
+    NSArray *shortNames = @[@[@"C:\\Program Files\\X Y\\A_B_~QZ3.EXE", @"C:\\Program Files\\X Y\\A B+Editor.exe"],
+        @[@"C:\\PROG~FBU\\X_Y~~VHK\\A_B_~QZ3.EXE", @"C:\\Program Files\\X Y\\A B+Editor.exe"],
+        @[@"C:\\PROG~FBU\\X_Y~~VHK\\ABHO~123.EXE", @""], @[@"C:\\PROG~FBU\\A_B_~QZ3.EXE", @""],
+        @[@"C:\\Program Files\\X Y\\~1.EXE", @""]];
+    for (NSArray *name in shortNames) {
+        found = look(@{ inMenu(@"X.lnk"): shortcut([name objectAtIndex:0], nil) }, files, @[@{ @"displayname": @"X" }]);
+        PASS_EQUAL(first(found) ?: @"", [name objectAtIndex:1], "short names, when only one program fits");
+    }
     NSArray *names = @[@[@"Player 3.0.24", @"Player 3.0.24", @"Player"], @[@"7-Pack 26.06 (x64)", @"7-Pack File Manager", @"7-Pack"],
         @[@"Note++ (64-bit x64)", @"Note++", @"Note++"], @[@"Python 3.13.17 (64-bit)", @"IDLE (Python 3.13 64-bit)", @"IDLE"],
         @[@"View 4.76 (64-bit)", @"View 64 4.76", @"View"], @[@"Sync version 1.1.29.0", @"Sync", @"Sync"],

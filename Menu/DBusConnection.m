@@ -100,6 +100,12 @@ static DBusHandlerResult gw_dbus_object_path_message_handler(DBusConnection *con
 /* Watched signal interfaces -> NSArray of {target, selector} entries. */
 static NSMutableDictionary *gw_signal_watchers;
 
+/* The interface and object path a caller waits on in awaitSignalOfInterface:
+   and how many of their signals have come meanwhile. */
+static NSString *gw_awaited_interface;
+static NSString *gw_awaited_path;
+static NSUInteger gw_awaited_count;
+
 static DBusHandlerResult gw_dbus_signal_filter(DBusConnection *connection,
                                                DBusMessage *message,
                                                void *user_data)
@@ -119,11 +125,25 @@ static DBusHandlerResult gw_dbus_signal_filter(DBusConnection *connection,
     if ([gw_signal_watchers objectForKey:interfaceName] == nil) {
         return DBUS_HANDLER_RESULT_NOT_YET_HANDLED;
     }
+    NSMutableArray *strings = [NSMutableArray array];
+    DBusMessageIter argument;
+    dbus_message_iter_init(message, &argument);
+    while (dbus_message_iter_get_arg_type(&argument) == DBUS_TYPE_STRING) {
+        const char *value = NULL;
+        dbus_message_iter_get_basic(&argument, &value);
+        [strings addObject:[NSString stringWithUTF8String:value]];
+        dbus_message_iter_next(&argument);
+    }
     NSDictionary *info = [NSDictionary dictionaryWithObjectsAndKeys:
         interfaceName, @"interface",
+        strings, @"strings",
         [NSString stringWithUTF8String:member], @"member",
         [NSString stringWithUTF8String:sender], @"sender",
         [NSString stringWithUTF8String:path], @"path", nil];
+    if ([interfaceName isEqualToString:gw_awaited_interface]
+        && [[info objectForKey:@"path"] isEqualToString:gw_awaited_path]) {
+        gw_awaited_count++;
+    }
     GNUDBusConnection *self = (__bridge GNUDBusConnection *)user_data;
     [self performSelector:@selector(deliverSignal:) withObject:info afterDelay:0];
     /* other parts of libdbus (pending calls, match rules) may want it too */
@@ -165,6 +185,33 @@ static DBusHandlerResult gw_dbus_signal_filter(DBusConnection *connection,
     return YES;
 }
 
+- (BOOL)awaitSignalOfInterface:(NSString *)interfaceName
+                    objectPath:(NSString *)objectPath
+                       timeout:(int)timeout
+                    afterCalls:(void (^)(void))calls
+{
+    gw_awaited_interface = interfaceName;
+    gw_awaited_path = objectPath;
+    gw_awaited_count = 0;
+    calls();
+
+    const int sliceMs = 5;
+    const int quietMs = 15;
+    NSUInteger seen = gw_awaited_count;
+    int quiet = 0;
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:timeout / 1000.0];
+    while ((seen == 0 || quiet < quietMs) && [end timeIntervalSinceNow] > 0) {
+        if (!dbus_connection_read_write_dispatch((DBusConnectionStruct *)self.connection, sliceMs)) {
+            break;
+        }
+        quiet = (gw_awaited_count == seen) ? quiet + sliceMs : 0;
+        seen = gw_awaited_count;
+    }
+    gw_awaited_interface = nil;
+    gw_awaited_path = nil;
+    return seen > 0;
+}
+
 - (void)deliverSignal:(NSDictionary *)info
 {
     NSArray *watchers = [[gw_signal_watchers objectForKey:[info objectForKey:@"interface"]] copy];
@@ -198,6 +245,7 @@ static DBusHandlerResult gw_dbus_signal_filter(DBusConnection *connection,
     if (self) {
         self.connection = NULL;
         self.connected = NO;
+        self.replyTimeout = 5000;
         self.messageHandlers = [[NSMutableDictionary alloc] init];
     }
     return self;
@@ -495,7 +543,7 @@ static DBusHandlerResult gw_dbus_signal_filter(DBusConnection *connection,
     DBusError error;
     dbus_error_init(&error);
     
-    DBusMessage *reply = gw_send_and_service((DBusConnectionStruct *)self.connection, message, 5000, &error);
+    DBusMessage *reply = gw_send_and_service((DBusConnectionStruct *)self.connection, message, self.replyTimeout, &error);
     dbus_message_unref(message);
     
     if (dbus_error_is_set(&error)) {

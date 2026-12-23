@@ -5,6 +5,7 @@
  */
 
 #import "BTInstallerRun.h"
+#import "BTHangWatch.h"
 #import "BTProcessList.h"
 #import "BTShortcut.h"
 
@@ -15,6 +16,9 @@ static const NSTimeInterval pollTime = 0.2;
 @implementation BTInstallerRun
 
 @synthesize exitStatus = _exitStatus;
+@synthesize longestQuiet = _longestQuiet;
+@synthesize isStuck = _isStuck;
+@synthesize question = _question;
 
 - (id)initWithPrefix:(BTPrefix *)prefix
 {
@@ -28,6 +32,7 @@ static const NSTimeInterval pollTime = 0.2;
 - (void)dealloc
 {
     [_prefix release];
+    [_question release];
     [super dealloc];
 }
 
@@ -105,6 +110,9 @@ static NSString *programPath(NSString *commandLine)
 
 - (BOOL)succeededWithCodes:(NSArray *)codes
 {
+    if (_isStuck) {
+        return NO;
+    }
     /* Success with a restart of Windows pending: 3010 and 1641. */
     if (_exitStatus == 0 || _exitStatus == (3010 & 0xff) || _exitStatus == (1641 & 0xff)) {
         return YES;
@@ -115,6 +123,22 @@ static NSString *programPath(NSString *commandLine)
         }
     }
     return NO;
+}
+
+/* Many installers ask PowerShell whether the program is running.  The one of
+   Wine does nothing and reports success, which they take for a yes, so they
+   end or wait forever.  Without any they find out in another way.
+
+   Wine's window about a crash would hold up an installer whose helper fails,
+   often for something of no use here; without it the installer goes on, or
+   says itself what is wrong. */
+- (NSDictionary *)environment
+{
+    NSMutableDictionary *environment = [NSMutableDictionary dictionaryWithDictionary:
+        [_prefix environmentWithBase:[[NSProcessInfo processInfo] environment]]];
+    NSString *key = @"WINEDLLOVERRIDES";
+    [environment setObject:[[environment objectForKey:key] stringByAppendingString:@";powershell.exe,winedbg.exe=d"] forKey:key];
+    return environment;
 }
 
 - (BOOL)isInstalling
@@ -133,7 +157,7 @@ static NSString *programPath(NSString *commandLine)
     [task setLaunchPath:[_prefix winePath]];
     [task setArguments:arguments];
     [task setCurrentDirectoryPath:folder];
-    [task setEnvironment:[_prefix environmentWithBase:[[NSProcessInfo processInfo] environment]]];
+    [task setEnvironment:[self environment]];
     [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
     @try {
         [task launch];
@@ -146,6 +170,7 @@ static NSString *programPath(NSString *commandLine)
         return NO;
     }
     NSDate *quiet = nil;
+    BTHangWatch *watch = [[[BTHangWatch alloc] initWithPrefixDirectory:[_prefix directory]] autorelease];
     while (![self isEndRequested]) {
         NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
         if ([task isRunning] || [self isInstalling]) {
@@ -154,7 +179,12 @@ static NSString *programPath(NSString *commandLine)
         } else if (quiet == nil) {
             quiet = [[NSDate alloc] init];
         }
-        BOOL finished = quiet != nil && -[quiet timeIntervalSinceNow] >= quietTime;
+        _isStuck = quiet == nil && _longestQuiet > 0 && [watch quietTime] >= _longestQuiet;
+        if (_question != nil && [watch isAsking]) {
+            _question();
+            [self setQuestion:nil];
+        }
+        BOOL finished = _isStuck || (quiet != nil && -[quiet timeIntervalSinceNow] >= quietTime);
         if (!finished) {
             [NSThread sleepForTimeInterval:pollTime];
         }

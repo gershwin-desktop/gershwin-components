@@ -53,6 +53,8 @@ to the SYSTEM domain unless noted.
   `BTInstallation` does the steps, `Launcher/` is the program copied into
   every application (it ends Wine with the program and answers the
   desktop). `WINDOWS-APPS-PLAN.md` holds the plan and what was measured.
+  `Resources/TestedPrograms.plist` holds settings single programs need, only
+  what our own test with and without them confirmed (`BTTestedPrograms`).
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
@@ -64,14 +66,27 @@ to the SYSTEM domain unless noted.
   and a simulation backend. `defaults write
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
-- `Menu/ToolkitModules/` hands the menus of GTK, Qt and some egui programs to
+- `Menu/ToolkitModules/` hands the menus of GTK, Qt, Java, Tk and some egui programs to
   Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
   serves released storytold programs through their own control server: keep
   `egui/preload.c` free of exported symbols and dependencies, since every
-  program of the session loads it, and never print or export the token. The
-  session environment is in gershwin-system
-  (`Library/Preferences/ToolkitIntegration.plist`). `make check` there runs the
-  unit tests and the end to end runs on private Xvfb displays.
+  program of the session loads it, and never print or export the token. A
+  program goes into the `kPrograms` tables of `preload.c` and `menu.m` only
+  after its released binary was run with and without the module; the README
+  names those that stay out and why.
+  `java/` serves Swing programs from a preload under the same rules, through
+  JNI functions called by index: no JDK at build time, no `jni.h` copied, and
+  Swing touched on the event dispatch thread only. `tk/`
+  works from inside the Tcl interpreter: `tk/preload.c` may export
+  `Tcl_CreateInterp` and nothing else, for the same reason. The
+  environment that loads the modules is added by Workspace to each program it
+  starts; the table is in gershwin-workspace
+  (`Workspace/Resources/ToolkitEnvironment.plist`, and WorkspaceNext's own in
+  `rewrite/Workspace/Resources`), so a new module needs an entry in both. GTK programs without a
+  menu bar show the menu buttons of their header bar; which menus that makes
+  is `gtk/headerrules.c` (no GTK in it, `t_HeaderMenus`). `make check` there runs the
+  unit tests and the end to end runs on private Xvfb displays; the Java part
+  needs a JDK and is skipped without one (`GAD_JAVAS` adds java commands).
 - `MIDI/` is the MIDI pane (Network category), built in code; everything it
   shows comes from `MIDIPaneViewState` (Foundation only) and one `-render`.
 - `PackageManager/` builds the `PackageManager.framework` (cross-distro package
@@ -224,7 +239,8 @@ to the SYSTEM domain unless noted.
   `PlayerPodcastDirectoryURL`/`PlayerRadioDirectoryURL` defaults (file://), so
   no script needs the Internet.
 - `Bottler/Tests/Unit/` (program files, the winget list and manifests, the
-  matching of missing libraries) and `Bottler/Tests/Engine/` (shared Wine,
+  matching of missing libraries, the .NET runtime a program names) and
+  `Bottler/Tests/Engine/` (shared Wine,
   Windows folder, shortcuts, document types and icons, a whole installation
   with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
@@ -235,6 +251,15 @@ to the SYSTEM domain unless noted.
   uniquely named pasteboard). `Books/Tests/Live/copy_check.sh <N>` drags
   across two paragraphs in a claimed uitest slot, presses Command-C and checks
   the slot user's pasteboard.
+- `Bottler/Tests/Menus/`: the menus of Windows programs in the menu bar:
+  `t_MenuTitle` and `t_MenuAnswer` (titles, shortcuts and whole menus as
+  Menu wants them, damaged and oversized answers), `t_MenuStream` (the lines
+  of the helper), `t_MenuBridge` (against a stand-in Menu and helper) and
+  `t_WindowsMenuFiles` (the committed files in `Bottler/WindowsMenus/Built`
+  belong to the sources beside them): `gmake`, then run `./obj/t_*`,
+  headless. After a change in `Bottler/WindowsMenus` run
+  `gmake windows-helpers` there on a machine with mingw-w64 and commit
+  `Built` and `Checksums` with it; no build machine needs mingw.
 - `Books/Tests/Archive/`: `t_EPUBArchive`, the EPUB container read in
   memory with zlib (Books never unpacks a book to disk and needs no `unzip`):
   stored and deflated files, names leaving the container, damaged data.
@@ -383,6 +408,8 @@ to the SYSTEM domain unless noted.
   `gmake`, then run each `./obj/t_*` (the GUI ones with `DISPLAY` set to a
   private Xvfb). Never run `gnustep-tests` there: it overwrites that
   `GNUmakefile` with a generated one, and most tools then fail to build.
+  `t_DBusSubmenuAboutToShow` opens real menus against a stand-in program
+  that fills and renumbers them as Firefox does (needs `DISPLAY`).
 - `Tests/run-unit.sh` runs every listed unit suite (`SUITES` in the
   script) the way CI does after `make components`: tracked makefiles with
   GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb
@@ -426,4 +453,6 @@ to the SYSTEM domain unless noted.
   `t_PreflightHeaders` and `t_CatalogLibraries` (`gmake`, then `./obj/t_*`).
 - New files: if the project is non-GPL, header
   `Copyright (c) 2026 Simon Peter / SPDX-License-Identifier: BSD-2-Clause`.
+  Property lists get no header and no comments; what must be said there is a
+  key with its value.
 - Always fix build warnings and rebuild clean before finishing.

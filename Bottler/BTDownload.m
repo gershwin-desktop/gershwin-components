@@ -55,6 +55,25 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
     return text;
 }
 
++ (long long)sizeOfURLString:(NSString *)urlString
+{
+    NSString *curl = BWToolPath(@"curl");
+    if (curl == nil) {
+        return 0;
+    }
+    NSPipe *pipe = [NSPipe pipe];
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    [task setLaunchPath:curl];
+    [task setArguments:@[@"-fsIL", @"--proto", @"=http,https", @"--proto-redir", @"=http,https", @"--max-time", @"15",
+                         @"-o", @"/dev/null", @"-w", @"%header{content-length}", @"--", urlString]];
+    [task setStandardOutput:pipe];
+    [task launch];
+    NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
+    [task waitUntilExit];
+    NSString *text = [[[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding] autorelease];
+    return [task terminationStatus] == 0 ? MAX(0, [text longLongValue]) : 0;
+}
+
 + (BOOL)downloadURLString:(NSString *)urlString
                    toPath:(NSString *)path
                    sha256:(NSString *)sha256

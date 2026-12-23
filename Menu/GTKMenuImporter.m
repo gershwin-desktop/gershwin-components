@@ -27,6 +27,7 @@
         self.windowActionPaths = [[NSMutableDictionary alloc] init];
         self.menuCache = [[NSMutableDictionary alloc] init];
         self.actionGroupCache = [[NSMutableDictionary alloc] init];
+        self.windowsWithChangedStates = [[NSMutableSet alloc] init];
         
         // Don't set up the cleanup timer during init - do it later when the run loop is ready
         self.cleanupTimer = nil;
@@ -50,6 +51,13 @@
     }
     
     NSDebugLog(@"GTKMenuImporter: Successfully connected to DBus session bus");
+
+    [self.dbusConnection watchSignalsOfInterface:@"org.gtk.Actions"
+                                          target:self
+                                        selector:@selector(gtkActionsChanged:)];
+    [self.dbusConnection watchSignalsOfInterface:@"org.gtk.Menus"
+                                          target:self
+                                        selector:@selector(gtkMenusChanged:)];
     
     // Now that we're connected and the run loop is running, set up the cleanup timer
     if (!self.cleanupTimer) {
@@ -221,6 +229,7 @@
     if (menu) {
         NSDebugLog(@"GTKMenuImporter: Successfully loaded GTK menu with %lu items", 
               (unsigned long)[[menu itemArray] count]);
+        [self showStatesInMenu:menu ofWindow:windowKey];
         // Cache the successfully loaded menu to avoid expensive re-parsing on window re-focus
         [_menuCache setObject:menu forKey:windowKey];
     } else {
@@ -692,6 +701,71 @@
     }
 }
 
+#pragma mark - States and changes
+
+- (void)showStatesInMenu:(NSMenu *)menu ofWindow:(NSNumber *)windowKey
+{
+    /* Before the calls: a change that comes meanwhile must count */
+    [_windowsWithChangedStates removeObject:windowKey];
+    [GTKActionHandler showStatesInMenu:menu
+                              ofWindow:[windowKey unsignedLongValue]
+                             onService:[_registeredWindows objectForKey:windowKey]
+                              menuPath:[_windowMenuPaths objectForKey:windowKey]
+                        dbusConnection:_dbusConnection];
+}
+
+- (NSArray *)windowsOfService:(NSString *)service
+{
+    return [_registeredWindows allKeysForObject:service];
+}
+
+/* org.gtk.Actions of some program.  An editor changes its actions with every
+   move of the cursor, so the change is only noted; the states are asked for
+   when a menu opens. */
+- (void)gtkActionsChanged:(NSDictionary *)info
+{
+    [_windowsWithChangedStates addObjectsFromArray:
+        [self windowsOfService:[info objectForKey:@"sender"]]];
+}
+
+/* org.gtk.Menus: items came or went. */
+- (void)gtkMenusChanged:(NSDictionary *)info
+{
+    NSArray *windows = [self windowsOfService:[info objectForKey:@"sender"]];
+    [_menuCache removeObjectsForKeys:windows];
+    NSNumber *shown = [NSNumber numberWithUnsignedLong:self.appMenuWidget.currentWindowId];
+    if (![windows containsObject:shown]) {
+        return;
+    }
+    /* Changes come in bursts */
+    [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                             selector:@selector(reloadShownMenu:)
+                                               object:shown];
+    [self performSelector:@selector(reloadShownMenu:) withObject:shown afterDelay:0.2];
+}
+
+- (void)reloadShownMenu:(NSNumber *)windowKey
+{
+    [self.appMenuWidget reloadMenuAfterAppChangeForWindow:[windowKey unsignedLongValue]];
+}
+
+- (BOOL)menuStatesAreFreshForWindow:(unsigned long)windowId withinTTL:(NSTimeInterval)ttl
+{
+    (void)ttl;
+    return ![_windowsWithChangedStates containsObject:@(windowId)];
+}
+
+- (BOOL)refreshMenuStateForWindow:(unsigned long)windowId
+{
+    NSNumber *windowKey = @(windowId);
+    NSMenu *menu = [_menuCache objectForKey:windowKey];
+    if (menu == nil) {
+        return NO;
+    }
+    [self showStatesInMenu:menu ofWindow:windowKey];
+    return YES;
+}
+
 #pragma mark - GTK-Specific Methods
 
 - (NSString *)getActionGroupPathForWindow:(unsigned long)windowId
@@ -883,6 +957,7 @@
         [_windowActionPaths removeObjectForKey:windowKey];
         [_menuCache removeObjectForKey:windowKey];
         [_actionGroupCache removeObjectForKey:windowKey];
+        [_windowsWithChangedStates removeObject:windowKey];
     }
     /* An application's other windows still use its submenus. */
     [services minusSet:[NSSet setWithArray:[_registeredWindows allValues]]];

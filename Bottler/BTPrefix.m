@@ -94,6 +94,7 @@ static BOOL removeFolderOfLinks(const char *path)
 
 @synthesize directory = _directory;
 @synthesize wineDirectory = _wineDirectory;
+@synthesize hiddenLibraries = _hiddenLibraries;
 
 - (id)initWithDirectory:(NSString *)directory wineDirectory:(NSString *)wineDirectory
 {
@@ -109,6 +110,7 @@ static BOOL removeFolderOfLinks(const char *path)
 {
     [_directory release];
     [_wineDirectory release];
+    [_hiddenLibraries release];
     [super dealloc];
 }
 
@@ -140,7 +142,9 @@ static BOOL removeFolderOfLinks(const char *path)
     [environment removeObjectForKey:@"WINEARCH"];
     /* Bottler writes the application; Wine's menu builder would add entries
        for it to the desktop a second time. */
-    [environment setObject:@"winemenubuilder.exe=d" forKey:@"WINEDLLOVERRIDES"];
+    NSArray *hidden = [@[@"winemenubuilder.exe"] arrayByAddingObjectsFromArray:_hiddenLibraries ?: @[]];
+    [environment setObject:[[hidden componentsJoinedByString:@","] stringByAppendingString:@"=d"]
+                    forKey:@"WINEDLLOVERRIDES"];
     if ([environment objectForKey:@"WINEDEBUG"] == nil) {
         [environment setObject:@"-all" forKey:@"WINEDEBUG"];
     }

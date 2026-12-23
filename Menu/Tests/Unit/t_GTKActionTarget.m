@@ -76,6 +76,58 @@ int main(void)
   GTKActionTargetResolve(@"app.new", menu, app, win, NULL, NULL);
   PASS(YES, "the results may be left out");
 
+  /* An item's target travels with the action's name */
+  NSString *name = nil;
+  id target = nil;
+  NSString *radio = GTKActionNameWithTarget(@"win.align", @"left");
+  PASS_EQUAL(radio, @"win.align::left", "a string target is noted as GTK notes it");
+  GTKActionSplitTarget(radio, &name, &target);
+  PASS_EQUAL(name, @"win.align", "the action's name comes back");
+  PASS_EQUAL(target, @"left", "and so does the string target");
+  GTKActionSplitTarget(GTKActionNameWithTarget(@"win.zoom", [NSNumber numberWithInt: -2]),
+                       &name, &target);
+  PASS_EQUAL(name, @"win.zoom", "the name of an action with a number");
+  PASS_EQUAL(target, [NSNumber numberWithInt: -2], "an integer target comes back");
+  GTKActionSplitTarget(GTKActionNameWithTarget(@"win.dark", [NSNumber numberWithBool: YES]),
+                       &name, &target);
+  PASS(strcmp([target objCType], @encode(BOOL)) == 0 && [target boolValue],
+       "a boolean target comes back as a boolean");
+  GTKActionSplitTarget(GTKActionNameWithTarget(@"app.new", nil), &name, &target);
+  PASS_EQUAL(name, @"app.new", "an action without a target keeps its name");
+  PASS(target == nil, "and has no target");
+  GTKActionSplitTarget(@"unity.-Zoom (100)", &name, &target);
+  PASS_EQUAL(name, @"unity.-Zoom (100)", "a label in an appmenu-gtk-module name is no target");
+  PASS(target == nil, "nor gives it one");
+
+  /* What an item shows, from the reply of DescribeAll */
+  NSNumber *yes = [NSNumber numberWithBool: YES];
+  NSNumber *no = [NSNumber numberWithBool: NO];
+  NSArray *none = [NSArray array];
+  NSDictionary *all = GTKActionDescriptions([NSArray arrayWithObjects:
+    [NSDictionary dictionaryWithObject:
+      [NSArray arrayWithObjects: yes, @"", none, nil] forKey: @"open"],
+    [NSDictionary dictionaryWithObject:
+      [NSArray arrayWithObjects: no, @"", none, nil] forKey: @"paste"],
+    [NSDictionary dictionaryWithObject:
+      [NSArray arrayWithObjects: yes, @"", [NSArray arrayWithObject: yes], nil]
+                                forKey: @"sidebar"],
+    [NSDictionary dictionaryWithObject:
+      [NSArray arrayWithObjects: yes, @"s", [NSArray arrayWithObject: @"left"], nil]
+                                forKey: @"align"], nil]);
+  PASS([all count] == 4, "every action of the reply is described");
+  PASS(GTKActionItemIsEnabled([all objectForKey: @"open"]), "an enabled action");
+  PASS(!GTKActionItemIsEnabled([all objectForKey: @"paste"]), "a disabled action");
+  PASS(!GTKActionItemIsEnabled([all objectForKey: @"gone"]),
+       "an action the program does not have is disabled");
+  PASS(!GTKActionItemIsOn([all objectForKey: @"open"], nil), "no state, no check mark");
+  PASS(GTKActionItemIsOn([all objectForKey: @"sidebar"], nil), "a true state is checked");
+  PASS(GTKActionItemIsOn([all objectForKey: @"align"], @"left"),
+       "the radio item whose target is the state is on");
+  PASS(!GTKActionItemIsOn([all objectForKey: @"align"], @"right"), "the others are off");
+  PASS(!GTKActionItemIsOn([all objectForKey: @"align"], nil),
+       "a string state alone is no check mark");
+  PASS(GTKActionDescriptions(nil) == nil, "no reply, no descriptions");
+
   [arp release];
   return 0;
 }

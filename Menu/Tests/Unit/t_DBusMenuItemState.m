@@ -87,6 +87,13 @@ int main(void)
 
   END_SET("toggle-type and toggle-state");
 
+  START_SET("a shortcut without modifiers");
+  NSMenuItem *bare = ItemWith([NSDictionary dictionaryWithObjectsAndKeys: @"Delete", @"label",
+    [NSArray arrayWithObject: [NSArray arrayWithObject: @"Delete"]], @"shortcut", nil]);
+  PASS([[bare keyEquivalent] length] > 0 && [bare keyEquivalentModifierMask] == 0,
+       "a bare Delete is not shown, or taken, as Command-Delete");
+  END_SET("a shortcut without modifiers");
+
   START_SET("a program that numbers its items anew on each rebuild");
   /* Chromium gives the items of a rebuilt menu new ids: a day of tab
      changes must not keep a shortcut for every id it ever used. */

@@ -6,8 +6,9 @@
 
 /* Stands in for a program with a control server: one X window, no toolkit, and
    the requests the egui module makes.  Its file name decides which program it
-   is: "wordcraft" lists ribbon commands, "photocraft" menus, any other name is
-   a program the preload has to leave alone. */
+   is: "wordcraft" and "gridcraft" list ribbon commands, "photocraft" menus, any
+   other name is a program the preload has to leave alone.  "gridcraft" writes its
+   token to a file of its own, as GridCraft does. */
 
 #import <Foundation/Foundation.h>
 #include <arpa/inet.h>
@@ -87,6 +88,17 @@ static NSArray *Menus(void)
   ];
 }
 
+static NSArray *GridCommands(void)
+{
+  NSNull *none = [NSNull null];
+  return @[
+    @{ @"id" : @"view.gridlines", @"label" : @"Gridlines", @"menu" : @[ @"View", @"Show" ],
+       @"shortcut" : none, @"params" : @"{on?}", @"enabled" : @YES },
+    @{ @"id" : @"view.zoom", @"label" : @"Zoom", @"menu" : @[ @"View", @"Zoom" ],
+       @"shortcut" : none, @"params" : @"{percent: 10..400}", @"enabled" : @YES },
+  ];
+}
+
 static NSArray *Commands(void)
 {
   return @[
@@ -118,12 +130,20 @@ static NSDictionary *Answer(NSDictionary *request, NSString *token, BOOL *authen
     }
   else if ([method isEqualToString:@"engine.commands"])
     {
-      result = Commands();
+      result = [[[NSProcessInfo processInfo] processName] isEqualToString:@"gridcraft"] ? GridCommands() : Commands();
+    }
+  else if ([[params objectForKey:@"command"] isEqual:@"format.state"])
+    {
+      result = @{ @"bold" : @YES };
+    }
+  else if ([@[ @"view.state", @"cell.get" ] containsObject:[params objectForKey:@"command"] ?: @""])
+    {
+      return @{ @"id" : [request objectForKey:@"id"], @"ok" : @NO, @"error" : @"no document" };
     }
   else if (![method isEqualToString:@"auth"])
     {
       printf("RUN %s %s\n", [method UTF8String],
-             [([params objectForKey:@"id"] ?: [params objectForKey:@"command"]) UTF8String]);
+             [([params objectForKey:@"id"] ?: [params objectForKey:@"command"] ?: [params objectForKey:@"name"]) UTF8String]);
       gRulers = !gRulers;
     }
   return @{ @"id" : [request objectForKey:@"id"], @"ok" : @YES, @"result" : result };
@@ -158,6 +178,16 @@ int main(int argc, char **argv)
           printf("FIRST TOKEN %s\n", [path UTF8String]);
           execv(argv[0], argv);
           return 1;
+        }
+      if ([program isEqualToString:@"gridcraft"])
+        {
+          printf("GIVEN TOKEN FILE %s\n", path ? "YES" : "NO");
+          path = [NSString stringWithFormat:@"%s/gridcraft/control-%@.token", getenv("XDG_CACHE_HOME"), port];
+          umask(077);
+          [[NSFileManager defaultManager] createDirectoryAtPath:[path stringByDeletingLastPathComponent]
+              withIntermediateDirectories:YES attributes:nil error:NULL];
+          [[@"" stringByPaddingToLength:64 withString:@"0123456789abcdef" startingAtIndex:0]
+              writeToFile:path atomically:NO encoding:NSUTF8StringEncoding error:NULL];
         }
       stat([path UTF8String], &info);
       printf("TOKEN MODE %o\n", (unsigned)(info.st_mode & 0777));

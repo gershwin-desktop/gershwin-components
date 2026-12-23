@@ -7,6 +7,7 @@
  */
 #import "BTTestFolder.h"
 #import "Testing.h"
+#import "BTFolderLock.h"
 #import "BTWineStore.h"
 #import "TestHTTPServer.h"
 
@@ -42,6 +43,8 @@ int main(void)
     putFile(root, @"extra/part.txt", @"extra");
     run(root, @[@"tar", @"-cJf", @"wine.tar.xz", @"wine-1.0-amd64"]);
     run([root stringByAppendingPathComponent:@"extra"], @[@"tar", @"-cJf", @"../extra.tar.xz", @"."]);
+    putFile(root, @"second/other.txt", @"second");
+    run([root stringByAppendingPathComponent:@"second"], @[@"tar", @"-cJf", @"../second.tar.xz", @"."]);
     TestHTTPServer *server = [[TestHTTPServer alloc] initWithHandler:
         ^NSData *(NSString *path, NSDictionary *headers) {
             (void)headers;
@@ -57,6 +60,8 @@ int main(void)
     NSArray *parts = @[partFor(wineArchive, [base stringByAppendingString:@"/wine.tar.xz"], @""),
                        partFor([root stringByAppendingPathComponent:@"extra.tar.xz"],
                                [base stringByAppendingString:@"/extra.tar.xz"], @"share/wine/extra"),
+                       partFor([root stringByAppendingPathComponent:@"second.tar.xz"],
+                               [base stringByAppendingString:@"/second.tar.xz"], @"share/wine/extra"),
                        partFor([root stringByAppendingPathComponent:@"abc"],
                                [base stringByAppendingString:@"/abc"], @"share/bottler/tool")];
 
@@ -67,7 +72,8 @@ int main(void)
     [wrong setObject:[[parts objectAtIndex:0] objectForKey:@"SHA256"] forKey:@"SHA256"];
     PASS(![store installParts:(@[[parts objectAtIndex:0], wrong]) progress:nil error:&error]
          && [error code] == BTDownloadErrorChecksum, "a file with the wrong checksum is refused");
-    PASS(![store isInstalled] && [[fm contentsOfDirectoryAtPath:directory error:NULL] isEqual:@[@"Wine"]]
+    PASS(![store isInstalled] && [[[fm contentsOfDirectoryAtPath:directory error:NULL]
+            sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@".lock", @"Wine"])]
          && [[fm contentsOfDirectoryAtPath:[directory stringByAppendingPathComponent:@"Wine"] error:NULL] count] == 0,
          "and leaves nothing behind");
 
@@ -90,9 +96,12 @@ int main(void)
                "the folder of the archive is left out");
     PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/wine/extra/part.txt"]),
                @"extra", "a further part goes to its place");
+    PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/wine/extra/other.txt"]),
+               @"second", "and shares it with another one");
     PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"share/bottler/tool"]),
                @"abc", "a part that is no archive is stored as it is");
-    PASS([[fm contentsOfDirectoryAtPath:directory error:NULL] isEqual:@[@"Wine"]],
+    PASS([[[fm contentsOfDirectoryAtPath:directory error:NULL]
+            sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@".lock", @"Wine"])],
          "the downloads are deleted");
 
     putFile([store wineDirectory], @"lib/wine/x86_64-windows/ntdll.dll", @"changed for 64 b");
@@ -105,6 +114,16 @@ int main(void)
 
     [server release];
     [fm removeItemAtPath:root error:NULL];
+    BOOL (^never)(void) = ^BOOL {
+        return NO;
+    };
+    NSString *shared = newTestFolder();
+    BTFolderLock *lock = [BTFolderLock lockForFolder:shared keepWaiting:nil error:&error];
+    PASS(lock != nil && [BTFolderLock lockForFolder:shared keepWaiting:never error:&error] == nil,
+         "only one at a time changes what all share");
+    [lock unlock];
+    PASS([BTFolderLock lockForFolder:shared keepWaiting:never error:&error] != nil, "then the next one");
+    [fm removeItemAtPath:shared error:NULL];
     [pool release];
     return 0;
 }

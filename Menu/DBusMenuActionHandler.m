@@ -6,6 +6,8 @@
 
 
 #import "DBusMenuActionHandler.h"
+#import "MenuQuitController.h"
+#import "MenuQuitPolicy.h"
 #import "DBusConnection.h"
 #import "X11ShortcutManager.h"
 #import "DBusMenuShortcutParser.h"
@@ -68,21 +70,49 @@
     }
 }
 
-/* Titles from the top-level menu down to menuItem. */
-+ (NSArray *)titlePathOfMenuItem:(NSMenuItem *)menuItem
+/* How many of the program's items above menuItem in its menu show the same
+   title.  The menus Menu adds to the bar are no items of the program; they
+   carry a string of Menu's. */
++ (NSUInteger)occurrenceOfMenuItem:(NSMenuItem *)menuItem inMenu:(NSMenu *)menu
 {
-    NSMutableArray *titles = [NSMutableArray arrayWithObject:[menuItem title] ?: @""];
-    NSMenu *menu = [menuItem menu];
-    while (menu != nil && [menu supermenu] != nil) {
-        NSMenu *parent = [menu supermenu];
-        NSInteger index = [parent indexOfItemWithSubmenu:menu];
-        if (index < 0) {
+    NSUInteger same = 0;
+    for (NSMenuItem *item in [menu itemArray]) {
+        if (item == menuItem) {
             break;
         }
-        [titles insertObject:[[parent itemAtIndex:index] title] ?: @"" atIndex:0];
-        menu = parent;
+        if (![item isSeparatorItem] && ![[item representedObject] isKindOfClass:[NSString class]]
+            && [[item title] isEqualToString:[menuItem title]]) {
+            same++;
+        }
     }
-    return titles;
+    return same;
+}
+
++ (NSArray *)currentLayoutItemForMenuItem:(NSMenuItem *)menuItem
+                              serviceName:(NSString *)serviceName
+                               objectPath:(NSString *)objectPath
+                           dbusConnection:(GNUDBusConnection *)dbusConnection
+{
+    /* From the top-level menu down to menuItem.  Menu may show the
+       program's Quit elsewhere and under another title. */
+    NSArray *takenQuit = [[MenuQuitController sharedController] takenQuit];
+    NSMutableArray *titles = [NSMutableArray array];
+    NSMutableArray *occurrences = [NSMutableArray array];
+    NSMenuItem *item = menuItem;
+    while (item != nil) {
+        NSMenu *menu = MenuQuitProgramMenuOfItem(item, takenQuit);
+        NSUInteger occurrence = [self occurrenceOfMenuItem:item inMenu:menu];
+        [titles insertObject:MenuQuitProgramTitleOfItem(item, takenQuit) ?: @"" atIndex:0];
+        [occurrences insertObject:[NSNumber numberWithUnsignedInteger:occurrence] atIndex:0];
+        NSMenu *parent = [menu supermenu];
+        NSInteger index = (parent != nil) ? [parent indexOfItemWithSubmenu:menu] : -1;
+        item = (index >= 0) ? (NSMenuItem *)[parent itemAtIndex:index] : nil;
+    }
+    return [DBusMenuLayout currentItemForTitlePath:titles
+                                       occurrences:occurrences
+                                       fromService:serviceName
+                                        objectPath:objectPath
+                                        connection:(id<DBusMenuLayoutSource>)dbusConnection];
 }
 
 + (int)currentItemIdForMenuItem:(NSMenuItem *)menuItem
@@ -91,10 +121,10 @@
                  dbusConnection:(GNUDBusConnection *)dbusConnection
 {
     int remembered = (int)[menuItem tag];
-    NSNumber *current = [DBusMenuLayout currentIdForTitlePath:[self titlePathOfMenuItem:menuItem]
-                                                  fromService:serviceName
-                                                   objectPath:objectPath
-                                                   connection:(id<DBusMenuLayoutSource>)dbusConnection];
+    NSNumber *current = [[self currentLayoutItemForMenuItem:menuItem
+                                                serviceName:serviceName
+                                                 objectPath:objectPath
+                                             dbusConnection:dbusConnection] objectAtIndex:0];
     if (current == nil) {
         NSDebugLLog(@"gwcomp", @"DBusMenuActionHandler: '%@' not found in the current menu of %@, using id %d",
                     [menuItem title], serviceName, remembered);

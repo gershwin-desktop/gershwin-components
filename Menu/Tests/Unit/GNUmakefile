@@ -2,7 +2,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_ShortcutReregistration t_CPUGovernorBackend t_WorldClockList t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_MenuBarLayout t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_MenuBarItemsDrawing t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport t_DBusSubmenuAboutToShow t_StatusItemsBar
+TEST_TOOL_NAME = t_ShortcutReregistration t_CPUGovernorBackend t_WorldClockList t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_MenuBarLayout t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_MenuBarItemsDrawing t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport t_DBusSubmenuAboutToShow t_StatusItemsBar t_MenuClientPort t_MenuClientReach
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -60,6 +60,8 @@ t_MenuQuitPolicy_OBJC_FILES = t_MenuQuitPolicy.m ../../MenuQuitPolicy.m
 t_MenuQuitPolicy_TOOL_LIBS += -lgnustep-gui
 t_MenuProcessLiveness_OBJC_FILES = t_MenuProcessLiveness.m ../../MenuProcessLiveness.m
 t_MenuDOWorker_OBJC_FILES = t_MenuDOWorker.m ../../MenuDOWorker.m
+t_MenuClientPort_OBJC_FILES = t_MenuClientPort.m ../../GNUStepMenuActionHandler.m ../../MenuDOWorker.m
+t_MenuClientPort_TOOL_LIBS += -lgnustep-gui
 # Crash reports, from copies of the tool that crash.
 t_CrashHandler_OBJC_FILES = t_CrashHandler.m ../../CrashHandler.m
 ../../CrashHandler.m_FILE_FLAGS += $(ARCFLAGS)
@@ -71,7 +73,12 @@ endif
 t_MenuTerminationSignals_OBJC_FILES = t_MenuTerminationSignals.m ../../MenuTerminationSignals.m
 ../../MenuTerminationSignals.m_FILE_FLAGS += $(ARCFLAGS)
 ../../MenuDOWorker.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+../../GNUStepMenuActionHandler.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../MenuQuitPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+
+t_MenuClientReach_OBJC_FILES = t_MenuClientReach.m ../../GNUStepMenuActionHandler.m ../../MenuDOWorker.m
+../../GNUStepMenuActionHandler.m_FILE_FLAGS += $(ARCFLAGS)
+t_MenuClientReach_TOOL_LIBS += -lgnustep-gui
 
 t_MenuInfoSubmenu_OBJC_FILES = t_MenuInfoSubmenu.m ../../MenuInfoSubmenu.m ../../MenuQuitPolicy.m
 t_MenuInfoSubmenu_TOOL_LIBS += -lgnustep-gui
@@ -142,10 +149,19 @@ t_DBusMenuItemState_TOOL_LIBS += -L/usr/local/lib -lintl
 endif
 ../../DBusMenuParser.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../DBusMenuShortcutParser.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-# The AboutToShow bookkeeping of DBusSubmenuManager; the connection, the
-# parser and the Quit controller it talks to are stand-ins in the test.
-t_DBusSubmenuAboutToShow_OBJC_FILES = t_DBusSubmenuAboutToShow.m ../../DBusSubmenuManager.m
-t_DBusSubmenuAboutToShow_TOOL_LIBS += -lgnustep-gui
+# A program's submenus opened and closed in real menus (DISPLAY), with the
+# swizzle that tells their delegates; the program is a stand-in in the test.
+t_DBusSubmenuAboutToShow_OBJC_FILES = t_DBusSubmenuAboutToShow.m ../../DBusSubmenuManager.m \
+	../../DBusMenuParser.m ../../DBusMenuLayout.m ../../DBusMenuShortcutParser.m \
+	../../DBusMenuActionHandler.m ../../MenuQuitPolicy.m ../../MenuOpeningSwizzle.m \
+	../../MenuShortcutItems.m
+t_DBusSubmenuAboutToShow_TOOL_LIBS += -lgnustep-gui -lX11
+ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
+t_DBusSubmenuAboutToShow_TOOL_LIBS += -L/usr/local/lib -lintl
+endif
+../../DBusMenuActionHandler.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+../../MenuOpeningSwizzle.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+../../MenuShortcutItems.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../DBusSubmenuManager.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 t_MenuContentsMatch_OBJC_FILES = t_MenuContentsMatch.m ../../MenuContentsMatch.m
 t_MenuContentsMatch_TOOL_LIBS += -lgnustep-gui
@@ -213,13 +229,13 @@ endif
 
 # The window scans in MenuUtils.m are ARC in Menu; the test tool itself stays
 # non-ARC.  Needs an X display to do anything (it says so when there is none).
-t_MenuUtilsWindows_OBJC_FILES = t_MenuUtilsWindows.m ../../MenuUtils.m
+t_MenuUtilsWindows_OBJC_FILES = t_MenuUtilsWindows.m ../../MenuUtils.m ../../MenuProcessLiveness.m
 ../../MenuUtils.m_FILE_FLAGS += $(ARCFLAGS)
 t_MenuUtilsWindows_TOOL_LIBS += -lX11 -ldispatch
 
 # Which window gets the keyboard back after the search box; MenuUtils.m
 # carries its ARC flags from t_MenuUtilsWindows above.
-t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m ../../MenuFocusReturn.m ../../MenuUtils.m
+t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m ../../MenuFocusReturn.m ../../MenuUtils.m ../../MenuProcessLiveness.m
 ../../MenuFocusReturn.m_FILE_FLAGS += $(ARCFLAGS)
 t_MenuFocusReturn_TOOL_LIBS += -lX11 -ldispatch
 

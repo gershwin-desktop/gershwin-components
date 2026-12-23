@@ -5,6 +5,7 @@
  */
 
 #import "BTCatalogStore.h"
+#import "BTFolderLock.h"
 #import "BWCachedDownload.h"
 
 static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache/source2.msix";
@@ -40,10 +41,8 @@ static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache
 
 - (BOOL)refreshWithError:(NSError **)error
 {
-    if (![[NSFileManager defaultManager] createDirectoryAtPath:_directory
-                                   withIntermediateDirectories:YES
-                                                    attributes:nil
-                                                         error:error]) {
+    BTFolderLock *lock = [BTFolderLock lockForFolder:_directory keepWaiting:nil error:error];
+    if (lock == nil) {
         return NO;
     }
     /* Taking the list out is also the check that it is one: a sign-in page
@@ -56,6 +55,7 @@ static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache
             return [BTCatalog extractIndexFromPackage:path toPath:[self indexPath] error:NULL];
         }
              errorMessage:&message];
+    [lock unlock];
     if (result == BWDownloadFailed) {
         if (error != NULL) {
             *error = [NSError errorWithDomain:BTDownloadErrorDomain

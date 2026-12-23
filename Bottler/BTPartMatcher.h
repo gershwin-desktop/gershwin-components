@@ -19,6 +19,7 @@ extern NSString * const BTPartMatcherErrorDomain;
     NSString *_wingetIdentifier;
     NSString *_title;
     NSString *_family;
+    long long _downloadSize;
 }
 
 @property (nonatomic, readonly) NSString *fileName;
@@ -34,6 +35,15 @@ extern NSString * const BTPartMatcherErrorDomain;
 /** Name of the rule that decided, or nil. */
 @property (nonatomic, readonly) NSString *family;
 
+/** Bytes; 0 when it is small or not known. */
+@property (nonatomic, assign) long long downloadSize;
+/** The title, with the size when that is worth a thought: "... (317 MB)". */
+- (NSString *)titleWithSize;
+
+/** A part that is known without a missing file. */
++ (instancetype)matchWithTitle:(NSString *)title winget:(NSString *)winget architecture:(BTArchitecture)architecture;
++ (instancetype)matchWithTitle:(NSString *)title entry:(NSString *)entry megabytes:(long long)megabytes;
+
 /** YES when a part was found and it is clear which one. */
 - (BOOL)isDecided;
 /** YES when several entries install the file and nothing decides. */
@@ -45,7 +55,8 @@ extern NSString * const BTPartMatcherErrorDomain;
 
 /**
  * Finds the part that supplies a missing library: the candidates come from
- * the winetricks script in use, the choice between them from PartRules.plist.
+ * the winetricks script in use, the choice between them from PartRules.plist,
+ * where the first rule that covers a file decides.
  *
  * A rule covers a family of libraries and has these keys:
  *   Family     name of the rule
@@ -55,6 +66,7 @@ extern NSString * const BTPartMatcherErrorDomain;
  *   Entries    entry name patterns in the order of preference; of several
  *              that match one pattern the highest number wins
  *   Winget     winget package id by architecture
+ *   Megabytes  what the entry downloads, when that is much
  */
 @interface BTPartMatcher : NSObject
 {

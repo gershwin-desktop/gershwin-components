@@ -28,6 +28,7 @@
 @property (nonatomic, strong) NSMutableDictionary *windowActionPaths;    // windowId -> action group object path
 @property (nonatomic, strong) NSMutableDictionary *menuCache;            // windowId -> NSMenu
 @property (nonatomic, strong) NSMutableDictionary *actionGroupCache;     // windowId -> action group info
+@property (nonatomic, strong) NSMutableSet *windowsWithChangedStates; // windowIds whose actions changed since they were asked for
 @property (nonatomic, strong) NSTimer *cleanupTimer;
 @property (nonatomic, weak) AppMenuWidget *appMenuWidget;
 

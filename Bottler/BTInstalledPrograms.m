@@ -53,6 +53,13 @@ static BOOL beginsWith(NSArray *words, NSArray *start)
         && [[words subarrayWithRange:NSMakeRange(0, [start count])] isEqual:start];
 }
 
+/* As "Firefox" for "Mozilla Firefox". */
+static BOOL endsWith(NSArray *words, NSArray *end)
+{
+    return [end count] > 0 && [end count] <= [words count]
+        && [[words subarrayWithRange:NSMakeRange([words count] - [end count], [end count])] isEqual:end];
+}
+
 static NSString *textValue(NSDictionary *entry, NSString *name)
 {
     id value = [entry objectForKey:name];
@@ -74,6 +81,55 @@ static NSString *folderOf(NSString *windowsPath)
 {
     NSRange last = [windowsPath rangeOfString:@"\\" options:NSBackwardsSearch];
     return last.location == NSNotFound ? @"" : [windowsPath substringToIndex:last.location];
+}
+
+/* A name the way Wine writes it into a short one. */
+static NSString *shortened(NSString *text)
+{
+    NSCharacterSet *replaced = [NSCharacterSet characterSetWithCharactersInString:@"*?<>|\"+=,;[] ~."];
+    return [[[text componentsSeparatedByCharactersInSet:replaced] componentsJoinedByString:@"_"] uppercaseString];
+}
+
+/* Whether a name such as "PXCE~QZ3.EXE" can stand for the long one.  What
+   follows the tilde is left to programOfTarget, which wants only one to fit. */
+static BOOL standsFor(NSString *name, NSString *longName)
+{
+    if ([name caseInsensitiveCompare:longName] == NSOrderedSame) {
+        return YES;
+    }
+    NSRange tilde = [name rangeOfString:@"~"];
+    if (tilde.location == NSNotFound || tilde.location == 0) {
+        return NO;
+    }
+    NSString *ending = shortened([longName pathExtension]);
+    return [shortened([longName stringByDeletingPathExtension])
+               hasPrefix:[[name substringToIndex:tilde.location] uppercaseString]]
+        && [[[name pathExtension] uppercaseString] isEqual:[ending substringToIndex:MIN([ending length], (NSUInteger)3)]];
+}
+
+/* The program a shortcut means, or nil.  Windows Installer writes short names
+   into shortcuts; one that fits several programs says nothing. */
+static NSString *programOfTarget(NSString *target, NSDictionary *known)
+{
+    NSString *program = [known objectForKey:[target lowercaseString] ?: @""];
+    if (program != nil || [target rangeOfString:@"~"].length == 0) {
+        return program;
+    }
+    NSArray *names = [target componentsSeparatedByString:@"\\"];
+    for (NSString *path in [known allValues]) {
+        NSArray *longNames = [path componentsSeparatedByString:@"\\"];
+        BOOL fits = [longNames count] == [names count];
+        for (NSUInteger i = 0; fits && i < [names count]; i++) {
+            fits = standsFor([names objectAtIndex:i], [longNames objectAtIndex:i]);
+        }
+        if (fits && program != nil) {
+            return nil;
+        }
+        if (fits) {
+            program = path;
+        }
+    }
+    return program;
 }
 
 /* What the choice between them needs. */
@@ -244,13 +300,14 @@ static NSString *uninstallProgram(NSDictionary *entry)
     NSMutableDictionary *found = [NSMutableDictionary dictionary];
     for (NSString *path in [[shortcuts allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
         BTShortcut *shortcut = [shortcuts objectForKey:path];
-        NSString *program = [known objectForKey:[[shortcut target] lowercaseString] ?: @""];
+        NSString *program = programOfTarget([shortcut target], known);
         if (program == nil || isUninstaller(program, uninstaller)) {
             continue;
         }
         NSString *name = [[path lastPathComponent] stringByDeletingPathExtension];
         NSArray *words = wordsOfName(name);
-        int match = [words isEqual:product] ? 3 : beginsWith(product, words) ? 2 : beginsWith(words, product) ? 1 : 0;
+        int match = [words isEqual:product] ? 3 : beginsWith(product, words) || endsWith(product, words) ? 2
+            : beginsWith(words, product) ? 1 : 0;
         BOOL onDesktop = [[path lowercaseString] rangeOfString:@"/desktop/"].length > 0;
         NSString *key = [NSString stringWithFormat:@"%@\n%@", program, [shortcut arguments]];
         BTProgramChoice *choice = [found objectForKey:key];
@@ -327,6 +384,26 @@ static NSString *uninstallProgram(NSDictionary *entry)
     _needsAnswer = windows > 1 && [[choices objectAtIndex:0] nameMatch] < 3;
     _choices = [choices copy];
     return self;
+}
+
+- (BOOL)isFirstChoiceTheProduct
+{
+    BTProgramChoice *first = [_choices count] == 0 ? nil : [_choices objectAtIndex:0];
+    if ([first nameMatch] < 2) {
+        return NO;
+    }
+    for (BTProgramChoice *choice in _choices) {
+        if ([choice nameMatch] >= [first nameMatch] && ![[choice program] isEqual:[first program]]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
++ (NSString *)plainNameOfProduct:(NSString *)name
+{
+    NSString *plain = plainName(name);
+    return [plain length] > 0 ? plain : name;
 }
 
 - (NSString *)nameForChoice:(BTProgramChoice *)choice

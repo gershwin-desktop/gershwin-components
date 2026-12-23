@@ -24,6 +24,8 @@ typedef BOOL (^BTDownloadProgress)(long long done, long long total);
 
 /** Lower-case hexadecimal SHA-256 of a file, or nil when it cannot be read. */
 + (NSString *)sha256OfFile:(NSString *)path;
+/** How long the server says that the file is, or 0 when it does not say. */
++ (long long)sizeOfURLString:(NSString *)urlString;
 /**
  * Waits for the download, so call it on a background thread.  An existing
  * file with the right checksum is used; any other is replaced.  size only

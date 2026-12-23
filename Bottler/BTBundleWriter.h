@@ -36,12 +36,16 @@ extern NSString * const BTBundleWriterErrorDomain;
 /** Where its Windows folder is while it is put together. */
 - (NSString *)windowsDirectory;
 
+/** Fails when the destination exists already; to know it before a long download. */
+- (BOOL)checkDestinationWithError:(NSError **)error;
 /** Makes the hidden folder; fails when the destination exists already. */
 - (BOOL)beginWithError:(NSError **)error;
 
 /**
  * info has entries of the Info.plist (BTBundleKeys.h, NSApplicationVersion,
- * NSTypes); names, icon and window class are added.
+ * NSTypes); names, icon and window class are added.  The folder with the
+ * programs that read the menus (BTMenuKeys.h) is taken from beside the
+ * launcher.
  */
 - (BOOL)writeInfo:(NSDictionary *)info
           iconPNG:(NSData *)icon

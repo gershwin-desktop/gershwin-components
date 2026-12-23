@@ -2,7 +2,8 @@
 
 Part of Menu: the protocol these modules speak is `../GNUStepMenuIPC.h`.
 
-They show the menu bar of GTK 2/3/4, Qt 5/6 and some egui programs in Menu.app, using the same
+They show the menu bar of GTK 2/3/4, Qt 5/6, Java Swing, Tk and some egui programs, and the header
+bar menus of GTK 3/4 programs without a menu bar, in Menu.app, using the same
 Distributed Objects protocol (`io.github.gershwin-desktop.MenuServer` and
 `io.github.gershwin-desktop.MenuClient.<pid>`) that GNUstep applications use through the Eau
 theme. No D-Bus is involved.
@@ -10,14 +11,14 @@ theme. No D-Bus is involved.
 Nothing here is built against GTK, GLib or Qt: there are no headers, no development
 packages and no link dependency. The modules are loaded into a process that already runs
 the toolkit and call its functions by symbol name. One binary serves both major versions
-of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
+of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java and Tk.
 
     make
     make install        # PREFIX defaults to /System/Library/Libraries/appmenu-do
     export GTK_PATH=/System/Library/Libraries/appmenu-do GTK_MODULES=gtk-appmenu-do
     export GIO_EXTRA_MODULES=/System/Library/Libraries/appmenu-do/gio/modules
     export QT_PLUGIN_PATH=/System/Library/Libraries/appmenu-do QT_QPA_PLATFORMTHEME=gad
-    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so
+    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so:/System/Library/Libraries/appmenu-do/lib/libgad-java.so:/System/Library/Libraries/appmenu-do/lib/libgad-tk.so
 
 `QT_QPA_PLATFORMTHEME=gad` only starts the module and then declines to be a theme; Qt goes on with the next name of the list, so put `gad` first and the real theme after it (`gad:kde`, `gad:gtk3`). A theme listed before `gad` is used and stops the search. The session scripts do this.
 
@@ -31,13 +32,12 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
 - `gtk/module.c`: a GTK module. On the first map of a `GtkMenuBar` it walks the items,
   pushes them to Menu.app, hides the in-window menu bar while Menu.app is reachable and
   pushes again (debounced 100 ms) when items change.
+- `gtk/popover.c`, `gtk/headerrules.c`: the menus of programs without a menu bar, for GTK 3
+  and GTK 4. See Header bars below.
 - `gtk4/`: GTK 4 has no modules, but GLib loads the GIO modules of `$GIO_EXTRA_MODULES`
   in every program. `gio-stub.c` is such a module, tiny and without dependencies; only in
   a program that runs GTK 4 does it load `libgad-gtk4-core.so`, which brings Foundation.
-  `gtk4.c` finds the `GtkPopoverMenuBar` of each window and reads its `GMenuModel`
-  (labels, sections, submenus, `accel` attributes, application accelerators). GTK 4 keeps
-  the state of a window's own actions to itself, so those items are shown enabled;
-  `app.` actions are asked directly. Activation is `gtk_widget_activate_action_variant`.
+  `gtk4.c` looks at each window for a `GtkPopoverMenuBar`, else for a header bar.
 - `qt/`: a Qt platform theme plugin that is no theme. Qt loads it when it creates its
   platform theme (`QT_QPA_PLATFORMTHEME=gad`), on the main thread; the plugin declines to
   provide a theme, so Qt uses its own. Qt 6 only accepts a platform plugin built for
@@ -54,7 +54,39 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
   plain C. It looks at the program every 500 ms on the GLib main loop, sends a change,
   hides the in-window menu bar while Menu.app is reachable, and answers activation, state
   and refresh requests of Menu.app on the main thread.
-- `egui/`: PhotoCraft, VectorCraft and WordCraft, as released. See below.
+- `core/preload.c` and `core/xwindows.c`: what egui and Java share, the waiting thread of a
+  preload and the windows of the process as the window manager lists them.
+- `java/`: Java programs with a Swing menu bar. See below.
+- `egui/`: PhotoCraft, VectorCraft, WordCraft and GridCraft, as released. See below.
+- `tk/`: programs with a Tk menu bar (IDLE, git gui, gitk), as released. See below.
+
+## Header bars
+
+GNOME programs have no menu bar but menu buttons in a header bar. In a window without a menu
+bar, every visible `GtkMenuButton` of a header bar (GTK, libadwaita, libhandy) that has a menu
+becomes a menu of Menu.app. The rule:
+
+- The main menu becomes File. It is the button marked as primary, the one with the
+  `open-menu` icon, or the one with an About item. So does a button without any name.
+- Items of File whose action is called about, help or shortcuts go to Help, at the right end.
+- Every other button is a menu of its own, in the order of the window, named by its tooltip,
+  or by its label when there is no tooltip or one longer than 24 characters.
+- The names File and Help are GTK's and the program's own translations.
+
+The buttons stay in the window. A window with a menu bar is never looked at for buttons, and
+a popover made of anything but a menu (a list, a slider, a color chooser) is left out, as are
+such widgets inside a menu.
+
+GTK makes a button for each item as soon as a popover gets its menu, long before it opens,
+and keeps the text, the check mark, the disabled state and the key of that button right, for
+every group of actions. The module reads those buttons and clicks them, so it needs to know
+no actions. Items hidden by `hidden-when` have no button. A section's heading is a disabled
+item. The menus of a `GtkPopoverMenuBar` are read the same way.
+
+A menu made on use (`gtk_menu_button_set_create_popup_func`, a handler that waits for the
+button or the popover) is opened and closed again before the window is drawn, when the user
+starts using the menu bar and once when the window appears. Submenus with a `submenu-action`
+have that action switched on, as GTK does.
 
 ## egui
 
@@ -72,14 +104,25 @@ server; the programs run as they were published.
   deleted once the program has read it. It is on no command line, in no environment and in
   no log. The port is learned from the program's own socket, never by trying ports, so the
   token is not sent to another program.
+  GridCraft makes a token of its own and writes it to a file of mode 0600 in its cache
+  directory, so that one is read, and deleted in the same way.
 - Nothing happens when the user gave the program a port or a `--control` option, and there
   is no menu when the user forbade the server in the program's settings.
 - `egui/menu.m` turns the answers into the menu tree, without any connection.
   PhotoCraft and VectorCraft list their menus (`ui.menu.list`). WordCraft has a ribbon and
   no menu bar: the permanent tabs become menus, their groups are set apart by lines, and
   commands that need a value (a font, a color) stay in the ribbon.
+  GridCraft is built the same way. Commands that open a dialog in its ribbon open the same
+  one from the menu (`ui.dialog`), and commands that only return an answer are left out.
+- Only PhotoCraft lists what is checked. For the others the module asks what they tell about
+  their state (VectorCraft `ui.inspect` and `ui.docking`, WordCraft `format.state` and
+  `view.state`, GridCraft `cell.get`), which changes nothing in the program. An item whose
+  state is not told gets no mark.
 - `egui/egui.m` is the connection. It has a thread and a loop of its own, on which
   `core/poller.c` runs, and finds the windows of the process with xcb.
+  Every request makes the program draw its window, so it is not asked on every tick, but
+  when the menu bar is used, when its window becomes active, when the user pauses after a
+  key or a click, and otherwise after 2 seconds, then 4, up to 60.
 
 An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items are not:
 
@@ -91,17 +134,102 @@ An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items 
 - WordCraft commands with a shortcut are sent as that shortcut too, since the command by
   name acts with default values where the shortcut shows a dialog.
 
-To add a program with the same server, add its name to `kPrograms` and test it: a program
-that does not accept the variables may refuse to start.
+To add a program with the same server, add its name to `kPrograms` in both files and test
+the released program: one that does not accept the variables may refuse to start, and one
+that behaves differently with the server on stays out. These do:
+
+- DesignCraft 0.23.0: its server asks for no token, so every user of the computer could
+  control the program.
+- FigCraft 0.21.0: with the server on it opens an empty file instead of its home screen.
+
+## Firefox and Thunderbird
+
+They need no module: they export their menus over D-Bus (`com.canonical.dbusmenu`), which
+Menu reads by itself, once the preference `widget.gtk.global-menu.enabled` is on. Workspace
+sets it as a default through `MOZ_DEFAULT_PREFS` when it starts a program
+(gershwin-workspace, `Resources/ToolkitEnvironment.plist`); no profile and no
+system-wide configuration is touched, and a choice in the user's profile wins.
+
+They load `libdbusmenu-gtk3.so.4` and `libdbusmenu-glib.so.4` themselves. Without them the
+windows stay as they are. The packages are `libdbusmenu-gtk3-4` (Debian), `libdbusmenu-gtk3`
+(Arch) and `libdbusmenu` (FreeBSD); the placeholders in `PackageManager/Placeholders/Internet`
+install them with the program. OpenBSD's `libdbusmenu` has other library versions
+(`.so.0.0`) and was not tried.
+
+What they do not tell (Firefox 153):
+
+- Disabled items are left out of the menu instead of being shown disabled, and Undo, Cut or
+  Paste always count as enabled.
+- A check mark that changes (View > Sidebar, Full Screen, Work Offline) is exported only
+  when Firefox next rebuilds its menus, for instance when History is opened.
+
+## Java
+
+Any Swing program with a `JMenuBar`, as released, with Java 8 or newer. There is no agent, no
+jar, no `JAVA_TOOL_OPTIONS` (which would make every `java` print a line) and no list of names,
+and the build needs no JDK.
+
+- `java/preload.c` is `libgad-java.so`, loaded with `LD_PRELOAD`. It exports no symbol, needs only
+  the C library and does nothing without `DISPLAY` or outside a Java program (the `java` launcher,
+  or a program with a Java of its own beside it, as jpackage makes them). There a thread waits
+  until AWT has loaded its X11 part, then loads `libgad-java-core.so`. A compiler, a server or
+  a headless program never gets that far.
+- `java/vm.c` calls the Java VM through the function table of JNI, by index; the table is part
+  of the JNI specification and only grows. It also makes the one class that is needed, a
+  `Runnable` that calls back, since the JDK has none that ends in C.
+- `java/java.c` finds the `JFrame`s and `JDialog`s with a menu bar and reads it, all on the event
+  dispatch thread, which is the loop `core/poller.c` runs on.
+- `java/menu.c` turns texts and `KeyStroke`s into the menu tree, without any Java.
+
+The bar in the window is made zero pixels high instead of invisible, because Swing acts on
+the accelerators of a menu bar only while it is showing. So the program keeps handling its
+keys, and Menu.app grabs only the Command and Alt combination of a Control shortcut. A bar that
+holds something else too, such as a search field, stays.
+
+A menu whose program listens for its opening is opened and closed for the program, without
+being shown, when the user starts using the menu bar: `menuSelected` and
+`popupMenuWillBecomeVisible`, then the items are read, then the closing events. Items that are gone after
+closing can still be chosen.
+
+## Tk
+
+Tk 8.6 and 9.0, in `wish` and in programs that load it as a library (Python's tkinter).
+
+- `tk/preload.c` is `libgad-tk.so`, loaded with `LD_PRELOAD`. It exports one symbol,
+  `Tcl_CreateInterp`, and needs only the C library. It has no constructor and no thread, so
+  a program without Tcl never runs a line of it. An interpreter that loads Tk is looked at every 300 ms
+  until one of its windows has a `-menu`; only then is `libgad-tk-core.so`, which brings
+  Foundation, loaded.
+- `tk/tk.c` reads the menus with a script in the program's own interpreter, on its own
+  thread, and chooses items with the menu's `invoke`, which also reports errors where the
+  program expects them. `tk/menu.c` turns the answer into the menu tree and has the rules
+  for keys. Both call Tcl and Tk by symbol name.
+- `-postcommand` and `<<MenuSelect>>` run for every submenu before the menus are read on use.
+- The bar in the window is not taken away: the menu stays set as `-menu`, with its key
+  bindings, and the space it asks for becomes one pixel, since Tk allows no less. It has its
+  height back when Menu.app goes away.
+- Tk's `send` was tried instead of a preload. It needs a second Tk program, any program that
+  can send may run code in the other, and programs switch it off (git gui does).
+
+`-accelerator` is only text; the key itself is a binding of the program. Menu.app takes a key
+with Command (Alt on a PC keyboard), so the key stays with the program, and is shown with Control
+where it has one, when the text names only Alt or Shift, when the same Alt key has a binding where the
+keyboard focus is, or when two items name the same key. IDLE binds every key with every
+modifier, so all of its keys are shown that way.
 
 ## Tests
 
     make test     # ObjectTesting unit tests (tests/Unit)
     make check    # unit tests plus end to end runs against a mock Menu.app on a private
                   # Xvfb display: GTK 3 (menu, key equivalents, check state, menus filled
-                  # on use, GMenuModel bar), a GTK 2 program when its headers exist, and
+                  # on use, GMenuModel bar), header bars in GTK 3 and
+                  # GTK 4 and a GTK 4 menu bar (check marks, disabled and hidden items,
+                  # menus made on use) when PyGObject is installed, a GTK 2 program when its headers exist, and
                   # Qt 5 and Qt 6 through PyQt when installed, and egui with a
-                  # stand-in for the programs (tests/egui-app.m)
+                  # stand-in for the programs (tests/egui-app.m), and a Swing program
+                  # (tests/SwingApp.java) when a JDK is installed; GAD_JAVAS names
+                  # more java commands to run it with,
+                  # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched.
 
@@ -111,11 +239,18 @@ that does not accept the variables may refuse to start.
   announces it: GTK "show", "select" (undone at once) and "activate", Qt `aboutToShow`.
   When the user starts using the menu bar, Menu.app calls `refreshedMenuDataForWindow:`
   and the module asks again, so menus rebuilt on every use change too.
-- Key equivalents are single keys with modifiers; function keys, arrows and key
-  sequences are not passed on. Control is sent as Command.
-- GTK 4: items of window actions are always shown enabled, and a program that does not
-  use a `GtkPopoverMenuBar` (client-side header bars, popover buttons) has nothing to hand
-  over.
+- Header bars: a menu made of the program's own widgets instead of a menu model or model
+  buttons is not shown (the theme chooser of Text Editor, the zoom buttons of Files).
+- Header bars: opening a menu once to have it filled runs the program's code for it, as a
+  click on the button would. This happens only for menus that show they wait for it.
+- Header bars and GTK 4 menu bars are looked at every 500 ms, so a menu that appears may take
+  as long. Opening a menu reads it again at once.
+- Key equivalents are single keys with modifiers, function, cursor and editing keys
+  included; key sequences are not passed on. Control is sent as Command.
+- Menu.app grabs the Command (and Alt) combination of a shown key, and function keys. It
+  does not grab other keys without a modifier or with Shift alone, which text fields need.
+  A module sets `key_is_own` for a key the program takes itself: it is shown, not grabbed,
+  and shown with Control where Command would not reach the item.
 - Qt: the menu bar of a `QMainWindow`, or the first `QMenuBar` below any other top-level
   widget, is found; only QtWidgets, not Qt Quick or QML menu bars (they would have to be read
   through the meta-object system, whose calling convention differs between Qt 5 and 6). The Qt libraries must run on a GLib main loop, which is the default on Linux.
@@ -128,9 +263,61 @@ that does not accept the variables may refuse to start.
 - egui: with the control server on, these programs do not hand a file to a window that is
   already open. Opening a second file from the file manager starts a second process.
   Their AI settings say that launch options manage the connection.
-- egui: VectorCraft and WordCraft do not say which items are checked, and VectorCraft does
-  not list separators, so neither is shown. VectorCraft changes titles instead (Show Rulers,
-  Hide Rulers).
-- egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0 and WordCraft 0.21.0 on Linux.
+- egui: some switches have no check mark, because the program does not tell their state:
+  VectorCraft's Proof Colors, Quick Pen Toolbar, workspaces and tools that float; WordCraft's
+  Track Changes and its other kinds of underlines; GridCraft's Gridlines, Headings, Formula
+  Bar and Filter. VectorCraft changes many titles instead (Show Rulers, Hide Rulers).
+- egui: VectorCraft does not list separators, so none are shown.
+- egui: GridCraft has no menu for Automate and for the tabs of a selected chart or table, and
+  charts, colors and number formats are only in the ribbon.
+- egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0, WordCraft 0.21.0 and GridCraft
+  0.20.0 on Linux.
   A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
   tested there.
+- Java: only `JMenuBar` of a `JFrame` or `JDialog`. Not `java.awt.MenuBar`, menu bars of
+  `JInternalFrame`, JavaFX or SWT (which is GTK).
+- Java: components in a menu that are no items, such as the filter field in Recent Files of jEdit,
+  are left out.
+- Java: when an item has Alt with the same key (Control+O and Alt+O), Menu.app leaves both to the
+  program and shows Control+O, which works; Command+O does nothing there.
+- Java: a listener that is slow to fill a menu (more than 250 ms) shows its result the next time.
+- Java: checked with OpenJDK 8, 21 and 25 on Linux. Written for the BSDs too, not tested there;
+  a program with a Java of its own beside it is only recognized on Linux.
+- Tk: a program linked statically with Tcl, a menu bar made of buttons instead of `-menu`,
+  and a second thread with Tk of its own keep their menus in the window. Items that show
+  only an image have no title and are left out.
+- Tk: checked with IDLE 3.13, git gui, gitk and test scripts on Linux. Written for the BSDs
+  too, not tested there.
+
+## Flatpak
+
+Nothing of this directory exists inside the sandbox of a Flatpak, so none of the modules
+is loaded there. `flatpak run` passes `GTK_MODULES`, `GTK_PATH` and `QT_QPA_PLATFORMTHEME`
+on, which costs one line of GTK 3 on standard error (`Failed to load module
+"gtk-appmenu-do"`) and nothing else; `LD_PRELOAD` and `GIO_EXTRA_MODULES` do not reach the
+program and `QT_PLUGIN_PATH` is the runtime's own.
+
+What a sandboxed program hands over by itself over D-Bus is shown:
+
+- Qt and KDE programs and those built on Electron or Chromium, when their package may talk
+  to `com.canonical.AppMenu.Registrar`. Every program on the KDE runtime may, and most of the
+  Electron ones. Checked with KCalc, Kate, qBittorrent and Signal.
+- GTK 3 programs with a menu bar model (`org.gtk.Menus`), without any permission, since they
+  only answer calls.
+
+What does not work:
+
+- A package without that permission, such as Chrome, Obsidian or OBS Studio, keeps its menus
+  in the window. `flatpak info --show-permissions <program>` tells. The user can grant
+  it, Menu never does: `flatpak override --user
+  --talk-name=com.canonical.AppMenu.Registrar <program>`.
+- Firefox: the permission is missing, and so is libdbusmenu, which it needs for its global
+  menu. The permission alone changes nothing.
+- GTK programs without a menu bar model (header bars, `GtkMenuBar` widgets, GTK 2) and those
+  of toolkits without D-Bus menus have nothing to hand over.
+- A GTK 3 program keeps the menu bar in its window too.
+- Shortcuts a GTK program sets with `gtk_application_set_accels_for_action` work in the
+  program, but are not part of what it hands over, so the menu does not show them.
+- `_NET_WM_PID` is the number inside the sandbox. Menu ignores it when it names nothing
+  the user could have started; the rare one that is also the number of a program of the user
+  is taken for that program.

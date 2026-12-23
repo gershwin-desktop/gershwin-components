@@ -1,12 +1,3 @@
-/*
- * Copyright (c) 2026 Simon Peter
- *
- * SPDX-License-Identifier: BSD-2-Clause
- *
- * Which part to take when a library is missing, by family.  The first rule
- * that covers a file decides; BTPartMatcher.h explains the keys.  Which
- * entry installs which file is read from the winetricks script in use.
- */
 (
     {
         Family = "Visual C++ 2015 and later";
@@ -81,17 +72,20 @@
         Title = "Visual Basic 6 controls";
         Files = ("*.ocx");
         Entries = ("comctl32ocx", "comdlg32ocx", "msflxgrd", "mshflxgd", "msmask", "richtx32", "tabctl32");
+        Megabytes = 10;
     },
     {
         Family = "XACT";
         Title = "DirectX game audio";
         Files = ("xactengine*.dll", "x3daudio*.dll", "xapofx*.dll", "xaudio2_[0-7].dll");
         Entries = ("xact", "xact_x64");
+        Megabytes = 100;
     },
     {
         Family = "DirectPlay";
         Title = "DirectPlay network play";
         Entries = ("directplay", "dpvoice");
+        Megabytes = 109;
     },
     {
         Family = "OpenAL";
@@ -108,15 +102,23 @@
         Winget = { "x86" = "Microsoft.MSXML.4"; };
     },
     {
-        Family = "MSXML";
-        Title = "XML services";
-        Files = ("msxml3*.dll", "msxml6*.dll");
-        Entries = ("msxml[36]");
+        Family = "MSXML 3";
+        Title = "XML services 3";
+        Files = ("msxml3*.dll");
+        Entries = ("msxml3");
+        Megabytes = 948;
+    },
+    {
+        Family = "MSXML 6";
+        Title = "XML services 6";
+        Files = ("msxml6*.dll");
+        Entries = ("msxml6");
     },
     {
         Family = "Games for Windows Live";
         Title = "Games for Windows Live";
         Entries = ("gfw");
+        Megabytes = 135;
     },
     {
         Family = "FAudio";
@@ -153,5 +155,6 @@
         Title = "Internet Explorer";
         Files = ("mshtml.dll", "ieframe.dll", "ieproxy.dll", "shdocvw.dll", "shdoclc.dll", "browseui.dll", "inseng.dll");
         Entries = ("ie[0-9]");
+        Megabytes = 51;
     }
 )
