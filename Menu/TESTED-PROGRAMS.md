@@ -28,15 +28,20 @@ Do not repeat them here. Keep the rows sorted by name; a new test of a program r
 | --- | --- | --- | --- | --- | --- |
 | Chrome (Flatpak) | - | Chromium | No | the package may not talk to the menu registrar; the user can grant it | 2026-12-23 |
 | DesignCraft | 0.23.0 | egui | No | left out on purpose: its control server asks for no token | 2026-12-23 |
+| Emacs | 30.1 | GTK 3 | Yes | menus seen; items not checked | 2026-12-23 |
 | FigCraft | 0.21.0 | egui | No | left out on purpose: opens an empty file when its control server is on | 2026-12-23 |
-| Firefox | 153 | own, D-Bus menus | Partly | needs libdbusmenu; disabled items are missing, check marks can be late | 2026-12-23 |
+| Firefox | 153.9.0 ESR | own, D-Bus menus | Partly | needs libdbusmenu; disabled items are missing, check marks can be late | 2026-12-23 |
 | Firefox (Flatpak) | - | own, D-Bus menus | No | no permission for the registrar and no libdbusmenu in the sandbox | 2026-12-23 |
 | git gui | - | Tk | Yes | one pixel of the bar stays | 2026-12-23 |
-| gitk | - | Tk | Yes | one pixel of the bar stays | 2026-12-23 |
+| gitk | 2.47.3 | Tk | Yes | one pixel of the bar stays | 2026-12-23 |
+| GNOME Text Editor | 48.3 | GTK 4, header bar | Yes, bar stays | its menu buttons become File and Help and stay in the window | 2026-12-23 |
 | GridCraft | 0.20.0 | egui | Yes, bar stays | ribbon as menus; some check marks missing | 2026-12-23 |
-| IDLE | 3.13 | Tk | Yes | one pixel of the bar stays; shortcuts are shown, the program handles them | 2026-12-23 |
+| IDLE | 3.13.5 | Tk | Yes | one pixel of the bar stays; shortcuts are shown, the program handles them | 2026-12-23 |
+| jEdit | 5.5.0 | Java Swing | - | the menus are in the menu bar; whether the bar stays is not recorded | 2026-12-23 |
 | Kate (Flatpak) | - | Qt | - | hands its menus over by D-Bus; whether the bar stays is not recorded | 2026-12-23 |
 | KCalc (Flatpak) | - | Qt | - | as Kate | 2026-12-23 |
+| LibreOffice Writer | 26.8.3 | own, GTK 3 | Yes | check marks can be late in Menu, not in MenuNext | 2026-12-23 |
+| NEdit | 5.7 | Motif | No | draws its own menu bar; no module for Motif | 2026-12-22 |
 | OBS Studio (Flatpak) | - | Qt | No | the package may not talk to the menu registrar; the user can grant it | 2026-12-23 |
 | Obsidian (Flatpak) | - | Electron | No | as OBS Studio | 2026-12-23 |
 | PhotoCraft | 0.24.6 | egui | Yes | the window manager hides the row; Place Embedded opens the menu in the window | 2026-12-23 |
