@@ -97,6 +97,9 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
                              error:error]) {
         return NO;
     }
+    if (size == 0 && progress != nil) {
+        size = [self sizeOfURLString:urlString];
+    }
     NSString *partial = [path stringByAppendingPathExtension:@"part"];
     [fm removeItemAtPath:partial error:NULL];
     /* Web addresses only: a list could otherwise name a file of this

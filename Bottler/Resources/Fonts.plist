@@ -1,0 +1,62 @@
+(
+    {
+        Fonts = ("Nimbus Sans");
+        InsteadOf = ("Arial", "Helvetica", "Arial Unicode MS");
+        Reason = "As wide as the original, so lines break at the same places.";
+    },
+    {
+        Fonts = ("Nimbus Sans Narrow");
+        InsteadOf = ("Arial Narrow");
+        Reason = "As wide as the original.";
+    },
+    {
+        Fonts = ("Nimbus Roman");
+        InsteadOf = ("Times New Roman", "Times", "Georgia", "Cambria", "Constantia");
+        Reason = "Has serifs; as wide as Times New Roman.";
+    },
+    {
+        Fonts = ("P052");
+        InsteadOf = ("Palatino Linotype", "Book Antiqua");
+        Reason = "The same design.";
+    },
+    {
+        Fonts = ("C059");
+        InsteadOf = ("Century Schoolbook");
+        Reason = "The same design.";
+    },
+    {
+        Fonts = ("Source Code Pro", "Nimbus Mono PS");
+        InsteadOf = ("Courier New", "Courier", "Consolas", "Lucida Console", "Cascadia Mono", "Cascadia Code");
+        Reason = "As wide as Courier New, and easier to read in small sizes than the thin Nimbus Mono PS.";
+    },
+    {
+        Fonts = ("Inter");
+        InsteadOf = ("Segoe UI", "Verdana", "Calibri", "Trebuchet MS", "Candara", "Corbel", "Lucida Sans Unicode");
+        Reason = "The font of the desktop, for the fonts of windows.";
+    },
+    {
+        Fonts = ("Tahoma");
+        InsteadOf = ("Microsoft Sans Serif");
+        Reason = "The font Wine brings for windows.";
+    },
+    {
+        Fonts = ("Sarasa UI SC", "Sarasa UI TC", "Sarasa UI J", "Sarasa UI K", "Sarasa UI HC");
+        InsteadOf = ("SimSun", "NSimSun", "SimHei", "Microsoft YaHei", "Microsoft YaHei UI");
+        Reason = "Simplified Chinese. The first font that is installed is used; Wine also takes these for Chinese texts in other fonts.";
+    },
+    {
+        Fonts = ("Sarasa UI TC", "Sarasa UI SC", "Sarasa UI J", "Sarasa UI K", "Sarasa UI HC");
+        InsteadOf = ("MingLiU", "PMingLiU", "Microsoft JhengHei", "Microsoft JhengHei UI");
+        Reason = "Traditional Chinese.";
+    },
+    {
+        Fonts = ("Sarasa UI J", "Sarasa UI SC", "Sarasa UI TC", "Sarasa UI K", "Sarasa UI HC");
+        InsteadOf = ("MS Gothic", "MS PGothic", "MS UI Gothic", "Meiryo", "Meiryo UI", "Yu Gothic", "Yu Gothic UI");
+        Reason = "Japanese.";
+    },
+    {
+        Fonts = ("Sarasa UI K", "Sarasa UI SC", "Sarasa UI TC", "Sarasa UI J", "Sarasa UI HC");
+        InsteadOf = ("Malgun Gothic", "Gulim", "Dotum", "Batang");
+        Reason = "Korean.";
+    }
+)

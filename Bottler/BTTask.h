@@ -18,6 +18,8 @@
 - (void)task:(BTTask *)task didBegin:(NSString *)status;
 /** How far the download is that began last. */
 - (void)task:(BTTask *)task didDownload:(long long)done of:(long long)total;
+/** YES when an installer asks the person in its own windows; finishInstaller is of use until NO. */
+- (void)task:(BTTask *)task installerIsShown:(BOOL)isShown;
 /** The name of the program became known. */
 - (void)taskDidLearnName:(BTTask *)task;
 /** Before anything of this size is downloaded that all Windows programs share. */

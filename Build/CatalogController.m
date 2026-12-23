@@ -8,33 +8,9 @@
 #import "CatalogEntry.h"
 #import "BuildController.h"
 #import "BWCachedDownload.h"
+#import "BWFilterField.h"
 #import "BWListCell.h"
 #import "BWToolPath.h"
-
-/* A field editor for the search field that intercepts Up/Down. Instead of
-   moving the text cursor (a single-line field has none to move), it ends
-   editing and jumps focus into the results list, so arrow keys let the user
-   leave the search box and navigate the catalog. */
-@interface CatalogFieldEditor : NSTextView
-{
-    id _catalogTarget;
-}
-- (void)setCatalogTarget:(id)target;
-@end
-
-@implementation CatalogFieldEditor
-- (void)setCatalogTarget:(id)target { _catalogTarget = target; }
-- (void)moveUp:(id)sender
-{
-    if (_catalogTarget && [_catalogTarget respondsToSelector:@selector(exitSearchFieldIntoResultsWithDelta:)])
-        [_catalogTarget exitSearchFieldIntoResultsWithDelta:-1];
-}
-- (void)moveDown:(id)sender
-{
-    if (_catalogTarget && [_catalogTarget respondsToSelector:@selector(exitSearchFieldIntoResultsWithDelta:)])
-        [_catalogTarget exitSearchFieldIntoResultsWithDelta:+1];
-}
-@end
 
 /* Layout constants following AppearanceMetrics.h conventions */
 static const CGFloat kSideMargin = 24.0;
@@ -73,6 +49,7 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     [_window release];
     [_tableView release];
     [_searchField release];
+    [_searchFieldEditor release];
     [_buildButton release];
     [_spinner release];
     [_statusLabel release];
@@ -181,20 +158,7 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     y = tableTop + kSpace8;
 
     /* Search field */
-    BOOL themeSearch = [NSSearchFieldCell instancesRespondToSelector:@selector(EAUsearchButtonRectForBounds:)];
-    if (themeSearch)
-      {
-        _searchField = [[NSSearchField alloc] initWithFrame: NSMakeRect(kSideMargin, y, kWinWidth - kSideMargin * 2, kSearchFieldHeight)];
-      }
-    else
-      {
-        NSTextField *tf = [[NSTextField alloc] initWithFrame: NSMakeRect(kSideMargin, y, kWinWidth - kSideMargin * 2, kSearchFieldHeight)];
-        [tf setBezeled: YES];
-        [tf setBezelStyle: NSTextFieldRoundedBezel];
-        [tf setEditable: YES];
-        [tf setSelectable: YES];
-        _searchField = (NSSearchField *)tf;
-      }
+    _searchField = [BWFilterField(NSMakeRect(kSideMargin, y, kWinWidth - kSideMargin * 2, kSearchFieldHeight)) retain];
     [_searchField setPlaceholderString:NSLocalizedString(@"Filter…", @"Search placeholder")];
     [_searchField setTarget:self];
     [_searchField setAction:@selector(filterContent:)];
@@ -586,33 +550,12 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
 {
     if (anObject == _searchField) {
         if (!_searchFieldEditor) {
-            _searchFieldEditor = [[CatalogFieldEditor alloc] init];
-            [_searchFieldEditor setCatalogTarget:self];
+            _searchFieldEditor = [[BWFilterFieldEditor alloc] init];
+            [_searchFieldEditor setFilteredTable:_tableView];
         }
         return _searchFieldEditor;
     }
     return nil;
-}
-
-/* Called from the search field's field editor on Up/Down: end editing, move
-   focus into the results table, and select the first (Down) or last (Up) row.
-   Once the table has focus, arrow keys navigate rows natively. */
-- (void)exitSearchFieldIntoResultsWithDelta:(NSInteger)delta
-{
-    NSInteger count = [_filteredEntries count];
-    if (count == 0) return;
-    // Step one row from the current selection rather than always jumping to the
-    // first/last row, so the first arrow press actually moves the highlight
-    // (jumping to row 0 is a no-op when row 0 is already selected).
-    NSInteger current = [_tableView selectedRow];
-    NSInteger row = (current < 0) ? ((delta > 0) ? 0 : count - 1)
-                                   : current + delta;
-    if (row < 0) row = 0;
-    if (row >= count) row = count - 1;
-    [[_searchField window] makeFirstResponder:_tableView];
-    [_tableView selectRowIndexes:[NSIndexSet indexSetWithIndex:row]
-            byExtendingSelection:NO];
-    [_tableView scrollRowToVisible:row];
 }
 
 #pragma mark - Catalog refresh from server

@@ -24,6 +24,41 @@ static const NSTimeInterval BWOneHourLimit = 5400.0;
 static const NSTimeInterval BWSecondsPerMinute = 60.0;
 static const NSTimeInterval BWSecondsPerHour = 3600.0;
 
+/* Units as the file manager counts them. */
+static const double BWBytesPerKilobyte = 1000.0;
+static const double BWBytesPerMegabyte = 1000000.0;
+static const double BWBytesPerGigabyte = 1000000000.0;
+
+/* The bytes in the unit that suits the scale, rounded down: nothing is
+ * complete before it is. */
+static NSString *amountInUnitOf(long long bytes, long long scale)
+{
+    double unit = BWBytesPerKilobyte;
+    NSString *format = NSLocalizedString(@"%@ kB", @"Amount in kilobytes");
+    if (scale >= BWBytesPerGigabyte) {
+        unit = BWBytesPerGigabyte;
+        format = NSLocalizedString(@"%@ GB", @"Amount in gigabytes");
+    } else if (scale >= BWBytesPerMegabyte) {
+        unit = BWBytesPerMegabyte;
+        format = NSLocalizedString(@"%@ MB", @"Amount in megabytes");
+    }
+    /* One decimal while the figure would otherwise hardly move. */
+    int decimals = (unit > BWBytesPerKilobyte && scale < 10.0 * unit) ? 1 : 0;
+    double step = decimals == 1 ? 10.0 : 1.0;
+    NSNumberFormatter *formatter = [[[NSNumberFormatter alloc] init] autorelease];
+    [formatter setFormatterBehavior:NSNumberFormatterBehavior10_4];
+    [formatter setNumberStyle:NSNumberFormatterDecimalStyle];
+    [formatter setMinimumFractionDigits:decimals];
+    [formatter setMaximumFractionDigits:decimals];
+    double amount = floor((double)bytes / unit * step) / step;
+    return [NSString stringWithFormat:format, [formatter stringFromNumber:[NSNumber numberWithDouble:amount]]];
+}
+
+static NSString *withTimeLeft(NSString *amount, NSString *time)
+{
+    return time == nil ? amount : [NSString stringWithFormat:@"%@ - %@", amount, time];
+}
+
 @implementation BWProgressEstimate
 {
     NSTimeInterval _start;
@@ -110,12 +145,21 @@ static const NSTimeInterval BWSecondsPerHour = 3600.0;
     NSString *amount = [NSString stringWithFormat:NSLocalizedString(@"%ld of %ld files",
                                                                     @"Files compiled of the total"),
                                                   (long)done, (long)total];
-    NSString *time = [self descriptionOfSecondsRemaining:seconds];
+    return withTimeLeft(amount, [self descriptionOfSecondsRemaining:seconds]);
+}
 
-    if (time == nil) {
-        return amount;
++ (NSString *)descriptionOfBytes:(long long)done
+                         ofTotal:(long long)total
+                secondsRemaining:(NSTimeInterval)seconds
+{
+    if (total <= 0) {
+        return [NSString stringWithFormat:NSLocalizedString(@"%@ downloaded", @"Amount, the total is not known"),
+                                          amountInUnitOf(done, done)];
     }
-    return [NSString stringWithFormat:@"%@ - %@", amount, time];
+    NSString *amount = [NSString stringWithFormat:NSLocalizedString(@"%@ of %@ downloaded",
+                                                                    @"Amount of the total amount"),
+                                                  amountInUnitOf(done, total), amountInUnitOf(total, total)];
+    return withTimeLeft(amount, [self descriptionOfSecondsRemaining:seconds]);
 }
 
 @end

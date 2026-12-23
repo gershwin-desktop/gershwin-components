@@ -9,6 +9,30 @@
 
 static const CGFloat kTextInset = 6.0;
 
+/* The drawing clips a line that is too long wherever the edge is and ignores
+   a truncating line break mode, so the text is shortened before. */
+static NSString *TextFittingWidth(NSString *text, NSDictionary *attributes, CGFloat width)
+{
+    if ([text sizeWithAttributes:attributes].width <= width) {
+        return text;
+    }
+    NSUInteger fits = 0;
+    NSUInteger tooLong = [text length];
+    NSString *shortened = @"\u2026";
+    while (fits + 1 < tooLong) {
+        NSUInteger middle = (fits + tooLong) / 2;
+        NSUInteger end = [text rangeOfComposedCharacterSequenceAtIndex:middle].location;
+        NSString *candidate = [[text substringToIndex:end] stringByAppendingString:@"\u2026"];
+        if ([candidate sizeWithAttributes:attributes].width <= width) {
+            fits = middle;
+            shortened = candidate;
+        } else {
+            tooLong = middle;
+        }
+    }
+    return shortened;
+}
+
 @implementation BWListCell
 
 - (void)drawInteriorWithFrame:(NSRect)cellFrame inView:(NSView *)controlView
@@ -25,26 +49,20 @@ static const CGFloat kTextInset = 6.0;
     NSColor *nameColor = [self textColor];
     NSColor *descColor = [nameColor colorWithAlphaComponent:0.6];
 
-    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
-    [style setLineBreakMode:NSLineBreakByTruncatingTail];
-
     NSDictionary *nameAttrs = @{
         NSFontAttributeName: [NSFont boldSystemFontOfSize:[NSFont systemFontSize]],
-        NSForegroundColorAttributeName: nameColor,
-        NSParagraphStyleAttributeName: style
+        NSForegroundColorAttributeName: nameColor
     };
     NSDictionary *descAttrs = @{
         NSFontAttributeName: [NSFont systemFontOfSize:[NSFont smallSystemFontSize]],
-        NSForegroundColorAttributeName: descColor,
-        NSParagraphStyleAttributeName: style
+        NSForegroundColorAttributeName: descColor
     };
-    [style release];
 
-    NSString *name = [entry name] ?: @"";
-    NSString *desc = [entry desc] ?: @"";
+    CGFloat textWidth = NSWidth(cellFrame) - kTextInset * 2;
+    NSString *name = TextFittingWidth([entry name] ?: @"", nameAttrs, textWidth);
+    NSString *desc = TextFittingWidth([entry desc] ?: @"", descAttrs, textWidth);
     NSSize nameSize = [name sizeWithAttributes:nameAttrs];
     NSSize descSize = [desc sizeWithAttributes:descAttrs];
-    CGFloat textWidth = NSWidth(cellFrame) - kTextInset * 2;
     CGFloat textHeight = nameSize.height + ([desc length] > 0 ? descSize.height : 0);
     CGFloat top = NSMinY(cellFrame) + floor((NSHeight(cellFrame) - textHeight) / 2);
     BOOL flipped = [controlView isFlipped];

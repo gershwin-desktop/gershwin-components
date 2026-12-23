@@ -24,6 +24,7 @@ typedef NS_ENUM(int, BTExitStatus) {
     BOOL _installsMissing;
     BOOL _keepsUnfinished;
     BOOL _wantsHelp;
+    BOOL _isOpenedWithFile;
     BTTask *_task;
     int _shownPercent;
 }
@@ -39,10 +40,16 @@ typedef NS_ENUM(int, BTExitStatus) {
 @property (nonatomic, readonly) BOOL installsMissing;
 @property (nonatomic, readonly) BOOL keepsUnfinished;
 @property (nonatomic, readonly) BOOL wantsHelp;
+/** NO for everything that is done in the terminal. */
+@property (nonatomic, readonly) BOOL usesWindows;
+/** The desktop started Bottler with a file, which AppKit hands over itself. */
+@property (nonatomic, readonly) BOOL isOpenedWithFile;
+/** What to install as the arguments say; nil for the list. */
+@property (nonatomic, readonly) BTTask *task;
 
 + (NSString *)usage;
 
-/** Does what the arguments say; takes minutes. */
+/** Does in the terminal what the arguments say; takes minutes. */
 - (BTExitStatus)run;
 /** From any thread. */
 - (void)cancel;

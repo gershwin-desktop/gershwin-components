@@ -54,7 +54,9 @@ Books/Tests/PageNumbers
 Books/Tests/Selection x
 BootEnvironments/Tests
 Bottler/Tests/Engine
+Bottler/Tests/List x
 Bottler/Tests/Menus
+Bottler/Tests/TaskWindows x
 Bottler/Tests/Unit
 Build/Tests x
 Color/Tests/Unit

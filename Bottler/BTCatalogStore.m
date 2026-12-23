@@ -72,6 +72,11 @@ static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache
     return [BTCatalog catalogWithIndexPath:[self indexPath] error:error];
 }
 
+- (NSDate *)catalogDate
+{
+    return [[[NSFileManager defaultManager] attributesOfItemAtPath:[self indexPath] error:NULL] fileModificationDate];
+}
+
 - (BTManifest *)manifestForEntry:(BTCatalogEntry *)entry error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
