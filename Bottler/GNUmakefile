@@ -33,12 +33,16 @@ Bottler_OBJC_FILES = \
 	BTInstalledPrograms.m \
 	BTInstallerRun.m \
 	BTListController.m \
+	BTListFilter.m \
+	BTListNames.m \
 	BTManifest.m \
+	BTNativePrograms.m \
 	BTPartInstaller.m \
 	BTPartMatcher.m \
 	BTPartScript.m \
 	BTPrefix.m \
 	BTProcessList.m \
+	BTProgramDescriptions.m \
 	BTProgramFile.m \
 	BTProgramFolder.m \
 	BTRegistryText.m \

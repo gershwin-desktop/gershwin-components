@@ -245,6 +245,12 @@ to the SYSTEM domain unless noted.
   Windows folder, shortcuts, document types and icons, a whole installation
   with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
+- `Bottler/Tests/List/`: the window with the list of Windows programs:
+  `t_ListFilter` (matches, their order, the time per key), `t_ListNames`
+  (programs of the same name told apart), `t_ProgramDescriptions` (fetching
+  and keeping descriptions, native programs of AppGarden) and `t_ListWindow`
+  (needs `DISPLAY` set to a private Xvfb): `gmake`, then run `./obj/t_*`, no
+  network. `./obj/show_list` opens the window with the real list.
 - `Books/Tests/Selection/`: ObjectTesting tools for the reading selection
   (`t_TextSelection`, headless, every state x event pair) and the copied text
   (`t_TextExtraction`, headless; `t_CopyToPasteboard` needs `DISPLAY` set to

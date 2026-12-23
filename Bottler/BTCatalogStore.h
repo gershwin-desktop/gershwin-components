@@ -30,6 +30,8 @@
 - (BOOL)refreshWithError:(NSError **)error;
 /** Reads the stored list; an error when none was ever downloaded. */
 - (BTCatalog *)catalogWithError:(NSError **)error;
+/** When the stored list was written, to notice a newer one; nil without a list. */
+- (NSDate *)catalogDate;
 
 /** The manifest of the newest version, checked against the list. */
 - (BTManifest *)manifestForEntry:(BTCatalogEntry *)entry error:(NSError **)error;
