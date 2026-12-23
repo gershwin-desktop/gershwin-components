@@ -2,7 +2,7 @@
 
 Part of Menu: the protocol these modules speak is `../GNUStepMenuIPC.h`.
 
-They show the menu bar of GTK 2/3/4, Qt 5/6 and some egui programs in Menu.app, using the same
+They show the menu bar of GTK 2/3/4, Qt 5/6, Tk and some egui programs in Menu.app, using the same
 Distributed Objects protocol (`io.github.gershwin-desktop.MenuServer` and
 `io.github.gershwin-desktop.MenuClient.<pid>`) that GNUstep applications use through the Eau
 theme. No D-Bus is involved.
@@ -10,14 +10,14 @@ theme. No D-Bus is involved.
 Nothing here is built against GTK, GLib or Qt: there are no headers, no development
 packages and no link dependency. The modules are loaded into a process that already runs
 the toolkit and call its functions by symbol name. One binary serves both major versions
-of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
+of each toolkit. Build time needs only GNUstep base, and libxcb for egui and Tk.
 
     make
     make install        # PREFIX defaults to /System/Library/Libraries/appmenu-do
     export GTK_PATH=/System/Library/Libraries/appmenu-do GTK_MODULES=gtk-appmenu-do
     export GIO_EXTRA_MODULES=/System/Library/Libraries/appmenu-do/gio/modules
     export QT_PLUGIN_PATH=/System/Library/Libraries/appmenu-do QT_QPA_PLATFORMTHEME=gad
-    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so
+    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so:/System/Library/Libraries/appmenu-do/lib/libgad-tk.so
 
 `QT_QPA_PLATFORMTHEME=gad` only starts the module and then declines to be a theme; Qt goes on with the next name of the list, so put `gad` first and the real theme after it (`gad:kde`, `gad:gtk3`). A theme listed before `gad` is used and stops the search. The session scripts do this.
 
@@ -55,6 +55,7 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
   hides the in-window menu bar while Menu.app is reachable, and answers activation, state
   and refresh requests of Menu.app on the main thread.
 - `egui/`: PhotoCraft, VectorCraft and WordCraft, as released. See below.
+- `tk/`: programs with a Tk menu bar (IDLE, git gui, gitk), as released. See below.
 
 ## egui
 
@@ -94,6 +95,32 @@ An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items 
 To add a program with the same server, add its name to `kPrograms` and test it: a program
 that does not accept the variables may refuse to start.
 
+## Tk
+
+Tk 8.6 and 9.0, in `wish` and in programs that load it as a library (Python's tkinter).
+
+- `tk/preload.c` is `libgad-tk.so`, loaded with `LD_PRELOAD`. It exports one symbol,
+  `Tcl_CreateInterp`, and needs only the C library. It has no constructor and no thread, so
+  a program without Tcl never runs a line of it. An interpreter that loads Tk is looked at every 300 ms
+  until one of its windows has a `-menu`; only then is `libgad-tk-core.so`, which brings
+  Foundation, loaded.
+- `tk/tk.c` reads the menus with a script in the program's own interpreter, on its own
+  thread, and chooses items with the menu's `invoke`, which also reports errors where the
+  program expects them. `tk/menu.c` turns the answer into the menu tree and has the rules
+  for keys. Both call Tcl and Tk by symbol name.
+- `-postcommand` and `<<MenuSelect>>` run for every submenu before the menus are read on use.
+- The bar in the window is not taken away: the menu stays set as `-menu`, with its key
+  bindings, and the space it asks for becomes one pixel, since Tk allows no less. It has its
+  height back when Menu.app goes away.
+- Tk's `send` was tried instead of a preload. It needs a second Tk program, any program that
+  can send may run code in the other, and programs switch it off (git gui does).
+
+`-accelerator` is only text; the key itself is a binding of the program. Menu.app takes a key
+with Command (Alt on a PC keyboard), so an item keeps its key to the program, and shows none,
+when the text names only Alt or Shift, when the same Alt key has a binding where the
+keyboard focus is, or when two items name the same key. IDLE binds every key with every
+modifier, so none of its keys are shown; they work in its window as always.
+
 ## Tests
 
     make test     # ObjectTesting unit tests (tests/Unit)
@@ -101,7 +128,8 @@ that does not accept the variables may refuse to start.
                   # Xvfb display: GTK 3 (menu, key equivalents, check state, menus filled
                   # on use, GMenuModel bar), a GTK 2 program when its headers exist, and
                   # Qt 5 and Qt 6 through PyQt when installed, and egui with a
-                  # stand-in for the programs (tests/egui-app.m)
+                  # stand-in for the programs (tests/egui-app.m), and tests/tk-app.tcl
+                  in wish 8.6, wish 9.0 and tkinter when installed
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched.
 
@@ -134,3 +162,8 @@ that does not accept the variables may refuse to start.
 - egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0 and WordCraft 0.21.0 on Linux.
   A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
   tested there.
+- Tk: a program linked statically with Tcl, a menu bar made of buttons instead of `-menu`,
+  and a second thread with Tk of its own keep their menus in the window. Items that show
+  only an image have no title and are left out.
+- Tk: checked with IDLE 3.13, git gui, gitk and test scripts on Linux. Written for the BSDs
+  too, not tested there.

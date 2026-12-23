@@ -64,11 +64,13 @@ to the SYSTEM domain unless noted.
   and a simulation backend. `defaults write
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
-- `Menu/ToolkitModules/` hands the menus of GTK, Qt and some egui programs to
+- `Menu/ToolkitModules/` hands the menus of GTK, Qt, Tk and some egui programs to
   Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
   serves released storytold programs through their own control server: keep
   `egui/preload.c` free of exported symbols and dependencies, since every
-  program of the session loads it, and never print or export the token. The
+  program of the session loads it, and never print or export the token. `tk/`
+  works from inside the Tcl interpreter: `tk/preload.c` may export
+  `Tcl_CreateInterp` and nothing else, for the same reason. The
   session environment is in gershwin-system
   (`Library/Preferences/ToolkitIntegration.plist`). `make check` there runs the
   unit tests and the end to end runs on private Xvfb displays.

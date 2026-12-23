@@ -5,7 +5,8 @@
 #   GTK 4:        GIO_EXTRA_MODULES=$(PREFIX)/gio/modules
 #   Qt 5 and 6:   QT_PLUGIN_PATH=$(PREFIX) QT_QPA_PLATFORMTHEME=gad
 #   egui:         LD_PRELOAD=$(PREFIX)/lib/libgad-egui.so
-# The egui core also needs libxcb.
+#   Tk 8.6 and 9: LD_PRELOAD=$(PREFIX)/lib/libgad-tk.so
+# The egui and Tk cores also need libxcb.
 
 PREFIX ?= /System/Library/Libraries/appmenu-do
 CC = clang
@@ -24,6 +25,8 @@ QT_STUBS := $(OBJDIR)/platformthemes/libgad-qt5.so \
 	$(foreach m,$(QT6_MINORS),$(OBJDIR)/platformthemes/libgad-qt6-$(m).so)
 EGUI_CORE := $(OBJDIR)/lib/libgad-egui-core.so
 EGUI_PRELOAD := $(OBJDIR)/lib/libgad-egui.so
+TK_CORE := $(OBJDIR)/lib/libgad-tk-core.so
+TK_PRELOAD := $(OBJDIR)/lib/libgad-tk.so
 XCB_CFLAGS := $(shell pkg-config --cflags xcb)
 XCB_LIBS := $(shell pkg-config --libs xcb)
 CORE_OBJS := $(OBJDIR)/core/node.o $(OBJDIR)/core/mainsync.o $(OBJDIR)/core/bridge.o
@@ -32,7 +35,7 @@ POLLER_OBJS := $(OBJDIR)/core/poller.o
 # dlopen lives in libdl on Linux and in the C library on the BSDs
 DL_LIBS := $(if $(filter Linux,$(shell uname -s)),-ldl,)
 
-all: $(GTK_MODULE) $(GTK4_CORE) $(GTK4_STUB) $(QT_CORE) $(QT_STUBS) $(EGUI_CORE) $(EGUI_PRELOAD)
+all: $(GTK_MODULE) $(GTK4_CORE) $(GTK4_STUB) $(QT_CORE) $(QT_STUBS) $(EGUI_CORE) $(EGUI_PRELOAD) $(TK_CORE) $(TK_PRELOAD)
 
 $(OBJDIR)/%.o: %.c core/gad.h
 	mkdir -p $(dir $@)
@@ -77,6 +80,19 @@ $(EGUI_PRELOAD): egui/preload.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIC -fvisibility=hidden -shared -o $@ $< $(DL_LIBS) -lpthread
 
+$(OBJDIR)/tk/%.o: tk/%.c tk/menu.h tk/tcl.h core/gad.h
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
+
+$(TK_CORE): $(OBJDIR)/tk/tk.o $(OBJDIR)/tk/menu.o $(POLLER_OBJS) $(CORE_OBJS)
+	mkdir -p $(dir $@)
+	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread
+
+# Exports Tcl_CreateInterp and nothing else.
+$(TK_PRELOAD): tk/preload.c tk/tcl.h
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIC -fvisibility=hidden -shared -o $@ $< $(DL_LIBS)
+
 # Qt finds the metadata of a plugin in an ELF note that has to come first, so
 # the linker must not put a build id note before it.
 $(OBJDIR)/platformthemes/libgad-qt6-%.so: qt/qtplugin.c qt/qt-metadata.h
@@ -105,7 +121,8 @@ install: all
 		$(DESTDIR)$(PREFIX)/platformthemes $(DESTDIR)$(PREFIX)/lib
 	install -m 755 $(GTK_MODULE) $(DESTDIR)$(PREFIX)/modules/
 	install -m 755 $(GTK4_STUB) $(DESTDIR)$(PREFIX)/gio/modules/
-	install -m 755 $(GTK4_CORE) $(QT_CORE) $(EGUI_CORE) $(EGUI_PRELOAD) $(DESTDIR)$(PREFIX)/lib/
+	install -m 755 $(GTK4_CORE) $(QT_CORE) $(EGUI_CORE) $(EGUI_PRELOAD) \
+		$(TK_CORE) $(TK_PRELOAD) $(DESTDIR)$(PREFIX)/lib/
 	install -m 755 $(QT_STUBS) $(DESTDIR)$(PREFIX)/platformthemes/
 
 test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/egui-app

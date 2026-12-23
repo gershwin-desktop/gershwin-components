@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: BSD-2-Clause
-# End to end: GTK and Qt programs with the modules loaded talk to a mock Menu.app.
+# End to end: GTK, Qt, egui and Tk programs with the modules loaded talk to a mock Menu.app.
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -111,6 +111,40 @@ check eguiribbon $OUT/wordcraft.server "title = Home"
 check eguiribbon $OUT/wordcraft.app "RUN engine.execute format.clear"
 DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
 check eguiother $OUT/othercraft.app "NO SERVER"
+unset GAD_PRELOAD
+
+# Tk: the same script in each wish and in Python's interpreter, when installed
+export GAD_PRELOAD=$OUT/lib/libgad-tk.so
+cp obj/lib/libgad-tk*.so "$OUT/lib/"
+for t in 8.6 9.0 inter; do
+  if [ $t = inter ]; then
+    python3 -c "import tkinter" 2>/dev/null || continue
+    cat > "$OUT/tkinter" << EOF
+#!/usr/bin/env python3
+import sys, tkinter
+root = tkinter.Tk()
+root.tk.call('set', 'argv', (sys.argv[1],))
+root.tk.call('source', '$ROOT/tests/tk-app.tcl')
+root.mainloop()
+EOF
+  else
+    command -v wish$t > /dev/null || continue
+    printf '#!/bin/sh\nexec wish%s "%s/tests/tk-app.tcl" "$1"\n' $t "$ROOT" > "$OUT/tk$t"
+  fi
+  chmod +x "$OUT/tk$t"
+  run tk$t tk$t 0,0
+  S=$OUT/tk$t.server
+  check tk$t $S "keyEquivalent = o; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = \"Open"
+  check tk$t $S "isSeparator = 1"
+  check tk$t $S "enabled = 0;.*title = Save"
+  check tk$t $S "title = \"Recent 1\""
+  check tk$t $S "state = 1; title = Wrap"
+  check tk$t $S "REFRESH {items = ("
+  check tk$t $S "UNREGISTER"
+  absent tk$t $S "tearoff"
+  check tk$t $OUT/tk$t.app "BAR HEIGHT 1"
+  check tk$t $OUT/tk$t.app "ACTIVATED Open"
+done
 unset GAD_PRELOAD
 
 [ -n "${GAD_KEEP:-}" ] && cp $OUT/gtk3-app.app $GAD_KEEP
