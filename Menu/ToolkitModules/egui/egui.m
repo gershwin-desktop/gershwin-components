@@ -21,11 +21,19 @@
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/time.h>
+#include <sys/uio.h>
 #include <time.h>
 #include <unistd.h>
 #include <xcb/xcb.h>
+#include <xcb/xcbext.h>
 
 #define TICK_MS 500
+/* How long the user has to pause for the program to be asked in between, and
+   the time after which an unused program is asked again: it doubles from the
+   first to the last value. */
+#define PAUSE_MS 400
+#define FIRST_LOOK_MS 2000
+#define LAST_LOOK_MS 60000
 #define REPLY_TIMEOUT_S 3
 #define MAX_WINDOWS 256
 
@@ -116,7 +124,7 @@ static void run_loop(void)
 #pragma mark Control server
 
 static int gPort;
-static NSString *gListMethod, *gRunMethod;
+static const GadEguiProgram *gProgram;
 static const char *gToken;
 static void (*gAuthenticated)(void);
 static int gSocket = -1;
@@ -229,12 +237,17 @@ static BOOL connected(void)
   return YES;
 }
 
-static void report(NSString *method, NSDictionary *params, NSDictionary *reply)
+static NSDictionary *ask(NSDictionary *request)
+{
+  return call([request objectForKey:@"method"], [request objectForKey:@"params"]);
+}
+
+static void report(NSDictionary *request, NSDictionary *reply)
 {
   if (reply != nil && !succeeded(reply))
     {
-      fprintf(stderr, "egui-appmenu-do: %s %s: %s\n", [method UTF8String],
-              [[params description] UTF8String], [[[reply objectForKey:@"error"] description] UTF8String]);
+      fprintf(stderr, "egui-appmenu-do: %s %s: %s\n", [[request objectForKey:@"method"] UTF8String],
+              [[[request objectForKey:@"params"] description] UTF8String], [[[reply objectForKey:@"error"] description] UTF8String]);
     }
 }
 
@@ -280,6 +293,37 @@ static xcb_window_t active_window(void)
   return property(gRoot, gActiveWindow, &window, 1) == 1 && window != 0 && is_ours(window) ? window : 0;
 }
 
+/* Milliseconds since the user last pressed a key or moved the pointer, which
+   the X server knows from its screen saver.  The one request is written out
+   here, as its library is not on every system that has libxcb.  UINT32_MAX when
+   the server does not know it. */
+static uint32_t since_input(void)
+{
+  static xcb_extension_t extension = { "MIT-SCREEN-SAVER", 0 };
+  struct { uint8_t major, minor; uint16_t length; uint32_t drawable; } request = { 0, 1, 2, gRoot };
+  struct { uint8_t type, state; uint16_t sequence; uint32_t length, window, until, since; } *reply;
+  xcb_protocol_request_t protocol = { 2, &extension, 1, 0 };
+  struct iovec parts[4];
+  uint32_t since = UINT32_MAX;
+
+  /* A request of an extension the server lacks ends the connection. */
+  if (!xcb_get_extension_data(gX, &extension)->present)
+    {
+      return since;
+    }
+  parts[2].iov_base = &request;
+  parts[2].iov_len = sizeof request;
+  parts[3].iov_base = NULL;
+  parts[3].iov_len = 0;
+  reply = xcb_wait_for_reply(gX, xcb_send_request(gX, XCB_REQUEST_CHECKED, parts + 2, &protocol), NULL);
+  if (reply != NULL)
+    {
+      since = reply->since;
+    }
+  free(reply);
+  return since;
+}
+
 static void enumerate(void (*found)(void *bar, void *window, unsigned long xid, void *ctx), void *ctx)
 {
   uint32_t windows[MAX_WINDOWS];
@@ -308,7 +352,9 @@ static xcb_keycode_t keycode(uint32_t keysym)
       const xcb_keysym_t *symbols = xcb_get_keyboard_mapping_keysyms(map);
       for (int i = 0; i < count && code == 0; i++)
         {
-          if (symbols[i * map->keysyms_per_keycode] == keysym)
+          /* The second one is the symbol with Shift, as in Ctrl+Shift+%. */
+          if (symbols[i * map->keysyms_per_keycode] == keysym
+              || (map->keysyms_per_keycode > 1 && symbols[i * map->keysyms_per_keycode + 1] == keysym))
             {
               code = (xcb_keycode_t)(setup->min_keycode + i);
             }
@@ -372,28 +418,89 @@ static void press_shortcut(xcb_window_t window, unsigned keyval, unsigned mods)
 
 #pragma mark Toolkit
 
-static NSArray *gRows;
+static NSArray *gRows, *gStates;
 static xcb_window_t gTarget;
+
+static xcb_window_t gAskedFor; /* the window that was active then */
+static int64_t gAskedAt;
+static int64_t gNextLook = FIRST_LOOK_MS;
+
+static int64_t now_ms(void)
+{
+  struct timespec now;
+  clock_gettime(CLOCK_MONOTONIC, &now);
+  return (int64_t)now.tv_sec * 1000 + now.tv_nsec / 1000000;
+}
+
+/* Whether to ask although nobody uses the menu bar.  Every request makes the
+   program draw its whole window, a third of a processor core at two a second
+   without a graphics card.  Its menus change because the user did something,
+   so it is asked when the user pauses, and ever more rarely for what it does
+   by itself.  One in the background is left alone, as its menu is asked for
+   again as soon as it is used. */
+static BOOL worth_asking(void)
+{
+  xcb_window_t active = active_window();
+  int64_t age = now_ms() - gAskedAt;
+  uint32_t idle;
+
+  if (active == 0)
+    {
+      return NO;
+    }
+  if (active != gAskedFor)
+    {
+      gNextLook = FIRST_LOOK_MS;
+      return YES;
+    }
+  idle = since_input();
+  if (idle < age)
+    {
+      gNextLook = FIRST_LOOK_MS;
+      return idle >= PAUSE_MS || age >= FIRST_LOOK_MS;
+    }
+  if (age < gNextLook)
+    {
+      return NO;
+    }
+  gNextLook = MIN(2 * gNextLook, LAST_LOOK_MS);
+  return YES;
+}
+
+/* A program without a document has no state to tell, which is no error. */
+static NSArray *states(void)
+{
+  NSMutableArray *results = [NSMutableArray array];
+  for (NSDictionary *request in GadEguiStateRequests(gProgram))
+    {
+      NSDictionary *reply = connected() ? ask(request) : nil;
+      [results addObject:succeeded(reply) && [reply objectForKey:@"result"] ? [reply objectForKey:@"result"]
+                                                                          : [NSNull null]];
+    }
+  return results;
+}
 
 static GadNode *build(void *bar, void *window, int mode, int *dynamic)
 {
   (void)bar;
   /* The list is all there is, so using the menu bar asks for it again. */
   *dynamic = 1;
-  /* Every request makes the program draw; one in the background is left alone,
-     as its menu is asked for again as soon as it is used. */
-  if (gRows == nil || mode != GAD_BUILD_PROBE || active_window() != 0)
+  if (gRows == nil || mode != GAD_BUILD_PROBE || worth_asking())
     {
-      NSDictionary *reply = connected() ? call(gListMethod, @{}) : nil;
+      NSDictionary *request = GadEguiListRequest(gProgram);
+      NSDictionary *reply = connected() ? ask(request) : nil;
       if (succeeded(reply))
         {
           gRows = [reply objectForKey:@"result"];
+          gStates = states();
+          gAskedAt = now_ms();
+          gAskedFor = active_window();
         }
       /* A program busy with a long task does not answer in time.  Its menus
          stay what they were, they are not gone. */
       else if (reply != nil || gRows == nil)
         {
-          report(gListMethod, @{}, reply);
+          report(request, reply);
           return NULL;
         }
     }
@@ -401,7 +508,7 @@ static GadNode *build(void *bar, void *window, int mode, int *dynamic)
     {
       gTarget = (xcb_window_t)(uintptr_t)window;
     }
-  return GadEguiTreeForRows(gRows);
+  return GadEguiTreeForRows(gProgram, gRows, gStates);
 }
 
 /* The programs draw the bar themselves and have no setting to leave it out. */
@@ -422,7 +529,7 @@ static void set_shown(void *bar, void *window, int shown)
 static void activate(void *widget)
 {
   NSDictionary *row = GadEguiRowForWidget(widget);
-  NSDictionary *params;
+  NSDictionary *request;
   unsigned keyval, mods;
 
   switch (GadEguiRouteForRow(row))
@@ -434,32 +541,38 @@ static void activate(void *widget)
       case GadEguiOpenMenu:
         for (NSString *title in [row objectForKey:@"path"])
           {
-            params = @{ @"label" : title };
-            report(@"ui.click", params, call(@"ui.click", params));
+            request = @{ @"method" : @"ui.click", @"params" : @{ @"label" : title } };
+            report(request, ask(request));
           }
         break;
       case GadEguiRunCommand:
-        params = GadEguiInvokeParams(row);
-        if (params != nil)
+        request = GadEguiRunRequest(gProgram, row);
+        if (request != nil)
           {
-            report(gRunMethod, params, call(gRunMethod, params));
+            report(request, ask(request));
           }
         break;
     }
+  /* The next look shows what the item changed. */
+  gAskedFor = 0;
 }
 
 static const GadToolkit gToolkit = { enumerate, build, is_shown, set_shown, activate };
 
 /* Runs on the thread the preload made for it and does not return. */
 __attribute__((visibility("default")))
-void gad_egui_start(int port, int ribbon, const char *token, void (*authenticated)(void))
+void gad_egui_start(int port, const char *program, const char *token, void (*authenticated)(void))
 {
   int screen;
   xcb_screen_iterator_t screens;
 
   gPort = port;
-  gListMethod = ribbon ? @"engine.commands" : @"ui.menu.list";
-  gRunMethod = ribbon ? @"engine.execute" : @"ui.menu.invoke";
+  gProgram = GadEguiProgramNamed(program);
+  if (gProgram == NULL)
+    {
+      fprintf(stderr, "egui-appmenu-do: %s is unknown\n", program);
+      return;
+    }
   gToken = token;
   gAuthenticated = authenticated;
   gX = xcb_connect(NULL, &screen);

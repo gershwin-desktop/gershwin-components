@@ -54,7 +54,7 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
   plain C. It looks at the program every 500 ms on the GLib main loop, sends a change,
   hides the in-window menu bar while Menu.app is reachable, and answers activation, state
   and refresh requests of Menu.app on the main thread.
-- `egui/`: PhotoCraft, VectorCraft and WordCraft, as released. See below.
+- `egui/`: PhotoCraft, VectorCraft, WordCraft and GridCraft, as released. See below.
 
 ## Header bars
 
@@ -100,14 +100,25 @@ server; the programs run as they were published.
   deleted once the program has read it. It is on no command line, in no environment and in
   no log. The port is learned from the program's own socket, never by trying ports, so the
   token is not sent to another program.
+  GridCraft makes a token of its own and writes it to a file of mode 0600 in its cache
+  directory, so that one is read, and deleted in the same way.
 - Nothing happens when the user gave the program a port or a `--control` option, and there
   is no menu when the user forbade the server in the program's settings.
 - `egui/menu.m` turns the answers into the menu tree, without any connection.
   PhotoCraft and VectorCraft list their menus (`ui.menu.list`). WordCraft has a ribbon and
   no menu bar: the permanent tabs become menus, their groups are set apart by lines, and
   commands that need a value (a font, a color) stay in the ribbon.
+  GridCraft is built the same way. Commands that open a dialog in its ribbon open the same
+  one from the menu (`ui.dialog`), and commands that only return an answer are left out.
+- Only PhotoCraft lists what is checked. For the others the module asks what they tell about
+  their state (VectorCraft `ui.inspect` and `ui.docking`, WordCraft `format.state` and
+  `view.state`, GridCraft `cell.get`), which changes nothing in the program. An item whose
+  state is not told gets no mark.
 - `egui/egui.m` is the connection. It has a thread and a loop of its own, on which
   `core/poller.c` runs, and finds the windows of the process with xcb.
+  Every request makes the program draw its window, so it is not asked on every tick, but
+  when the menu bar is used, when its window becomes active, when the user pauses after a
+  key or a click, and otherwise after 2 seconds, then 4, up to 60.
 
 An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items are not:
 
@@ -119,8 +130,13 @@ An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items 
 - WordCraft commands with a shortcut are sent as that shortcut too, since the command by
   name acts with default values where the shortcut shows a dialog.
 
-To add a program with the same server, add its name to `kPrograms` and test it: a program
-that does not accept the variables may refuse to start.
+To add a program with the same server, add its name to `kPrograms` in both files and test
+the released program: one that does not accept the variables may refuse to start, and one
+that behaves differently with the server on stays out. These do:
+
+- DesignCraft 0.23.0: its server asks for no token, so every user of the computer could
+  control the program.
+- FigCraft 0.21.0: with the server on it opens an empty file instead of its home screen.
 
 ## Firefox and Thunderbird
 
@@ -182,10 +198,15 @@ What they do not tell (Firefox 153):
 - egui: with the control server on, these programs do not hand a file to a window that is
   already open. Opening a second file from the file manager starts a second process.
   Their AI settings say that launch options manage the connection.
-- egui: VectorCraft and WordCraft do not say which items are checked, and VectorCraft does
-  not list separators, so neither is shown. VectorCraft changes titles instead (Show Rulers,
-  Hide Rulers).
-- egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0 and WordCraft 0.21.0 on Linux.
+- egui: some switches have no check mark, because the program does not tell their state:
+  VectorCraft's Proof Colors, Quick Pen Toolbar, workspaces and tools that float; WordCraft's
+  Track Changes and its other kinds of underlines; GridCraft's Gridlines, Headings, Formula
+  Bar and Filter. VectorCraft changes many titles instead (Show Rulers, Hide Rulers).
+- egui: VectorCraft does not list separators, so none are shown.
+- egui: GridCraft has no menu for Automate and for the tabs of a selected chart or table, and
+  charts, colors and number formats are only in the ribbon.
+- egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0, WordCraft 0.21.0 and GridCraft
+  0.20.0 on Linux.
   A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
   tested there.
 

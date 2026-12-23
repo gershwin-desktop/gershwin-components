@@ -32,8 +32,13 @@ static const struct
 {
   const char *name;
   int picks_port; /* takes port 0 and listens on a free one */
-  int ribbon;     /* has no menus, the ribbon's commands stand in for them */
-} kPrograms[] = { { "photocraft", 1, 0 }, { "vectorcraft", 1, 0 }, { "wordcraft", 0, 1 } };
+  /* Where the program itself writes the token for a port, below the user's
+     cache directory, and NULL when it reads the one it is given. */
+  const char *own_token;
+} kPrograms[] = { { "photocraft", 1, NULL },
+                  { "vectorcraft", 1, NULL },
+                  { "wordcraft", 0, NULL },
+                  { "gridcraft", 0, "gridcraft/control-%d.token" } };
 
 #define OWNER_VARIABLE "GAD_EGUI_OWNER"
 #define TOKEN_BYTES 32
@@ -42,10 +47,11 @@ static const struct
 #define MAX_FD 256
 
 static char gDir[256];
-static char gTokenPath[280];
+static char gTokenPath[1024];
 static char gToken[2 * TOKEN_BYTES + 1];
 static pid_t gPid;
-static int gRibbon;
+static const char *gProgram;
+static int gOwnToken;
 
 static const char *program_name(void)
 {
@@ -91,6 +97,7 @@ static void drop_own_variables(void)
           unlink(gTokenPath);
           *strrchr(gTokenPath, '/') = '\0';
           rmdir(gTokenPath);
+          gTokenPath[0] = '\0';
         }
       unsetenv(name);
     }
@@ -99,11 +106,15 @@ static void drop_own_variables(void)
 
 static void remove_token(void)
 {
-  if (gDir[0] != '\0' && getpid() == gPid)
+  if (gTokenPath[0] != '\0' && getpid() == gPid)
     {
       unlink(gTokenPath);
-      rmdir(gDir);
-      gDir[0] = '\0';
+      gTokenPath[0] = '\0';
+      if (gDir[0] != '\0')
+        {
+          rmdir(gDir);
+          gDir[0] = '\0';
+        }
     }
 }
 
@@ -132,7 +143,6 @@ static int write_token(void)
       gDir[0] = '\0';
       return 0;
     }
-  gPid = getpid();
   snprintf(gTokenPath, sizeof gTokenPath, "%s/token", gDir);
   fd = open(gTokenPath, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC, 0600);
   if (fd < 0)
@@ -148,6 +158,52 @@ static int write_token(void)
       return 0;
     }
   return 1;
+}
+
+/* A program that makes its own token writes it to a file only its user can
+   read, named after the port.  Nothing listens on the port yet, so a file that
+   is already there is from a program that ended. */
+static int expect_token(const char *format, int port)
+{
+  const char *cache = getenv("XDG_CACHE_HOME");
+  const char *home = getenv("HOME");
+  char name[64];
+  int own = cache != NULL && cache[0] == '/';
+  int length;
+
+  snprintf(name, sizeof name, format, port);
+  if (!own && home == NULL)
+    {
+      errno = ENOENT;
+      return 0;
+    }
+  length = snprintf(gTokenPath, sizeof gTokenPath, "%s%s/%s", own ? cache : home, own ? "" : "/.cache", name);
+  if (length >= (int)sizeof gTokenPath)
+    {
+      gTokenPath[0] = '\0';
+      errno = ENAMETOOLONG;
+      return 0;
+    }
+  return unlink(gTokenPath) == 0 || errno == ENOENT;
+}
+
+/* Returns 1 once the program has written its token. */
+static int read_token(void)
+{
+  struct stat info;
+  ssize_t length = 0;
+  int fd = open(gTokenPath, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+  if (fd < 0)
+    {
+      return 0;
+    }
+  if (fstat(fd, &info) == 0 && info.st_uid == getuid() && (info.st_mode & 077) == 0)
+    {
+      length = read(fd, gToken, sizeof gToken - 1);
+    }
+  close(fd);
+  gToken[sizeof gToken - 1] = '\0';
+  return length == 2 * TOKEN_BYTES;
 }
 
 /* Another process can take the port before the program listens on it.  Then
@@ -202,11 +258,11 @@ static void *wait_for_server(void *unused)
   char path[1024];
   char *slash;
   void *core;
-  void (*start)(int, int, const char *, void (*)(void));
+  void (*start)(int, const char *, const char *, void (*)(void));
   int port;
   (void)unused;
 
-  for (int waited = 0; (port = listening_port()) == 0; waited += POLL_MS)
+  for (int waited = 0; (port = listening_port()) == 0 || (gOwnToken && !read_token()); waited += POLL_MS)
     {
       /* The user can forbid the server in the program's settings. */
       if (waited >= WAIT_MS)
@@ -236,7 +292,7 @@ static void *wait_for_server(void *unused)
   *(void **)&start = dlsym(core, "gad_egui_start");
   if (start != NULL)
     {
-      start(port, gRibbon, gToken, remove_token);
+      start(port, gProgram, gToken, remove_token);
     }
   return NULL;
 }
@@ -260,7 +316,7 @@ static int user_wants_server(int argc, char **argv, const char *port_variable)
 
 __attribute__((constructor)) static void preload(int argc, char **argv)
 {
-  const char *program = NULL;
+  const char *program = NULL, *own_token = NULL;
   int picks_port = 0, port = 0;
   char port_variable[64], token_variable[64], owner[24], port_text[8];
   pthread_t thread;
@@ -272,7 +328,7 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
       if (strcmp(program_name(), kPrograms[i].name) == 0)
         {
           program = kPrograms[i].name;
-          gRibbon = kPrograms[i].ribbon;
+          own_token = kPrograms[i].own_token;
           picks_port = kPrograms[i].picks_port;
         }
     }
@@ -291,16 +347,22 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
       fprintf(stderr, "egui-appmenu-do: no free port: %s\n", strerror(errno));
       return;
     }
-  if (!write_token())
+  gPid = getpid();
+  gProgram = program;
+  gOwnToken = own_token != NULL;
+  if (!(own_token != NULL ? expect_token(own_token, port) : write_token()))
     {
-      fprintf(stderr, "egui-appmenu-do: cannot write the control token: %s\n", strerror(errno));
+      fprintf(stderr, "egui-appmenu-do: no file for the control token: %s\n", strerror(errno));
       return;
     }
   snprintf(owner, sizeof owner, "%ld", (long)getpid());
   setenv(OWNER_VARIABLE, owner, 1);
   snprintf(port_text, sizeof port_text, "%d", port);
   setenv(port_variable, port_text, 1);
-  setenv(token_variable, gTokenPath, 1);
+  if (own_token == NULL)
+    {
+      setenv(token_variable, gTokenPath, 1);
+    }
 
   /* The program's signal handlers must keep running on its own threads. */
   sigfillset(&all);
