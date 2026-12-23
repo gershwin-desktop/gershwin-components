@@ -39,6 +39,7 @@ Bottler_OBJC_FILES = \
 	BTProgramFolder.m \
 	BTRegistryText.m \
 	BTShortcut.m \
+	BTTestedPrograms.m \
 	BTWineLinks.m \
 	BTWineStore.m \
 	BTYAMLReader.m \
@@ -55,6 +56,7 @@ ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 Bottler_RESOURCE_FILES = \
 	Resources/Dependencies.plist \
 	Resources/PartRules.plist \
+	Resources/TestedPrograms.plist \
 	Resources/Wine.plist \
 	Launcher/obj/BottlerLauncher
 

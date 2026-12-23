@@ -53,6 +53,8 @@ to the SYSTEM domain unless noted.
   `BTInstallation` does the steps, `Launcher/` is the program copied into
   every application (it ends Wine with the program and answers the
   desktop). `WINDOWS-APPS-PLAN.md` holds the plan and what was measured.
+  `Resources/TestedPrograms.plist` holds settings single programs need, only
+  what our own test with and without them confirmed (`BTTestedPrograms`).
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.

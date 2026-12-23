@@ -8,6 +8,7 @@
 #import "BTCatalogStore.h"
 #import "BTInstallation.h"
 #import "BTProgramFolder.h"
+#import "BTTestedPrograms.h"
 #import "BTWineStore.h"
 
 #include <stdio.h>
@@ -293,6 +294,11 @@ static BOOL isCancellation(NSError *error)
     if (path == nil) {
         return nil;
     }
+    BTTestedPrograms *tested = [[[BTTestedPrograms alloc]
+        initWithPath:[[NSBundle mainBundle] pathForResource:@"TestedPrograms" ofType:@"plist"] error:error] autorelease];
+    if (tested == nil) {
+        return nil;
+    }
     BTInstallation *installation = [[[BTInstallation alloc] initWithPath:path store:store
                                                             launcherPath:launcher] autorelease];
     [installation setIsInstaller:![[installer effectiveType] isEqual:@"portable"]];
@@ -302,6 +308,7 @@ static BOOL isCancellation(NSError *error)
     [installation setName:[BTInstalledPrograms plainNameOfProduct:[manifest name]]];
     [installation setVersion:[manifest version]];
     [installation setCatalogIdentifier:[manifest identifier]];
+    [installation setEnvironment:[tested environmentForIdentifier:[manifest identifier]]];
     [installation setPackageDependencies:[installer packageDependencies]];
     [installation setSuccessCodes:[installer successCodes]];
     [installation setInstallerArguments:[installer customArguments]];

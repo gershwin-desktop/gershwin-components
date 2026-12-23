@@ -61,6 +61,7 @@ static void tellDesktop(void)
 @synthesize name = _name;
 @synthesize version = _version;
 @synthesize catalogIdentifier = _catalogIdentifier;
+@synthesize environment = _environment;
 @synthesize installerArguments = _installerArguments;
 @synthesize silentArguments = _silentArguments;
 @synthesize longestQuiet = _longestQuiet;
@@ -101,6 +102,7 @@ static void tellDesktop(void)
     [_name release];
     [_version release];
     [_catalogIdentifier release];
+    [_environment release];
     [_installerArguments release];
     [_silentArguments release];
     [_successCodes release];
@@ -634,6 +636,9 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     }
     if ([version length] > 0) {
         [info setObject:version forKey:@"NSApplicationVersion"];
+    }
+    if (_environment != nil) {
+        [info setObject:_environment forKey:BTEnvironmentKey];
     }
     if (_catalogIdentifier != nil) {
         [info setObject:_catalogIdentifier forKey:BTCatalogIdentifierKey];

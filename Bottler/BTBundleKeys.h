@@ -25,6 +25,8 @@
 /** The program that shows it, and the one its window belongs to. */
 #define BTConsoleProgram @"wineconsole.exe"
 #define BTConsoleWindowProgram @"conhost.exe"
+/** Variables it is started with, by name; the person's own win. */
+#define BTEnvironmentKey @"BottlerEnvironment"
 /** Version of the shared Wine it was made with and keeps. */
 #define BTWineVersionKey @"BottlerWineVersion"
 /** The winget id it was installed by. */
