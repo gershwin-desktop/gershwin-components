@@ -13,6 +13,7 @@
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "GSTestPlainTheme.h"
+#import "GSTestLanguage.h"
 #import "GSAssistantFramework.h"
 
 static BOOL viewShowsText(NSView *view, NSString *text)
@@ -32,6 +33,7 @@ int main(void)
   NSString *reason = @"ZFS is not available on this system.";
 
   GSTestUsePlainTheme();
+  GSTestUseEnglish();
   [NSApplication sharedApplication];
 
   START_SET("failure")

@@ -9,11 +9,14 @@
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
+#import "GSTestLanguage.h"
 #import "GSDiskUtilities.h"
 
 int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
+
+  GSTestUseEnglish();
 
   START_SET("sizes")
     PASS_EQUAL([GSDiskUtilities humanReadableSize: 274877906944ULL], @"256.0 GB",
