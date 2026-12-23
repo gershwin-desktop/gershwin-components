@@ -264,6 +264,9 @@ to the SYSTEM domain unless noted.
   uniquely named pasteboard). `Books/Tests/Live/copy_check.sh <N>` drags
   across two paragraphs in a claimed uitest slot, presses Command-C and checks
   the slot user's pasteboard.
+- `Bottler/Tests/bottler.uitest`: the windows in a real session: the list, a
+  file that is no program, and a program without an installer that becomes
+  an application (needs the network the first time).
 - `Bottler/Tests/Menus/`: the menus of Windows programs in the menu bar:
   `t_MenuTitle` and `t_MenuAnswer` (titles, shortcuts and whole menus as
   Menu wants them, damaged and oversized answers), `t_MenuStream` (the lines

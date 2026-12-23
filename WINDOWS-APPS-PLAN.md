@@ -310,6 +310,24 @@ Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
 
 Without a visit to Compatibility 25 of 30 now start (before 23), with Wine 12.0-rc2 26. The Visual Basic 6 program counted in both was tested only before.
 
+### Phase 2: Bottler's windows in a real session
+
+A new user account, the whole desktop on a private display, installers opened by double-click:
+
+| Program | Installed | Dock icon and name | Document by double-click | Quit from the menu |
+| --- | --- | --- | --- | --- |
+| 7-Zip | yes | yes | no, it registers types only after they are ticked in its options | yes, also Command-Q |
+| IrfanView | yes | yes | yes | yes, also Command-Q |
+| KeePass | yes | yes | type registered, not opened | yes |
+| SumatraPDF (portable) | yes | yes | no, a portable program registers nothing | yes |
+| Notepad++ (from the list) | yes, without a desktop session | not tried here | not tried here | not tried here |
+
+- The 199 MB of shared software took about 10 s here; the Dock icon shows the progress. Two installers ran side by side.
+- IrfanView and 7-Zip still started after they were moved. No process was left after quitting. Outside the application only a log in `~/Library/Logs`, the document icons and the shared software remain.
+- **Not done:** a Visual Basic 6 program that lacks its runtime. The runtime comes from `web.archive.org`, which this computer cannot reach.
+- **Open:** types a program registers later need a second look at its registry (7-Zip). An application outside the Applications folders is called by its class in the menu bar ("7zfm"). WindowManager gives a title bar to small helper windows that ask for none (SumatraPDF, tray icons).
+- `Bottler/Tests/bottler.uitest` runs the list, a file that is no program, and a program without an installer.
+
 ### S1: linked prefix - passes with one change
 
 Tried with Notepad++ 8.9.9.1 and the Visual C++ runtime 14.52 (x64 and x86).
