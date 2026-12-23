@@ -82,6 +82,22 @@ int main(void)
         PASS(GadEguiProgramNamed("othercraft") == NULL, "another program");
       END_SET("bad answers")
 
+      START_SET("the row the title bar makes redundant")
+        const GadEguiProgram *photo = GadEguiProgramNamed("photocraft");
+        PASS_EQUAL([GadEguiScaleRequest(photo) objectForKey:@"method"], @"ui.inspect", "the scale is asked for");
+        PASS(GadEguiRedundantTop(photo, @{ @"window" : @{ @"pixelsPerPoint" : @1 } }) == 32
+             && GadEguiRedundantTop(photo, @{ @"window" : @{ @"pixelsPerPoint" : @1.3 } }) == 41,
+             "and counts, without a cut line of the content");
+        PASS(GadEguiRedundantTop(photo, @[]) == 0 && GadEguiRedundantTop(photo, nil) == 0
+             && GadEguiRedundantTop(photo, @{ @"window" : @{ @"pixelsPerPoint" : @"2" } }) == 0
+             && GadEguiRedundantTop(photo, @{ @"window" : @{ @"pixelsPerPoint" : @-1 } }) == 0
+             && GadEguiRedundantTop(photo, @{ @"window" : @{ @"pixelsPerPoint" : @1e9 } }) == 0,
+             "nothing is hidden without a sound answer");
+        PASS(GadEguiScaleRequest(GadEguiProgramNamed("wordcraft")) == nil
+             && GadEguiRedundantTop(GadEguiProgramNamed("wordcraft"), @{ @"window" : @{ @"pixelsPerPoint" : @1 } }) == 0,
+             "a row that holds more stays");
+      END_SET("the row the title bar makes redundant")
+
       START_SET("shortcuts")
         PASS(GadEguiShortcut(Shortcut(@"Cmd+Alt+Shift+O"), &key, &mods) && key == 'O'
              && mods == (GAD_GDK_CONTROL_MASK | GAD_GDK_MOD1_MASK | GAD_GDK_SHIFT_MASK),

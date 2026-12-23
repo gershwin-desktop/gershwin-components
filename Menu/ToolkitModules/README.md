@@ -115,6 +115,12 @@ server; the programs run as they were published.
   commands that need a value (a font, a color) stay in the ribbon.
   GridCraft is built the same way. Commands that open a dialog in its ribbon open the same
   one from the menu (`ui.dialog`), and commands that only return an answer are left out.
+- In PhotoCraft the row of the menu bar holds nothing else that the title bar does not show
+  too, so it is hidden while Menu.app shows the menus: the module puts its height, at the
+  scale PhotoCraft reports, into `_GERSHWIN_CROP_TOP` (CARDINAL, pixels) of the main window,
+  and Gershwin's window manager shows the window without these lines. The programs tell no
+  height, so it is in `kPrograms` of `egui/menu.m`. In the others the row has more in it
+  (search, undo, sharing) and stays.
 - Only PhotoCraft lists what is checked. For the others the module asks what they tell about
   their state (VectorCraft `ui.inspect` and `ui.docking`, WordCraft `format.state` and
   `view.state`, GridCraft `cell.get`), which changes nothing in the program. An item whose
