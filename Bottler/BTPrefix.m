@@ -212,6 +212,9 @@ static BOOL removeFolderOfLinks(const char *path)
        installers would then put their shortcuts on the person's desktop. */
     [environment setObject:home forKey:@"HOME"];
     [environment removeObjectForKey:@"XDG_CONFIG_HOME"];
+    /* With a display Wine opens a window that shows its name and the path. */
+    [environment removeObjectForKey:@"DISPLAY"];
+    [environment removeObjectForKey:@"WAYLAND_DISPLAY"];
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:[self winePath]];
     [task setArguments:@[@"wineboot", @"-i"]];

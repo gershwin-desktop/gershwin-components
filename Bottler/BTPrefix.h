@@ -31,7 +31,7 @@ extern NSString * const BTPrefixErrorDomain;
 /** The given environment with what every Wine process here needs. */
 - (NSDictionary *)environmentWithBase:(NSDictionary *)base;
 
-/** Fills the folder with a fresh Windows; takes seconds and needs a display. */
+/** Fills the folder with a fresh Windows; takes seconds. */
 - (BOOL)createWithError:(NSError **)error;
 /** Adds a section in the form of Wine's user.reg; only while nothing runs in the folder. */
 - (BOOL)addUserSettings:(NSString *)text error:(NSError **)error;
