@@ -39,28 +39,37 @@ wait 3s
 if button "Install" exists
     click button "Install"
 end
-wait until button "Done" timeout 300s
-shell "test -x $HOME/Applications/BottlerTest.app/BottlerTest"
-# An application that is gone cannot be opened: one message, no crash
-shell "rm -rf $HOME/Applications/BottlerTest.app"
-click button "Open"
-wait until button "OK" timeout 20s
-# It is still being placed
-wait 1s
-click button "OK"
-wait 2s
-assert not exists application "Bottler"
+# Where Windows programs cannot run yet, Bottler says so instead, and the
+# rest has nothing to try
+if text contains "cannot be used on this kind of computer" exists timeout 5s
+    click button "OK"
+    wait 2s
+    assert not exists application "Bottler"
+    shell "test ! -e $HOME/Applications/BottlerTest.app"
+else
+    wait until button "Done" timeout 300s
+    shell "test -x $HOME/Applications/BottlerTest.app/BottlerTest"
+    # An application that is gone cannot be opened: one message, no crash
+    shell "rm -rf $HOME/Applications/BottlerTest.app"
+    click button "Open"
+    wait until button "OK" timeout 20s
+    # It is still being placed
+    wait 1s
+    click button "OK"
+    wait 2s
+    assert not exists application "Bottler"
 
-# "Open" starts the new application: the editor every Windows folder has
-shell "cp $(find $HOME/Library -path '*x86_64-windows/notepad.exe' | head -1) /tmp/bottler-uitest-$(id -u)/BottlerTest.exe"
-shell "openapp Bottler -GSFilePath /tmp/bottler-uitest-$(id -u)/BottlerTest.exe >/dev/null 2>&1 &"
-wait until menu bar "Bottler" timeout 20s
-activate application "Bottler"
-wait until button "Done" timeout 120s
-click button "Open"
-wait until xwindow "Untitled - Notepad" count >= 1 timeout 60s
-shell "pkill -x -f $HOME/Applications/BottlerTest.app/BottlerTest"
-wait until not exists xwindow "Untitled - Notepad" timeout 20s
+    # "Open" starts the new application: the editor every Windows folder has
+    shell "cp $(find $HOME/Library -path '*x86_64-windows/notepad.exe' | head -1) /tmp/bottler-uitest-$(id -u)/BottlerTest.exe"
+    shell "openapp Bottler -GSFilePath /tmp/bottler-uitest-$(id -u)/BottlerTest.exe >/dev/null 2>&1 &"
+    wait until menu bar "Bottler" timeout 20s
+    activate application "Bottler"
+    wait until button "Done" timeout 120s
+    click button "Open"
+    wait until xwindow "Untitled - Notepad" count >= 1 timeout 60s
+    shell "pkill -x -f $HOME/Applications/BottlerTest.app/BottlerTest"
+    wait until not exists xwindow "Untitled - Notepad" timeout 20s
+end
 
 shell "rm -rf $HOME/Applications/BottlerTest.app /tmp/bottler-uitest-$(id -u)"
-log "Bottler shows its list, refuses what is no program, makes an application and opens it"
+log "Bottler shows its list, refuses what is no program, and makes an application where that is possible"

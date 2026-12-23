@@ -35,6 +35,8 @@ Bottler_OBJC_FILES = \
 	BTListController.m \
 	BTListFilter.m \
 	BTListNames.m \
+	BTSizeLookup.m \
+	BTDownloadSize.m \
 	BTManifest.m \
 	BTNativePrograms.m \
 	BTPartInstaller.m \

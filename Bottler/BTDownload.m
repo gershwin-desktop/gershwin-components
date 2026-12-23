@@ -24,6 +24,15 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
     return NO;
 }
 
+static NSString *hexadecimal(const unsigned char *digest, unsigned int length)
+{
+    NSMutableString *text = [NSMutableString string];
+    for (unsigned int i = 0; i < length; i++) {
+        [text appendFormat:@"%02x", digest[i]];
+    }
+    return text;
+}
+
 @implementation BTDownload
 
 + (NSString *)sha256OfFile:(NSString *)path
@@ -45,14 +54,15 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
     ok = ok && EVP_DigestFinal_ex(context, digest, &digestLength) == 1;
     EVP_MD_CTX_free(context);
     fclose(file);
-    if (!ok) {
-        return nil;
-    }
-    NSMutableString *text = [NSMutableString string];
-    for (unsigned int i = 0; i < digestLength; i++) {
-        [text appendFormat:@"%02x", digest[i]];
-    }
-    return text;
+    return ok ? hexadecimal(digest, digestLength) : nil;
+}
+
++ (NSString *)sha256OfData:(NSData *)data
+{
+    unsigned char digest[EVP_MAX_MD_SIZE];
+    unsigned int length = 0;
+    return EVP_Digest([data bytes], [data length], digest, &length, EVP_sha256(), NULL) == 1
+        ? hexadecimal(digest, length) : nil;
 }
 
 /* What curl writes, or nil when it failed. */
@@ -82,7 +92,7 @@ static NSData *outputOfCurl(NSArray *arguments)
 + (long long)sizeOfURLString:(NSString *)urlString changeDate:(NSDate **)date
 {
     NSData *data = outputOfCurl(@[@"-fsIL", @"--max-time", @"15", @"-o", @"/dev/null",
-                                  @"-w", @"%header{content-length}\n%header{last-modified}", @"--", urlString]);
+                                  @"-w", @"%header{content-length}\n%header{last-modified}\n%header{content-type}", @"--", urlString]);
     NSString *text = [[[NSString alloc] initWithData:data ?: [NSData data] encoding:NSASCIIStringEncoding] autorelease];
     NSArray *lines = [text componentsSeparatedByString:@"\n"];
     if (date != NULL) {
@@ -91,6 +101,9 @@ static NSData *outputOfCurl(NSArray *arguments)
         [formatter setTimeZone:[NSTimeZone timeZoneForSecondsFromGMT:0]];
         [formatter setDateFormat:@"EEE, dd MMM yyyy HH:mm:ss 'GMT'"];
         *date = [lines count] > 1 ? [formatter dateFromString:[lines objectAtIndex:1]] : nil;
+    }
+    if ([lines count] > 2 && [[[lines objectAtIndex:2] lowercaseString] hasPrefix:@"text/html"]) {
+        return 0;
     }
     return MAX(0, [[lines objectAtIndex:0] longLongValue]);
 }

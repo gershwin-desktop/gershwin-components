@@ -13,6 +13,9 @@
  * cards that already exist instead of on the pool being filled. */
 static const CGFloat kAGGridLookAhead = 200.0;
 static const CGFloat kAGSpinnerSide = 32.0;
+/* So long the page has to rest before details of its cards are asked for:
+ * scrolling through thousands must not start a request for each of them. */
+static const NSTimeInterval kAGDetailsDelay = 0.4;
 /* Side margin of the centered status text; the grid's own card inset is the
  * same 24 points, so the empty state lines up with the first card. */
 static const CGFloat kAGStatusTextInset = 24.0;
@@ -88,6 +91,10 @@ static NSDictionary *AGStatusAttributes(void)
       [self layoutStatusViews];
 
       [self updateScrollObservation];
+      [[NSNotificationCenter defaultCenter] addObserver:self
+                                               selector:@selector(appDidGetDetails:)
+                                                   name:AGAppDidGetDetailsNotification
+                                                 object:nil];
     }
   return self;
 }
@@ -159,6 +166,7 @@ static NSDictionary *AGStatusAttributes(void)
   [super viewDidMoveToWindow];
   [self updateScrollObservation];
   [self updateSpinnerAnimation];
+  [self scheduleDetails];
 }
 
 #pragma mark - State
@@ -284,7 +292,8 @@ static NSDictionary *AGStatusAttributes(void)
 
   NSRange range = [self visibleIndexRangeForWidth:width count:count];
   [self bindCardsInRange:range width:width];
-  [self updateIconRequestsInRange:range];
+  [self updateIconRequests];
+  [self scheduleDetails];
   [self updateFocusDisplay];
 
   _layingOut = NO;
@@ -397,12 +406,18 @@ static NSDictionary *AGStatusAttributes(void)
 {
   AGApp *app = (index < [_apps count]) ? [_apps objectAtIndex:index] : nil;
   [card setApp:app];
+  [self showCachedIconOfCard:card];
+}
 
-  /* Asked synchronously first: the card was just created, so without a hit
-   * here every scroll step would flash the placeholder for a frame. */
-  NSURL *url = [app iconURL];
+/* Asked synchronously before any request: without a hit here every scroll
+ * step would flash the placeholder for a frame. */
+- (void)showCachedIconOfCard:(AGAppCardView *)card
+{
+  NSURL *url = [[card app] iconURL];
   if (url != nil)
-    [card setIcon:[_imageCache cachedImageForURL:url]];
+    {
+      [card setIcon:[_imageCache cachedImageForURL:url]];
+    }
 }
 
 - (void)recycleAllCards
@@ -417,44 +432,92 @@ static NSDictionary *AGStatusAttributes(void)
   [_cardsByIndex removeAllObjects];
 }
 
+#pragma mark - Details
+
+- (void)scheduleDetails
+{
+  if ([_installer appSource] == nil)
+    {
+      return;
+    }
+  /* A page behind another one has no window; its wishes would replace those
+     of the page in front. */
+  [NSObject cancelPreviousPerformRequestsWithTarget:self
+                                           selector:@selector(wishForDetails)
+                                             object:nil];
+  if ([self window] != nil)
+    {
+      [self performSelector:@selector(wishForDetails) withObject:nil afterDelay:kAGDetailsDelay];
+    }
+}
+
+- (void)wishForDetails
+{
+  NSMutableArray<AGApp *> *apps = [NSMutableArray array];
+  for (NSNumber *key in [[_cardsByIndex allKeys] sortedArrayUsingSelector:@selector(compare:)])
+    {
+      [apps addObject:[[_cardsByIndex objectForKey:key] app]];
+    }
+  [[_installer appSource] wishForDetailsOfApps:apps];
+}
+
+- (void)appDidGetDetails:(NSNotification *)note
+{
+  for (AGAppCardView *card in [_cardsByIndex allValues])
+    {
+      if ([card app] == [note object])
+        {
+          [card reloadTexts];
+          [self showCachedIconOfCard:card];
+        }
+    }
+  [self updateIconRequests];
+}
+
 #pragma mark - Icons
 
-- (void)updateIconRequestsInRange:(NSRange)range
+/* For the cards there are, which are those on the screen and just below. */
+- (void)updateIconRequests
 {
   if (_imageCache == nil)
-    return;
-
-  NSMutableSet<NSString *> *wanted = [[NSMutableSet alloc] init];
-  for (NSUInteger i = range.location; i < NSMaxRange(range); i++)
     {
-      NSURL *url = [[_apps objectAtIndex:i] iconURL];
-      if (url != nil)
-        [wanted addObject:[url absoluteString]];
+      return;
     }
 
-  for (NSString *key in [[_requestedIcons allObjects] copy])
+  NSMutableDictionary<NSString *, AGApp *> *wanted = [NSMutableDictionary dictionary];
+  for (AGAppCardView *card in [_cardsByIndex allValues])
     {
-      if ([wanted containsObject:key])
-        continue;
-      /* Off screen: stop the transfer instead of letting a fast scroll queue
-       * one for every row the user has already passed. */
-      [_imageCache cancelRequestsForURL:[NSURL URLWithString:key]];
-      [_requestedIcons removeObject:key];
+      NSString *key = [[[card app] iconURL] absoluteString];
+      if (key != nil)
+        {
+          [wanted setObject:[card app] forKey:key];
+        }
+    }
+
+  for (NSString *key in [_requestedIcons allObjects])
+    {
+      if ([wanted objectForKey:key] == nil)
+        {
+          /* Off screen: stop the transfer instead of letting a fast scroll
+           * queue one for every row the user has already passed. */
+          [_imageCache cancelRequestsForURL:[NSURL URLWithString:key]];
+          [_requestedIcons removeObject:key];
+        }
     }
 
   for (NSString *key in wanted)
     {
       if ([_requestedIcons containsObject:key])
-        continue;
+        {
+          continue;
+        }
       [_requestedIcons addObject:key];
-      NSURL *url = [NSURL URLWithString:key];
       __weak AGAppGridView *weakSelf = self;
-      [_imageCache imageForURL:url
-              maximumPixelSize:AGImageCacheIconPixelSize
-                    completion:^(NSImage *image, NSError *error) {
-                      (void)error;
-                      [weakSelf deliverIcon:image forURLString:key];
-                    }];
+      [_imageCache iconForApp:[wanted objectForKey:key]
+                   completion:^(NSImage *image, NSError *error) {
+                     (void)error;
+                     [weakSelf deliverIcon:image forURLString:key];
+                   }];
     }
 }
 

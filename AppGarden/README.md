@@ -60,6 +60,13 @@ Applications folder and starts like any other application.
   `~/Library/Caches/io.github.gershwin-desktop.Build/Catalog.plist`, so Build
   finds every entry AppGarden shows; it is fetched again after six hours,
   revalidated by its ETag.
+- With Bottler installed, the Windows programs of its list are in a category
+  "Windows" and, with four colored panes on their icons, after all others in a search;
+  never in Discover. Their Get starts Bottler (`-catalogBottleName <id>
+  -autoInstallLaunch`), which asks, installs and starts the program in windows
+  of its own. The list is the one Bottler keeps in `~/Library/Caches/Bottler`.
+  Programs that failed Bottler's test and those AppGarden has natively, as far
+  as the list tells, are left out.
 
 `FEED.md` documents the feed's shape and every irregularity the parser
 survives, `DOWNLOADS.md` documents how a Get works out which file to fetch,
@@ -88,6 +95,10 @@ file:///path/feed.json`, no `-string`).
     cd AppGarden && gmake
     sudo gmake install GNUSTEP_INSTALLATION_DOMAIN=SYSTEM
 
+`gmake windows_programs=no` builds AppGarden without the Windows programs,
+which are all in the folder `Windows` (run `gmake clean` when changing it).
+That is the default on OpenBSD, which has no Bottler.
+
 The application links the `PackageManager` framework, so the top-level
 `gmake install` builds it after the framework. It needs `curl` at run time.
 
@@ -98,6 +109,10 @@ download resolution, grid geometry, Discover order, feed loader, install
 registry, install task, risk keywords):
 
     gnustep-tests AppGarden/Tests/Unit
+
+The Windows programs have a suite of their own:
+
+    cd AppGarden/Windows/Tests/Unit && gmake && ./obj/t_AGWindowsCatalog && ./obj/t_AGWindowsIcons
 
 The rules that choose which file of a GitHub release to download live in the
 framework rather than here, and are tested with it:

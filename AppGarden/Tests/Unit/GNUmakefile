@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_AGBuildCatalog t_AGCategoryNames t_AGDiscoverOrder t_AGDownloadResolver t_AGFeedLoader t_AGFeedParser t_AGGitHubInfo t_AGGridLayout t_AGInstallRegistry t_AGInstallTask t_AGLicenseFormatter t_AGRiskAdviser t_AGSearchIndex t_AGToolbar
+TEST_TOOL_NAME =  t_AGBuildCatalog t_AGCategoryNames t_AGDiscoverOrder t_AGDownloadResolver t_AGFeedLoader t_AGFeedParser t_AGGitHubInfo t_AGGridLayout t_AGImageCache t_AGInstallRegistry t_AGInstallTask t_AGLicenseFormatter t_AGRiskAdviser t_AGSearchIndex t_AGToolbar
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -29,6 +29,7 @@ t_AGFeedLoader_OBJC_FILES=t_AGFeedLoader.m
 t_AGFeedParser_OBJC_FILES=t_AGFeedParser.m
 t_AGGitHubInfo_OBJC_FILES=t_AGGitHubInfo.m
 t_AGGridLayout_OBJC_FILES=t_AGGridLayout.m
+t_AGImageCache_OBJC_FILES=t_AGImageCache.m
 t_AGInstallRegistry_OBJC_FILES=t_AGInstallRegistry.m
 t_AGInstallTask_OBJC_FILES=t_AGInstallTask.m
 t_AGLicenseFormatter_OBJC_FILES=t_AGLicenseFormatter.m

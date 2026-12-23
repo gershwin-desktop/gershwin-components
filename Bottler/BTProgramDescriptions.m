@@ -11,7 +11,10 @@ static NSString * const BTLanguageKey = @"Language";
 static NSString * const BTProgramsKey = @"Programs";
 static NSString * const BTVersionsKey = @"VersionListSHA256";
 static NSString * const BTTextKey = @"Description";
+static NSString * const BTLicenseKey = @"License";
 static NSString * const BTRepositoriesKey = @"Repositories";
+static NSString * const BTIconURLKey = @"IconURL";
+static NSString * const BTIconSHA256Key = @"IconSHA256";
 
 static NSString *OneLine(NSString *text)
 {
@@ -28,14 +31,32 @@ static NSString *OneLine(NSString *text)
 /* The file lies in a folder anyone can empty or damage. */
 static BOOL IsRecord(id record)
 {
-    return [record isKindOfClass:[NSDictionary class]]
-        && [[record objectForKey:BTTextKey] isKindOfClass:[NSString class]]
-        && [[record objectForKey:BTRepositoriesKey] isKindOfClass:[NSArray class]];
+    if (![record isKindOfClass:[NSDictionary class]]
+        || ![[record objectForKey:BTRepositoriesKey] isKindOfClass:[NSArray class]]) {
+        return NO;
+    }
+    for (NSString *key in @[BTTextKey, BTLicenseKey, BTIconURLKey, BTIconSHA256Key]) {
+        if (![[record objectForKey:key] isKindOfClass:[NSString class]]) {
+            return NO;
+        }
+    }
+    return YES;
 }
 
 @implementation BTProgramDescriptions
 
 @synthesize delegate = _delegate;
+
++ (NSString *)defaultPath
+{
+    return [[BTCatalogStore defaultDirectory] stringByAppendingPathComponent:@"Descriptions.plist"];
+}
+
++ (NSString *)defaultLanguage
+{
+    NSString *language = [[[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"] firstObject];
+    return [NSLocale canonicalLanguageIdentifierFromString:language ?: @"en"];
+}
 
 - (id)initWithStore:(BTCatalogStore *)store path:(NSString *)path language:(NSString *)language
 {
@@ -78,15 +99,36 @@ static BOOL IsRecord(id record)
     }
 }
 
+/* An empty text is kept too, or the manifest would be fetched again and again. */
+- (NSString *)textForKey:(NSString *)key ofEntry:(BTCatalogEntry *)entry
+{
+    NSString *text = [[self recordForEntry:entry] objectForKey:key];
+    return [text length] > 0 ? text : nil;
+}
+
 - (NSString *)descriptionForEntry:(BTCatalogEntry *)entry
 {
-    NSString *text = [[self recordForEntry:entry] objectForKey:BTTextKey];
-    return [text length] > 0 ? text : nil;
+    return [self textForKey:BTTextKey ofEntry:entry];
+}
+
+- (NSString *)licenseForEntry:(BTCatalogEntry *)entry
+{
+    return [self textForKey:BTLicenseKey ofEntry:entry];
 }
 
 - (NSArray *)repositoriesForEntry:(BTCatalogEntry *)entry
 {
     return [[self recordForEntry:entry] objectForKey:BTRepositoriesKey];
+}
+
+- (NSString *)iconURLStringForEntry:(BTCatalogEntry *)entry
+{
+    return [self textForKey:BTIconURLKey ofEntry:entry];
+}
+
+- (NSString *)iconSHA256ForEntry:(BTCatalogEntry *)entry
+{
+    return [self textForKey:BTIconSHA256Key ofEntry:entry];
 }
 
 #pragma mark Fetching
@@ -157,10 +199,14 @@ static BOOL IsRecord(id record)
             [_failed addObject:[entry identifier]];
             return;
         }
+        NSString *iconSHA256 = @"";
+        NSString *iconURLString = [manifest iconURLStringWithSHA256:&iconSHA256] ?: @"";
         NSDictionary *record = [NSDictionary dictionaryWithObjectsAndKeys:
             [entry versionListSHA256], BTVersionsKey,
             OneLine([manifest textForKey:@"ShortDescription" language:_language] ?: @""), BTTextKey,
-            [BTNativePrograms repositoriesOfManifest:manifest], BTRepositoriesKey, nil];
+            OneLine([manifest license] ?: @""), BTLicenseKey,
+            [BTNativePrograms repositoriesOfManifest:manifest], BTRepositoriesKey,
+            iconURLString, BTIconURLKey, iconSHA256, BTIconSHA256Key, nil];
         [_programs setObject:record forKey:[entry identifier]];
         _isChanged = YES;
     }

@@ -70,6 +70,9 @@ static const long long largeDownload = 100000000;
     [_name release];
     [_missingFiles release];
     [_installation release];
+    [_manifest release];
+    [_installer release];
+    [_downloadSize release];
     [super dealloc];
 }
 
@@ -121,32 +124,94 @@ static const long long largeDownload = 100000000;
 
 #pragma mark - Steps
 
-- (BTWineStore *)storeWithError:(NSError **)error
+static NSDictionary *wine(void)
 {
-#if !defined(__linux__) || !defined(__x86_64__)
+    return [NSDictionary dictionaryWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"Wine" ofType:@"plist"]];
+}
+
+static BTWineStore *wineStore(void)
+{
+    return [[[BTWineStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
+                                           version:[wine() objectForKey:@"Version"]] autorelease];
+}
+
+/* What all Windows programs share, as far as it is not here. */
+static long long supportSize(void)
+{
+    long long size = 0;
+    for (NSDictionary *part in [wineStore() isInstalled] ? nil : [wine() objectForKey:@"Parts"]) {
+        size += [[part objectForKey:@"Size"] longLongValue];
+    }
+    return size;
+}
+
+static NSString *partsFolder(void)
+{
+    return [[BTCatalogStore defaultDirectory] stringByAppendingPathComponent:@"Parts"];
+}
+
+static BTTestedPrograms *testedPrograms(NSError **error)
+{
+    return [[[BTTestedPrograms alloc]
+        initWithPath:[[NSBundle mainBundle] pathForResource:@"TestedPrograms" ofType:@"plist"] error:error] autorelease];
+}
+
+static BTInstaller *installerOf(BTManifest *manifest)
+{
+    NSString *language = [[[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"] firstObject];
+    return [manifest bestInstallerForLanguage:[NSLocale canonicalLanguageIdentifierFromString:language ?: @"en"]];
+}
+
+static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer)
+{
+    NSDate *changed = nil;
+    long long program = [BTDownload sizeOfURLString:[[installer URL] absoluteString] changeDate:&changed];
+    long long parts = [BTPartInstaller downloadSizeOfParts:[testedPrograms(NULL) partsForIdentifier:[manifest identifier]]
+                                                  packages:[installer packageDependencies] cacheDirectory:partsFolder()];
+    BTDownloadSize *size = [[[BTDownloadSize alloc] initWithProgram:program > 0 ? program : -1
+                                                            support:supportSize() parts:parts] autorelease];
+    [size setChangeDate:changed];
+    return size;
+}
+
++ (NSArray *)failedIdentifiers
+{
+    return [testedPrograms(NULL) failedIdentifiers];
+}
+
++ (BTDownloadSize *)downloadSizeOfEntry:(BTCatalogEntry *)entry fromList:(BTCatalogStore *)list
+{
+    BTManifest *manifest = [list manifestForEntry:entry error:NULL];
+    BTInstaller *installer = installerOf(manifest);
+    return installer == nil ? nil : downloadSize(manifest, installer);
+}
+
+- (BOOL)checkComputerWithError:(NSError **)error
+{
+#if defined(__linux__) && defined(__x86_64__)
+    (void)error;
+    return YES;
+#else
     /* Better than 200 MB of programs this computer cannot run. */
     *error = errorWithText(NSLocalizedString(@"Windows programs cannot be used on this kind of computer yet.", @"Error"));
-    return nil;
+    return NO;
 #endif
-    NSString *path = [[NSBundle mainBundle] pathForResource:@"Wine" ofType:@"plist"];
-    NSDictionary *wine = [NSDictionary dictionaryWithContentsOfFile:path];
-    BTWineStore *store = [[[BTWineStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
-                                                         version:[wine objectForKey:@"Version"]] autorelease];
+}
+
+- (BTWineStore *)storeWithError:(NSError **)error
+{
+    BTWineStore *store = wineStore();
     if ([store isInstalled] && [[store changedFiles] count] == 0) {
         return store;
     }
-    long long size = 0;
-    for (NSDictionary *part in [wine objectForKey:@"Parts"]) {
-        size += [[part objectForKey:@"Size"] longLongValue];
-    }
     /* A damaged one was agreed to before. */
-    if (![store isInstalled] && ![_delegate task:self mayDownloadSupportOfSize:size]) {
+    if (![store isInstalled] && ![_delegate task:self mayDownloadSupportOfSize:supportSize() withProgram:_downloadSize]) {
         *error = cancellation();
         return nil;
     }
     [_delegate task:self didBegin:
         NSLocalizedString(@"Downloading the software needed for Windows programs...", @"Status")];
-    return [store installParts:[wine objectForKey:@"Parts"] progress:[self progress] error:error] ? store : nil;
+    return [store installParts:[wine() objectForKey:@"Parts"] progress:[self progress] error:error] ? store : nil;
 }
 
 - (BTCatalogEntry *)entryInCatalog:(BTCatalog *)catalog error:(NSError **)error
@@ -174,16 +239,15 @@ static const long long largeDownload = 100000000;
 }
 
 /* Only a hint: servers may know no date, and the same file can have a new one. */
-- (BOOL)mayDownloadInstaller:(BTInstaller *)installer ofManifest:(BTManifest *)manifest fromList:(BTCatalogStore *)list
+- (BOOL)mayDownloadInstallerFromList:(BTCatalogStore *)list
 {
-    NSDate *changed = nil;
-    long long size = [BTDownload sizeOfURLString:[[installer URL] absoluteString] changeDate:&changed];
-    if (size < largeDownload || changed == nil) {
+    NSDate *changed = [_downloadSize changeDate];
+    if ([_downloadSize program] < largeDownload || changed == nil) {
         return YES;
     }
-    NSDate *listed = [list dateOfManifest:manifest];
+    NSDate *listed = [list dateOfManifest:_manifest];
     return listed == nil || [changed compare:listed] != NSOrderedDescending
-        || [_delegate task:self mayDownloadInstallerOfSize:size changedAt:changed];
+        || [_delegate task:self mayDownloadInstallerOfSize:[_downloadSize program] changedAt:changed];
 }
 
 - (BTDownloadUnexpectedFile)unexpectedFileFromURL:(NSURL *)url
@@ -208,39 +272,56 @@ static const long long largeDownload = 100000000;
     } copy] autorelease];
 }
 
-/* Downloads into the folder and returns what is left to be done. */
-- (BTInstallation *)installationFromCatalogWithStore:(BTWineStore *)store
-                                            launcher:(NSString *)launcher
-                                              folder:(NSString *)folder
-                                               error:(NSError **)error
+/* Finds out what there is to download. */
+- (BOOL)findInstallerInList:(BTCatalogStore *)list error:(NSError **)error
 {
-    BTCatalogStore *list = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
     [_delegate task:self didBegin:NSLocalizedString(@"Looking for the program...", @"Status")];
     if (![list refreshWithError:error]) {
-        return nil;
+        return NO;
     }
     BTCatalog *catalog = [list catalogWithError:error];
     BTCatalogEntry *entry = catalog == nil ? nil : [self entryInCatalog:catalog error:error];
-    BTManifest *manifest = entry == nil ? nil : [list manifestForEntry:entry error:error];
-    if (manifest == nil) {
-        return nil;
+    _manifest = entry == nil ? nil : [[list manifestForEntry:entry error:error] retain];
+    if (_manifest == nil) {
+        return NO;
     }
-    NSString *language = [[[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"] firstObject];
-    BTInstaller *installer = [manifest bestInstallerForLanguage:[NSLocale canonicalLanguageIdentifierFromString:
-        language ?: @"en"]];
-    if (installer == nil) {
+    _installer = [installerOf(_manifest) retain];
+    if (_installer == nil) {
         *error = errorWithText([NSString stringWithFormat:
             NSLocalizedString(@"%@ comes in a form that cannot be installed here.", @"Error with a program name"),
-            [manifest name]]);
-        return nil;
+            [_manifest name]]);
+        return NO;
     }
-    [self setName:[BTInstalledPrograms plainNameOfProduct:[manifest name]]];
+    [self setName:[BTInstalledPrograms plainNameOfProduct:[_manifest name]]];
     BTBundleWriter *writer = [[[BTBundleWriter alloc] initWithName:[self name]
                                                             folder:[BTInstallation defaultFolder]] autorelease];
     if (![writer checkDestinationWithError:error]) {
-        return nil;
+        return NO;
     }
-    if (![self mayDownloadInstaller:installer ofManifest:manifest fromList:list]) {
+    BTTestedPrograms *tested = testedPrograms(error);
+    if (tested == nil) {
+        return NO;
+    }
+    if ([[tested failedIdentifiers] containsObject:[_manifest identifier]]
+        && ![_delegate taskMayInstallFailedProgram:self]) {
+        *error = cancellation();
+        return NO;
+    }
+    _downloadSize = [downloadSize(_manifest, _installer) retain];
+    [_delegate task:self didBegin:[_downloadSize text]];
+    return YES;
+}
+
+/* Downloads into the folder and returns what is left to be done. */
+- (BTInstallation *)installationFromList:(BTCatalogStore *)list
+                                   store:(BTWineStore *)store
+                                launcher:(NSString *)launcher
+                                  folder:(NSString *)folder
+                                   error:(NSError **)error
+{
+    BTManifest *manifest = _manifest;
+    BTInstaller *installer = _installer;
+    if (![self mayDownloadInstallerFromList:list]) {
         *error = cancellation();
         return nil;
     }
@@ -251,8 +332,7 @@ static const long long largeDownload = 100000000;
     if (path == nil) {
         return nil;
     }
-    BTTestedPrograms *tested = [[[BTTestedPrograms alloc]
-        initWithPath:[[NSBundle mainBundle] pathForResource:@"TestedPrograms" ofType:@"plist"] error:error] autorelease];
+    BTTestedPrograms *tested = testedPrograms(error);
     if (tested == nil) {
         return nil;
     }
@@ -271,7 +351,8 @@ static const long long largeDownload = 100000000;
     [installation setPackageDependencies:[installer packageDependencies]];
     [installation setSuccessCodes:[installer successCodes]];
     [installation setInstallerArguments:[installer customArguments]];
-    [installation setSilentArguments:_isSilent ? [installer silentArguments] : nil];
+    [installation setSilentArguments:_isSilent ? [installer silentArgumentsForFolder:
+        [@"C:\\Program Files\\" stringByAppendingString:[BTBundleWriter fileNameForName:[self name]]]] : nil];
     return installation;
 }
 
@@ -279,6 +360,10 @@ static const long long largeDownload = 100000000;
 {
     NSString *launcher = [[NSBundle mainBundle] pathForResource:@"BottlerLauncher" ofType:nil];
     if (_path != nil && ![BTInstallation checkFileAtPath:_path error:error]) {
+        return nil;
+    }
+    BTCatalogStore *list = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
+    if (![self checkComputerWithError:error] || (_path == nil && ![self findInstallerInList:list error:error])) {
         return nil;
     }
     BTWineStore *store = [self storeWithError:error];
@@ -294,12 +379,12 @@ static const long long largeDownload = 100000000;
                 [BTInstaller silentArgumentsForType:[BTInstallation installerTypeOfFileAtPath:_path]]];
         }
     } else {
-        installation = [self installationFromCatalogWithStore:store launcher:launcher folder:folder error:error];
+        installation = [self installationFromList:list store:store launcher:launcher folder:folder error:error];
     }
     BTPartInstaller *parts = installation == nil ? nil : [[[BTPartInstaller alloc]
         initWithScriptPath:[[store wineDirectory] stringByAppendingPathComponent:@"share/bottler/winetricks"]
                  rulesPath:[[NSBundle mainBundle] pathForResource:@"PartRules" ofType:@"plist"]
-            cacheDirectory:[[BTCatalogStore defaultDirectory] stringByAppendingPathComponent:@"Parts"]
+            cacheDirectory:partsFolder()
                      error:error] autorelease];
     NSString *fonts = parts == nil ? nil : [BTFontRules registryTextWithRules:[NSArray arrayWithContentsOfFile:
         [[NSBundle mainBundle] pathForResource:@"Fonts" ofType:@"plist"]] error:error];

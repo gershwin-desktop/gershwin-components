@@ -237,6 +237,6 @@
 "Building. Build's window can cancel it." = "Building. Build's window can cancel it.";
 "Build Failed" = "Build Failed";
 "Could Not Open the Application" = "Could Not Open the Application";
-"Build is not installed." = "Build is not installed.";
-"Build could not be started: %@" = "Build could not be started: %@";
-"Build ended without installing the application." = "Build ended without installing the application.";
+"%@ is not installed." = "%@ is not installed.";
+"%@ could not be started: %@" = "%@ could not be started: %@";
+"%@ ended without installing the application." = "%@ ended without installing the application.";

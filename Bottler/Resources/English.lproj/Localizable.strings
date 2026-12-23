@@ -43,6 +43,8 @@
 "The list could not be updated." = "The list could not be updated.";
 "Also available without Windows: %@, in AppGarden." = "Also available without Windows: %@, in AppGarden.";
 "These programs are not tested. Some may not work here." = "These programs are not tested. Some may not work here.";
+"This program did not work in our test." = "This program did not work in our test.";
+"This program did not work in our test. You can install it and try, but probably its installation will not finish or it will not open." = "This program did not work in our test. You can install it and try, but probably its installation will not finish or it will not open.";
 "Getting the list of Windows programs" = "Getting the list of Windows programs";
 "This is only needed once and takes a moment." = "This is only needed once and takes a moment.";
 "The list of Windows programs is not available" = "The list of Windows programs is not available";
@@ -66,6 +68,13 @@
 "Download %@ anyway?" = "Download %@ anyway?";
 "The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB)." = "The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB).";
 "Download" = "Download";
+"Download: at least %lld MB" = "Download: at least %lld MB";
+"Download: size unknown" = "Download: size unknown";
+"program %lld MB" = "program %lld MB";
+"program unknown" = "program unknown";
+"Windows support %lld MB" = "Windows support %lld MB";
+"required parts %lld MB" = "required parts %lld MB";
+"required parts unknown" = "required parts unknown";
 "Install %@ anyway?" = "Install %@ anyway?";
 "The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker." = "The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker.";
 "Install Anyway" = "Install Anyway";

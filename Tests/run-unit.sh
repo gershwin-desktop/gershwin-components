@@ -40,6 +40,7 @@ unset DISPLAY
 SUITES="
 AddressBook/Tests/Model
 AppGarden/Tests/Unit x
+AppGarden/Windows/Tests/Unit
 Assistants/AssistantFramework/Tests/Unit x
 Assistants/BackupAssistant/Tests/Unit
 Assistants/CreateLiveMediaAssistant/Tests/Unit
@@ -239,7 +240,9 @@ need_x() {
     x_failed=1; return 1
   fi
   if command -v Xvfb >/dev/null 2>&1; then
-    Xvfb ":$n" -screen 0 1280x800x24 -nolisten tcp > "$logs/xvfb.log" 2>&1 &
+    # Without -noreset it starts anew when a tool ends, and throws out the
+    # next one when that connects meanwhile.
+    Xvfb ":$n" -screen 0 1280x800x24 -nolisten tcp -noreset > "$logs/xvfb.log" 2>&1 &
     xpid=$!
     i=0
     while [ $i -lt 50 ] && ! display_in_use "$n"; do sleep 0.2; i=$((i + 1)); done

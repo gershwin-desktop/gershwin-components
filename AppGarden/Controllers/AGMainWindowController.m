@@ -313,8 +313,15 @@ static NSImage *AGBackArrowImage(void)
   AGFeedLoader *_feedLoader;
   AGImageCache *_imageCache;
   AGInstaller *_installer;
+  /* The feed's catalog, with the applications of the source once they are
+     there. */
   AGCatalog *_catalog;
   AGSearchIndex *_searchIndex;
+  /* The feed that _catalog was made from, and the newest one, which may still
+     be prepared. */
+  AGCatalog *_shownFeed;
+  AGCatalog *_newestFeed;
+  NSOperationQueue *_preparationQueue;
 
   AGSidebarController *_sidebar;
   AGStatusBannerController *_banner;
@@ -354,6 +361,7 @@ static NSImage *AGBackArrowImage(void)
       _imageCache = imageCache;
       _installer = installer;
       _navigationStack = [[NSMutableArray alloc] init];
+      _preparationQueue = [[NSOperationQueue alloc] init];
       _toolkitCategoriesShown = [self showsToolkitCategories];
 
       [window setTitle:NSLocalizedString(@"AppGarden", @"")];
@@ -566,7 +574,8 @@ static NSImage *AGBackArrowImage(void)
   [self setLoading:YES];
   __weak AGMainWindowController *weakSelf = self;
   [_feedLoader loadWithCompletion:^(AGCatalog *catalog, BOOL fromCache, NSError *error) {
-    [weakSelf catalogDidLoad:catalog fromCache:fromCache error:error];
+    (void)fromCache;
+    [weakSelf catalogDidLoad:catalog isReload:NO error:error];
   }];
 }
 
@@ -578,7 +587,8 @@ static NSImage *AGBackArrowImage(void)
   [self setLoading:YES];
   __weak AGMainWindowController *weakSelf = self;
   [_feedLoader reloadIgnoringCacheWithCompletion:^(AGCatalog *catalog, BOOL fromCache, NSError *error) {
-    [weakSelf catalogDidLoad:catalog fromCache:fromCache error:error];
+    (void)fromCache;
+    [weakSelf catalogDidLoad:catalog isReload:YES error:error];
   }];
 }
 
@@ -590,22 +600,82 @@ static NSImage *AGBackArrowImage(void)
     [_rootGridPage setLoading:loading];
 }
 
-- (void)catalogDidLoad:(AGCatalog *)catalog fromCache:(BOOL)fromCache error:(NSError *)error
+/* The first feed is shown at once; its search index and the applications of
+   the source follow. A reload leaves the page as it is until both are there,
+   or a category of the source would be gone for a moment. */
+- (void)prepareFeed:(AGCatalog *)feed isReload:(BOOL)isReload
 {
-  (void)fromCache;
+  _newestFeed = feed;
+  BOOL isFirst = !_hasCatalogOnce;
+  if (isFirst)
+    {
+      [self takeCatalog:feed index:nil ofFeed:feed];
+    }
+
+  id<AGAppSource> source = [_installer appSource];
+  __weak AGMainWindowController *weakSelf = self;
+  void (^deliver)(AGCatalog *) = ^(AGCatalog *catalog) {
+    AGSearchIndex *index = [[AGSearchIndex alloc] initWithCatalog:catalog];
+    [[NSOperationQueue mainQueue] addOperationWithBlock:^{
+      [weakSelf takeCatalog:catalog index:index ofFeed:feed];
+    }];
+  };
+  [_preparationQueue addOperationWithBlock:^{
+    if (isFirst || source == nil)
+      {
+        deliver(feed);
+      }
+    [source addAppsToCatalog:feed isReload:isReload completion:^(AGCatalog *catalog) {
+      if (catalog != nil)
+        {
+          deliver(catalog);
+        }
+      else if (!isFirst)
+        {
+          deliver(feed);
+        }
+    }];
+  }];
+}
+
+- (void)takeCatalog:(AGCatalog *)catalog index:(AGSearchIndex *)index ofFeed:(AGCatalog *)feed
+{
+  if (feed != _newestFeed)
+    {
+      return;                 /* another reload came in between */
+    }
+  BOOL isOtherCatalog = (catalog != _catalog);
+  BOOL isOtherFeed = (feed != _shownFeed);
+  _catalog = catalog;
+  _searchIndex = index;
+  _shownFeed = feed;
+  _hasCatalogOnce = YES;
+  if (isOtherCatalog)
+    {
+      _toolkitCategoriesShown = [self showsToolkitCategories];
+      [_sidebar reloadWithCatalog:catalog showToolkitCategories:_toolkitCategoriesShown];
+    }
+  if (isOtherFeed)
+    {
+      /* Discover gets its order here, once per feed: re-shuffling on every
+         repopulate would move the cards under the user, throw away the
+         scroll offset and drop the focused card. */
+      _discoverApps = [AGDiscoverOrder shuffled:[catalog appsToDiscover]];
+      [self showRootPage];
+    }
+  else if (_rootGridPage != nil && [_navigationStack firstObject] == _rootGridPage)
+    {
+      /* A search typed meanwhile, or a category that has more now. */
+      [self populateRootGridPage];
+    }
+}
+
+- (void)catalogDidLoad:(AGCatalog *)catalog isReload:(BOOL)isReload error:(NSError *)error
+{
   [self setLoading:NO];
   if (catalog != nil)
     {
-      _catalog = catalog;
-      /* Discover gets its order here, once per catalog: re-shuffling on
-         every repopulate would move the cards under the user, throw away
-         the scroll offset and drop the focused card. */
-      _discoverApps = [AGDiscoverOrder shuffled:[catalog apps]];
-      _searchIndex = [[AGSearchIndex alloc] initWithCatalog:catalog];
-      _hasCatalogOnce = YES;
-      _toolkitCategoriesShown = [self showsToolkitCategories];
-      [_sidebar reloadWithCatalog:catalog showToolkitCategories:_toolkitCategoriesShown];
-      [self showRootPage];
+      [self prepareFeed:catalog isReload:isReload];
     }
 
   if (error == nil)

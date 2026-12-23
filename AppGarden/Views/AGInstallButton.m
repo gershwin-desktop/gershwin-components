@@ -172,9 +172,7 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
 {
   if (_state == AGInstallButtonStateDownloading)
     {
-      [self setToolTip:[_app buildsFromSource]
-                          ? NSLocalizedString(@"Building. Build's window can cancel it.", @"")
-                          : NSLocalizedString(@"Downloading. Click to cancel.", @"")];
+      [self setToolTip:[_app installingToolTip]];
       return;
     }
   if (_state != AGInstallButtonStateFailed)
@@ -294,10 +292,11 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
       case AGInstallButtonStateDownloading:
         return @"";   /* the progress bar stands in for the button */
       case AGInstallButtonStateOpen:
-        /* Build installed a source application where the desktop finds it,
-         * so it opens; a downloaded AppImage is shown in the file manager. */
-        if ([_app buildsFromSource])
-          return NSLocalizedString(@"Open", @"Start the application built from source");
+        /* Build and the like install an application where the desktop finds
+         * it, so it opens; a downloaded AppImage is shown in the file
+         * manager. */
+        if ([_app installingApplication] != nil)
+          return NSLocalizedString(@"Open", @"Start the installed application");
         return NSLocalizedString(@"Show", @"Show the downloaded file in the file manager");
       case AGInstallButtonStateFailed:
         return NSLocalizedString(@"Failed", @"The install did not finish");
@@ -346,7 +345,7 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
         {
           /* Build compiles in its own window, and its Cancel is the one
            * that stops the compilers too. */
-          if ([app buildsFromSource])
+          if ([app installingApplication] != nil)
             break;
           AGInstallTask *task = [_installer taskForApp:app];
           if (task != nil)
@@ -360,7 +359,7 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
           /* Open shows where the file is; it does not start the application.
            * A file manager that will not show it is reported, not retried. */
           NSError *error = nil;
-          if ([app buildsFromSource])
+          if ([app installingApplication] != nil)
             {
               if (![_installer launchApp:app error:&error])
                 [self showMessage:NSLocalizedString(@"Could Not Open the Application", @"")
@@ -394,8 +393,7 @@ typedef NS_ENUM(NSInteger, AGInstallButtonState) {
     details = NSLocalizedString(@"The download failed.", @"");
 
   NSAlert *alert = [[NSAlert alloc] init];
-  [alert setMessageText:[_app buildsFromSource] ? NSLocalizedString(@"Build Failed", @"")
-                                                : NSLocalizedString(@"Download Failed", @"")];
+  [alert setMessageText:[_app installationFailedTitle]];
   [alert setInformativeText:details];
   [alert addButtonWithTitle:NSLocalizedString(@"Try Again", @"")];
   [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"")];

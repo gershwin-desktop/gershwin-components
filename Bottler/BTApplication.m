@@ -104,7 +104,12 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 {
     (void)sender;
     if (_list == nil) {
-        _list = [[BTListController alloc] init];
+        _list = [[BTListController alloc] initWithSizeFinder:^BTDownloadSize *(BTCatalogEntry *entry) {
+            BTCatalogStore *store = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]]
+                autorelease];
+            return [BTTask downloadSizeOfEntry:entry fromList:store];
+        }];
+        [_list setFailedIdentifiers:[BTTask failedIdentifiers]];
         [_list setDelegate:self];
     }
     _isListOpen = YES;
@@ -227,6 +232,7 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 {
     [[controller retain] autorelease];
     [_tasks removeObject:controller];
+    [_list forgetSizes];
     if (_isQuitting) {
         if ([_tasks count] == 0) {
             [NSApp replyToApplicationShouldTerminate:YES];

@@ -51,6 +51,8 @@ extern NSString * const BTManifestErrorDomain;
 @property (nonatomic, readonly) NSDictionary *switches;
 /** Silent and Custom switches together, or nil when no silent way is known. */
 - (NSString *)silentArguments;
+/** The same, with this Windows folder for an installer that has to be told where to. */
+- (NSString *)silentArgumentsForFolder:(NSString *)folder;
 /** What makes an installer of this type silent when no manifest says it, or nil. */
 + (NSString *)silentArgumentsForType:(NSString *)type;
 /** The switches every installation needs, or nil. */
@@ -101,6 +103,12 @@ extern NSString * const BTManifestErrorDomain;
  * the manifest has it, else in the default language.
  */
 - (NSString *)textForKey:(NSString *)key language:(NSString *)language;
+/**
+ * Address of the program's icon, a PNG or an ICO file, with its checksum;
+ * nil without one that has both.  Of several it is the one for every
+ * background, or else for a bright one, and of these the largest.
+ */
+- (NSString *)iconURLStringWithSHA256:(NSString **)sha256;
 
 /** All of them, also those isUsable refuses. */
 @property (nonatomic, readonly) NSArray *installers;

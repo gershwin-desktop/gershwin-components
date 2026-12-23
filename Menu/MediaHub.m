@@ -282,8 +282,14 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
      *
      * Registering here, alone, means the classes are already initialised by
      * the time the poll starts, so there is no second thread in the middle
-     * of a first touch. */
+     * of a first touch.
+     *
+     * The watcher name is registered here for the same reason, and because
+     * its receive port goes in the main run loop, which is not something
+     * another thread may reach into.  The native queue asks for it later
+     * and finds it waiting. */
     [self registerService];
+    [self subscriberConnection];
 
     _nativeQueue = dispatch_queue_create("io.github.gershwin-components.Menu.MediaHub",
                                          DISPATCH_QUEUE_SERIAL);
@@ -307,12 +313,6 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
                                                  name:MPRISMediaControllerChangedNotification
                                                object:nil];
 
-    /* Made here, on the main thread, before the native queue exists: its
-       receive port goes in the main run loop, and a run loop is not
-       something another thread may reach into.  The native queue asks for it
-       later and finds it waiting. */
-    [self subscriberConnection];
-
     if (![_mpris start]) {
         NSDebugLLog(@"gwcomp", @"MediaHub: no session bus, the MPRIS players are not there");
     }
@@ -321,8 +321,9 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
 }
 
 /* Stops the hub: no more polls, no more bus worker, and the service name
-   given up.  Not called -stop, which is the Player interface's, and is what
-   the extra and every other client press. */
+   given up.  Called on the main thread, before the last reference goes.  Not
+   called -stop, which is the Player interface's, and is what the extra and
+   every other client press. */
 - (void)shutdown
 {
     @synchronized(self) {
@@ -334,17 +335,38 @@ static NSString *MediaPlayersSignature(NSArray<MediaPlayerEntry *> *entries)
 
     if (_nativeTimer != nil) {
         dispatch_source_cancel(_nativeTimer);
-        _nativeTimer = nil;
     }
-    _nativeProxy = nil;
+    /* A poll that is under way uses the timer, the proxy and the name
+       server.  It is waited for, no longer than its calls may take, so that
+       none of the three is taken from under it. */
+    dispatch_sync(_nativeQueue, ^{
+        self->_nativeTimer = nil;
+        self->_nativeProxy = nil;
+        self->_subscribed = NO;
+    });
+    _nativeQueue = nil;
+
+    /* The names are given up here and not left to the last release.  Every
+       thread that ends holds all connections for a moment, and the bus
+       worker ends below: the last release could be its own, and it would
+       then unregister a name while this thread is busy with the name server
+       too. */
+    [self giveUpConnection:_serviceConnection];
+    _serviceConnection = nil;
+    [self giveUpConnection:_subscriberConnection];
+    _subscriberConnection = nil;
+    _watcherName = nil;
 
     [_mpris stop];
     _mpris = nil;
-    _serviceConnection = nil;
-    _subscriberConnection = nil;
-    _watcherName = nil;
-    _subscribed = NO;
-    _nativeQueue = nil;
+}
+
+/* The port goes with the connection: a port that is left valid asks the name
+   server once more when it is deallocated, on whichever thread that is. */
+- (void)giveUpConnection:(NSConnection *)connection
+{
+    [[connection receivePort] invalidate];
+    [connection invalidate];
 }
 
 /* The name other programs look Media up under.  A dedicated connection, not

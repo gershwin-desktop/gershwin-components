@@ -5,6 +5,7 @@
 #import "AppearanceMetrics.h"
 #import "AGApp.h"
 #import "AGInstallButton.h"
+#import "AGSourceBadge.h"
 #import "AGPlaceholderIcon.h"
 #import "AGTextFitting.h"
 
@@ -70,6 +71,8 @@ static NSDictionary *AGSummaryAttributes(void)
   NSRect _iconRect;
   NSRect _nameRect;
   NSRect _summaryRect;
+  NSRect _markRect;
+  NSImage *_markImage;
   NSTrackingRectTag _trackingTag;
   BOOL _hovered;
 }
@@ -179,6 +182,13 @@ static NSDictionary *AGSummaryAttributes(void)
                                       buttonSize.width, buttonSize.height)];
 
   AGApp *app = _app;
+  [self removeAllToolTips];
+  _markImage = ([app sourceMark] != nil) ? [NSImage imageNamed:[app sourceMarkIconName]] : nil;
+  _markRect = AGSourceBadgeRect(_iconRect);
+  if (_markImage != nil)
+    {
+      [self addToolTipRect:_markRect owner:self userData:NULL];
+    }
   if (app == nil)
     {
       _nameText = nil;
@@ -198,6 +208,14 @@ static NSDictionary *AGSummaryAttributes(void)
   return [_app displayName];
 }
 
+- (NSString *)view:(NSView *)view
+  stringForToolTip:(NSToolTipTag)tag
+             point:(NSPoint)point
+          userData:(void *)data
+{
+  return [_app sourceMark];
+}
+
 - (void)setApp:(AGApp *)app
 {
   if (_app == app)
@@ -211,6 +229,12 @@ static NSDictionary *AGSummaryAttributes(void)
                                                     size:kAGIconSide]
       : nil;
   [_installButton setApp:app];
+  [self layoutSubviews];
+  [self setNeedsDisplay:YES];
+}
+
+- (void)reloadTexts
+{
   [self layoutSubviews];
   [self setNeedsDisplay:YES];
 }
@@ -360,6 +384,12 @@ static NSDictionary *AGSummaryAttributes(void)
            fraction:1.0
       respectFlipped:YES
               hints:nil];
+  [_markImage drawInRect:_markRect
+                fromRect:NSZeroRect
+               operation:NSCompositeSourceOver
+                fraction:1.0
+          respectFlipped:YES
+                   hints:nil];
   [context setImageInterpolation:saved];
 }
 

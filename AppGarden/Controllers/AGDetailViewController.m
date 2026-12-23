@@ -14,6 +14,7 @@
 #import "AGGitHubInfo.h"
 #import "AGInstallButton.h"
 #import "AGScreenshotView.h"
+#import "AGSourceBadge.h"
 #import "AGPlaceholderIcon.h"
 #import "AGColors.h"
 #import "AppearanceMetrics.h"
@@ -133,6 +134,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
   BOOL _layingOut;
 
   NSImageView *_iconView;
+  NSImageView *_badgeView;
   NSTextField *_nameLabel;
   NSArray<NSView *> *_authorViews;      /* AGLinkButton or NSTextField, comma labels between */
   NSTextField *_licenseMetaLabel;       /* the license in the header line, when it is plain text */
@@ -220,6 +222,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
   [self requestImages];
   [self requestStars];
   [self requestLicense];
+  [[_installer appSource] wishForDetailsOfApps:@[ _app ]];
 }
 
 - (void)buildContent
@@ -234,6 +237,14 @@ static const CGFloat kAGDetailTightGap = 4.0;
   [_iconView setImage:[AGPlaceholderIcon placeholderIconForDisplayName:[app displayName]
                                                                    size:kAGDetailIconSide]];
   [_contentView addSubview:_iconView];
+  if ([app sourceMark] != nil)
+    {
+      _badgeView = [[NSImageView alloc] initWithFrame:AGSourceBadgeRect([_iconView frame])];
+      [_badgeView setImageScaling:NSImageScaleProportionallyUpOrDown];
+      [_badgeView setImage:[NSImage imageNamed:[app sourceMarkIconName]]];
+      [_badgeView setToolTip:[app sourceMark]];
+      [_contentView addSubview:_badgeView];
+    }
 
   _nameLabel = [self labelWithString:[app displayName]
                                 font:[NSFont boldSystemFontOfSize:26.0]
@@ -258,7 +269,8 @@ static const CGFloat kAGDetailTightGap = 4.0;
 
   NSMutableArray *metaViews = [NSMutableArray array];
   NSString *category = [self firstVisibleCategoryDisplayName];
-  if (category != nil)
+  /* A badge and a category of the same name would say it twice. */
+  if (category != nil && ![category isEqualToString:[app sourceMark]])
     {
       [metaViews addObject:[self labelWithString:category font:METRICS_FONT_SYSTEM_REGULAR_11 color:gray]];
       [metaViews addObject:[self labelWithString:@"  ·  " font:METRICS_FONT_SYSTEM_REGULAR_11 color:gray]];
@@ -290,15 +302,20 @@ static const CGFloat kAGDetailTightGap = 4.0;
   [_contentView addSubview:_removeButton];
 
   /* An app on GitHub links to its own repository, which is where its source,
-   * releases and issues are; only the others fall back to the catalog page. */
+   * releases and issues are; the others link to their catalog page, if the
+   * catalog has one. */
   NSString *repo = [AGGitHubInfo repositoryForApp:app];
-  _catalogPageButton = (repo != nil)
-      ? [self linkWithTitle:NSLocalizedString(@"View on GitHub", @"")
-                        url:[NSURL URLWithString:[@"https://github.com/" stringByAppendingString:repo]]
-                       font:METRICS_FONT_SYSTEM_REGULAR_13]
-      : [self linkWithTitle:NSLocalizedString(@"View on appimage.github.io", @"")
-                        url:[app catalogPageURL]
-                       font:METRICS_FONT_SYSTEM_REGULAR_13];
+  if (repo != nil)
+    {
+      _catalogPageButton = [self linkWithTitle:NSLocalizedString(@"View on GitHub", @"")
+          url:[NSURL URLWithString:[@"https://github.com/" stringByAppendingString:repo]]
+          font:METRICS_FONT_SYSTEM_REGULAR_13];
+    }
+  else if ([app catalogPageURL] != nil)
+    {
+      _catalogPageButton = [self linkWithTitle:NSLocalizedString(@"View on appimage.github.io", @"")
+          url:[app catalogPageURL] font:METRICS_FONT_SYSTEM_REGULAR_13];
+    }
 
   if ([app screenshotURL] != nil)
     {
@@ -320,6 +337,10 @@ static const CGFloat kAGDetailTightGap = 4.0;
                                            selector:@selector(installedSetDidChange:)
                                                name:AGInstallerInstalledSetDidChangeNotification
                                              object:nil];
+  [[NSNotificationCenter defaultCenter] addObserver:self
+                                           selector:@selector(appDidGetDetails:)
+                                               name:AGAppDidGetDetailsNotification
+                                             object:app];
   [self updateRemoveButton];
 }
 
@@ -357,7 +378,16 @@ static const CGFloat kAGDetailTightGap = 4.0;
   [[textView textContainer] setLineFragmentPadding:0.0];
   [[textView textContainer] setWidthTracksTextView:YES];
 
-  NSString *text = [_app descriptionText];
+  [self showDescriptionInTextView:textView];
+  [_contentView addSubview:textView];
+  return textView;
+}
+
+- (void)showDescriptionInTextView:(NSTextView *)textView
+{
+  /* An application of a source may have a line about it before the
+     description arrives; the catalog's own have both or neither. */
+  NSString *text = ([_app descriptionText] != nil) ? [_app descriptionText] : [_app summary];
   NSMutableParagraphStyle *paragraph = [[NSMutableParagraphStyle alloc] init];
   [paragraph setLineHeightMultiple:kAGDetailLineHeightFactor];
   NSMutableDictionary *attributes = [NSMutableDictionary dictionary];
@@ -377,8 +407,14 @@ static const CGFloat kAGDetailTightGap = 4.0;
     }
   [[textView textStorage] setAttributedString:
       [[NSAttributedString alloc] initWithString:text attributes:attributes]];
-  [_contentView addSubview:textView];
-  return textView;
+}
+
+- (void)appDidGetDetails:(NSNotification *)note
+{
+  (void)note;
+  [self showDescriptionInTextView:_descriptionView];
+  [self showLicense:[_app license] toolTip:nil];
+  [self requestIcon];
 }
 
 - (NSArray<NSArray<NSView *> *> *)buildInformationRows
@@ -425,21 +461,28 @@ static const CGFloat kAGDetailTightGap = 4.0;
 
 #pragma mark - Images
 
+- (void)requestIcon
+{
+  if ([_app iconURL] == nil)
+    {
+      return;
+    }
+  __weak AGDetailViewController *weakSelf = self;
+  [_imageCache iconForApp:_app completion:^(NSImage *image, NSError *error) {
+    (void)error;
+    AGDetailViewController *strongSelf = weakSelf;
+    if (strongSelf != nil && image != nil)
+      {
+        [strongSelf->_iconView setImage:image];
+      }
+  }];
+}
+
 - (void)requestImages
 {
   AGApp *app = _app;
   __weak AGDetailViewController *weakSelf = self;
-  if ([app iconURL] != nil)
-    {
-      [_imageCache imageForURL:[app iconURL]
-              maximumPixelSize:AGImageCacheIconPixelSize
-                    completion:^(NSImage *image, NSError *error) {
-        (void)error;
-        AGDetailViewController *strongSelf = weakSelf;
-        if (strongSelf != nil && image != nil)
-          [strongSelf->_iconView setImage:image];
-      }];
-    }
+  [self requestIcon];
   if (_screenshotView != nil)
     {
       [_imageCache imageForURL:[app screenshotURL] completion:^(NSImage *image, NSError *error) {
@@ -490,20 +533,21 @@ static const CGFloat kAGDetailTightGap = 4.0;
       completion:^(NSString *license, NSError *error)
         {
           (void)error;
-          [weakSelf showLicense:license];
+          [weakSelf showLicense:license
+                        toolTip:NSLocalizedString(@"License as reported by GitHub", @"")];
         }];
 }
 
-- (void)showLicense:(NSString *)license
+- (void)showLicense:(NSString *)license toolTip:(NSString *)tip
 {
   if ([license length] == 0)
-    return;
-  NSString *shown = [AGLicenseFormatter displayStringForLicense:license];
-  NSString *tip = NSLocalizedString(@"License as reported by GitHub", @"");
-  for (NSTextField *label in @[ _licenseMetaLabel, _licenseInfoLabel ])
     {
-      if (label == nil)
-        continue;
+      return;
+    }
+  NSString *shown = [AGLicenseFormatter displayStringForLicense:license];
+  /* The first is missing when the license was a link from the start. */
+  for (NSTextField *label in [NSArray arrayWithObjects:_licenseInfoLabel, _licenseMetaLabel, nil])
+    {
       [label setStringValue:shown];
       [label setToolTip:tip];
       [label sizeToFit];
@@ -545,10 +589,9 @@ static const CGFloat kAGDetailTightGap = 4.0;
 
 - (void)updateRemoveButton
 {
-  /* Build installed a source application, so removing it is not
-   * AppGarden's to offer. */
+  /* What Build or the like installed is not AppGarden's to remove. */
   BOOL installed = ([_installer stateForApp:_app] == AGInstallStateInstalled);
-  [_removeButton setHidden:!installed || [_app buildsFromSource]];
+  [_removeButton setHidden:!installed || [_app installingApplication] != nil];
 }
 
 - (void)removeClicked:(id)sender
@@ -626,6 +669,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
   CGFloat y = kAGDetailSideMargin;
 
   [_iconView setFrame:NSMakeRect(left, y, kAGDetailIconSide, kAGDetailIconSide)];
+  [_badgeView setFrame:AGSourceBadgeRect([_iconView frame])];
 
   CGFloat textLeft = left + kAGDetailIconSide + kAGDetailHeaderGap;
   CGFloat textY = y;

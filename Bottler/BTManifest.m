@@ -390,6 +390,17 @@ static NSString *SafeRelativePath(NSString *path)
     return [NSString stringWithFormat:@"%@ %@", silent, custom];
 }
 
+- (NSString *)silentArgumentsForFolder:(NSString *)folder
+{
+    NSString *silent = [self silentArguments];
+    /* Installers made with Qt's framework, which alone has this switch, find
+       no usable folder of their own under Wine and then ask for one. */
+    if ([silent rangeOfString:@"--confirm-command"].length == 0 || [silent rangeOfString:@"--root"].length > 0) {
+        return silent;
+    }
+    return [silent stringByAppendingFormat:@" --root \"%@\"", folder];
+}
+
 - (BOOL)isUsable
 {
     NSArray *types = [NSArray arrayWithObjects:@"inno", @"nullsoft", @"wix", @"msi", @"burn", @"exe", @"portable", nil];
@@ -646,6 +657,43 @@ static NSString *LanguageOf(NSString *locale)
 - (NSString *)homepage
 {
     return [self textForKey:@"PackageUrl" language:nil];
+}
+
+#pragma mark Icon
+
+- (NSString *)iconURLStringWithSHA256:(NSString **)sha256
+{
+    NSArray *themes = [NSArray arrayWithObjects:@"default", @"light", nil];
+    BTYAMLMap *best = nil;
+    NSUInteger bestTheme = NSNotFound;
+    NSInteger bestSize = 0;
+    for (BTYAMLMap *icon in [[_locales objectForKey:[_defaultLocale lowercaseString]] objectForKey:@"Icons"])
+    {
+        NSString *type = [icon objectForKey:@"IconFileType"];
+        /* An icon that cannot be used is no reason to refuse the program. */
+        if (![[[[NSURL URLWithString:[icon objectForKey:@"IconUrl"]] scheme] lowercaseString] isEqual:@"https"]
+            || !IsHash([[icon objectForKey:@"IconSha256"] lowercaseString])
+            || !([type isEqual:@"ico"] || [type isEqual:@"png"]))
+        {
+            continue;
+        }
+        NSString *name = [icon objectForKey:@"IconTheme"];
+        NSUInteger theme = name != nil ? [themes indexOfObject:name] : 0;
+        /* "256x256", or "custom" for a file that holds several sizes. */
+        NSString *resolution = [icon objectForKey:@"IconResolution"];
+        NSInteger size = [resolution isEqual:@"custom"] ? NSIntegerMax : [resolution integerValue];
+        if (best == nil || theme < bestTheme || (theme == bestTheme && size > bestSize))
+        {
+            best = icon;
+            bestTheme = theme;
+            bestSize = size;
+        }
+    }
+    if (best != nil && sha256 != NULL)
+    {
+        *sha256 = [[best objectForKey:@"IconSha256"] lowercaseString];
+    }
+    return [best objectForKey:@"IconUrl"];
 }
 
 #pragma mark Choosing

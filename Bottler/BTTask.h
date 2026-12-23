@@ -5,8 +5,13 @@
  */
 
 #import <Foundation/Foundation.h>
+#import "BTDownloadSize.h"
 #import "BTInstallation.h"
 
+@class BTCatalogEntry;
+@class BTCatalogStore;
+@class BTInstaller;
+@class BTManifest;
 @class BTTask;
 
 typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
@@ -29,10 +34,15 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
 - (void)task:(BTTask *)task installerIsShown:(BOOL)isShown;
 /** The name of the program became known. */
 - (void)taskDidLearnName:(BTTask *)task;
-/** Before anything of this size is downloaded that all Windows programs share. */
-- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size;
+/**
+ * Before anything of this size is downloaded that all Windows programs share;
+ * with what the program of the list needs besides, or nil for a file.
+ */
+- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size withProgram:(BTDownloadSize *)all;
 /** The installer is this large and was changed on the date, after the list was: it may not be the one of the list. */
 - (BOOL)task:(BTTask *)task mayDownloadInstallerOfSize:(long long)size changedAt:(NSDate *)date;
+/** The program did not work in our test; YES to install it all the same. */
+- (BOOL)taskMayInstallFailedProgram:(BTTask *)task;
 /** The installer has another checksum than the list says. */
 - (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task;
 /** Which parts of Windows (BTPartMatch objects) to install. */
@@ -55,6 +65,9 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
     NSArray *_missingFiles;
     id<BTTaskDelegate> _delegate;
     BTInstallation *_installation;
+    BTManifest *_manifest;
+    BTInstaller *_installer;
+    BTDownloadSize *_downloadSize;
     BOOL _isSilent;
     BOOL _keepsUnfinished;
     BOOL _isCanceled;
@@ -87,6 +100,11 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
 /** From any thread; nothing is left behind. */
 - (void)cancel;
 @property (readonly) BOOL isCanceled;
+
+/** Identifiers of programs from the list that did not work in our tests. */
++ (NSArray *)failedIdentifiers;
+/** What installing this program downloads, or nil when it cannot be looked up.  Waits. */
++ (BTDownloadSize *)downloadSizeOfEntry:(BTCatalogEntry *)entry fromList:(BTCatalogStore *)list;
 
 /** Whether this only says that the person canceled. */
 + (BOOL)isCancellation:(NSError *)error;

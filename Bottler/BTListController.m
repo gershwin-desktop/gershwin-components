@@ -123,28 +123,31 @@ static const NSTimeInterval BTRestTime = 0.4;
 
 @implementation BTListController
 
+@synthesize failedIdentifiers = _failedIdentifiers;
+
 @synthesize delegate = _delegate;
 
-- (id)init
+- (id)initWithSizeFinder:(BTSizeFinder)finder
 {
-    NSString *descriptions = [[BTCatalogStore defaultDirectory] stringByAppendingPathComponent:@"Descriptions.plist"];
     BTCatalogStore *store = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
     return [self initWithStore:store
-              descriptionsPath:descriptions
+              descriptionsPath:[BTProgramDescriptions defaultPath]
                     nativePath:[BTNativePrograms defaultPath]
-                  hasAppGarden:[[NSWorkspace sharedWorkspace] fullPathForApplication:@"AppGarden"] != nil];
+                  hasAppGarden:[[NSWorkspace sharedWorkspace] fullPathForApplication:@"AppGarden"] != nil
+                    sizeFinder:finder];
 }
 
 - (id)initWithStore:(BTCatalogStore *)store descriptionsPath:(NSString *)path
-         nativePath:(NSString *)nativePath hasAppGarden:(BOOL)hasAppGarden
+         nativePath:(NSString *)nativePath hasAppGarden:(BOOL)hasAppGarden sizeFinder:(BTSizeFinder)finder
 {
     self = [super init];
     if (self != nil) {
-        NSString *language = [[[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"] firstObject];
         _store = [store retain];
         _descriptions = [[BTProgramDescriptions alloc] initWithStore:store path:path
-            language:[NSLocale canonicalLanguageIdentifierFromString:language ?: @"en"]];
+            language:[BTProgramDescriptions defaultLanguage]];
         [_descriptions setDelegate:self];
+        _sizes = [[BTSizeLookup alloc] initWithFinder:finder];
+        [_sizes setDelegate:self];
         _nativePath = [nativePath copy];
         _hasAppGarden = hasAppGarden;
         _filterText = [@"" copy];
@@ -156,6 +159,7 @@ static const NSTimeInterval BTRestTime = 0.4;
 {
     [[NSNotificationCenter defaultCenter] removeObserver:self];
     [_descriptions setDelegate:nil];
+    [_sizes setDelegate:nil];
     [_window setDelegate:nil];
     [_table setDelegate:nil];
     [_table setDataSource:nil];
@@ -165,6 +169,8 @@ static const NSTimeInterval BTRestTime = 0.4;
     [_filterEditor release];
     [_store release];
     [_descriptions release];
+    [_sizes release];
+    [_failedIdentifiers release];
     [_filter release];
     [_names release];
     [_natives release];
@@ -292,6 +298,13 @@ static const NSTimeInterval BTRestTime = 0.4;
     [self makeButtonsInWidth:BTWindowWidth];
     CGFloat y = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12;
 
+    _sizeLabel = [self addLabelWithFrame:
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y, BTWindowWidth - 2 * METRICS_CONTENT_SIDE_MARGIN, BTStatusHeight)
+                                    font:METRICS_FONT_SYSTEM_REGULAR_11];
+    [_sizeLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
+    [[_sizeLabel cell] setLineBreakMode:NSLineBreakByTruncatingTail];
+    y += BTStatusHeight;
+
     _spinner = [[[NSProgressIndicator alloc] initWithFrame:
         NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y, BTSpinnerSize, BTSpinnerSize)] autorelease];
     [_spinner setStyle:NSProgressIndicatorSpinningStyle];
@@ -362,6 +375,7 @@ static const NSTimeInterval BTRestTime = 0.4;
 {
     (void)notification;
     [_descriptions wishForEntries:[NSArray array]];
+    [_sizes wishForEntry:nil];
     [_delegate listControllerDidClose:self];
 }
 
@@ -452,6 +466,7 @@ static const NSTimeInterval BTRestTime = 0.4;
     _problem = [problem retain];
     if (_problem == nil) {
         [_descriptions forgetFailures];
+        [_sizes forgetSizes];
     }
     [self showState];
     [self visibleRowsChanged:nil];
@@ -541,6 +556,9 @@ static const NSTimeInterval BTRestTime = 0.4;
         return [NSString stringWithFormat:NSLocalizedString(@"Also available without Windows: %@, in AppGarden.",
             @"Status below the list: the selected Windows program (its name follows) has a native version"), native];
     }
+    if (entry != nil && [_failedIdentifiers containsObject:[entry identifier]]) {
+        return NSLocalizedString(@"This program did not work in our test.", @"Status below the list of Windows programs");
+    }
     return NSLocalizedString(@"These programs are not tested. Some may not work here.",
         @"Status below the list of Windows programs");
 }
@@ -594,6 +612,7 @@ static const NSTimeInterval BTRestTime = 0.4;
     [_messageText setToolTip:[_problem localizedDescription]];
     [_statusLabel setToolTip:[_problem localizedDescription]];
     [_installButton setEnabled:[self selectedEntry] != nil];
+    [_sizeLabel setStringValue:[[_sizes sizeForEntry:[self selectedEntry]] text] ?: @""];
 }
 
 #pragma mark Descriptions
@@ -620,6 +639,20 @@ static const NSTimeInterval BTRestTime = 0.4;
         [wishes addObject:[_shown objectAtIndex:row]];
     }
     [_descriptions wishForEntries:wishes];
+    [_sizes wishForEntry:selected];
+}
+
+- (void)sizeLookupDidFindSize:(BTSizeLookup *)lookup
+{
+    (void)lookup;
+    [self showState];
+}
+
+- (void)forgetSizes
+{
+    [_sizes forgetSizes];
+    [self showState];
+    [self visibleRowsChanged:nil];
 }
 
 - (void)programDescriptions:(BTProgramDescriptions *)descriptions didGetEntry:(BTCatalogEntry *)entry

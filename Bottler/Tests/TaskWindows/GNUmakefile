@@ -18,7 +18,7 @@ ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 vpath %.m ../.. ../../Launcher ../../../Libraries/CatalogTaskUI
 ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../Launcher -I../../../Libraries/CatalogTaskUI
 
-t_Question_OBJC_FILES = t_Question.m BTQuestion.m BTInstalledPrograms.m BTShortcut.m BTDocumentTypes.m \
+t_Question_OBJC_FILES = t_Question.m BTQuestion.m BTDownloadSize.m BTInstalledPrograms.m BTShortcut.m BTDocumentTypes.m \
 	BTRegistryText.m BTPartMatcher.m BTPartScript.m BTProgramFile.m
 t_Question_TOOL_LIBS += -lz
 
@@ -31,7 +31,7 @@ INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m
 	BTYAMLReader.m BWCachedDownload.m
 t_TaskController_OBJC_FILES = t_TaskController.m BTStandInTask.m BTTaskController.m BTQuestion.m BTQuestionPanel.m BTTaskProgress.m \
 	BWProgressEstimate.m BWProgressPanel.m BWProgressRow.m BWLogWindowController.m \
-	BTTask.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
+	BTTask.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
 t_TaskController_TOOL_LIBS += -lgnustep-gui -lX11 -lcrypto -lz -lsqlite3
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

@@ -19,7 +19,11 @@
 #define BTTestedPartEntry @"Entry"
 #define BTTestedPartTitle @"Title"
 #define BTTestedPartMegabytes @"Megabytes"
-/** What goes wrong without the setting, in every entry. */
+/** "YES" for a program that did not work in our test and for which we know no setting. */
+#define BTTestedFails @"Fails"
+/** "YES" for a program that opened its window in our test and needs no setting. */
+#define BTTestedWorks @"Works"
+/** What goes wrong, without the setting if there is one, in every entry but those that work as they are. */
 #define BTTestedReason @"Reason"
 /** What the test was made with, in every entry. */
 #define BTTestedProgramVersion @"ProgramVersion"
@@ -27,9 +31,10 @@
 #define BTTestedDate @"Date"
 
 /**
- * Settings single programs from the list need, each found by our own test
- * with and without it.  Everything works without an entry; most programs
- * need none.
+ * What our own tests found out about single programs from the list: the
+ * settings some need, each tested with and without it, which do not work, and
+ * which work as they are.  A program without an entry was not tested; most
+ * need no setting.
  */
 @interface BTTestedPrograms : NSObject
 {
@@ -39,6 +44,10 @@
 /** Nil when the file is damaged or an entry does not say how it was tested. */
 - (id)initWithPath:(NSString *)path error:(NSError **)error;
 
+/** Identifiers of the programs that did not work. */
+- (NSArray *)failedIdentifiers;
+/** Identifiers of those that did, some of them only with their setting. */
+- (NSArray *)workingIdentifiers;
 /** Name -> value, or nil when the program needs none. */
 - (NSDictionary *)environmentForIdentifier:(NSString *)identifier;
 /** Names, or nil when the program needs none hidden. */

@@ -65,6 +65,8 @@ int main(void)
         PASS_EQUAL([[listener got] componentsJoinedByString:@""], @"ADC",
                    "newer wishes come first and older ones are forgotten");
         PASS_EQUAL([descriptions descriptionForEntry:d], @"What D does.", "a description is one line");
+        PASS_EQUAL([descriptions licenseForEntry:d], @"Free", "the license comes with it");
+        PASS([descriptions licenseForEntry:b] == nil, "and is not known without it");
         PASS([store mostAtOnce] == 1, "one is fetched at a time");
 
         [descriptions wishForEntries:@[a, d]];
@@ -89,6 +91,11 @@ int main(void)
             language:@"en"] autorelease];
         PASS_EQUAL([descriptions descriptionForEntry:b], @"What B does.", "descriptions are there the next time");
         PASS_EQUAL([descriptions repositoriesForEntry:b], (@[@"maker/b"]), "and where the program comes from");
+        PASS_EQUAL([descriptions licenseForEntry:b], @"Free", "and the license");
+
+        PASS_EQUAL([descriptions iconURLStringForEntry:b], @"https://example.org/icon.png",
+                   "and the address of the icon");
+        PASS_EQUAL([descriptions iconSHA256ForEntry:b], [b versionListSHA256], "with its checksum");
 
         BTCatalogEntry *newer = [[[BTCatalogEntry alloc] initWithIdentifier:@"B.B" name:@"B" version:@"2.0"
             moniker:nil tags:[NSArray array]
@@ -105,6 +112,11 @@ int main(void)
         descriptions = [[[BTProgramDescriptions alloc] initWithStore:store path:path language:@"en"] autorelease];
         PASS([descriptions descriptionForEntry:a] == nil && [descriptions descriptionForEntry:b] == nil,
              "a damaged file counts for nothing");
+        [@{@"Language": @"en", @"Programs": @{@"A.A": @{@"Description": @"Old.", @"License": @"Free",
+                                                       @"Repositories": @[]}}}
+            writeToFile:path atomically:YES];
+        descriptions = [[[BTProgramDescriptions alloc] initWithStore:store path:path language:@"en"] autorelease];
+        PASS([descriptions descriptionForEntry:a] == nil, "one kept without its icon is fetched again");
     END_SET("keeping")
 
     START_SET("native programs")

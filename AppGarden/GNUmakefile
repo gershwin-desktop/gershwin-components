@@ -80,6 +80,18 @@ AppGarden_RESOURCE_FILES_DIR = Resources
 AppGarden_LOCALIZED_RESOURCE_FILES = Localizable.strings
 AppGarden_LANGUAGES = English German Japanese
 
+# The Windows programs Bottler installs, all of them in the folder Windows:
+# "gmake windows_programs=no" builds without. Run "gmake clean" when changing
+# it. There is no Bottler on OpenBSD.
+ifeq ($(shell uname -s),OpenBSD)
+windows_programs ?= no
+endif
+windows_programs ?= yes
+AG_ICONS = $(wildcard Resources/Icons/*.svg)
+ifeq ($(windows_programs),yes)
+include Windows/windows.make
+endif
+
 # Models/, Services/, Controllers/ and Views/ import their neighbours
 # unqualified (e.g. "AGCatalog.h").
 ADDITIONAL_OBJCFLAGS += -IModels -IServices -IControllers -IViews
@@ -112,13 +124,15 @@ include $(GNUSTEP_MAKEFILES)/application.make
 # GSScaleFactor 1 and 2. The TIFFs are committed so that building needs no
 # SVG renderer; run "gmake icons" after editing an SVG. svgconvert is built
 # from this repository; ImageMagick's convert only assembles the TIFF pages,
-# so only someone regenerating the icons needs it.
+# so only someone regenerating the icons needs it. A badge (*mark.svg) is as
+# large as on the page of an application, the glyphs as in the sidebar.
 .PHONY: icons
 icons:
-	set -e; for svg in Resources/Icons/*.svg; do \
+	set -e; for svg in $(AG_ICONS); do \
 	  tiff=$${svg%.svg}.tiff; \
-	  svgconvert -background none $$svg -resize 16x16! $$tiff.1x.png; \
-	  svgconvert -background none $$svg -resize 32x32! $$tiff.2x.png; \
+	  case $$svg in *mark.svg) one=46; two=92;; *) one=16; two=32;; esac; \
+	  svgconvert -background none $$svg -resize $${one}x$${one}! $$tiff.1x.png; \
+	  svgconvert -background none $$svg -resize $${two}x$${two}! $$tiff.2x.png; \
 	  convert \( $$tiff.1x.png -set units PixelsPerInch -set density 72 \) \
 	    \( $$tiff.2x.png -set units PixelsPerInch -set density 144 \) \
 	    -type TrueColorAlpha -compress lzw -define tiff:alpha=associated $$tiff; \

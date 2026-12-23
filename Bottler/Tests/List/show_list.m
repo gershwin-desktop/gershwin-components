@@ -41,7 +41,7 @@
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
 {
     (void)notification;
-    BTListController *controller = [[BTListController alloc] init];
+    BTListController *controller = [[BTListController alloc] initWithSizeFinder:nil];
     [controller setDelegate:self];
     [controller showWindow];
 }

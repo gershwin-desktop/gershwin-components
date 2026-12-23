@@ -39,9 +39,27 @@ int main(void)
          && [programs environmentForIdentifier:@"Some.Pad"] == nil, "a part with its size");
     [programs release];
 
+    programs = [[BTTestedPrograms alloc] initWithPath:put([NSString stringWithFormat:
+        @"{ \"Some.Pad\" = { %@ Fails = YES; }; \"Other.Pad\" = { %@ HiddenLibraries = (speech); }; }", tested, tested])
+        error:&error];
+    PASS_EQUAL([programs failedIdentifiers], @[@"Some.Pad"], "a program that does not work");
+    PASS_EQUAL([programs workingIdentifiers], @[@"Other.Pad"], "one that needs a setting works with it");
+    [programs release];
+
+    NSString *versions = @"ProgramVersion = \"1\"; WineVersion = \"2\"; Date = \"2026-12-23\";";
+    programs = [[BTTestedPrograms alloc] initWithPath:put([NSString stringWithFormat:
+        @"{ \"Some.Pad\" = { Works = YES; %@ }; }", versions]) error:&error];
+    PASS([[programs workingIdentifiers] isEqual:@[@"Some.Pad"]] && [[programs failedIdentifiers] count] == 0,
+         "one that works as it is needs no reason");
+    [programs release];
+
     NSArray *damaged = @[@"{ \"Some.Pad\" = ", @"{ \"Some.Pad\" = \"text\"; }",
         @"{ \"Some.Pad\" = { Environment = { A = \"b\"; }; }; }",
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ }; }", tested],
+        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Fails = perhaps; }; }", tested],
+        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Works = perhaps; }; }", tested],
+        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Works = YES; Fails = YES; }; }", tested],
+        @"{ \"Some.Pad\" = { Works = YES; }; }",
         @"{ \"Some.Pad\" = { ProgramVersion = 1; WineVersion = 2; Date = 3; Environment = { A = b; }; }; }",
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Environment = { A = (b); }; }; }", tested],
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ HiddenLibraries = speech; }; }", tested],

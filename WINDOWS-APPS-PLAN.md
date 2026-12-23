@@ -115,9 +115,21 @@ The general rules may be worth more than the entries. DLL matching remains the m
 
 AppGarden shows the programs, Bottler installs them, exactly as with Build.
 
-- `AGWindowsCatalog`, sibling of `AGBuildCatalog`, reads the list **Bottler cached**; one download, one parser. The parser is in Bottler's sources and compiled into both.
-- Get runs `Bottler -catalogBottleName <id> -autoInstallLaunch` and waits, the way `AGInstaller -runBuildForTask:` does. That method is made general instead of copied. Its remark about starting from the main thread applies too.
-- Shown only when Bottler is installed, with a "Windows" label, in search and in a category of their own, never among the featured applications. A program AppGarden has natively is not shown a second time.
+- **Built in or left out:** everything for Windows programs is in `AppGarden/Windows`; `gmake windows_programs=no` builds AppGarden without it (`gmake clean` when changing it). On by default, off on OpenBSD, which has no Bottler. The rest of AppGarden knows only the protocol `AGAppSource` and what a subclass of `AGApp` overrides.
+- `AGWindowsCatalog` reads the list **Bottler cached**; one download, one parser. The parser is in Bottler's sources and compiled into both. A stored list is shown at once; one older than six hours is replaced for the next start, or with Reload Catalog.
+- Get runs `Bottler -catalogBottleName <id> -autoInstallLaunch` and waits, as with Build (`AGInstaller -runApplicationForTask:app:`). The option only replaces the message that the program is ready; Bottler's questions, the download size and the warning about a failed test stay (checked).
+- Shown only when Bottler is installed, with four slanted panes in four colors as a badge on their icons (our own drawing: shape, shades and order of the colors differ from the logo of Windows), in a category of their own and in search after all native programs, never among the featured applications. Descriptions and the license are fetched for the cards one looks at, never for the whole list.
+- **Not shown:** programs that failed our test, and those AppGarden has natively. That is certain only with the same GitHub repository, which the list does not tell. So the maker in the identifier has to be the owner of the repository, and the program has to be called like the repository or like the application; repositories of descriptions fetched before count too. 728 programs only share their name with an application of another maker; they stay.
+- **Tested programs come first**, so that one sees programs that work: those with `Works` in `TestedPrograms.plist` (30 now) and those that work with a setting. A program gets `Works` only after it was installed from the list and its window was seen.
+- **Proprietary programs first:** the list has no license, only tags. The 558 programs tagged as open source come last. Most open programs have no such tag, so they stand among the others.
+- **Measured** with 17,029 programs besides the 5,302 of AppGarden: about 1 s to read and 1 s to prepare the search, both in the background; 1 to 18 ms for a search; 40 MB more memory (168 instead of 127); scrolling costs no more than in other categories, since only the visible cards exist.
+- **Icons** come from two existing sources, for the cards one looks at. First the icon named in winget's manifest: it arrives with the description, has a checksum and needs no matching. Then UniGetUI's list (MIT, one file of 1.6 MB with an ETag, asked for once a day): the exact identifier, or its short name when only one program of the list has it. Shown on 33 of 50 well-known programs (14 from winget) and 19 of 100 random ones (16). The others keep the letter, because a wrong icon is worse than none.
+- **UniGetUI's list is aging:** 513 of the 1,778 addresses that fit our programs no longer work, 463 of them at Chocolatey.
+- **Rejected icons** are in `AppGarden/Windows/Resources/WindowsIcons.plist`, after looking at 1,000 matched pictures and 158 of winget: placeholders of Chocolatey, Imgur and Tauri, Edge's icon on Teams, OneDrive's on JASP and LanguageTool, five white ones nobody would see, and nine names that mean another program (Internxt Drive had Google Drive's icon).
+- **Measured:** the icons of a first page of 12 to 15 programs are there within 5 to 6 s, descriptions included, since the manifests are fetched one after another; at once when they are cached. 186 MB of memory with a page of them, 197 MB after scrolling on (32 MB is the limit for pictures).
+- **Categories:** winget has none. Open sources that can be joined safely (Flathub, the AppImage feed AppGarden uses, winutil) cover 5.7 % of the list, and about half of the best-known programs, and were right 65 times in 71. The rest is in "Windows" and in search.
+- winstall.app has icons for 51 % and categories for 49 % by winget identifier, but gives no license for them, and a quarter of the categories in a sample were wrong. Using it needs its owner's permission.
+- About a quarter of the list does not belong into a store: runtimes, SDKs, plug-ins, tools for a terminal. Tags and words such as "SDK" find about 4 of 10 of these.
 
 ## 7. The application bundle
 
@@ -269,6 +281,8 @@ Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
 | Bottler has to ask which program is meant, not tried further (Git, DB Browser) | 2 |
 | Download gone (AIMP, Kindle) | 2 |
 
+- **Popular proprietary programs** (2026-12-23), 25 without a Linux version, chosen by downloads and by good reports of others. These install and show their window: WinRAR, Total Commander, PDF-XChange Editor, Winamp, Amazon Music, reMarkable, WizTree, PotPlayer, PDFgear, CPU-Z, FastStone Image Viewer, EditPlus, EmEditor, UltraEdit, mIRC, WPS Office. PDF24 Creator installs and asks which of its two programs to use. Marked as failing: paint.net, Revo Uninstaller. MediaMonkey shows no window, which may be due to the missing graphics card. HxD and Algodoo could not be downloaded here (their servers refuse), and Internet Download Manager and Directory Opus have other files at their address than the list describes. Which menus reach the menu bar is in `Menu/TESTED-PROGRAMS.md`.
+- **28 more** the same day. These open: Everything, Mp3tag, Exact Audio Copy, UltraISO, XnView Classic, iTunes, Kobo, Scrivener, MobaXterm, TeraCopy, Figma, Notion, Stickies, foobar2000. GoldWave, Bulk Rename Utility and BaseCamp ask something in their own installer and were not followed further; ACDSee and BrickLink Studio did not finish installing in 4 and 18 minutes. Marked as failing: PSPad, TreeSize Free, XYplorer. Undecided: ImgBurn stays at "Loading", UltraViewer ends at once, Ubisoft Connect shows an empty window. The servers of AIMP, Kindle, GPU-Z and Guitar Pro refused the download here.
 - **Wine matters more than settings.** Wine 12.0-rc2 starts 11 more of them: Telegram, qBittorrent, Transmission, Anki, KeePassXC, Zoom, OBS Studio, Foxit Reader, Wireshark, MKVToolNix, Stellarium. Most are made with Qt 6 and miss `icuuc.dll`, which Wine has since 11.5 and `winetricks` cannot supply. None that ran before stopped running. Once 12.0 is released it should replace 11.0.
 - **Known needs are mostly out of date.** 30 more programs that are said to need extra parts, and to run well with them, were installed without any. 17 start as they are, 3 need a setting that is now shipped, 3 are not helped by the parts either (eDrawings, WinAuth, osu!), 7 could not be tested (downloads gone or changed, Visual Basic 6, installers that did not finish here). So the file stays small: it holds only what our test confirmed with and without the setting.
 
@@ -278,6 +292,7 @@ Measured 2026-12-22 with Wine 11.0 in the Gershwin system on a private display.
 | Scrivener: Wine's `sapi` hidden | stays at "Loading fonts" | nothing |
 | WebCopy, Kinovea, HEC-RAS, Adventure Game Studio, ChanSort: .NET Framework 4.8 | quits, quits, error message, empty boxes, error message | 889 MB |
 
+- The file also names 18 programs that did not work, and Bottler warns before it downloads one: the 11 that need Wine 12, PCSX2 (`icuuc.dll`), Spotify and the 5 whose installer does not finish. The other failures were seen only without a graphics card, so they get no warning until they are tested with one. After every change of Wine these entries have to be tested again.
 - The same variable that helps Geany stops Inkscape, so it is no general rule.
 - **17 further programs** with less usual needs, as they are: 8 start (Foxmail, GRLevel3, PL/SQL Developer, Google Earth Pro, RootsMagic, NewsLeecher, QQMusic, Jw_cad; the last two needed the font rule below). WinMerge starts without the texts of its menu bar, a bug of Wine 11 and 12. Kinovea and HEC-RAS need .NET Framework 4.8. PCSX2 misses `icuuc.dll`. OpenOffice asks which of its programs is meant. Cube 2 starts through a `.bat` file, which Bottler does not take yet. Rockstar Launcher reports an error, the Battle.net installer crashes, TIM's download is refused.
 
@@ -327,6 +342,10 @@ A new user account, the whole desktop on a private display, installers opened by
 - **Not done:** a Visual Basic 6 program that lacks its runtime. The runtime comes from `web.archive.org`, which this computer cannot reach.
 - **Open:** types a program registers later need a second look at its registry (7-Zip). An application outside the Applications folders is called by its class in the menu bar ("7zfm"). WindowManager gives a title bar to small helper windows that ask for none (SumatraPDF, tray icons).
 - `Bottler/Tests/bottler.uitest` runs the list, a file that is no program, and a program without an installer.
+
+### Every program test also checks the menu bar
+
+Results and what to check are in `Menu/TESTED-PROGRAMS.md`, one row for each program.
 
 ### S1: linked prefix - passes with one change
 
@@ -396,6 +415,7 @@ Tried with a prototype and 18 programs. Notepad++'s menus appeared in the menu b
 - **Built** (`Bottler/Launcher/BTMenu*`, `Bottler/WindowsMenus`), on unless `BottlerGlobalMenu` is NO in the application's Info.plist. Every application Bottler makes carries the helpers (33 KB). They are kept built in the repository, because the build machines have no compiler for Windows; `gmake windows-helpers` makes the same bytes again.
 - Checked with applications made by Bottler: the menus of 8 programs are in the menu bar and gone from the window; Code::Blocks was seen only with the version before, because its first-start questions were not passed this time. HeidiSQL showed no menu anywhere in 1 of 8 starts; the cause is not known.
 - Menu needed one fix: a menu that came late was not shown while Menu showed only the one it adds itself.
+- **Qt programs** draw their own bar, but Qt 6 makes a menu of Windows when started with `-platform windows:menus=native`. The launcher adds that when the program file names Qt's menu bar class, which finds Qt built in and Qt in libraries beside it. LeoCAD and Mumble have their menus in the menu bar that way. With Wine 12.0-rc2 qBittorrent and MKVToolNix make the menu of Windows too. VLC does not: its Qt 5.6 is older than the option. The variable `QT_QPA_PLATFORM` did nothing for VLC and LeoCAD.
 - Programs with the newer XAML menus: Wine 11.0 has almost nothing of `windows.ui.xaml`, so the older kind does not run at all. The newer kind (WinUI 3) was not tested.
 
 ### Programs from the Store - partly possible, small gain

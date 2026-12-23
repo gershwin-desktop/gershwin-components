@@ -45,6 +45,13 @@ static BTUnexpectedFileAnswer answerTo(NSString *typed, NSArray *arguments)
     return [line taskDidGetUnexpectedFile:[line task]];
 }
 
+static BOOL triesFailed(NSString *typed, NSArray *arguments)
+{
+    BTCommandLine *line = commandLine([@[@"-catalogBottleName", @"Some.Program"] arrayByAddingObjectsFromArray:arguments]);
+    type(typed);
+    return [line taskMayInstallFailedProgram:[line task]];
+}
+
 /* The error for a downloaded file with this text, or nil when it is kept. */
 static NSError *errorFor(NSString *path, NSString *typed)
 {
@@ -86,6 +93,10 @@ int main(void)
     PASS(answerTo(@"n\n", @[]) == BTUnexpectedFileCancel, "no does not");
     PASS(answerTo(@"", @[]) == BTUnexpectedFileRefuse, "nobody to answer: refused");
     PASS(answerTo(@"y\n", @[@"-installMissing"]) == BTUnexpectedFileRefuse, "no questions wanted: refused");
+
+    PASS(triesFailed(@"y\n", @[]) && !triesFailed(@"n\n", @[]) && !triesFailed(@"", @[]),
+         "a program that failed our test is tried only with yes");
+    PASS(triesFailed(@"", @[@"-installMissing"]), "or when no questions are wanted");
 
     NSString *folder = newTestFolder();
     NSString *page = putFile(folder, @"setup.exe", @"<!DOCTYPE html><title>Not found</title>");

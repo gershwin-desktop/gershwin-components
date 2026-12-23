@@ -97,6 +97,11 @@ static NSString *const AGRiskCategoriesResource = @"RiskCategories";
       add([AGCategoryNames displayNameForCategory:category]);
     }
 
+  for (NSString *keyword in [app keywords])
+    {
+      add(keyword);
+    }
+
   AGAuthor *author;
   for (author in [app authors])
     add([author name]);

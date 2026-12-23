@@ -17,6 +17,7 @@
 - (NSTableView *)table;
 - (NSTextField *)filterField;
 - (NSString *)status;
+- (NSString *)size;
 - (NSString *)message;
 - (NSButton *)retryButton;
 - (NSButton *)installButton;
@@ -39,6 +40,10 @@
 - (NSString *)status
 {
     return [_statusLabel stringValue];
+}
+- (NSString *)size
+{
+    return [_sizeLabel stringValue];
 }
 - (NSString *)message
 {
@@ -125,7 +130,7 @@ int main(void)
         BTTestStore *store = [[[BTTestStore alloc] initWithDirectory:folder] autorelease];
         Listener *listener = [[[Listener alloc] init] autorelease];
         BTListController *controller = [[BTListController alloc] initWithStore:store descriptionsPath:path
-            nativePath:feed hasAppGarden:YES];
+            nativePath:feed hasAppGarden:YES sizeFinder:nil];
         [controller setDelegate:listener];
         [store setFails:YES];
         [[store gate] lock];
@@ -168,7 +173,7 @@ int main(void)
     START_SET("a list that is there")
         BTTestStore *store = [[[BTTestStore alloc] initWithDirectory:folder] autorelease];
         BTListController *controller = [[BTListController alloc] initWithStore:store descriptionsPath:path
-            nativePath:feed hasAppGarden:NO];
+            nativePath:feed hasAppGarden:NO sizeFinder:nil];
         [store setPrograms:programs];
         [[store gate] lock];
         [controller showWindow];
@@ -187,7 +192,7 @@ int main(void)
 
         store = [[[BTTestStore alloc] initWithDirectory:folder] autorelease];
         controller = [[BTListController alloc] initWithStore:store descriptionsPath:path
-            nativePath:feed hasAppGarden:NO];
+            nativePath:feed hasAppGarden:NO sizeFinder:nil];
         [store setPrograms:programs];
         [store setFails:YES];
         [controller showWindow];
@@ -199,6 +204,45 @@ int main(void)
         [[controller window] close];
         [controller release];
     END_SET("a list that is there")
+
+    START_SET("download sizes")
+        BTTestStore *store = [[[BTTestStore alloc] initWithDirectory:folder] autorelease];
+        NSLock *server = [[[NSLock alloc] init] autorelease];
+        __block int asked = 0;
+        BTListController *controller = [[BTListController alloc] initWithStore:store descriptionsPath:path
+            nativePath:feed hasAppGarden:NO sizeFinder:^BTDownloadSize *(BTCatalogEntry *entry) {
+                asked++;
+                [server lock];
+                [server unlock];
+                long long size = [[entry name] isEqual:@"Alpha"] ? 111000000 : 222000000;
+                return [[[BTDownloadSize alloc] initWithProgram:size support:0 parts:0] autorelease];
+            }];
+        [store setPrograms:programs];
+        [controller setFailedIdentifiers:@[[[programs objectAtIndex:0] identifier]]];
+        [controller showWindow];
+        PASS(WaitUntil(^BOOL { return [[controller table] numberOfRows] == 3
+                                   && [[controller installButton] isEnabled] == NO; }), "a list");
+        PASS([[controller status] hasPrefix:@"These programs are not tested."], "no program, no verdict");
+        Type(controller, [[programs objectAtIndex:0] name]);
+        PASS_EQUAL([controller status], @"This program did not work in our test.", "the program is one that failed");
+        Type(controller, @"");
+        PASS_EQUAL([controller size], @"", "no program, no size");
+        [server lock];
+        Type(controller, @"alpha");
+        PASS(WaitUntil(^BOOL { return asked == 1; }), "the server of the chosen program is asked");
+        PASS([[controller installButton] isEnabled] && [[controller size] length] == 0, "installing does not wait for it");
+        Type(controller, @"beta");
+        [server unlock];
+        PASS(WaitUntil(^BOOL { return [[controller size] isEqual:@"Download: at least 222 MB"]; }),
+             "an answer for another program is not shown for this one");
+        Type(controller, @"alpha");
+        PASS_EQUAL([controller size], @"Download: at least 111 MB", "but it was kept");
+        [controller forgetSizes];
+        PASS_EQUAL([controller size], @"", "after an installation it is out of date");
+        PASS(WaitUntil(^BOOL { return [[controller size] length] > 0 && asked == 3; }), "and asked for again");
+        [[controller window] close];
+        [controller release];
+    END_SET("download sizes")
 
     [fm removeItemAtPath:folder error:NULL];
     [pool release];

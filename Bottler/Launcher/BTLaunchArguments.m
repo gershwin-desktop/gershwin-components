@@ -4,6 +4,11 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+/* For memmem on Linux. */
+#ifndef _GNU_SOURCE
+#define _GNU_SOURCE
+#endif
+#include <string.h>
 #import "BTLaunchArguments.h"
 
 static NSArray *argumentsForDocument(NSString *path, NSDictionary *openArguments, BTPrefix *prefix)
@@ -41,4 +46,17 @@ NSArray *BTLaunchArguments(NSArray *arguments, NSDictionary *openArguments, BTPr
         }
     }
     return result;
+}
+
+NSArray *BTNativeMenuArguments(NSString *programPath)
+{
+    /* The class is named in the program whether Qt is built in or a library
+       beside it.  A program that has no such menu bar may not know the
+       argument and take it for a file. */
+    static const char className[] = "QMenuBar";
+    NSData *program = [NSData dataWithContentsOfMappedFile:programPath];
+    if (program == nil || memmem([program bytes], [program length], className, sizeof(className) - 1) == NULL) {
+        return @[];
+    }
+    return @[@"-platform", @"windows:menus=native"];
 }

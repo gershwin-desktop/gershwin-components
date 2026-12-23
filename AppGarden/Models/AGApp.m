@@ -8,6 +8,8 @@
 #import "AGAuthor.h"
 #import "AGLink.h"
 
+NSString *const AGAppDidGetDetailsNotification = @"AGAppDidGetDetailsNotification";
+
 // Both feed hosts live in one place: assets on the pages host, the per-app
 // page on the site host, so a host change is a single edit.
 static NSString * const AGDatabaseBaseString = @"https://appimage.github.io/database/";
@@ -141,6 +143,48 @@ static NSString *AGSummaryFromDescription(NSString *descriptionText)
 }
 
 @implementation AGApp
+
++ (NSString *)summaryOfDescription:(NSString *)descriptionText
+{
+  return AGSummaryFromDescription(descriptionText);
+}
+
+- (NSArray<NSString *> *)keywords
+{
+  return @[];
+}
+
+- (NSInteger)listGroup
+{
+  return 0;
+}
+
+- (NSString *)sourceMarkIconName
+{
+  return nil;
+}
+
+- (NSString *)sourceMark
+{
+  return nil;
+}
+
+- (NSString *)installingToolTip
+{
+  return _buildsFromSource ? NSLocalizedString(@"Building. Build's window can cancel it.", @"")
+                           : NSLocalizedString(@"Downloading. Click to cancel.", @"");
+}
+
+- (NSString *)installationFailedTitle
+{
+  return _buildsFromSource ? NSLocalizedString(@"Build Failed", @"")
+                           : NSLocalizedString(@"Download Failed", @"");
+}
+
+- (NSData *)pictureInIconData:(NSData *)data
+{
+  return data;
+}
 
 - (instancetype)initWithFeedItem:(NSDictionary *)item
 {
@@ -318,6 +362,8 @@ static NSURL *AGHTTPSURL(NSString *string)
     return nil;
 
   _buildsFromSource = YES;
+  _installingApplication = @"Build";
+  _installingArguments = @[ @"-catalogBuildName", entryName, @"-autoInstallLaunch" ];
   _buildCatalogName = [entryName copy];
   _name = [[@"build:" stringByAppendingString:entryName] copy];
   _displayName = [entryName copy];

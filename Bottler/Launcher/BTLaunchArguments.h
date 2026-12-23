@@ -14,3 +14,9 @@
  * application says under BTOpenArgumentsKey, or nil.
  */
 NSArray *BTLaunchArguments(NSArray *arguments, NSDictionary *openArguments, BTPrefix *prefix);
+
+/**
+ * What makes a program with a Qt menu bar use a menu of Windows, which can
+ * be shown in the desktop's menu bar; empty for any other program.
+ */
+NSArray *BTNativeMenuArguments(NSString *programPath);

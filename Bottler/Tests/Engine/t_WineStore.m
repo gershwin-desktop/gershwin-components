@@ -37,6 +37,8 @@ int main(void)
 
     PASS_EQUAL([BTDownload sha256OfFile:putFile(root, @"abc", @"abc")],
                @"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad", "the checksum of a file");
+    PASS_EQUAL([BTDownload sha256OfData:[NSData dataWithBytes:"abc" length:3]],
+               [BTDownload sha256OfFile:putFile(root, @"abc", @"abc")], "the same of data");
     PASS([BTDownload sha256OfFile:@"/nonexistent"] == nil, "no checksum without a file");
 
     putWine([root stringByAppendingPathComponent:@"wine-1.0-amd64"]);
