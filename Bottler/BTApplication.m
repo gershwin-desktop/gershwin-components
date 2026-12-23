@@ -212,7 +212,7 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 
 - (void)launchApplicationAtPath:(NSString *)path
 {
-    if (![[NSWorkspace sharedWorkspace] openFile:path]) {
+    if (![[NSWorkspace sharedWorkspace] launchApplication:path]) {
         NSAlert *alert = [[[NSAlert alloc] init] autorelease];
         [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be opened.",
             @"Error with an application"), [[path lastPathComponent] stringByDeletingPathExtension]]];
