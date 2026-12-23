@@ -16,6 +16,7 @@
  * can do, so the tabs become menus and their groups are set apart by lines:
  *   wordcraft    id, label, location ("Home \u203a Font"), shortcut, enabled,
  *                params (a description for people: {"value"?: bool})
+ *   gridcraft    the same with menu (["Home", "Cells", "Format"]) for location
  *
  * Only PhotoCraft says in its rows what is checked.  The others tell the state
  * behind some of their items elsewhere, and the tables of marks say where.  An item that is
@@ -45,6 +46,8 @@ struct GadEguiProgram
 
 static const char *const kWordTabs[] = { "File", "Edit", "Home", "Insert", "Draw", "Design",
   "Layout", "References", "Mailings", "Review", "View", "Developer", NULL };
+static const char *const kGridTabs[] = { "File", "Edit", "Home", "Insert", "Draw", "Page Layout",
+  "Formulas", "Data", "Review", "View", "Automate", NULL };
 
 static const char *const kVectorStates[] = { "ui.inspect", "ui.docking", NULL };
 static const Mark kVectorMarks[] = {
@@ -107,16 +110,89 @@ static const Mark kWordMarks[] = {
   { NULL, 0, NULL, NULL }
 };
 
+static const char *const kGridStates[] = { "cell.get", NULL };
+static const Mark kGridMarks[] = {
+  { "home.bold", 0, "style.font.bold", NULL },
+  { "home.italic", 0, "style.font.italic", NULL },
+  { "home.underline", 0, "style.font.underline", "Single" },
+  { "home.doubleUnderline", 0, "style.font.underline", "Double" },
+  { "home.strikethrough", 0, "style.font.strike", NULL },
+  { "home.superscript", 0, "style.font.vert", "Superscript" },
+  { "home.subscript", 0, "style.font.vert", "Subscript" },
+  { "home.alignLeft", 0, "style.align.h", "Left" },
+  { "home.alignCenter", 0, "style.align.h", "Center" },
+  { "home.alignRight", 0, "style.align.h", "Right" },
+  { "home.justify", 0, "style.align.h", "Justify" },
+  { "home.alignTop", 0, "style.align.v", "Top" },
+  { "home.alignMiddle", 0, "style.align.v", "Center" },
+  { "home.alignBottom", 0, "style.align.v", "Bottom" },
+  { "home.wrapText", 0, "style.align.wrap", NULL },
+  { "home.lockCell", 0, "style.protection.locked", NULL },
+  { NULL, 0, NULL, NULL }
+};
+
 static const GadEguiProgram kPrograms[] = {
   { "photocraft", 0, NULL, NULL, NULL },
   { "vectorcraft", 0, NULL, kVectorStates, kVectorMarks },
   { "wordcraft", 1, kWordTabs, kWordStates, kWordMarks },
+  { "gridcraft", 1, kGridTabs, kGridStates, kGridMarks },
+};
+
+/* GridCraft commands that act at once or refuse when run without values, while
+   the ribbon opens a dialog for them.  ui.dialog opens the same one. */
+static const struct { const char *command, *dialog; } kDialogs[] = {
+  { "edit.fillSeries", "series" },
+  { "edit.goToSpecial", "goToSpecial" },
+  { "home.rowHeight", "rowHeight" },
+  { "home.columnWidth", "columnWidth" },
+  { "home.defaultWidth", "defaultWidth" },
+  { "home.insertCells", "insertCells" },
+  { "home.deleteCells", "deleteCells" },
+  { "home.manageRules", "manageRules" },
+  { "sheet.rename", "renameSheet" },
+  { "sheet.move", "moveSheet" },
+  { "sheet.unhide", "unhideSheet" },
+  { "insert.picture", "insertPicture" },
+  { "insert.recommendedCharts", "recommendedCharts" },
+  { "insert.sparkline", "sparkline" },
+  { "insert.equation", "equation" },
+  { "pageLayout.headerFooter", "headerFooter" },
+  { "pageLayout.pageSetup", "pageSetup" },
+  { "formulas.defineName", "defineName" },
+  { "formulas.errorChecking", "errorChecking" },
+  { "formulas.evaluateFormula", "evaluateFormula" },
+  { "data.sort", "sort" },
+  { "data.advancedFilter", "advancedFilter" },
+  { "data.validation", "dataValidation" },
+  { "data.textToColumns", "textToColumns" },
+  { "data.removeDuplicates", "removeDuplicates" },
+  { "data.outlineSettings", "outlineSettings" },
+  { "data.subtotal", "subtotal" },
+  { "data.goalSeek", "goalSeek" },
+  { "data.forecastSheet", "forecastSheet" },
+  { "data.solver", "solver" },
+  { "data.analysisToolPak", "analysisToolPak" },
+  { "review.workbookStatistics", "statistics" },
+  { "review.checkAccessibility", "accessibility" },
+  { "review.protectSheet", "protectSheet" },
+  { "review.unprotectSheet", "unprotectSheet" },
+  { "review.protectWorkbook", "protectWorkbook" },
+  { "review.allowEditRanges", "allowEditRanges" },
+  { "view.zoom", "zoom" },
+  { "view.arrangeAll", "arrangeAll" },
+  { "view.macros", "macros" },
+  { "macro.record", "recordMacro" },
 };
 
 /* Commands that only return an answer: chosen in a menu they would show
    nothing. */
 static const char *const kAnswers[] = {
   "edit.undoHistory", "format.state", "view.state", "readAloud.status", "styles.inspect", "layout.section",
+  "arrange.selectionPane", "automate.allScripts", "data.queriesConnections", "data.scenarioManager",
+  "formulas.dateTime", "formulas.financial", "formulas.logical", "formulas.lookupReference",
+  "formulas.mathTrig", "formulas.recentlyUsed", "formulas.removeArrows", "formulas.text",
+  "formulas.traceDependents", "formulas.traceError", "formulas.tracePrecedents", "home.addIns",
+  "pageLayout.printTitles", "view.switchWindows",
 };
 
 const GadEguiProgram *GadEguiProgramNamed(const char *name)
@@ -347,10 +423,18 @@ static NSArray *RowsWithMarks(const GadEguiProgram *program, NSArray *rows, NSAr
 static NSArray *PathForRow(NSDictionary *row, NSString **group)
 {
   NSString *location = Value(row, @"location", [NSString class]);
-  NSArray *parts;
+  NSArray *parts = Value(row, @"menu", [NSArray class]);
   NSString *menu;
 
   *group = nil;
+  if ([parts count] > 0)
+    {
+      *group = [parts count] > 1 ? [parts objectAtIndex:1] : @"";
+      return [parts count] > 2
+          ? [@[ [parts objectAtIndex:0] ] arrayByAddingObjectsFromArray:
+                 [parts subarrayWithRange:NSMakeRange(2, [parts count] - 2)]]
+          : @[ [parts objectAtIndex:0] ];
+    }
   if (location == nil)
     {
       /* Commands outside the menus are listed with an empty path. */
@@ -380,6 +464,77 @@ static BOOL IsAnswer(NSString *command)
   return NO;
 }
 
+static NSString *DialogForCommand(NSString *command)
+{
+  for (size_t i = 0; i < sizeof kDialogs / sizeof kDialogs[0]; i++)
+    {
+      if ([command isEqualToString:[NSString stringWithUTF8String:kDialogs[i].command]])
+        {
+          return [NSString stringWithUTF8String:kDialogs[i].dialog];
+        }
+    }
+  return nil;
+}
+
+/* Whether a command does what its title says without any values.  The
+   description lists them, optional ones with a question mark:
+   {range?, on?: bool}.  Leaving out what it acts on means the selection, and
+   leaving out "on" switches it.  Any other value is a choice (a color, a kind
+   of chart), and without it the command would do nothing or guess. */
+static BOOL NeedsNoValues(NSString *params)
+{
+  static NSSet *targets;
+  NSString *key = nil;
+  NSUInteger start = 1, depth = 0;
+  BOOL quoted = NO;
+
+  if (targets == nil)
+    {
+      targets = [NSSet setWithArray:@[ @"on", @"range", @"sheet", @"cell", @"rows", @"cols",
+        @"column", @"table", @"at", @"by", @"level", @"count", @"sticky", @"window", @"doc",
+        @"index", @"clear" ]];
+    }
+  if (![params hasPrefix:@"{"])
+    {
+      return NO;
+    }
+  for (NSUInteger i = 0; i < [params length]; i++)
+    {
+      unichar c = [params characterAtIndex:i];
+      if (c == '"' && depth > 0)
+        {
+          quoted = !quoted;
+        }
+      if (quoted)
+        {
+          continue;
+        }
+      depth += c == '{' || c == '[' || c == '(';
+      depth -= c == '}' || c == ']' || c == ')';
+      if ((c == ',' && depth == 1) || depth == 0)
+        {
+          NSString *part = [params substringWithRange:NSMakeRange(start, i - start)];
+          NSRange mark = [part rangeOfString:@"?"];
+          if (depth == 0 && key == nil && [part length] == 0)
+            {
+              return YES;
+            }
+          key = mark.location == NSNotFound ? @"" : [part substringToIndex:mark.location];
+          key = [key stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" \""]];
+          if (![targets containsObject:key])
+            {
+              return NO;
+            }
+          start = i + 1;
+        }
+      if (depth == 0)
+        {
+          return YES;
+        }
+    }
+  return NO;
+}
+
 /* A ribbon command that needs a value (a font, a color) has its own control in
    the ribbon and cannot be a menu item. */
 static BOOL CanRun(NSDictionary *row)
@@ -391,12 +546,14 @@ static BOOL CanRun(NSDictionary *row)
     {
       return NO;
     }
-  if (GadEguiShortcut(row, &keyval, &mods))
+  if (GadEguiShortcut(row, &keyval, &mods) || DialogForCommand(command) != nil)
     {
       return YES;
     }
   /* WordCraft puts warnings behind the values: {} - deletes the template. */
-  return [params isEqualToString:@"{}"] || [params isEqualToString:@"{\"value\"?: bool}"];
+  return [row objectForKey:@"location"] != nil
+      ? [params isEqualToString:@"{}"] || [params isEqualToString:@"{\"value\"?: bool}"]
+      : NeedsNoValues(params);
 }
 
 static GadNode *NewItem(NSDictionary *row, NSString *label)
@@ -456,6 +613,7 @@ static NSArray *MenuRowsForCommands(const GadEguiProgram *program, NSArray *comm
             }
           item = [row mutableCopy];
           [item removeObjectForKey:@"location"];
+          [item removeObjectForKey:@"menu"];
           [item setObject:path forKey:@"path"];
           [item setObject:@YES forKey:@"ribbon"];
           [[groups objectForKey:group] addObject:item];
@@ -531,6 +689,10 @@ GadEguiRoute GadEguiRouteForRow(NSDictionary *row)
   BOOL file = [Value(row, @"id", [NSString class]) hasPrefix:@"file."];
   /* A ribbon command run by name acts at once with default values, where the
      same command by its shortcut asks the user in a dialog. */
+  if (Flag(row, @"ribbon") && DialogForCommand(Value(row, @"id", [NSString class])) != nil)
+    {
+      return GadEguiRunCommand;
+    }
   if ((file || Flag(row, @"ribbon")) && GadEguiShortcut(row, &keyval, &mods))
     {
       return GadEguiPressKeys;
@@ -545,7 +707,9 @@ NSDictionary *GadEguiRunRequest(const GadEguiProgram *program, NSDictionary *row
   NSDictionary *params;
   if (program->ribbon)
     {
-      return @{ @"method" : @"engine.execute", @"params" : @{ @"command" : identifier } };
+      NSString *dialog = DialogForCommand(identifier);
+      return dialog ? @{ @"method" : @"ui.dialog", @"params" : @{ @"name" : dialog } }
+                    : @{ @"method" : @"engine.execute", @"params" : @{ @"command" : identifier } };
     }
   if (identifier == nil && command == nil)
     {

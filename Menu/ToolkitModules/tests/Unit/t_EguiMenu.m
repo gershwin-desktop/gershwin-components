@@ -190,6 +190,40 @@ int main(void)
         PASS(At(root, 1, 0)->state == 0 && At(root, 0, 0)->state == 1, "all panels hidden");
         gad_node_free(root);
       END_SET("marks of VectorCraft")
+
+      START_SET("GridCraft")
+        const GadEguiProgram *grid = GadEguiProgramNamed("gridcraft");
+        GadNode *root = Tree("gridcraft", Rows(@"["
+          "{\"id\":\"view.gridlines\",\"label\":\"Gridlines\",\"menu\":[\"View\",\"Show\"],\"shortcut\":null,\"params\":\"{on?}\",\"enabled\":true},"
+          "{\"id\":\"view.zoom\",\"label\":\"Zoom\",\"menu\":[\"View\",\"Zoom\"],\"shortcut\":null,\"params\":\"{percent: 10..400}\",\"enabled\":true},"
+          "{\"id\":\"edit.pasteSpecial\",\"label\":\"Paste Special\u2026\",\"menu\":[\"Home\",\"Clipboard\"],\"shortcut\":\"Ctrl+Alt+V\",\"params\":\"{what: all|formulas}\",\"enabled\":false},"
+          "{\"id\":\"home.underline\",\"label\":\"Underline\",\"menu\":[\"Home\",\"Font\"],\"shortcut\":\"Cmd+U\",\"params\":\"{range?, on?, style?: single|double}\",\"enabled\":true},"
+          "{\"id\":\"home.doubleUnderline\",\"label\":\"Double Underline\",\"menu\":[\"Home\",\"Font\"],\"shortcut\":null,\"params\":\"{range?}\",\"enabled\":true},"
+          "{\"id\":\"home.fontColor\",\"label\":\"Font Color\",\"menu\":[\"Home\",\"Font\"],\"shortcut\":null,\"params\":\"{range?, color: \\\"#C00000\\\" | {theme: 4, tint: -0.25}}\",\"enabled\":true},"
+          "{\"id\":\"home.hideRows\",\"label\":\"Hide Rows\",\"menu\":[\"Home\",\"Cells\",\"Format\",\"Hide & Unhide\"],\"shortcut\":\"Cmd+9\",\"params\":\"{sheet?, rows?}\",\"enabled\":true},"
+          "{\"id\":\"home.insertColumns\",\"label\":\"Insert Sheet Columns\",\"menu\":[\"Home\",\"Cells\",\"Insert\"],\"shortcut\":null,\"params\":\"{cols?: \\\"B:C, D\\\"}\",\"enabled\":true},"
+          "{\"id\":\"formulas.text\",\"label\":\"Text\",\"menu\":[\"Formulas\",\"Function Library\"],\"shortcut\":null,\"params\":\"{}\",\"enabled\":true},"
+          "{\"id\":\"insert.chart\",\"label\":\"Insert Chart\",\"menu\":[\"Insert\",\"Charts\"],\"shortcut\":null,\"params\":\"{range?, type?: column|bar}\",\"enabled\":true},"
+          "{\"id\":\"chart.delete\",\"label\":\"Delete Chart\",\"menu\":[\"Chart Design\",\"Data\"],\"shortcut\":null,\"params\":\"{chart?}\",\"enabled\":true},"
+          "{\"id\":\"ui.dialog\",\"label\":\"Open Dialog\",\"params\":\"\",\"enabled\":true,\"ui\":true}]"),
+          @[ @{ @"style" : @{ @"font" : @{ @"underline" : @"Double" } } } ]);
+        GadNode *home = root->children[0], *view = root->children[1];
+        PASS(root->nchildren == 2 && strcmp(home->title, "Home") == 0 && strcmp(view->title, "View") == 0,
+             "no menu for answers, choices and the tabs of a selection");
+        PASS(home->nchildren == 7 && home->children[1]->separator && home->children[4]->separator
+             && !home->children[0]->enabled && Named(home, "Font Color") == NULL, "groups with lines between them");
+        PASS(Named(Named(home, "Format"), "Hide & Unhide") != NULL && Named(home, "Insert") != NULL,
+             "menus in menus");
+        PASS(Named(home, "Underline")->state == 0 && Named(home, "Double Underline")->state == 1, "double underline is on");
+        PASS_EQUAL(GadEguiRunRequest(grid, GadEguiRowForWidget(Named(view, "Zoom")->widget)),
+                   (@{ @"method" : @"ui.dialog", @"params" : @{ @"name" : @"zoom" } }), "a command that asks opens its dialog");
+        PASS_EQUAL(GadEguiRunRequest(grid, GadEguiRowForWidget(Named(view, "Gridlines")->widget)),
+                   (@{ @"method" : @"engine.execute", @"params" : @{ @"command" : @"view.gridlines" } }), "a switch runs by name");
+        PASS(GadEguiRouteForRow(GadEguiRowForWidget(Named(view, "Zoom")->widget)) == GadEguiRunCommand
+             && GadEguiRouteForRow(GadEguiRowForWidget(Named(home, "Underline")->widget)) == GadEguiPressKeys,
+             "a shortcut is pressed");
+        gad_node_free(root);
+      END_SET("GridCraft")
     }
   return 0;
 }

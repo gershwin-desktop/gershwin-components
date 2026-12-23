@@ -68,7 +68,10 @@ to the SYSTEM domain unless noted.
   Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
   serves released storytold programs through their own control server: keep
   `egui/preload.c` free of exported symbols and dependencies, since every
-  program of the session loads it, and never print or export the token. The
+  program of the session loads it, and never print or export the token. A
+  program goes into the `kPrograms` tables of `preload.c` and `menu.m` only
+  after its released binary was run with and without the module; the README
+  names those that stay out and why. The
   session environment is in gershwin-system
   (`Library/Preferences/ToolkitIntegration.plist`). `make check` there runs the
   unit tests and the end to end runs on private Xvfb displays.

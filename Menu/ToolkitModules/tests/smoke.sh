@@ -85,7 +85,9 @@ fi
 export GAD_PRELOAD=$OUT/lib/libgad-egui.so
 cp obj/egui-app "$OUT/photocraft"
 cp obj/egui-app "$OUT/wordcraft"
+cp obj/egui-app "$OUT/gridcraft"
 cp obj/egui-app "$OUT/othercraft"
+export XDG_CACHE_HOME=$OUT/cache
 absent() { # name file pattern
   ! grep -q -- "$3" "$2" || { echo "FAIL [$1]: unwanted $3"; fail=1; }
 }
@@ -110,9 +112,16 @@ run eguiribbon wordcraft 0,1
 check eguiribbon $OUT/wordcraft.server "title = Home"
 check eguiribbon $OUT/wordcraft.server "state = 1; title = Bold"
 check eguiribbon $OUT/wordcraft.app "RUN engine.execute format.clear"
+run eguigrid gridcraft 0,2
+check eguigrid $OUT/gridcraft.server "title = Gridlines"
+check eguigrid $OUT/gridcraft.app "GIVEN TOKEN FILE NO"
+check eguigrid $OUT/gridcraft.app "TOKEN MODE 600"
+check eguigrid $OUT/gridcraft.app "AUTH 1"
+check eguigrid $OUT/gridcraft.app "TOKEN FILE GONE"
+check eguigrid $OUT/gridcraft.app "RUN ui.dialog zoom"
 DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
 check eguiother $OUT/othercraft.app "NO SERVER"
-unset GAD_PRELOAD
+unset GAD_PRELOAD XDG_CACHE_HOME
 
 [ -n "${GAD_KEEP:-}" ] && cp $OUT/gtk3-app.app $GAD_KEEP
 [ $fail = 0 ] && echo "PASS" || { tail -n 20 $OUT/*.server $OUT/*.app; }
