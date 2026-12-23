@@ -45,6 +45,8 @@
 #define LF_ENOTDIR 20
 #define LF_EISDIR 21
 #define LF_EINVAL 22
+#define LF_EBUSY 16
+#define LF_EROFS 30
 #define LF_ENAMETOOLONG 36
 #define LF_ENOSYS 38
 #define LF_ENOTEMPTY 39
@@ -79,6 +81,7 @@ int lf_dbg_enabled(void);
 void lf_dbg(const char *s);
 void lf_dbgn(const char *s, long v);
 void lf_die(const char *message, const char *detail) __attribute__((noreturn));
+void lf_warn(const char *message, const char *detail);
 
 /* mapping.c: the hooks that keep code and signals under the loader's control */
 void lf_mapping_install(void);
@@ -86,6 +89,7 @@ void lf_mapping_add_table(char *file);
 
 /* layers.c */
 long lf_fd_path(long fd, char *out);
+int lf_layers_have(const char *path);
 void lf_layers_read(const char *file);
 void lf_layers_install(void);
 /* the file the kernel finds behind a name the program uses; 0, or an error */

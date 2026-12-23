@@ -37,10 +37,16 @@ typedef struct {
 /* the one dispatcher every patched site funnels into */
 long lf_dispatch(long nr, long *args);
 
+/* The same on a stack of the loader. execve arrives on the stack of its caller,
+ * as it would never give a side stack back, and does its work this way. */
+long lf_dispatch_side(long nr, void *args);
+#define LF_PREPARE_EXECVE (LF_NR_MAX - 1)
+
+/* makes a side stack end in memory that cannot be written */
+int intercept_guard_stacks(void);
+
 /* handler table management */
-void handlers_reset(void);
 void handlers_set(long nr, before_fn before, after_fn after);
-void handlers_trace(int on);
 
 /* is this one virtualized? (a handler is what makes it so) */
 int handlers_have(long nr);
@@ -52,25 +58,20 @@ int handlers_have(long nr);
  * number of sites patched, or -1 on failure; through *bare it reports how many
  * sites were left as they were, either because their syscall number could not
  * be read or because their syscall is not virtualized. Trampolines are drawn
- * from a pool mapped within reach of the range.
+ * from a pool mapped within reach of the range. hint tells where the functions
+ * are (ehranges.h), or is NULL.
  */
-int intercept_patch_range(unsigned char *code, size_t len);
-int intercept_patch_range2(unsigned char *code, size_t len, int *bare);
 struct scan_hint;
-/* the same, told where the functions are (ehranges.h) */
 int intercept_patch_range_h(unsigned char *code, size_t len, int *bare,
 	const struct scan_hint *hint);
 
 /*
- * A pool of trampolines must be within reach of the patched code, which on a
- * system that only loads objects at a randomized address means it has to live
- * in memory the stub already owns rather than at a chosen one. The loader of
- * every object reserves its address space before filling it; that reservation
- * is claimed here and the caller hands the guest the address just past it.
+ * A pool of trampolines must be within reach of the patched code: a corner of
+ * the memory reserved for the program and its dynamic loader, or memory mapped
+ * near a library.
  */
 #define INTERCEPT_POOL_BYTES 65536
 int intercept_pool_claim(uint64_t addr, size_t len);
 int intercept_pool_init(uint64_t near_addr);
-int seccomp_install(uint64_t stub_base);
 
 #endif

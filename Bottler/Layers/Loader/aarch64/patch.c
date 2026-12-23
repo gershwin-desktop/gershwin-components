@@ -109,6 +109,8 @@ __asm__(
 	"	b.eq	14f\n"
 	"	cmp	x8, #94\n"
 	"	b.eq	14f\n"
+	"	cmp	x8, #221\n"          /* execve */
+	"	b.eq	14f\n"
 	"	ldr	x20, 5f\n"
 	"10:	ldxr	x9, [x20]\n"      /* take a free side stack: lowest clear bit */
 	"	mvn	x10, x9\n"
@@ -201,6 +203,24 @@ __asm__(
 #define SIDE_SIZE 65536
 unsigned long lf_side_busy;
 char lf_side_stk[SIDE_STACKS][SIDE_SIZE] __attribute__((aligned(4096)));
+
+int intercept_guard_stacks(void)
+{
+	int i;
+
+	for (i = 0; i < SIDE_STACKS; i++) {
+		if (sys3(SYS_mprotect, (long)lf_side_stk[i], 4096, 0) < 0) {
+			return -1;
+		}
+	}
+	return 0;
+}
+
+/* The stack of the caller has to do here: 32 KB are enough for execve. */
+long lf_dispatch_side(long nr, void *args)
+{
+	return lf_dispatch(nr, args);
+}
 
 /*
  * Trampoline pools, one per object patched: memory the stub already owns
@@ -591,10 +611,6 @@ int intercept_patch_range2(unsigned char *code, size_t len, int *bare)
 }
 
 /* the strict variant has nothing to refuse: every site can be patched */
-int intercept_patch_range(unsigned char *code, size_t len)
-{
-	return intercept_patch_range2(code, len, 0);
-}
 
 /*
  * The x86_64 patcher asks each object for the start of its functions (from

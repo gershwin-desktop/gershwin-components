@@ -27,14 +27,13 @@ void *memset(void *, int, size_t);
  * lf_dispatch_side, which runs the dispatcher on a 64 KB stack taken from
  * a small pool (one bit per stack, taken and given back with lock bts/btr)
  * and falls back to the caller's stack when all are in use. Calls that never
- * return to this frame (exit, exit_group, the clone family, rt_sigreturn)
+ * return to this frame (exit, exit_group, execve, the clone family, rt_sigreturn)
  * are not switched, so no stack is lost to them.
  */
 #define SIDE_STACKS 256
 #define SIDE_SIZE 65536
 unsigned long lf_side_busy[SIDE_STACKS / 64];
 char lf_side_stk[SIDE_STACKS][SIDE_SIZE] __attribute__((aligned(4096)));
-long lf_dispatch_side(long nr, void *args);
 __asm__(
 	".text\n"
 	".globl lf_dispatch_side\n"
@@ -43,6 +42,7 @@ __asm__(
 	"	cmpl $60,%edi\n	je lf_dispatch\n"
 	"	cmpl $231,%edi\n	je lf_dispatch\n"
 	"	cmpl $15,%edi\n	je lf_dispatch\n"
+	"	cmpl $59,%edi\n	je lf_dispatch\n"
 	"	cmpl $56,%edi\n	je lf_dispatch\n"
 	"	cmpl $57,%edi\n	je lf_dispatch\n"
 	"	cmpl $58,%edi\n	je lf_dispatch\n"
@@ -66,6 +66,18 @@ __asm__(
 	"4:	pop %r12\n	pop %rbx\n	pop %rbp\n	ret\n"
 	".size lf_dispatch_side,.-lf_dispatch_side\n"
 );
+
+int intercept_guard_stacks(void)
+{
+	int i;
+
+	for (i = 0; i < SIDE_STACKS; i++) {
+		if (sys3(SYS_mprotect, (long)lf_side_stk[i], 4096, 0) < 0) {
+			return -1;
+		}
+	}
+	return 0;
+}
 
 /*
  * One trampoline per patched site. It saves the six syscall-argument registers,
@@ -156,12 +168,9 @@ static const unsigned char PRE_R10[] = { 0x49, 0x89, 0xca };   /* mov %rcx,%r10 
 
 /*
  * Trampoline pools, one per object patched. A 5-byte relative call reaches only
- * +/-2GB, and the loader puts each object wherever it likes - and on FreeBSD a
- * mapping hint is not a promise, so a pool cannot be asked for at a chosen
- * address. Instead the pool is a corner of memory the stub already owns: the
- * tail of the span reserved for the program and the loader, and, for a library,
- * the first page-block of the reservation its loader made (see the virtual
- * mmap). Nothing is mapped MAP_FIXED and nothing is guessed at.
+ * +/-2GB, and the dynamic loader puts each object wherever it likes. The pool
+ * is the tail of the span reserved for the program and its loader, or memory
+ * asked for near a library that none of the pools reaches.
  */
 #define POOL_MAX 32
 #define POOL_BYTES (64 * 1024)
@@ -621,36 +630,4 @@ int intercept_patch_range_h(unsigned char *code, size_t len, int *bare, const sc
 	if (bare)
 		*bare = count.bare;
 	return count.patched;
-}
-
-int intercept_patch_range2(unsigned char *code, size_t len, int *bare)
-{
-	return intercept_patch_range_h(code, len, bare, 0);
-}
-
-/* strict variant: refuse the whole range if any bare site is present */
-int intercept_patch_range(unsigned char *code, size_t len)
-{
-	scan_site_t sites[SCAN_BATCH];
-	size_t base = 0, seen_to = 0;
-
-	for (;;) {
-		int found = scan_x86_64(code + base, len - base, sites, SCAN_BATCH);
-		int n = found < SCAN_BATCH ? found : SCAN_BATCH;
-		int i;
-
-		for (i = 0; i < n; i++) {
-			size_t syss = base + (size_t)sites[i].offset + sites[i].len - 2;
-
-			if (syss < seen_to)
-				continue;
-			seen_to = syss + 2;
-			if (sites[i].kind == SCAN_SITE_BARE)
-				return -1;
-		}
-		if (found <= SCAN_BATCH)
-			break;
-		base = seen_to > LOOKBACK && seen_to - LOOKBACK > base ? seen_to - LOOKBACK : base + 1;
-	}
-	return intercept_patch_range2(code, len, 0);
 }

@@ -138,6 +138,16 @@ static int finalize_object(loader_plan_t *pl, uint64_t bias)
 
 
 /* Takes a variable out of the environment; its value, or NULL. */
+/* These lead to drivers, modules and libraries of the computer. */
+static const char *const g_leading_away[] = {
+	"LD_LIBRARY_PATH", "LD_PRELOAD", "LD_AUDIT", "LD_ORIGIN_PATH", "GCONV_PATH", "LIBGL_DRIVERS_PATH",
+	"LIBVA_DRIVERS_PATH", "GBM_BACKENDS_PATH", "__EGL_VENDOR_LIBRARY_DIRS", "__EGL_VENDOR_LIBRARY_FILENAMES",
+	"VK_ICD_FILENAMES", "VK_DRIVER_FILES", "VK_ADD_DRIVER_FILES", "VK_LAYER_PATH", "VK_ADD_LAYER_PATH",
+	"VK_IMPLICIT_LAYER_PATH", "VK_ADD_IMPLICIT_LAYER_PATH", "GST_PLUGIN_PATH", "GST_PLUGIN_PATH_1_0",
+	"GST_PLUGIN_SYSTEM_PATH", "GST_PLUGIN_SYSTEM_PATH_1_0", "GIO_EXTRA_MODULES", "GIO_MODULE_DIR",
+	"OPENSSL_CONF", "OPENSSL_MODULES", "ALSA_PLUGIN_DIR", "OCL_ICD_FILENAMES", "OCL_ICD_VENDORS"
+};
+
 static const char *take_variable(char **envp, const char *name)
 {
 	size_t n = lf_length(name);
@@ -216,10 +226,9 @@ long stub_main(unsigned long *ksp)
 		argv++;
 		argc--;
 	}
-	/* These would lead the dynamic loader to libraries of the computer. */
-	take_variable(envp, "LD_LIBRARY_PATH");
-	take_variable(envp, "LD_PRELOAD");
-	take_variable(envp, "LD_AUDIT");
+	for (i = 0; i < (int)(sizeof(g_leading_away) / sizeof(g_leading_away[0])); i++) {
+		take_variable(envp, g_leading_away[i]);
+	}
 
 	error = lf_layers_find(program, path);
 	if (error < 0) {

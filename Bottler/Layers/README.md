@@ -8,6 +8,12 @@ Undecided whether Bottler will use it; `Bottler` itself does not build it.
   they are. `Loader/layers.c` describes the file that `LAYERED_FOLDERS` names.
   It rewrites the system calls of each program and library as it is loaded, so
   it needs no root rights, no kernel module and no kernel filter.
+  Code of the computer is refused; what belongs to a layer or to the tree is
+  loaded.
+- `Loader/list-sites.c`: writes the table of system calls once a tree is
+  complete (`Loader/sites.h`), so that no program searches the libraries and
+  all of them share their memory. It names the calls it had to leave alone;
+  each has to be looked at.
 - `collect-libraries.py`: collects every library Wine links to or opens by name
   from the packages of a Linux system. `left-out.list` says what is missing on
   purpose, and why.
@@ -15,9 +21,16 @@ Undecided whether Bottler will use it; `Bottler` itself does not build it.
   file operations in a stack and in an ordinary folder; every result and every
   file must be the same, and the lower layers unchanged. Run it as an ordinary
   user, with several seeds.
+- `Tests/safety.c`: every way around the ordinary calls that could change a
+  lower layer, and memory and processes as they are without the loader.
+- `Tests/threads.c`: listings, new processes and signals at the same time.
 - `Tests/features.c`: a Windows program that tries what needs the bundled
   libraries: sound, media, name lookup, an encrypted connection, printing,
   OpenGL and Direct3D 11.
 
 Whoever starts a Windows program sets its text size from `GSScaleFactor`
 first (`-[BTPrefix useScreenScaleWithError:]`), with layers too.
+
+The loader keeps programs from changing a lower layer by mistake. A program that
+means to can get around it, so finished layers have to belong to another user
+or be on a file system that is mounted read-only.

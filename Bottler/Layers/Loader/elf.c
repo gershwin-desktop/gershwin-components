@@ -16,12 +16,15 @@ static uint64_t page_down(uint64_t v, uint64_t ps) { return v & ~(ps - 1); }
 static uint64_t page_up(uint64_t v, uint64_t ps) { return (v + ps - 1) & ~(ps - 1); }
 
 /*
- * The program may be of either ELF class. Whatever the class, the file's own
- * shapes are copied into aligned locals first and normalized into uint64_t,
- * so the class is visible only here and everything downstream sees one shape;
- * the arithmetic afterwards is the same for both. For a 64-bit object this
- * changes no values, only how they are read.
+ * The shapes of the file are copied into aligned locals first. A program for
+ * another processor is refused here.
  */
+#if defined(__x86_64__)
+#define OUR_MACHINE EM_X86_64
+#else
+#define OUR_MACHINE EM_AARCH64
+#endif
+
 typedef struct {
 	uint64_t type;
 	uint64_t entry, phoff;
@@ -33,66 +36,37 @@ typedef struct {
 	uint64_t p_offset, p_vaddr, p_filesz, p_memsz;
 } phdr_norm_t;
 
-static int ehdr_norm(const unsigned char *elf, int cls, size_t len,
-	ehdr_norm_t *out)
+static int ehdr_norm(const unsigned char *elf, size_t len, ehdr_norm_t *out)
 {
-	if (cls == ELFCLASS32) {
-		Elf32_Ehdr eh;
+	Elf64_Ehdr eh;
 
-		if (len < sizeof(eh))
-			return -1;
-		memcpy(&eh, elf, sizeof(eh));
-		if (eh.e_phentsize != sizeof(Elf32_Phdr))
-			return -1;
-		out->type = eh.e_type;
-		out->entry = eh.e_entry;
-		out->phoff = eh.e_phoff;
-		out->phentsize = eh.e_phentsize;
-		out->phnum = eh.e_phnum;
-		return 0;
-	} else if (cls == ELFCLASS64) {
-		Elf64_Ehdr eh;
-
-		if (len < sizeof(eh))
-			return -1;
-		memcpy(&eh, elf, sizeof(eh));
-		if (eh.e_phentsize != sizeof(Elf64_Phdr))
-			return -1;
-		out->type = eh.e_type;
-		out->entry = eh.e_entry;
-		out->phoff = eh.e_phoff;
-		out->phentsize = eh.e_phentsize;
-		out->phnum = eh.e_phnum;
-		return 0;
+	if (len < sizeof(eh)) {
+		return -1;
 	}
-	return -1;
+	memcpy(&eh, elf, sizeof(eh));
+	if (eh.e_ident[EI_CLASS] != ELFCLASS64 || eh.e_machine != OUR_MACHINE || eh.e_phentsize != sizeof(Elf64_Phdr)) {
+		return -1;
+	}
+	out->type = eh.e_type;
+	out->entry = eh.e_entry;
+	out->phoff = eh.e_phoff;
+	out->phentsize = eh.e_phentsize;
+	out->phnum = eh.e_phnum;
+	return 0;
 }
 
-/* the program header at file offset off, in the object's own class */
-static void phdr_norm(const unsigned char *elf, uint64_t off, int cls,
-	phdr_norm_t *out)
+/* the program header at file offset off */
+static void phdr_norm(const unsigned char *elf, uint64_t off, phdr_norm_t *out)
 {
-	if (cls == ELFCLASS32) {
-		Elf32_Phdr ph;
+	Elf64_Phdr ph;
 
-		memcpy(&ph, elf + off, sizeof(ph));
-		out->p_type = ph.p_type;
-		out->p_flags = ph.p_flags;
-		out->p_offset = ph.p_offset;
-		out->p_vaddr = ph.p_vaddr;
-		out->p_filesz = ph.p_filesz;
-		out->p_memsz = ph.p_memsz;
-	} else {
-		Elf64_Phdr ph;
-
-		memcpy(&ph, elf + off, sizeof(ph));
-		out->p_type = ph.p_type;
-		out->p_flags = ph.p_flags;
-		out->p_offset = ph.p_offset;
-		out->p_vaddr = ph.p_vaddr;
-		out->p_filesz = ph.p_filesz;
-		out->p_memsz = ph.p_memsz;
-	}
+	memcpy(&ph, elf + off, sizeof(ph));
+	out->p_type = ph.p_type;
+	out->p_flags = ph.p_flags;
+	out->p_offset = ph.p_offset;
+	out->p_vaddr = ph.p_vaddr;
+	out->p_filesz = ph.p_filesz;
+	out->p_memsz = ph.p_memsz;
 }
 
 int loader_plan(const unsigned char *elf, size_t len, uint64_t page_size,
@@ -109,7 +83,7 @@ int loader_plan(const unsigned char *elf, size_t len, uint64_t page_size,
 		return -1;
 	if (elf[5] != ELFDATA2LSB)
 		return -1;
-	if (ehdr_norm(elf, elf[4], len, &eh) < 0)
+	if (ehdr_norm(elf, len, &eh) < 0)
 		return -1;
 	if (eh.phoff > len ||
 	    eh.phoff + eh.phnum * eh.phentsize > len)
@@ -126,7 +100,7 @@ int loader_plan(const unsigned char *elf, size_t len, uint64_t page_size,
 	out->min_vaddr = 0;
 
 	for (i = 0; i < (int)eh.phnum; i++) {
-		phdr_norm(elf, eh.phoff + (uint64_t)i * eh.phentsize, elf[4], &ph);
+		phdr_norm(elf, eh.phoff + (uint64_t)i * eh.phentsize, &ph);
 
 		if (ph.p_type == PT_INTERP) {
 			out->interp_off = ph.p_offset;

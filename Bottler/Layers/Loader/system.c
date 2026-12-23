@@ -253,7 +253,7 @@ void lf_dbgn(const char *s, long v)
 	say(digits + at);
 }
 
-void lf_die(const char *message, const char *detail)
+void lf_warn(const char *message, const char *detail)
 {
 	say("loader: ");
 	say(message);
@@ -262,7 +262,12 @@ void lf_die(const char *message, const char *detail)
 		say(detail);
 	}
 	say("\n");
-	sys1(SYS_exit, 127);
+}
+
+void lf_die(const char *message, const char *detail)
+{
+	lf_warn(message, detail);
+	sys1(SYS_exit_group, 127);
 	for (;;) {
 	}
 }

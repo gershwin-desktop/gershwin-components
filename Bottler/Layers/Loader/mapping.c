@@ -140,41 +140,6 @@ static int h_mmap(syscall_frame_t *f, long *res)
 	long addr;
 
 	/*
-	 * The loader of a shared object reserves its address space first, with a
-	 * PROT_NONE anonymous mapping at an address of its choosing, and then
-	 * fills it. That reservation is the only memory in reach of the object
-	 * that is provably not the guest's - the guest has not been told about
-	 * it yet - so take the first INTERCEPT_POOL_BYTES of it for the
-	 * trampolines of whatever gets mapped there, and hand the guest the
-	 * address just past them. It believes its span starts where we say it
-	 * does, and every address it maps is above that.
-	 */
-	if ((int)f->a[4] == -1 && (f->a[2] & (PROT_READ | PROT_WRITE | PROT_EXEC)) == 0 &&
-	    (uint64_t)f->a[3] & MAP_ANONYMOUS) {
-		long flags = (long)f->a[3];
-
-		if ((flags & MAP_FIXED) == 0) {
-			uint64_t len = (uint64_t)f->a[1];
-
-			addr = lf_os_mmap((const void *)f->a[0], len + INTERCEPT_POOL_BYTES,
-				PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-			if (!lf_mmap_failed((unsigned long)addr)) {
-				uint64_t pool = (uint64_t)addr;
-				uint64_t user = (pool + INTERCEPT_POOL_BYTES) &
-					~(uint64_t)(LF_PAGE - 1);
-
-				if (user - pool >= INTERCEPT_POOL_BYTES - LF_PAGE &&
-				    intercept_pool_claim(pool, user - pool) == 0) {
-					lf_dbgn("loader: pool from a reservation at ", (long)pool);
-					*res = (long)user;
-					return LF_HANDLED;
-				}
-				lf_os_munmap((void *)addr, len + INTERCEPT_POOL_BYTES);
-			}
-			return LF_PROCEED;
-		}
-	}
-	/*
 	 * The text of a library must carry the loader's system call stubs before
 	 * any of it runs. Only the pages that hold such a call become memory of
 	 * this process; all others stay shared by every program that runs.
@@ -186,11 +151,20 @@ static int h_mmap(syscall_frame_t *f, long *res)
 		uint64_t text_len = (uint64_t)f->a[1], file_len;
 		const lf_library_t *library;
 		const lf_site_t *sites;
+		char path[LF_PATH];
 
 		/* Windows code makes no system calls of this kernel; mapped as it is,
 		 * its pages stay shared between all programs that run. */
 		if (lf_os_pread((int)f->a[4], magic, 4, 0) != 4 || memcmp(magic, "\177ELF", 4) != 0) {
 			return LF_PROCEED;
+		}
+
+		/* No code but that of the layers and of the libraries that belong
+		 * to them. What a program makes in memory is its own. */
+		if (lf_fd_path(f->a[4], path) <= 0 || (!lf_layers_have(path) && !lf_begins(path, "/memfd:"))) {
+			lf_warn("refused a library of the computer", path);
+			*res = -LF_EACCES;
+			return LF_HANDLED;
 		}
 
 		/* The mapping may be longer than the file, for what follows the text;
@@ -268,6 +242,9 @@ static int h_mprotect(syscall_frame_t *f, long *res)
 
 void lf_mapping_install(void)
 {
+	if (intercept_guard_stacks() < 0) {
+		lf_die("cannot protect the stacks", 0);
+	}
 	handlers_set(SYS_mmap, h_mmap, 0);
 	handlers_set(SYS_mprotect, h_mprotect, 0);
 }

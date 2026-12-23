@@ -49,6 +49,7 @@
 #define SYS_readlink 89
 #define SYS_execve 59
 #define SYS_exit 60
+#define SYS_exit_group 231
 #define SYS_arch_prctl 158
 #define SYS_openat 257
 #define SYS_fstatat 262   /* newfstatat */
@@ -91,6 +92,7 @@
 #define SYS_fchmod 91
 #define SYS_fchmodat 268
 #define SYS_fchmodat2 452
+#define SYS_ioctl 16
 #define SYS_chown 92
 #define SYS_fchown 93
 #define SYS_fchownat 260
@@ -100,6 +102,7 @@
 #define SYS_utimes 235
 #define SYS_utimensat 280
 #define SYS_futimesat 261
+#define SYS_creat 85
 #define SYS_mknod 133
 #define SYS_mknodat 259
 #define SYS_setxattr 188

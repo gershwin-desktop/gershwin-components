@@ -162,6 +162,14 @@ static int shown_name(const char *path, char *out)
 	return 0;
 }
 
+/* whether a file belongs to the layers or to the libraries that come with them */
+int lf_layers_have(const char *path)
+{
+	char shown[LF_PATH];
+
+	return g_root[1] == 0 || below(path, g_root) || shown_name(path, shown);
+}
+
 long lf_fd_path(long fd, char *out)
 {
 	char link[40] = "/proc/self/fd/";
@@ -333,6 +341,12 @@ again:
 			p->folder = &g_folder[i];
 		}
 	}
+	if (!p->folder && shown_name(p->path, part)) {
+		/* the place where a layer is really kept: only by its shown name
+		 * is it known what may be written */
+		memmove(todo, part, lf_length(part) + 1);
+		goto again;
+	}
 	if (!p->folder) {
 		for (i = 0; i < g_owns; i++) {
 			if (below(p->path, g_own[i])) {
@@ -393,6 +407,9 @@ again:
 			}
 			goto again;
 		}
+		if (lf_begins(part, HIDDEN)) {
+			return -LF_EINVAL;      /* it would be taken for a mark */
+		}
 		if (p->layer < 0) {
 			return -LF_ENOENT;
 		}
@@ -442,6 +459,76 @@ again:
 	return 0;
 }
 
+/* the program file of this process, by any of its names */
+static int is_own_program(const char *name)
+{
+	long pid = 0;
+
+	if (lf_equal(name, "/proc/self/exe")) {
+		return 1;
+	}
+	if (!lf_begins(name, "/proc/")) {
+		return 0;
+	}
+	for (name += 6; *name >= '0' && *name <= '9'; name++) {
+		pid = pid * 10 + (*name - '0');
+	}
+	return lf_equal(name, "/exe") && pid == sys1(SYS_getpid, 0);
+}
+
+/*
+ * Names below /proc and /dev/fd that lead through a descriptor or the working
+ * folder of a process. Returns 1 with the name the program knows in out when
+ * that is in a stack, or 0: then the kernel knows best. It is so too for a file
+ * that is open in the first layer, which may have no name any more.
+ */
+static int through_process(const char *name, char *out)
+{
+	char link[LF_PATH], target[LF_PATH], shown[LF_PATH];
+	const char *s = name, *start;
+	int i;
+	long r;
+
+	if (lf_begins(s, "/dev/fd/")) {
+		s += 8;
+	} else {
+		for (s += 6; *s && *s != '/'; s++) {
+		}
+		if (lf_begins(s, "/task/")) {
+			for (s += 6; *s && *s != '/'; s++) {
+			}
+		}
+		if (lf_begins(s, "/fd/")) {
+			s += 4;
+		} else if (!lf_begins(s, "/cwd")) {
+			return 0;
+		} else {
+			s++;
+		}
+	}
+	for (start = s; *s && *s != '/'; s++) {
+	}
+	if (s == start || (size_t)(s - name) >= sizeof(link)) {
+		return 0;
+	}
+	memmove(link, name, (size_t)(s - name));
+	link[s - name] = 0;
+	r = sys4(SYS_readlinkat, LF_AT_FDCWD, (long)link, (long)target, LF_PATH - 1);
+	if (r <= 0) {
+		return 0;
+	}
+	target[r] = 0;
+	if (!shown_name(target, shown)) {
+		return 0;
+	}
+	for (i = 0; *s == 0 && i < g_folders; i++) {
+		if (below(target, g_folder[i].layer[0])) {
+			return 0;
+		}
+	}
+	return join(out, shown, s, "") == 0;
+}
+
 /*
  * The absolute name the program means: 1 with the name in out, 0 when the
  * layers have no part in it, or an error.
@@ -451,19 +538,12 @@ static long meant(long dirfd, const char *name, char *out)
 	long r;
 
 	if (name[0] == '/') {
-		/* the same open file under its number is still a file of a layer */
-		if (lf_begins(name, "/proc/self/fd/")) {
-			char target[LF_PATH];
-			const char *s = name + 14;
-			long fd = 0;
-
-			while (*s >= '0' && *s <= '9') {
-				fd = fd * 10 + (*s++ - '0');
-			}
-			if (*s == 0 && s > name + 14 && lf_fd_path(fd, target) > 0) {
-				return shown_name(target, out);
-			}
-			return 0;
+		if (is_own_program(name)) {
+			memmove(out, g_program, lf_length(g_program) + 1);
+			return 1;
+		}
+		if (lf_begins(name, "/proc/") || lf_begins(name, "/dev/fd/")) {
+			return through_process(name, out);
 		}
 		return join(out, name, "", "") < 0 ? -LF_ENAMETOOLONG : 1;
 	}
@@ -555,6 +635,33 @@ static int is_below(const place_t *p)
 	return 0;
 }
 
+/* Wine keeps there what Windows calls hidden and system. */
+static long copy_attributes(long from, long to)
+{
+	size_t bytes = 1 << 17;
+	char *names, *value;
+	long size, at, n, r = 0;
+
+	if (sys3(SYS_flistxattr, from, 0, 0) <= 0) {
+		return 0;
+	}
+	names = lf_memory(bytes);
+	if (!names) {
+		return -LF_ENOMEM;
+	}
+	value = names + (bytes >> 1);
+	size = sys3(SYS_flistxattr, from, (long)names, (long)(bytes >> 1));
+	for (at = 0; r >= 0 && at < size; at += (long)lf_length(names + at) + 1) {
+		if (!lf_begins(names + at, "user.")) {
+			continue;       /* the others belong to the system */
+		}
+		n = sys4(SYS_fgetxattr, from, (long)(names + at), (long)value, (long)(bytes >> 1));
+		r = n < 0 ? n : sys5(SYS_fsetxattr, to, (long)(names + at), (long)value, n, 0);
+	}
+	lf_os_munmap(names, bytes);
+	return r;
+}
+
 /* makes one folder of the first layer like the one of a lower layer */
 static long make_like_below(folder_t *f, const char *path, const char *rel)
 {
@@ -568,7 +675,20 @@ static long make_like_below(folder_t *f, const char *path, const char *rel)
 	}
 	for (i = 1; i < f->count; i++) {
 		if (join(lower, f->layer[i], rel, "") == 0 && mode_of(lower, &mode) == 0) {
-			return sys3(SYS_fchmodat, LF_AT_FDCWD, (long)path, (long)((mode & 07777) | 0700));
+			long from = sys4(SYS_openat, LF_AT_FDCWD, (long)lower, LF_O_DIRECTORY | O_CLOEXEC, 0);
+			long to = sys4(SYS_openat, LF_AT_FDCWD, (long)path, LF_O_DIRECTORY | O_CLOEXEC, 0);
+
+			r = from < 0 ? from : to < 0 ? to : copy_attributes(from, to);
+			if (r >= 0) {
+				r = sys2(SYS_fchmod, to, (long)((mode & 07777) | 0700));
+			}
+			if (from >= 0) {
+				sys1(SYS_close, from);
+			}
+			if (to >= 0) {
+				sys1(SYS_close, to);
+			}
+			return r;
 		}
 	}
 	return 0;
@@ -639,22 +759,12 @@ static long copy_up_one(folder_t *f, int layer, const char *rel, unsigned mode)
 {
 	static long g_number;
 	char from[LF_PATH], to[LF_PATH], part[LF_PATH];
-	char number[24] = "/" HIDDEN ".";
-	size_t at = 6;
 	long r = make_parents(f, rel), in, out;
-	unsigned long id = ((unsigned long)sys1(SYS_getpid, 0) << 16) ^
-		(unsigned long)__sync_add_and_fetch(&g_number, 1);
 
 	if (r < 0) {
 		return r;
 	}
-	while (id && at < sizeof(number) - 1) {
-		number[at++] = (char)('a' + (id & 15));
-		id >>= 4;
-	}
-	number[at] = 0;
-	if (join(from, f->layer[layer], rel, "") < 0 || join(to, f->layer[0], rel, "") < 0 ||
-	    join(part, f->layer[0], number, "") < 0) {
+	if (join(from, f->layer[layer], rel, "") < 0 || join(to, f->layer[0], rel, "") < 0) {
 		return -LF_ENAMETOOLONG;
 	}
 	if ((mode & S_IFMT) == S_IFLNK) {
@@ -672,12 +782,29 @@ static long copy_up_one(folder_t *f, int layer, const char *rel, unsigned mode)
 	if (in < 0) {
 		return in;
 	}
-	out = sys4(SYS_openat, LF_AT_FDCWD, (long)part, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600);
+	do {
+		/* A program that was killed may have left one of the same name. */
+		char number[24] = "/" HIDDEN ".";
+		size_t at = 6;
+		unsigned long id = ((unsigned long)sys0(SYS_getpid) << 16) ^
+			(unsigned long)__sync_add_and_fetch(&g_number, 1);
+
+		while (id && at < sizeof(number) - 1) {
+			number[at++] = (char)('a' + (id & 15));
+			id >>= 4;
+		}
+		number[at] = 0;
+		out = join(part, f->layer[0], number, "") < 0 ? -LF_ENAMETOOLONG
+			: sys4(SYS_openat, LF_AT_FDCWD, (long)part, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC, 0600);
+	} while (out == -LF_EEXIST);
 	r = out;
 	if (out >= 0) {
 		unsigned char st[256];
 
 		r = copy_bytes(in, out);
+		if (r >= 0) {
+			r = copy_attributes(in, out);
+		}
 		if (r >= 0) {
 			r = sys2(SYS_fchmod, out, (long)(mode & 07777));
 		}
@@ -895,31 +1022,77 @@ static long remove_folder(const char *path)
 	return unlink_at(path, AT_REMOVEDIR);
 }
 
-/* Brings a folder with all it contains into the first layer, so that it can be
- * renamed there. */
+/* one folder on the way down in copy_up_all */
+typedef struct level {
+	struct level *up;
+	place_t place;
+	char *entries;
+	long size, at;
+} level_t;
+
+static long enter(level_t **now, const place_t *p)
+{
+	level_t *l = lf_memory(sizeof(*l));
+	long r;
+
+	if (!l) {
+		return -LF_ENOMEM;
+	}
+	memmove(&l->place, p, sizeof(*p));
+	l->up = *now;
+	*now = l;
+	l->entries = lf_memory(LIST_BYTES);
+	if (!l->entries) {
+		return -LF_ENOMEM;
+	}
+	l->size = list(p->folder, p->rel, p->inside, l->entries);
+	r = l->size < 0 ? l->size : copy_up(&l->place);
+	return r;
+}
+
+static void leave(level_t **now)
+{
+	level_t *l = *now;
+
+	*now = l->up;
+	if (l->entries) {
+		lf_os_munmap(l->entries, LIST_BYTES);
+	}
+	lf_os_munmap(l, sizeof(*l));
+}
+
+/*
+ * Brings a folder with all it contains into the first layer, so that it can be
+ * renamed there. Folders can be nested deeper than a stack could hold.
+ */
 static long copy_up_all(place_t *p)
 {
-	char *entries = lf_memory(LIST_BYTES), path[LF_PATH];
+	level_t *now = 0;
 	place_t *child = lf_memory(sizeof(place_t));
-	long size = -LF_ENOMEM, at, r = 0;
+	long r = child ? enter(&now, p) : -LF_ENOMEM;
 
-	if (entries && child) {
-		size = list(p->folder, p->rel, p->inside, entries);
-		r = copy_up(p);
-	}
-	if (size < 0) {
-		r = size;
-	}
-	for (at = 0; r >= 0 && at < size; at += ((entry_t *)(entries + at))->length) {
-		const char *name = ((entry_t *)(entries + at))->name;
+	while (r >= 0 && now) {
+		const char *name;
 
+		if (now->at >= now->size) {
+			if (now->place.inside > 1) {
+				r = join(child->path, now->place.path, "/", OPAQUE);
+				if (r >= 0) {
+					r = make_empty(child->path);
+				}
+			}
+			leave(&now);
+			continue;
+		}
+		name = ((entry_t *)(now->entries + now->at))->name;
+		now->at += ((entry_t *)(now->entries + now->at))->length;
 		if (is_dots(name)) {
 			continue;
 		}
 		child->folder = p->folder;
-		child->visible = p->inside;
-		child->having = p->having | 1;  /* it was just copied to the first */
-		r = join(child->rel, p->rel, "/", name);
+		child->visible = now->place.inside;
+		child->having = now->place.having | 1;  /* it was just copied to the first */
+		r = join(child->rel, now->place.rel, "/", name);
 		if (r < 0) {
 			break;
 		}
@@ -927,21 +1100,15 @@ static long copy_up_all(place_t *p)
 		if (child->layer < 0) {
 			continue;
 		}
-		r = (child->mode & S_IFMT) == S_IFDIR ? copy_up_all(child) : copy_up(child);
+		r = (child->mode & S_IFMT) == S_IFDIR ? enter(&now, child) : copy_up(child);
 	}
-	if (r >= 0 && p->inside > 1) {
-		r = join(path, p->folder->layer[0], p->rel, "/" OPAQUE);
-		if (r >= 0) {
-			r = make_empty(path);
-		}
-	}
-	if (entries) {
-		lf_os_munmap(entries, LIST_BYTES);
+	while (now) {
+		leave(&now);
 	}
 	if (child) {
 		lf_os_munmap(child, sizeof(place_t));
 	}
-	return r;
+	return r >= 0 ? copy_up(p) : r;
 }
 
 /* ---- the calls ---- */
@@ -975,6 +1142,7 @@ static const call_t g_calls[] = {
 	{ SYS_unlinkat, 0, 1, REMOVES, 0, -1 },
 	{ SYS_truncate, -1, 0, CHANGES, 1, -1 },
 	{ SYS_fchmodat, 0, 1, CHANGES, 1, -1 },
+	{ SYS_fchmodat2, 0, 1, CHANGES, 1, 3 },
 	{ SYS_fchownat, 0, 1, CHANGES, 1, 4 },
 	{ SYS_utimensat, 0, 1, CHANGES, 1, 3 },
 	{ SYS_setxattr, -1, 0, CHANGES, 1, -1 },
@@ -1048,8 +1216,17 @@ static long make(const syscall_frame_t *f, const call_t *c, place_t *p)
 		r = call_with(f, c, p->path);
 	}
 	if (r >= 0) {
-		if (is_folder && is_below(p) && join(path, p->path, "/", OPAQUE) == 0) {
-			make_empty(path);
+		if (is_folder && is_below(p)) {
+			long mark = join(path, p->path, "/", OPAQUE);
+
+			if (mark >= 0) {
+				mark = make_empty(path);
+			}
+			if (mark < 0) {
+				/* What was removed would show in it again. */
+				unlink_at(p->path, AT_REMOVEDIR);
+				return mark;
+			}
 		}
 		unhide(p->folder, p->rel);
 	}
@@ -1097,6 +1274,9 @@ static long remove_from(const syscall_frame_t *f, const call_t *c, place_t *p)
 	if (p->layer < 0) {
 		return -LF_ENOENT;
 	}
+	if (p->rel[0] == 0) {
+		return -LF_EBUSY;       /* the stack itself */
+	}
 	if (folder != ((p->mode & S_IFMT) == S_IFDIR)) {
 		return folder ? -LF_ENOTDIR : -LF_EISDIR;
 	}
@@ -1121,28 +1301,59 @@ static long remove_from(const syscall_frame_t *f, const call_t *c, place_t *p)
 	return folder ? remove_folder(p->path) : unlink_at(p->path, 0);
 }
 
-/* the program file of this process, by any of its names */
-static int is_own_program(const char *name)
-{
-	long pid = 0;
-
-	if (lf_equal(name, "/proc/self/exe")) {
-		return 1;
-	}
-	if (!lf_begins(name, "/proc/")) {
-		return 0;
-	}
-	for (name += 6; *name >= '0' && *name <= '9'; name++) {
-		pid = pid * 10 + (*name - '0');
-	}
-	return lf_equal(name, "/exe") && pid == sys1(SYS_getpid, 0);
-}
-
 static int bad_address(long address)
 {
 	/* the kernel tells whether it can read there */
 	return address == 0 ||
 		sys4(SYS_faccessat, LF_AT_FDCWD, address, 0, 0) == -LF_EFAULT;
+}
+
+/*
+ * Mode, owner, times and attributes can be set through a descriptor that is
+ * open for reading only, which would change a lower layer. Returns 1 when fd
+ * is open in one, with the file as the stack shows it now in p, -1 when that
+ * file was removed meanwhile, and 0 when the layers have no part in it.
+ */
+static int open_below(long fd, place_t *p)
+{
+	char full[LF_PATH];
+	long r = (int)fd == LF_AT_FDCWD ? sys2(SYS_getcwd, (long)p->path, LF_PATH) : lf_fd_path(fd, p->path);
+	int i;
+
+	if (r <= 0 || !shown_name(p->path, full)) {
+		return 0;
+	}
+	for (i = 0; i < g_folders; i++) {
+		if (below(p->path, g_folder[i].layer[0])) {
+			return 0;
+		}
+	}
+	return find(full, 0, p) < 0 || !p->folder || p->layer < 0 ? -1 : 1;
+}
+
+/* a change with an empty name, which means the descriptor itself */
+static int change_open(const syscall_frame_t *f, const call_t *c, long *res)
+{
+	syscall_frame_t named = *f;
+	place_t p;
+	int is_open;
+	long r;
+
+	if (c->flags < 0 || !(f->a[(int)c->flags] & AT_EMPTY_PATH)) {
+		return LF_PROCEED;
+	}
+	is_open = open_below(f->a[(int)c->dirfd], &p);
+	if (is_open == 0) {
+		return LF_PROCEED;
+	}
+	if (is_open < 0) {
+		*res = 0;       /* nobody will see the change */
+		return LF_HANDLED;
+	}
+	named.a[(int)c->flags] &= ~(long)AT_EMPTY_PATH;
+	r = copy_up(&p);
+	*res = r < 0 ? r : call_with(&named, c, p.path);
+	return LF_HANDLED;
 }
 
 static int h_name(syscall_frame_t *f, long *res)
@@ -1161,7 +1372,7 @@ static int h_name(syscall_frame_t *f, long *res)
 		return LF_PROCEED;
 	}
 	if (name[0] == 0) {
-		return LF_PROCEED;
+		return c->kind == CHANGES && c->dirfd >= 0 ? change_open(f, c, res) : LF_PROCEED;
 	}
 	if (c->flags >= 0 && (f->a[(int)c->flags] & AT_SYMLINK_NOFOLLOW)) {
 		follow = 0;
@@ -1237,7 +1448,8 @@ static int h_name(syscall_frame_t *f, long *res)
 
 static long rename_in(place_t *from, place_t *to, long flags)
 {
-	int folder;
+	int folder, replaces = 0;
+	char mark[LF_PATH] = "";
 	long r;
 
 	if (flags & ~1L /* RENAME_NOREPLACE */) {
@@ -1245,6 +1457,9 @@ static long rename_in(place_t *from, place_t *to, long flags)
 	}
 	if (from->folder && from->layer < 0) {
 		return -LF_ENOENT;
+	}
+	if ((from->folder && from->rel[0] == 0) || (to->folder && to->rel[0] == 0)) {
+		return -LF_EBUSY;       /* a stack itself */
 	}
 	if (from->folder && from->folder == to->folder && lf_equal(from->rel, to->rel)) {
 		return 0;
@@ -1278,12 +1493,7 @@ static long rename_in(place_t *from, place_t *to, long flags)
 			if (r <= 0) {
 				return r < 0 ? r : -LF_ENOTEMPTY;
 			}
-			if (to->layer == 0) {
-				r = remove_folder(to->path);
-				if (r < 0) {
-					return r;
-				}
-			}
+			replaces = to->layer == 0;
 		}
 	}
 	if (from->folder) {
@@ -1295,11 +1505,9 @@ static long rename_in(place_t *from, place_t *to, long flags)
 	if (to->folder) {
 		r = make_parents(to->folder, to->rel);
 		if (r >= 0 && folder && is_below(to)) {
-			char path[LF_PATH];
-
-			r = join(path, from->path, "/", OPAQUE);
+			r = join(mark, from->path, "/", OPAQUE);
 			if (r >= 0) {
-				r = make_empty(path);
+				r = make_empty(mark);
 			}
 		}
 		if (r < 0) {
@@ -1315,9 +1523,20 @@ static long rename_in(place_t *from, place_t *to, long flags)
 			return r;
 		}
 	}
-	r = sys4(SYS_renameat, LF_AT_FDCWD, (long)from->path, LF_AT_FDCWD, (long)to->path);
+	if (replaces) {
+		/* It only looks empty: the marks in it would keep it from being
+		 * replaced. */
+		r = remove_folder(to->path);
+		if (r < 0) {
+			return r;
+		}
+	}
+	r = flags ? sys5(SYS_renameat2, LF_AT_FDCWD, (long)from->path, LF_AT_FDCWD, (long)to->path, flags)
+		: sys4(SYS_renameat, LF_AT_FDCWD, (long)from->path, LF_AT_FDCWD, (long)to->path);
 	if (r >= 0 && to->folder) {
 		unhide(to->folder, to->rel);
+	} else if (r < 0 && mark[0] && !from->folder) {
+		unlink_at(mark, 0);     /* no mark is left outside the stacks */
 	}
 	return r;
 }
@@ -1341,7 +1560,7 @@ static long has_parent(const char *path)
 static int h_two(syscall_frame_t *f, long *res)
 {
 	long d1 = f->a[0], n1 = f->a[1], d2 = f->a[2], n2 = f->a[3], flags = 0, r;
-	int links = f->nr == SYS_linkat, follow = 0;
+	int links = f->nr == SYS_linkat, follow = 0, direct = 0;
 	char full[LF_PATH];
 	place_t *p;
 
@@ -1359,7 +1578,8 @@ static int h_two(syscall_frame_t *f, long *res)
 	if (f->nr == SYS_linkat) {
 		follow = (f->a[4] & AT_SYMLINK_FOLLOW) != 0;
 	}
-	if (bad_address(n1) || bad_address(n2) || !*(const char *)n1) {
+	if (bad_address(n1) || bad_address(n2) ||
+	    (!*(const char *)n1 && !(links && (f->a[4] & AT_EMPTY_PATH)))) {
 		return LF_PROCEED;
 	}
 	p = lf_memory(2 * sizeof(place_t));
@@ -1367,17 +1587,29 @@ static int h_two(syscall_frame_t *f, long *res)
 		*res = -LF_ENOMEM;
 		return LF_HANDLED;
 	}
-	r = meant(d1, (const char *)n1, full);
-	if (r > 0) {
-		r = find(full, follow, &p[0]);
-	} else if (r == 0) {
-		r = -LF_EBADF;
+	if (*(const char *)n1) {
+		r = meant(d1, (const char *)n1, full);
+		if (r > 0) {
+			r = find(full, follow, &p[0]);
+		} else if (r == 0) {
+			direct = links && *(const char *)n1 == '/';
+			r = direct ? 0 : -LF_EBADF;
+		}
+	} else {
+		/* the file that is open there gets another name */
+		int is_open = open_below(d1, &p[0]);
+
+		direct = is_open == 0;
+		r = is_open < 0 ? -LF_ENOENT : 0;
+	}
+	if (direct) {
+		p[0].folder = 0;
 	}
 	/* What is wrong with the first name is told before the second is looked
 	 * at: for a link all of it, for a new name whether its folder exists. */
 	if (r >= 0 && p[0].folder && p[0].layer < 0 && links) {
 		r = -LF_ENOENT;
-	} else if (r >= 0 && !p[0].folder) {
+	} else if (r >= 0 && !p[0].folder && !direct) {
 		r = links ? mode_of(p[0].path, &p[0].mode) : has_parent(p[0].path);
 	}
 	if (r >= 0) {
@@ -1404,7 +1636,8 @@ static int h_two(syscall_frame_t *f, long *res)
 			r = p[1].layer >= 0 ? -LF_EEXIST : make_parents(p[1].folder, p[1].rel);
 		}
 		if (r >= 0) {
-			r = sys5(SYS_linkat, LF_AT_FDCWD, (long)p[0].path, LF_AT_FDCWD, (long)p[1].path, 0);
+			r = direct ? sys5(SYS_linkat, d1, n1, LF_AT_FDCWD, (long)p[1].path, f->a[4])
+				: sys5(SYS_linkat, LF_AT_FDCWD, (long)p[0].path, LF_AT_FDCWD, (long)p[1].path, 0);
 		}
 		if (r >= 0 && p[1].folder) {
 			unhide(p[1].folder, p[1].rel);
@@ -1415,32 +1648,21 @@ static int h_two(syscall_frame_t *f, long *res)
 	return LF_HANDLED;
 }
 
-/*
- * Mode, owner and times can be set through a descriptor that is open for
- * reading only, which would change a lower layer.
- */
 static int h_change_open(syscall_frame_t *f, long *res)
 {
-	char full[LF_PATH];
 	place_t p;
+	int is_open;
 	long r;
-	int i;
 
 	if (f->nr == SYS_utimensat && f->a[1] != 0) {
 		return h_name(f, res);
 	}
-	r = lf_fd_path(f->a[0], p.path);
-	if (r <= 0 || !shown_name(p.path, full)) {
+	is_open = open_below(f->a[0], &p);
+	if (is_open == 0) {
 		return LF_PROCEED;
 	}
-	for (i = 0; i < g_folders; i++) {
-		if (below(p.path, g_folder[i].layer[0])) {
-			return LF_PROCEED;
-		}
-	}
-	r = find(full, 0, &p);
-	if (r < 0 || !p.folder || p.layer < 0) {
-		*res = 0;       /* removed meanwhile: nobody will see the change */
+	if (is_open < 0) {
+		*res = 0;       /* nobody will see the change */
 		return LF_HANDLED;
 	}
 	/* It is open in a lower layer, even when the file has been brought up
@@ -1462,6 +1684,36 @@ static int h_change_open(syscall_frame_t *f, long *res)
 	*res = r;
 	return LF_HANDLED;
 }
+
+/* The flags of a file (never to be changed, for one) are set by a descriptor
+ * that is open for reading. */
+static int h_ioctl(syscall_frame_t *f, long *res)
+{
+	unsigned request = (unsigned)f->a[1];
+	place_t p;
+
+	if ((request != 0x40086602 /* FS_IOC_SETFLAGS */ && request != 0x401c5820 /* FS_IOC_FSSETXATTR */) ||
+	    open_below(f->a[0], &p) == 0) {
+		return LF_PROCEED;
+	}
+	*res = -LF_EROFS;
+	return LF_HANDLED;
+}
+
+#if defined(__x86_64__)
+static int h_creat(syscall_frame_t *f, long *res)
+{
+	syscall_frame_t open = *f;
+
+	open.nr = SYS_open;
+	open.a[1] = O_CREAT | O_WRONLY | O_TRUNC;
+	open.a[2] = f->a[1];
+	if (h_name(&open, res) != LF_HANDLED) {
+		*res = sys3(SYS_open, open.a[0], open.a[1], open.a[2]);
+	}
+	return LF_HANDLED;
+}
+#endif
 
 static int h_getcwd(syscall_frame_t *f, long *res)
 {
@@ -1730,20 +1982,25 @@ static int is_elf(const char *path)
 	return memcmp(magic, "\177ELF", 4) == 0;
 }
 
-static int h_execve(syscall_frame_t *f, long *res)
+typedef struct {
+	char variable[LF_PATH + 32];    /* that names the program to the loader */
+	char **argv;
+	int ours;
+} start_t;
+
+#define PROGRAM_VARIABLE "LAYERED_FOLDERS_PROGRAM="
+
+/* Finds what a program starts; a[3] is the start_t to fill. */
+static int h_prepare(syscall_frame_t *f, long *res)
 {
-	char full[LF_PATH], variable[LF_PATH + 32];
-	char **envp = (char **)f->a[2], **changed;
-	place_t p;
-	char **argv = (char **)f->a[1];
+	start_t *s = (start_t *)f->a[3];
 	const char *name = (const char *)f->a[0];
-	size_t n = 0, k = 0, bytes;
-	int i, ours = 0;
+	char full[LF_PATH];
+	place_t p;
+	int i;
 	long r;
 
-	if (bad_address(f->a[0])) {
-		return LF_PROCEED;
-	}
+	s->argv = (char **)f->a[1];
 again:
 	r = meant(LF_AT_FDCWD, name, full);
 	if (r > 0) {
@@ -1754,46 +2011,61 @@ again:
 	}
 	if (r >= 0) {
 		tidy(p.path);
-		if (lf_equal(p.path, g_starter) && argv && argv[0] && argv[1]) {
-			name = *++argv;
+		if (lf_equal(p.path, g_starter) && s->argv && s->argv[0] && s->argv[1]) {
+			name = *++s->argv;
 			goto again;
 		}
 	}
-	if (r < 0 || p.layer < 0) {
-		*res = r < 0 ? r : -LF_ENOENT;
-		return LF_HANDLED;
+	if (r >= 0) {
+		r = p.layer < 0 ? -LF_ENOENT : sys4(SYS_faccessat, LF_AT_FDCWD, (long)p.path, 1 /* X_OK */, 0);
 	}
-	r = sys4(SYS_faccessat, LF_AT_FDCWD, (long)p.path, 1 /* X_OK */, 0);
-	if (r < 0) {
-		*res = r;
-		return LF_HANDLED;
+	s->ours = 0;
+	for (i = 0; r >= 0 && i < g_program_dirs; i++) {
+		s->ours |= below(p.path, g_programs[i]) != 0 && is_elf(p.path);
 	}
-	for (i = 0; i < g_program_dirs; i++) {
-		ours |= below(p.path, g_programs[i]) != 0 && is_elf(p.path);
+	if (r >= 0) {
+		r = join(s->variable, PROGRAM_VARIABLE, p.path, "");
+	}
+	*res = r;
+	return LF_HANDLED;
+}
+
+static int h_execve(syscall_frame_t *f, long *res)
+{
+	char **envp = (char **)f->a[2];
+	start_t s;
+	long prepare[6] = { f->a[0], f->a[1], f->a[2], (long)&s, 0, 0 };
+	size_t n = 0, k = 0;
+
+	if (bad_address(f->a[0])) {
+		return LF_PROCEED;
+	}
+	*res = lf_dispatch_side(LF_PREPARE_EXECVE, prepare);
+	if (*res < 0) {
+		return LF_HANDLED;
 	}
 	while (envp && envp[n]) {
 		n++;
 	}
-	bytes = (n + 2) * sizeof(char *);
-	changed = lf_memory(bytes);
-	if (!changed) {
-		*res = -LF_ENOMEM;
-		return LF_HANDLED;
-	}
-	for (n = 0; envp && envp[n]; n++) {
-		/* a program of the computer knows nothing of the layers */
-		if (!lf_begins(envp[n], "LAYERED_FOLDERS") || (ours && lf_begins(envp[n], "LAYERED_FOLDERS="))) {
-			changed[k++] = envp[n];
+	{
+		/* On this stack, as nobody could give other memory back: a child
+		 * made by vfork leaves it to its parent. */
+		char *changed[n + 2];
+
+		for (n = 0; envp && envp[n]; n++) {
+			/* a program of the computer knows nothing of the layers */
+			if (!lf_begins(envp[n], "LAYERED_FOLDERS") ||
+			    (s.ours && lf_begins(envp[n], "LAYERED_FOLDERS="))) {
+				changed[k++] = envp[n];
+			}
 		}
+		if (s.ours) {
+			changed[k++] = s.variable;
+		}
+		changed[k] = 0;
+		*res = sys3(SYS_execve, (long)(s.ours ? "/proc/self/exe" : s.variable + sizeof(PROGRAM_VARIABLE) - 1),
+			(long)s.argv, (long)changed);
 	}
-	if (ours) {
-		join(variable, "LAYERED_FOLDERS_PROGRAM=", "", "");
-		memmove(variable + 24, p.path, lf_length(p.path) + 1);
-		changed[k++] = variable;
-	}
-	changed[k] = 0;
-	*res = sys3(SYS_execve, (long)(ours ? "/proc/self/exe" : p.path), (long)argv, (long)changed);
-	lf_os_munmap(changed, bytes);
 	return LF_HANDLED;
 }
 
@@ -1879,7 +2151,14 @@ void lf_layers_read(const char *file)
 void lf_layers_install(void)
 {
 	size_t i;
+	char path[LF_PATH];
+	long fd = sys4(SYS_openat, LF_AT_FDCWD, (long)g_root, LF_O_DIRECTORY | O_CLOEXEC, 0);
 
+	/* Without this no descriptor could be told from one of a lower layer. */
+	if (fd < 0 || lf_fd_path(fd, path) <= 0 || path[0] != '/') {
+		lf_die("the system does not tell which file is open (/proc is needed)", 0);
+	}
+	sys1(SYS_close, fd);
 	make_lock();
 	for (i = 0; i < sizeof(g_calls) / sizeof(g_calls[0]); i++) {
 		handlers_set(g_calls[i].number, h_name, 0);
@@ -1899,10 +2178,13 @@ void lf_layers_install(void)
 	handlers_set(SYS_close_range, h_close, 0);
 	handlers_set(SYS_dup3, h_close, 0);
 	handlers_set(SYS_execve, h_execve, 0);
+	handlers_set(LF_PREPARE_EXECVE, h_prepare, 0);
+	handlers_set(SYS_ioctl, h_ioctl, 0);
 	handlers_set(SYS_execveat, h_unknown, 0);
 	handlers_set(SYS_openat2, h_unknown, 0);
 	handlers_set(SYS_io_uring_setup, h_unknown, 0);
 #if defined(__x86_64__)
+	handlers_set(SYS_creat, h_creat, 0);
 	handlers_set(SYS_rename, h_two, 0);
 	handlers_set(SYS_link, h_two, 0);
 	handlers_set(SYS_dup2, h_close, 0);
