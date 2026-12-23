@@ -252,6 +252,9 @@ static void report(NSDictionary *request, NSDictionary *reply)
 
 static xcb_connection_t *gX;
 static xcb_window_t gRoot;
+/* The program's main window, the first it shows; its further ones hold a
+   document and no menu bar. */
+static xcb_window_t gMain;
 
 /* Milliseconds since the user last pressed a key or moved the pointer, which
    the X server knows from its screen saver.  The one request is written out
@@ -288,6 +291,10 @@ static void enumerate(void (*found)(void *bar, void *window, unsigned long xid, 
 {
   xcb_window_t windows[MAX_WINDOWS];
   int count = gad_x_windows(windows, MAX_WINDOWS);
+  if (gMain == 0 && count > 0)
+    {
+      gMain = windows[0];
+    }
   for (int i = 0; i < count; i++)
     {
       void *window = (void *)(uintptr_t)windows[i];
@@ -424,6 +431,42 @@ static BOOL worth_asking(void)
   return YES;
 }
 
+/* What the window manager is to hide at the top of it, and what it hides. */
+static uint32_t gRedundant, gHidden;
+
+/* The scale can change while the program runs, with its own settings. */
+static void look_at_scale(void)
+{
+  NSDictionary *request = GadEguiScaleRequest(gProgram);
+  NSDictionary *reply = request && connected() ? ask(request) : nil;
+  if (succeeded(reply))
+    {
+      gRedundant = GadEguiRedundantTop(gProgram, [reply objectForKey:@"result"]);
+    }
+}
+
+static void hide_top(uint32_t pixels)
+{
+  static const char name[] = "_GERSHWIN_CROP_TOP";
+  xcb_intern_atom_reply_t *atom
+      = xcb_intern_atom_reply(gX, xcb_intern_atom(gX, 0, sizeof name - 1, name), NULL);
+  if (atom != NULL)
+    {
+      if (pixels > 0)
+        {
+          xcb_change_property(gX, XCB_PROP_MODE_REPLACE, gMain, atom->atom, XCB_ATOM_CARDINAL, 32, 1,
+                              &pixels);
+        }
+      else
+        {
+          xcb_delete_property(gX, gMain, atom->atom);
+        }
+      xcb_flush(gX);
+      gHidden = pixels;
+    }
+  free(atom);
+}
+
 /* A program without a document has no state to tell, which is no error. */
 static NSArray *states(void)
 {
@@ -450,6 +493,7 @@ static GadNode *build(void *bar, void *window, int mode, int *dynamic)
         {
           gRows = [reply objectForKey:@"result"];
           gStates = states();
+          look_at_scale();
           gAskedAt = now_ms();
           gAskedFor = gad_x_active_window();
         }
@@ -468,19 +512,21 @@ static GadNode *build(void *bar, void *window, int mode, int *dynamic)
   return GadEguiTreeForRows(gProgram, gRows, gStates);
 }
 
-/* The programs draw the bar themselves and have no setting to leave it out. */
+/* The programs draw the bar themselves and have no setting to leave it out, so
+   the window manager hides the row it is in, where that loses nothing. */
 static int is_shown(void *bar, void *window)
 {
   (void)bar;
-  (void)window;
-  return 0;
+  return (xcb_window_t)(uintptr_t)window == gMain && gHidden != gRedundant;
 }
 
 static void set_shown(void *bar, void *window, int shown)
 {
   (void)bar;
-  (void)window;
-  (void)shown;
+  if ((xcb_window_t)(uintptr_t)window == gMain)
+    {
+      hide_top(shown ? 0 : gRedundant);
+    }
 }
 
 static void activate(void *widget)
