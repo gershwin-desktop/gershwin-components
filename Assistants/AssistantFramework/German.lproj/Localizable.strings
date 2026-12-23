@@ -103,18 +103,6 @@
 "Failed" = "Fehlgeschlagen";
 "Unknown error occurred" = "Ein unbekannter Fehler ist aufgetreten.";
 
-/* GSAccountCreationStep.m */
-"The command reported an error." = "Der Befehl hat einen Fehler gemeldet.";
-"Directory Services is not installed, so no account can be created." = "Die Verzeichnisdienste sind nicht installiert. Daher kann kein Benutzer-Account erstellt werden.";
-"Creating Account" = "Benutzer-Account erstellen";
-"Your account is being created with the name and password you entered." = "Ihr Benutzer-Account wird mit dem eingegebenen Namen und Kennwort erstellt.";
-"Creating the account..." = "Benutzer-Account wird erstellt...";
-"Account Not Created" = "Benutzer-Account nicht erstellt";
-"Settings Not Saved" = "Einstellungen nicht gesichert";
-"Done." = "Fertig.";
-"Saving the keyboard layout..." = "Tastaturbelegung wird gesichert...";
-"Saving the language..." = "Sprache wird gesichert...";
-
 /* Keyboard layouts (GSLocaleHelper.m) */
 "US English" = "Englisch (USA)";
 "German" = "Deutsch";
