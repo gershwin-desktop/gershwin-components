@@ -1,0 +1,224 @@
+/* Menus */
+"About %@" = "About %@";
+"Hide %@" = "Hide %@";
+"Hide Others" = "Hide Others";
+"Show All" = "Show All";
+"Quit %@" = "Quit %@";
+"File" = "File";
+"Open..." = "Open...";
+"Close" = "Close";
+"Edit" = "Edit";
+"Undo" = "Undo";
+"Redo" = "Redo";
+"Cut" = "Cut";
+"Copy" = "Copy";
+"Paste" = "Paste";
+"Select All" = "Select All";
+"Window" = "Window";
+"Minimize" = "Minimize";
+"Zoom" = "Zoom";
+"Programs" = "Programs";
+"Progress" = "Progress";
+"Installation Log" = "Installation Log";
+"Bring All to Front" = "Bring All to Front";
+
+/* Opening a file */
+"Open a Windows program" = "Open a Windows program";
+"Program:" = "Program:";
+"Open \"%@\"?" = "Open \"%@\"?";
+"It was downloaded from %@. Programs can harm your files, so open it only if you trust that site." = "It was downloaded from %@. Programs can harm your files, so open it only if you trust that site.";
+"It was downloaded from the Internet. Programs can harm your files, so open it only if you trust it." = "It was downloaded from the Internet. Programs can harm your files, so open it only if you trust it.";
+"Cancel" = "Cancel";
+"Open" = "Open";
+"\"%@\" could not be opened." = "\"%@\" could not be opened.";
+"It is in your Applications folder. Try to open it there." = "It is in your Applications folder. Try to open it there.";
+
+/* The list of programs */
+"Windows Programs" = "Windows Programs";
+"Install" = "Install";
+"Try Again" = "Try Again";
+"Filter..." = "Filter...";
+"Updating the list..." = "Updating the list...";
+"Getting the list..." = "Getting the list...";
+"The list could not be updated." = "The list could not be updated.";
+"Also available without Windows: %@, in AppGarden." = "Also available without Windows: %@, in AppGarden.";
+"These programs are not tested. Some may not work here." = "These programs are not tested. Some may not work here.";
+"Getting the list of Windows programs" = "Getting the list of Windows programs";
+"This is only needed once and takes a moment." = "This is only needed once and takes a moment.";
+"The list of Windows programs is not available" = "The list of Windows programs is not available";
+"Check the network connection and try again." = "Check the network connection and try again.";
+"You can still open an installer you already have." = "You can still open an installer you already have.";
+"No Matching Programs" = "No Matching Programs";
+"Try fewer or other words, or open an installer you already have." = "Try fewer or other words, or open an installer you already have.";
+"The list of programs has an unknown form." = "The list of programs has an unknown form.";
+"The list of programs is damaged." = "The list of programs is damaged.";
+"The list of programs cannot be opened." = "The list of programs cannot be opened.";
+
+/* Questions and results */
+"Install the software needed for Windows programs?" = "Install the software needed for Windows programs?";
+"It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB)." = "It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB).";
+"Install required parts?" = "Install required parts?";
+"%@ may not start without these parts of Windows:" = "%@ may not start without these parts of Windows:";
+"Together they are a download of %lld MB." = "Together they are a download of %lld MB.";
+"Together they are a download of at least %lld MB." = "Together they are a download of at least %lld MB.";
+"%@ (%lld MB)" = "%@ (%lld MB)";
+"Skip" = "Skip";
+"Which program do you want to use?" = "Which program do you want to use?";
+"%@ comes with several programs. The new application opens the one you choose." = "%@ comes with several programs. The new application opens the one you choose.";
+"Choose" = "Choose";
+"%@ is ready." = "%@ is ready.";
+"You can find it in your Applications folder." = "You can find it in your Applications folder.";
+"%@ is installed, but it may not start." = "%@ is installed, but it may not start.";
+"Some files that it needs are missing. The log lists them." = "Some files that it needs are missing. The log lists them.";
+"Done" = "Done";
+"Show Log" = "Show Log";
+"%@ could not be installed." = "%@ could not be installed.";
+"OK" = "OK";
+
+/* Progress of an installation */
+"Installing %@" = "Installing %@";
+"Preparing..." = "Preparing...";
+"Stopping..." = "Stopping...";
+"Waiting for your answer..." = "Waiting for your answer...";
+"Follow the steps in the installer's window." = "Follow the steps in the installer's window.";
+"Installer already closed?" = "Installer already closed?";
+"Continue" = "Continue";
+"Checking what was downloaded..." = "Checking what was downloaded...";
+"Downloading the software needed for Windows programs..." = "Downloading the software needed for Windows programs...";
+"Looking for the program..." = "Looking for the program...";
+"Downloading %@ %@..." = "Downloading %@ %@...";
+"Preparing Windows..." = "Preparing Windows...";
+"Unpacking..." = "Unpacking...";
+"Installing the %@..." = "Installing the %@...";
+"Installing the program..." = "Installing the program...";
+"Looking at what was installed..." = "Looking at what was installed...";
+"Making the application..." = "Making the application...";
+"The installer asks something in its window..." = "The installer asks something in its window...";
+"The installer does not go on. Please continue in its window..." = "The installer does not go on. Please continue in its window...";
+"The installer had a problem. Please continue in its window..." = "The installer had a problem. Please continue in its window...";
+
+/* Only in the log or the terminal */
+"The installation was canceled." = "The installation was canceled.";
+"The installer was said to be finished." = "The installer was said to be finished.";
+"The program needs the file \"%@\", which is missing." = "The program needs the file \"%@\", which is missing.";
+"%@ is ready: %@" = "%@ is ready: %@";
+"%@ needs a value." = "%@ needs a value.";
+"\"%@\" is not an option." = "\"%@\" is not an option.";
+"Only one of -openPath and -catalogBottleName can be used." = "Only one of -openPath and -catalogBottleName can be used.";
+"Either -openPath or -catalogBottleName is needed." = "Either -openPath or -catalogBottleName is needed.";
+"Number (1):" = "Number (1):";
+"\nNobody answers. Use -program to name it." = "\nNobody answers. Use -program to name it.";
+"The program needs parts of Windows that are missing:" = "The program needs parts of Windows that are missing:";
+"Install them? (y)es, (s)kip, (c)ancel:" = "Install them? (y)es, (s)kip, (c)ancel:";
+"\nNobody answers, so they are left out. Use -installMissing to install them." = "\nNobody answers, so they are left out. Use -installMissing to install them.";
+"There is no display. -noGui works in the terminal, but Windows installers need a display even then." = "There is no display. -noGui works in the terminal, but Windows installers need a display even then.";
+"There is no display. Windows installers need one, even when they show nothing." = "There is no display. Windows installers need one, even when they show nothing.";
+
+/* Errors: the file that was opened */
+"\"%@\" is not a Windows installer." = "\"%@\" is not a Windows installer.";
+"\"%@\" is not a Windows program." = "\"%@\" is not a Windows program.";
+"This is not a Windows program." = "This is not a Windows program.";
+"This program is for DOS, not for Windows." = "This program is for DOS, not for Windows.";
+"This program is for 16-bit Windows, which cannot be used here." = "This program is for 16-bit Windows, which cannot be used here.";
+"The program file is damaged or incomplete." = "The program file is damaged or incomplete.";
+"The program file cannot be read: %s." = "The program file cannot be read: %s.";
+"The zip file is damaged or has an unknown form." = "The zip file is damaged or has an unknown form.";
+
+/* Errors: the installation */
+"Canceled." = "Canceled.";
+"Windows programs cannot be used on this kind of computer yet." = "Windows programs cannot be used on this kind of computer yet.";
+"There is no program \"%@\" in the list." = "There is no program \"%@\" in the list.";
+"Did you mean one of these: %@?" = "Did you mean one of these: %@?";
+"%@ comes in a form that cannot be installed here." = "%@ comes in a form that cannot be installed here.";
+"The list describes this program in a form that cannot be read. (%@)" = "The list describes this program in a form that cannot be read. (%@)";
+"The installer was canceled or did not succeed (%d)." = "The installer was canceled or did not succeed (%d).";
+"No program was found that could be started." = "No program was found that could be started.";
+"There is no program \"%@\", only: %@." = "There is no program \"%@\", only: %@.";
+"The program has no usable name." = "The program has no usable name.";
+"\"%@\" is already in your Applications folder." = "\"%@\" is already in your Applications folder.";
+"The Windows folder could not be prepared." = "The Windows folder could not be prepared.";
+"The %@ could not be installed (%d)." = "The %@ could not be installed (%d).";
+"The required part \"%@\" is not in the list." = "The required part \"%@\" is not in the list.";
+"The required part \"%@\" cannot be installed here." = "The required part \"%@\" cannot be installed here.";
+"The program \"%@\" is needed for a required part and is not installed." = "The program \"%@\" is needed for a required part and is not installed.";
+"The list of fonts cannot be read." = "The list of fonts cannot be read.";
+
+/* Errors: downloads */
+"The download tool (curl) is missing." = "The download tool (curl) is missing.";
+"The download was stopped." = "The download was stopped.";
+"The download from %@ failed (curl exit %d)." = "The download from %@ failed (curl exit %d).";
+"The file from %@ is not the one that was expected. It was deleted." = "The file from %@ is not the one that was expected. It was deleted.";
+"The downloaded file could not be stored: %s." = "The downloaded file could not be stored: %s.";
+"Could not download the catalog (curl exit %d)." = "Could not download the catalog (curl exit %d).";
+"The catalog server returned an error (HTTP %d)." = "The catalog server returned an error (HTTP %d).";
+"The downloaded catalog is empty." = "The downloaded catalog is empty.";
+"The downloaded catalog is not valid." = "The downloaded catalog is not valid.";
+"The catalog cache directory is unavailable." = "The catalog cache directory is unavailable.";
+"The catalog address is invalid." = "The catalog address is invalid.";
+"The catalog download tool (curl) is missing." = "The catalog download tool (curl) is missing.";
+
+/* Errors: files and folders */
+"The archive tool (tar) is missing." = "The archive tool (tar) is missing.";
+"The archive \"%@\" could not be unpacked." = "The archive \"%@\" could not be unpacked.";
+"The archive \"%@\" does not hold what was expected." = "The archive \"%@\" does not hold what was expected.";
+"The software needed for Windows programs could not be recorded: %s." = "The software needed for Windows programs could not be recorded: %s.";
+"\"%@\" cannot be written." = "\"%@\" cannot be written.";
+"\"%@\" cannot be written: %s." = "\"%@\" cannot be written: %s.";
+"\"%@\" cannot be read: %s." = "\"%@\" cannot be read: %s.";
+"\"%s\" cannot be used: %s." = "\"%s\" cannot be used: %s.";
+"\"%@\" is missing." = "\"%@\" is missing.";
+"The file \"%@\" could not be written." = "The file \"%@\" could not be written.";
+"The file \"%@\" is missing or damaged." = "The file \"%@\" is missing or damaged.";
+"The file \"%@\" could not be changed: %s." = "The file \"%@\" could not be changed: %s.";
+"The folder \"%@\" is missing." = "The folder \"%@\" is missing.";
+"The folder \"%@\" cannot be read." = "The folder \"%@\" cannot be read.";
+"The folder \"%@\" could not be linked: %s." = "The folder \"%@\" could not be linked: %s.";
+
+/* A finished application when it starts */
+"This application is damaged." = "This application is damaged.";
+"The software needed for Windows programs is missing or damaged. Open Bottler to install it again." = "The software needed for Windows programs is missing or damaged. Open Bottler to install it again.";
+"The program \"%@\" is missing." = "The program \"%@\" is missing.";
+
+/* Amounts and time left */
+"%@ kB" = "%@ kB";
+"%@ MB" = "%@ MB";
+"%@ GB" = "%@ GB";
+"%@ downloaded" = "%@ downloaded";
+"%@ of %@ downloaded" = "%@ of %@ downloaded";
+"%ld of %ld files" = "%ld of %ld files";
+"About %lu seconds" = "About %lu seconds";
+"About a minute" = "About a minute";
+"About %lu minutes" = "About %lu minutes";
+"About an hour" = "About an hour";
+"About %lu hours" = "About %lu hours";
+"Stop" = "Stop";
+
+/* Parts of Windows */
+".NET %@ runtime" = ".NET %@ runtime";
+".NET %@ runtime for web programs" = ".NET %@ runtime for web programs";
+".NET Framework 4.8" = ".NET Framework 4.8";
+"DirectPlay network play" = "DirectPlay network play";
+"DirectX game audio" = "DirectX game audio";
+"FAudio sound" = "FAudio sound";
+"Gallium Nine graphics" = "Gallium Nine graphics";
+"Games for Windows Live" = "Games for Windows Live";
+"Internet Explorer" = "Internet Explorer";
+"NVIDIA graphics interface" = "NVIDIA graphics interface";
+"OpenAL sound" = "OpenAL sound";
+"Visual Basic 5 runtime" = "Visual Basic 5 runtime";
+"Visual Basic 6 controls" = "Visual Basic 6 controls";
+"Visual Basic 6 runtime" = "Visual Basic 6 runtime";
+"Visual Basic runtime" = "Visual Basic runtime";
+"Visual C++ 2003 runtime" = "Visual C++ 2003 runtime";
+"Visual C++ 2005 runtime" = "Visual C++ 2005 runtime";
+"Visual C++ 2008 runtime" = "Visual C++ 2008 runtime";
+"Visual C++ 2010 runtime" = "Visual C++ 2010 runtime";
+"Visual C++ 2012 runtime" = "Visual C++ 2012 runtime";
+"Visual C++ 2013 runtime" = "Visual C++ 2013 runtime";
+"Visual C++ 6 runtime" = "Visual C++ 6 runtime";
+"Visual C++ runtime" = "Visual C++ runtime";
+"Windows Media Player" = "Windows Media Player";
+"Windows Script" = "Windows Script";
+"XML services 3" = "XML services 3";
+"XML services 4" = "XML services 4";
+"XML services 6" = "XML services 6";
