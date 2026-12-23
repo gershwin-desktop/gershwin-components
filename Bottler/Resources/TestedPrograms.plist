@@ -1,12 +1,3 @@
-/*
- * Copyright (c) 2026 Simon Peter
- *
- * SPDX-License-Identifier: BSD-2-Clause
- *
- * Programs from the list that need a setting of their own.  Only what our own
- * test confirmed, with and without it, goes in, and only the smallest setting
- * that is enough; BTTestedPrograms.h explains the keys.
- */
 {
     /* Its start page has only empty boxes in place of texts and buttons. */
     "AGSProjectTeam.AdventureGameStudio" = {
