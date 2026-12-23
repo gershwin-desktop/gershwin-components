@@ -7,8 +7,10 @@
 #import <Foundation/Foundation.h>
 #import "ObjectTesting.h"
 #import "BTPartInstaller.h"
+#import "BTProgramFolder.h"
 #import "BTDownload.h"
 #import "BTTestFolder.h"
+#import "../Unit/BTTestPE.h"
 #import "TestHTTPServer.h"
 #include <stdlib.h>
 #include <sys/stat.h>
@@ -70,7 +72,7 @@ int main(int argc, char **argv)
         ^NSData *(NSString *path, NSDictionary *headers) {
             (void)headers;
             return [[NSString stringWithFormat:@"HTTP/1.1 200 OK\r\nContent-Length: 7\r\nConnection: close\r\n\r\n%@",
-                [path isEqual:@"/good.exe"] ? @"library" : @"damaged"] dataUsingEncoding:NSUTF8StringEncoding];
+                [path hasPrefix:@"/good."] ? @"library" : @"damaged"] dataUsingEncoding:NSUTF8StringEncoding];
         }];
     BTPartMatch *(^part)(NSString *, NSString *) = ^BTPartMatch *(NSString *file, NSString *content) {
         NSString *rules = [NSString stringWithFormat:@"( { Family = Basic; Title = \"Basic runtime\"; Download = { "
@@ -89,7 +91,44 @@ int main(int argc, char **argv)
     PASS([installer installPart:part(@"good.exe", @"library") inPrefix:prefix error:&error], "a package is installed");
     PASS_EQUAL(readFile([system stringByAppendingPathComponent:@"basic.dll"]), @"library", "its library is there");
     PASS(readFile([system stringByAppendingPathComponent:@"ole.dll"]) == nil, "but nothing the rule does not name");
+
+    /* The stand-in for Wine unpacks a package of Windows Installer as that one
+       does, into a folder and with the names of the package. */
+    chmod([putFile(root, @"wine/bin/wine", @"#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$WINEPREFIX/calls\"\n"
+        @"if [ \"$1\" = msiexec ]; then mkdir SYSTEM; echo control > SYSTEM/Basic.DLL; fi\n") fileSystemRepresentation], 0755);
+    putFile(prefixPath, @"user.reg", @"WINE REGISTRY Version 2\n");
+    NSMutableDictionary *download = [NSMutableDictionary dictionaryWithDictionary:[part(@"good.msi", @"library") download]];
+    [download setObject:@"YES" forKey:@"Register"];
+    [[NSFileManager defaultManager] removeItemAtPath:[system stringByAppendingPathComponent:@"basic.dll"] error:NULL];
+    NSString *rules = putFile(root, @"controls.plist", [@[@{ @"Family": @"Controls", @"Title": @"Basic controls",
+        @"Download": download }] description]);
+    BTPartMatch *controls = [[BTPartMatcher matcherWithScriptPath:fixture rulesPath:rules error:NULL]
+        matchForFile:@"basic.dll" architecture:BTArchitectureX86];
+    PASS([installer installPart:controls inPrefix:prefix error:&error], "a package of Windows Installer is installed");
+    PASS_EQUAL(readFile([system stringByAppendingPathComponent:@"basic.dll"]), @"control\n",
+               "its library is there, however the package spells it");
+    NSString *calls = readFile([prefixPath stringByAppendingPathComponent:@"calls"]);
+    PASS([calls hasPrefix:@"msiexec /a Z:\\"] && [calls rangeOfString:@"good.msi /qn TARGETDIR=Z:\\"].length > 0,
+         "it was only unpacked");
+    PASS([calls hasSuffix:@"regsvr32 /s C:\\windows\\syswow64\\basic.dll\n"], "and its library registered");
     [server release];
+
+    /* One of the controls is itself a program in Visual Basic. */
+    NSString *program = [root stringByAppendingPathComponent:@"program"];
+    [[NSFileManager defaultManager] createDirectoryAtPath:program withIntermediateDirectories:YES attributes:nil error:NULL];
+    NSMutableData *basic = BTTestPE(@{ @"imports": @[@"msvbvm60.dll"] });
+    [basic appendBytes:"\0MSCOMCTL.OCX" length:14];
+    [basic writeToFile:[program stringByAppendingPathComponent:@"basic.exe"] atomically:NO];
+    putFile(root, @"dlls/i386-windows/user32.dll", @"");
+    putFile(root, @"dlls/x86_64-windows/user32.dll", @"");
+    NSArray *missing = [[BTProgramFolder folderWithPath:program error:NULL]
+        missingFilesWithWineFolder:[root stringByAppendingPathComponent:@"dlls"] prefix:nil error:NULL];
+    BTPartInstaller *shipped = [[[BTPartInstaller alloc] initWithScriptPath:script
+        rulesPath:[[fixture stringByDeletingLastPathComponent]
+            stringByAppendingPathComponent:@"../../../Resources/PartRules.plist"]
+        cacheDirectory:cache error:&error] autorelease];
+    PASS_EQUAL([[shipped partsForMissingFiles:missing] valueForKey:@"title"],
+               (@[@"Visual Basic 6 runtime", @"Visual Basic 6 controls"]), "the runtime comes before the controls");
 
     [installer release];
     [[NSFileManager defaultManager] removeItemAtPath:root error:NULL];

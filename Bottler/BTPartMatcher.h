@@ -69,9 +69,11 @@ extern NSString * const BTPartMatcherErrorDomain;
  *   Entries    entry name patterns in the order of preference; of several
  *              that match one pattern the highest number wins
  *   Winget     winget package id by architecture
- *   Download   a cabinet file with libraries for 32-bit programs: URL, SHA256,
- *              Size and Files, the names of those to take from it; every
- *              one is found for the rule
+ *   Download   a cabinet or .msi file with libraries for 32-bit programs: URL,
+ *              SHA256, Size and Files, the names of those to take from it;
+ *              every one is found for the rule; Register is YES when
+ *              programs find them through the registry; Needs names a
+ *              file whose part has to be there before
  *   Megabytes  what the entry downloads, when that is much
  */
 @interface BTPartMatcher : NSObject
