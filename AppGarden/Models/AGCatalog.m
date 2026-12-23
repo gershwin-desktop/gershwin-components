@@ -11,6 +11,10 @@
 @implementation AGCatalog
 {
   NSDictionary *_appsByName;
+  /* By display name, since either spelling of a category is asked for. The
+     sidebar asks for every category at once, so a walk over all apps for
+     each of them would block the window with a large list. */
+  NSDictionary<NSString *, NSArray<AGApp *> *> *_appsByCategory;
 }
 
 - (instancetype)initWithApps:(NSArray<AGApp *> *)apps fetchDate:(NSDate *)fetchDate
@@ -40,11 +44,24 @@
 
   NSMutableArray *categories = [NSMutableArray array];
   NSMutableSet *seenCategories = [NSMutableSet set];
+  NSMutableDictionary *byCategory = [NSMutableDictionary dictionary];
   for (app in _apps)
     {
       NSString *category;
       for (category in [app categories])
         {
+          NSString *shown = [AGCategoryNames displayNameForCategory:category];
+          NSMutableArray *members = [byCategory objectForKey:shown];
+          if (members == nil)
+            {
+              members = [NSMutableArray array];
+              [byCategory setObject:members forKey:shown];
+            }
+          /* Two raw names of one app can be shown as the same. */
+          if ([members lastObject] != app)
+            {
+              [members addObject:app];
+            }
           if ([seenCategories containsObject:category])
             continue;
           [seenCategories addObject:category];
@@ -52,6 +69,7 @@
         }
     }
   _categories = [AGCategoryNames sortedRawCategories:categories];
+  _appsByCategory = byCategory;
 
   NSMutableDictionary *byName = [NSMutableDictionary dictionary];
   for (app in _apps)
@@ -75,29 +93,24 @@
 - (NSArray<AGApp *> *)appsInCategory:(NSString *)category
 {
   if (category == nil)
-    return [NSArray array];
-
-  NSString *wantedDisplay = [AGCategoryNames displayNameForCategory:category];
-  NSMutableArray *matches = [NSMutableArray array];
-  AGApp *app;
-  for (app in _apps)
     {
-      NSString *raw;
-      for (raw in [app categories])
+      return @[];
+    }
+  NSArray *members = [_appsByCategory objectForKey:[AGCategoryNames displayNameForCategory:category]];
+  return (members != nil) ? members : @[];
+}
+
++ (BOOL)app:(AGApp *)app isInCategory:(NSString *)category
+{
+  NSString *wanted = [AGCategoryNames displayNameForCategory:category];
+  for (NSString *raw in [app categories])
+    {
+      if ([wanted isEqualToString:[AGCategoryNames displayNameForCategory:raw]])
         {
-          if ([raw isEqualToString:category])
-            {
-              [matches addObject:app];
-              break;
-            }
-          if ([wantedDisplay isEqualToString:[AGCategoryNames displayNameForCategory:raw]])
-            {
-              [matches addObject:app];
-              break;
-            }
+          return YES;
         }
     }
-  return matches;
+  return NO;
 }
 
 @end

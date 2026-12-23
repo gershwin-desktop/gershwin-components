@@ -26,5 +26,6 @@
 // Either spelling of a category works: the raw name the feed uses ("Game")
 // or the name the sidebar shows ("Games"). A nil category returns nothing.
 - (NSArray<AGApp *> *)appsInCategory:(NSString *)category;
++ (BOOL)app:(AGApp *)app isInCategory:(NSString *)category;
 
 @end

@@ -9,187 +9,193 @@
 #import "AGAuthor.h"
 #import "AGCatalog.h"
 #import "AGCategoryNames.h"
+#include <string.h>
 
-static NSStringCompareOptions AGMatchOptions =
-  NSCaseInsensitiveSearch | NSDiacriticInsensitiveSearch;
+typedef enum
+{
+  AGRankOpensNameWord = 0, // every term opens a word of the name
+  AGRankInName,            // every term is somewhere in the name
+  AGRankElsewhere,         // every term matched somewhere
+  AGRankCount,
+  AGRankNone = AGRankCount
+} AGRank;
 
-// Both sides are folded and then compared literally: asking
+/* Where the texts of one application begin; each ends with a zero byte. */
+typedef struct
+{
+  size_t name;
+  size_t others;
+} AGIndexedTexts;
+
+// Both sides are folded and then compared byte by byte: asking
 // rangeOfString:options: for these two options at once finds nothing on some
 // systems, while folding gives exactly the same comparison and can be
 // checked with a plain search. The nil locale keeps the result independent of
 // the desktop language, so a query typed in one language finds the same apps
 // in another.
-static NSString *AGFold(NSString *value)
+static NSArray<NSString *> *AGFoldedWords(NSString *text)
 {
-  if (value == nil)
-    return nil;
-  return [value stringByFoldingWithOptions:AGMatchOptions locale:nil];
+  NSString *folded = [text stringByFoldingWithOptions:NSCaseInsensitiveSearch
+                                                      | NSDiacriticInsensitiveSearch
+                                               locale:nil];
+  NSMutableArray<NSString *> *words = [NSMutableArray array];
+  for (NSString *word in [folded componentsSeparatedByCharactersInSet:
+                            [NSCharacterSet whitespaceAndNewlineCharacterSet]])
+    {
+      if ([word length] > 0)
+        {
+          [words addObject:word];
+        }
+    }
+  return words;
 }
 
-static BOOL AGFoldedContains(NSString *foldedHaystack, NSString *foldedTerm)
+/* Lossy, because a feed may hold halves of characters, which have no bytes. */
+static NSData *AGBytes(NSString *text)
 {
-  if (foldedHaystack == nil)
-    return NO;
-  return [foldedHaystack rangeOfString:foldedTerm].location != NSNotFound;
+  NSMutableData *bytes = [[text dataUsingEncoding:NSUTF8StringEncoding
+                             allowLossyConversion:YES] mutableCopy];
+  [bytes appendBytes:"" length:1];
+  return bytes;
+}
+
+static size_t AGAppendText(NSMutableData *all, NSString *text)
+{
+  size_t start = [all length];
+  [all appendData:AGBytes(text)];
+  return start;
 }
 
 // "net" opens a word of "apache netbeans", "beans" does not: a term the user
 // could have typed at the front of a name ranks above one buried in it.
-static BOOL AGFoldedOpensNameWord(NSString *foldedName, NSString *foldedTerm)
+static BOOL AGOpensWord(const char *name, const char *term)
 {
-  if ([foldedName rangeOfString:foldedTerm options:NSAnchoredSearch].location != NSNotFound)
-    return YES;
-
-  NSString *word;
-  for (word in [foldedName componentsSeparatedByCharactersInSet:
-                  [NSCharacterSet whitespaceAndNewlineCharacterSet]])
+  for (const char *found = strstr(name, term); found != NULL; found = strstr(found + 1, term))
     {
-      if ([word rangeOfString:foldedTerm options:NSAnchoredSearch].location != NSNotFound)
-        return YES;
+      if (found == name || found[-1] == ' ')
+        {
+          return YES;
+        }
     }
   return NO;
 }
 
-static BOOL AGFoldedAppMatchesTerm(AGApp *app, NSString *foldedTerm, NSString *foldedName)
+static AGRank AGRankOfTexts(const char *name, const char *others,
+                            NSArray<NSData *> *terms)
 {
-  if (AGFoldedContains(foldedName, foldedTerm))
-    return YES;
-  if (AGFoldedContains(AGFold([app descriptionText]), foldedTerm))
-    return YES;
+  AGRank rank = AGRankOpensNameWord;
+  for (NSData *data in terms)
+    {
+      const char *term = [data bytes];
+      if (strstr(name, term) == NULL)
+        {
+          if (strstr(others, term) == NULL)
+            {
+              return AGRankNone;
+            }
+          rank = AGRankElsewhere;
+        }
+      else if (rank == AGRankOpensNameWord && !AGOpensWord(name, term))
+        {
+          rank = AGRankInName;
+        }
+    }
+  return rank;
+}
 
-  NSString *category;
-  for (category in [app categories])
+/* Everything besides the name that finds an application, a line for each so
+   that no match runs from one text into the next. */
+static NSString *AGOtherTexts(AGApp *app)
+{
+  NSMutableArray<NSString *> *texts = [NSMutableArray array];
+  if ([app descriptionText] != nil)
+    {
+      [texts addObject:[app descriptionText]];
+    }
+  for (NSString *category in [app categories])
     {
       // Both spellings: the sidebar says "Audio & Video" while the feed says
       // "AudioVideo", and a typed word should find the app either way.
-      if (AGFoldedContains(AGFold(category), foldedTerm))
-        return YES;
-      if (AGFoldedContains(AGFold([AGCategoryNames displayNameForCategory:category]), foldedTerm))
-        return YES;
+      [texts addObject:category];
+      [texts addObject:[AGCategoryNames displayNameForCategory:category]];
     }
-
-  AGAuthor *author;
-  for (author in [app authors])
+  for (AGAuthor *author in [app authors])
     {
-      if (AGFoldedContains(AGFold([author name]), foldedTerm))
-        return YES;
-    }
-
-  return NO;
-}
-
-// 0: every term opens a word of the name, 1: every term is somewhere in the
-// name, 2: every term matched somewhere else, NSNotFound: not a match.
-static NSUInteger AGRankOfApp(AGApp *app, NSArray *foldedTerms)
-{
-  NSString *foldedName = AGFold([app displayName]);
-  BOOL allInName = YES;
-  NSString *term;
-
-  for (term in foldedTerms)
-    {
-      if (!AGFoldedContains(foldedName, term))
+      if ([author name] != nil)
         {
-          allInName = NO;
-          break;
+          [texts addObject:[author name]];
         }
     }
-
-  if (allInName)
-    {
-      for (term in foldedTerms)
-        {
-          if (!AGFoldedOpensNameWord(foldedName, term))
-            return 1;
-        }
-      return 0;
-    }
-
-  for (term in foldedTerms)
-    {
-      if (!AGFoldedAppMatchesTerm(app, term, foldedName))
-        return NSNotFound;
-    }
-  return 2;
-}
-
-static NSArray *AGQueryTerms(NSString *query)
-{
-  NSMutableArray *terms = [NSMutableArray array];
-  NSString *part;
-  for (part in [query componentsSeparatedByCharactersInSet:
-                  [NSCharacterSet whitespaceAndNewlineCharacterSet]])
-    {
-      if ([part length] > 0)
-        [terms addObject:part];
-    }
-  return terms;
-}
-
-static NSArray *AGSortedByName(NSArray *apps)
-{
-  NSMutableArray *sorted = [NSMutableArray arrayWithArray:apps];
-  [sorted sortUsingComparator:^NSComparisonResult(AGApp *left, AGApp *right) {
-    // Not the localized compare, which sorted by case here (see AGCatalog).
-    NSComparisonResult result = [[left displayName] caseInsensitiveCompare:[right displayName]];
-    if (result == NSOrderedSame)
-      {
-        result = [[left name] compare:[right name]];
-      }
-    return result;
-  }];
-  return sorted;
+  return [AGFoldedWords([texts componentsJoinedByString:@"\n"]) componentsJoinedByString:@"\n"];
 }
 
 @implementation AGSearchIndex
 {
   AGCatalog *_catalog;
+  NSMutableData *_bytes;
+  NSMutableData *_texts;
 }
 
 - (instancetype)initWithCatalog:(AGCatalog *)catalog
 {
   self = [super init];
   if (self != nil)
-    _catalog = catalog;
+    {
+      _catalog = catalog;
+      _bytes = [[NSMutableData alloc] init];
+      _texts = [[NSMutableData alloc] initWithCapacity:
+          [[catalog apps] count] * sizeof(AGIndexedTexts)];
+      for (AGApp *app in [catalog apps])
+        {
+          @autoreleasepool
+            {
+              AGIndexedTexts texts;
+              texts.name = AGAppendText(_bytes,
+                  [AGFoldedWords([app displayName]) componentsJoinedByString:@" "]);
+              texts.others = AGAppendText(_bytes, AGOtherTexts(app));
+              [_texts appendBytes:&texts length:sizeof(texts)];
+            }
+        }
+    }
   return self;
 }
 
 - (NSArray<AGApp *> *)appsMatchingQuery:(NSString *)query inCategory:(NSString *)categoryOrNil
 {
-  NSArray *scope;
-  if (categoryOrNil == nil)
-    scope = [_catalog apps];
-  else
-    scope = [_catalog appsInCategory:categoryOrNil];
-
-  NSMutableArray *foldedTerms = [NSMutableArray array];
-  NSString *term;
-  for (term in AGQueryTerms(query))
-    [foldedTerms addObject:AGFold(term)];
-
-  if ([foldedTerms count] == 0)
-    return scope;
-
-  NSMutableArray *opensName = [NSMutableArray array];
-  NSMutableArray *inName = [NSMutableArray array];
-  NSMutableArray *elsewhere = [NSMutableArray array];
-
-  AGApp *app;
-  for (app in scope)
+  NSMutableArray<NSData *> *terms = [NSMutableArray array];
+  for (NSString *word in AGFoldedWords(query))
     {
-      NSUInteger rank = AGRankOfApp(app, foldedTerms);
-      if (rank == 0)
-        [opensName addObject:app];
-      else if (rank == 1)
-        [inName addObject:app];
-      else if (rank == 2)
-        [elsewhere addObject:app];
+      [terms addObject:AGBytes(word)];
+    }
+  if ([terms count] == 0)
+    {
+      return (categoryOrNil == nil) ? [_catalog apps] : [_catalog appsInCategory:categoryOrNil];
     }
 
-  NSMutableArray *result = [NSMutableArray arrayWithCapacity:[scope count]];
-  [result addObjectsFromArray:AGSortedByName(opensName)];
-  [result addObjectsFromArray:AGSortedByName(inName)];
-  [result addObjectsFromArray:AGSortedByName(elsewhere)];
+  NSMutableArray<NSMutableArray<AGApp *> *> *ranked = [NSMutableArray array];
+  for (int rank = 0; rank < AGRankCount; rank++)
+    {
+      [ranked addObject:[NSMutableArray array]];
+    }
+  /* The apps are in catalog order already, so each rank stays in it. */
+  const char *bytes = [_bytes bytes];
+  const AGIndexedTexts *texts = [_texts bytes];
+  for (AGApp *app in [_catalog apps])
+    {
+      AGRank rank = AGRankOfTexts(bytes + texts->name, bytes + texts->others, terms);
+      texts++;
+      if (rank != AGRankNone
+          && (categoryOrNil == nil || [AGCatalog app:app isInCategory:categoryOrNil]))
+        {
+          [[ranked objectAtIndex:rank] addObject:app];
+        }
+    }
+
+  NSMutableArray<AGApp *> *result = [NSMutableArray array];
+  for (NSArray<AGApp *> *apps in ranked)
+    {
+      [result addObjectsFromArray:apps];
+    }
   return result;
 }
 

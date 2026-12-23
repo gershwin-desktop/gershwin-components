@@ -163,6 +163,19 @@ int main(void)
     [big release];
   }
 
+  /* --- a list more than ten times as long --- */
+  {
+    AGCatalog *huge = syntheticCatalog(18000);
+    AGSearchIndex *hugeIndex = [[AGSearchIndex alloc] initWithCatalog: huge];
+    NSDate *start = [NSDate date];
+    [hugeIndex appsMatchingQuery: @"zebrafrost" inCategory: @"Game"];
+    [hugeIndex appsMatchingQuery: @"a" inCategory: @"Game"];
+    NSTimeInterval both = -[start timeIntervalSinceNow];
+    PASS(both < 0.2, "two queries over 18000 apps answer in under 200 ms (%.2f ms)", both * 1000.0);
+    [hugeIndex release];
+    [huge release];
+  }
+
   [index release];
   [arp release];
   return 0;
