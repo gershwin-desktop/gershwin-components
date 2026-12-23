@@ -32,6 +32,7 @@
 #import "MBSearchPanel.h"
 #import "MBStatusItemsHost.h"
 #import "MBTrayHost.h"
+#import "MBXEmbedTray.h"
 #import "MenuApplicationActivation.h"
 #import "MBLifecycle.h"
 #import "MBTakeover.h"
@@ -70,6 +71,7 @@
 @property (nonatomic, strong) MBSearchPanel *search;
 @property (nonatomic, strong) MBStatusItemsHost *statusItems;
 @property (nonatomic, strong) MBTrayHost *tray;
+@property (nonatomic, strong) MBXEmbedTray *xembedTray;
 /* The programs with menus of their own, as the core last said. */
 @property (nonatomic, copy) NSArray *applicationPIDs;
 /* The menus on the bar as the core last gave them (the system menu
@@ -203,6 +205,11 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
         }
     };
     [self.statusItems loadBundles];
+    /* The X system tray (XEmbed): the icons of programs without a D-Bus
+       tray, Wine's among them, as status items left of Menu's own. */
+    self.xembedTray = [[MBXEmbedTray alloc] init];
+    self.xembedTray.runLoopModes = MBRunLoopModes();
+    [self.xembedTray start];
     /* The search of Command-Space (S7): its box takes the keyboard from
        the programs' key grabs while it is open, and gives the keyboard
        back on the X thread. */
@@ -289,13 +296,15 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
     [self.memoryRelease noteActivity];
 }
 
-/* In order (Q427): status items (none yet), then the X thread, which
-   ends the power key's reading, and whose closed connection releases the
-   key grabs and the display's Menu selection.  The Distributed Objects
-   thread never ends (S07); the process ends with it. */
+/* In order (Q427): the X system tray, whose icons go back to the root,
+   then the X thread, which ends the power key's reading, and whose closed
+   connection releases the key grabs and the display's Menu selection.
+   The Distributed Objects thread never ends (S07); the process ends with
+   it. */
 - (void)applicationWillTerminate:(NSNotification *)notification
 {
     (void)notification;
+    [self.xembedTray stop];
     [self.xThread stop];
 }
 

@@ -331,6 +331,18 @@ t_Tray_LIB_DIRS += -L$(STATUSBAR)/obj
 t_Tray_TOOL_LIBS += -lStatusBar -lgnustep-gui $(DBUS_LIBS) -lX11 -lXrandr $(INTL_LIBS)
 t_Tray_LDFLAGS += -L$(STATUSBAR)/obj -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj
 
+# The X system tray (XEmbed): pure rules, then a client docking on a
+# private Xvfb it starts itself.
+TEST_TOOL_NAME += t_XEmbedTray
+$(SRC)/StatusItems/MBXEmbedTrayModel.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/StatusItems/MBXEmbedTray.m_FILE_FLAGS += $(ARCFLAGS)
+t_XEmbedTray_OBJC_FILES = t_XEmbedTray.m $(SRC)/StatusItems/MBXEmbedTrayModel.m \
+	$(SRC)/StatusItems/MBXEmbedTray.m
+t_XEmbedTray_INCLUDE_DIRS += -I$(SRC)/StatusItems -I$(STATUSBAR)
+t_XEmbedTray_LIB_DIRS += -L$(STATUSBAR)/obj
+t_XEmbedTray_TOOL_LIBS += -lStatusBar -lgnustep-gui -lX11
+t_XEmbedTray_LDFLAGS += -L$(STATUSBAR)/obj -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj
+
 # The status items of S13: each loads its bundle built in
 # ../../StatusItems/<Name> (gmake in rewrite/Menu first) on a private Xvfb;
 # t_MediaStatusItem runs it on the media hub with ../Clients' mpris-client

@@ -147,6 +147,19 @@ item's signals and to NameOwnerChanged only; it adds no timer. The pure
 parts (addresses, pixmap choice, icon theme lookup, click mapping, the
 watcher's lists) are `MBTrayModel`, tested by `t_Tray`.
 
+The X system tray (System Tray protocol over XEmbed), which programs
+without a D-Bus tray use, Wine among them, is `MBXEmbedTray`
+(StatusItems/): it owns `_NET_SYSTEM_TRAY_S<screen>` on an X connection of
+its own, read on the main run loop, and makes each docked icon a status
+item of the host too, whose view holds the program's window in a socket
+window of the tray's. The host lays it out like any item, so a new icon
+appears at the left end of the items; the view is as wide as the theme
+makes an item showing only an icon, so the spacing is the bar's. The
+socket follows the view whenever the bar draws there and takes the bar's
+pixels as its background; clicks reach the program directly. The pure
+parts (messages, `_XEMBED_INFO`, the socket's place, names, pixels) are
+`MBXEmbedTrayModel`, tested with the live parts by `t_XEmbedTray`.
+
 ## 5. Focus and the bar state
 
 The X thread reports `focus(window, pid, class, names, transientFor,
@@ -257,7 +270,7 @@ rewrite/Menu/
     BarUI/       MBBarWindow, MBBarView, MBBarMenuView, MBBarController,
                  MBDropdown, MBMenuIcon (the entries' pictures,
                  read when a submenu opens, no timer), geometry (shared)
-    StatusItems/ the host side of Libraries/StatusBar, the tray (MBTrayHost)
+    StatusItems/ the host side of Libraries/StatusBar, the trays (MBTrayHost, MBXEmbedTray)
     Search/      MBSearchIndex, MBSearchPanel
     Quit/        MBForceQuitPanel, quit actions
     System/      MBSystemMenu, About This Computer, shutdown and restart,

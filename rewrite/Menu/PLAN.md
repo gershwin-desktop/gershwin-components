@@ -546,6 +546,9 @@ Parts:
    same host, so all status items look and behave alike. A separate card
    once parts 1 to 3 are done. Done in MenuNext (Phase 6): `MBTrayHost`,
    checked by `t_Tray` and `Tests/Clients/check-tray-client.sh`.
+   The older X system tray (XEmbed), the only one Wine offers, is shown
+   the same way: `MBXEmbedTray`, checked by `t_XEmbedTray` and
+   `Tests/Clients/check-wine-tray.sh`.
    Part 4 is done too (Phase 6): `SBRemoteClient` in the bundle,
    `SBRemoteHost` in the host (both Menus), checked by `t_StatusRemote`
    and `Tests/Clients/check-status-client.sh`; STATUS-ITEMS.md says how.

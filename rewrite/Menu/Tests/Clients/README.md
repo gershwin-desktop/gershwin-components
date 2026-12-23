@@ -187,6 +187,20 @@ menu gets Activate, ContextMenu, SecondaryActivate and Scroll; both leave
 when their program ends. `../Unit/t_Tray` runs it against MBTrayHost on a
 private bus.
 
+## wine-tray (Windows program, run with Wine)
+
+Wine offers its notification area icons only through the X system tray
+(XEmbed), never over D-Bus. `wine-tray.c` puts an icon there; a left click
+on it prints `left click`, a right click opens a menu (Hello, Quit) and
+prints `menu N` for the item chosen, and Quit ends the program.
+`check-wine-tray.sh` builds it with `winegcc`, runs it in a Wine prefix of
+its own with MenuNext showing only `Tray explorer.exe` (Wine's icons
+belong to its explorer.exe), and checks that the icon shows, that both
+buttons reach the program, and that the icon leaves the bar with it. It
+skips without `wine` and `winegcc` (Debian: `wine`, `wine64`,
+`wine64-tools`). `../Unit/t_XEmbedTray` checks MBXEmbedTray with a client
+of its own on a private Xvfb, without Wine.
+
 ## Notes for the other cards
 
 `GNUmakefile` builds every stand-in; add a program to `APP_NAME` or
