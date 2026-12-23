@@ -18,10 +18,12 @@
 static NSMutableDictionary *sendPortCache = nil;
 static NSLock *sendPortCacheLock = nil;
 
-/* The connections the ports came from.  They are only kept, never used from
-   here: a send port becomes invalid when its last connection goes away, and
-   the cache then had nothing to offer when the user opened a menu.  Guarded by
-   the same lock. */
+/* Every connection made with a port, at most one per thread and client.  They
+   are only kept, never used from here: a send port becomes invalid when the
+   last connection that has sent something over it goes away, and the cache then
+   had nothing to offer when the user opened a menu.  The connection a port came
+   from alone is not enough, as it may never have sent anything.  Guarded by the
+   same lock. */
 static NSMutableDictionary *portKeepers = nil;
 
 @implementation GNUStepMenuActionHandler
@@ -60,7 +62,13 @@ static NSMutableDictionary *portKeepers = nil;
               clientName, [sendPort class], [receivePort class]);
         return nil;
     }
-    return [NSConnection connectionWithReceivePort:receivePort sendPort:sendPort];
+    NSConnection *connection = [NSConnection connectionWithReceivePort:receivePort sendPort:sendPort];
+    [sendPortCacheLock lock];
+    if (connection && [sendPortCache objectForKey:clientName] == sendPort) {
+        [[portKeepers objectForKey:clientName] addObject:connection];
+    }
+    [sendPortCacheLock unlock];
+    return connection;
 }
 
 /* Record the port of a connection discovered by a background probe, so the
@@ -73,7 +81,7 @@ static NSMutableDictionary *portKeepers = nil;
     NSPort *existing = [sendPortCache objectForKey:clientName];
     if (existing == nil || ![existing isValid]) {
         [sendPortCache setObject:sendPort forKey:clientName];
-        [portKeepers setObject:connection forKey:clientName];
+        [portKeepers setObject:[NSMutableSet setWithObject:connection] forKey:clientName];
     }
     [sendPortCacheLock unlock];
 }
