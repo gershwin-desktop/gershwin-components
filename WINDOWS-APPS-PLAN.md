@@ -118,6 +118,10 @@ AppGarden shows the programs, Bottler installs them, exactly as with Build.
 - `AGWindowsCatalog`, sibling of `AGBuildCatalog`, reads the list **Bottler cached**; one download, one parser. The parser is in Bottler's sources and compiled into both.
 - Get runs `Bottler -catalogBottleName <id> -autoInstallLaunch` and waits, the way `AGInstaller -runBuildForTask:` does. That method is made general instead of copied. Its remark about starting from the main thread applies too.
 - Shown only when Bottler is installed, with a "Windows" label, in search and in a category of their own, never among the featured applications. A program AppGarden has natively is not shown a second time.
+- **Icons**, measured on the 17,363 programs of the list, from existing sources only. First the icon named in winget's manifest: checksum included, no matching, 20 of 100 random programs and 17 of 50 well-known ones. Then UniGetUI's list for winget packages (MIT, one file of 1.6 MB with an ETag). Together 24 of 100 random and 37 of 50 well-known programs. The others get the placeholder, because a wrong icon is worse than none. Both have a few wrong pictures, which need a short reject list.
+- **Categories:** winget has none. Open sources that can be joined safely (Flathub, the AppImage feed AppGarden uses, winutil) cover 5.7 % of the list, and about half of the best-known programs, and were right 65 times in 71. The rest is in "Windows" and in search.
+- winstall.app has icons for 51 % and categories for 49 % by winget identifier, but gives no license for them, and a quarter of the categories in a sample were wrong. Using it needs its owner's permission.
+- About a quarter of the list does not belong into a store: runtimes, SDKs, plug-ins, tools for a terminal. Tags and words such as "SDK" find about 4 of 10 of these.
 
 ## 7. The application bundle
 
@@ -330,11 +334,7 @@ A new user account, the whole desktop on a private display, installers opened by
 
 ### Every program test also checks the menu bar
 
-With Menu running, each test from now on answers, in the results of the program:
-
-- Are its menus in the menu bar, and is the bar gone from the window?
-- Does a chosen command work, and a shortcut? Are dimmed items and check marks right?
-- If not: what draws its menus (Windows itself, Qt, GTK, Electron, Java, WPF, its own drawing), and is there a way to get them? "Has no menu bar" is an answer.
+Results and what to check are in `Menu/TESTED-PROGRAMS.md`, one row for each program.
 
 ### S1: linked prefix - passes with one change
 
@@ -404,6 +404,7 @@ Tried with a prototype and 18 programs. Notepad++'s menus appeared in the menu b
 - **Built** (`Bottler/Launcher/BTMenu*`, `Bottler/WindowsMenus`), on unless `BottlerGlobalMenu` is NO in the application's Info.plist. Every application Bottler makes carries the helpers (33 KB). They are kept built in the repository, because the build machines have no compiler for Windows; `gmake windows-helpers` makes the same bytes again.
 - Checked with applications made by Bottler: the menus of 8 programs are in the menu bar and gone from the window; Code::Blocks was seen only with the version before, because its first-start questions were not passed this time. HeidiSQL showed no menu anywhere in 1 of 8 starts; the cause is not known.
 - Menu needed one fix: a menu that came late was not shown while Menu showed only the one it adds itself.
+- **Qt programs** draw their own bar, but Qt 6 makes a menu of Windows when started with `-platform windows:menus=native`. The launcher adds that when the program file names Qt's menu bar class, which finds Qt built in and Qt in libraries beside it. LeoCAD and Mumble have their menus in the menu bar that way. With Wine 12.0-rc2 qBittorrent and MKVToolNix make the menu of Windows too. VLC does not: its Qt 5.6 is older than the option. The variable `QT_QPA_PLATFORM` did nothing for VLC and LeoCAD.
 - Programs with the newer XAML menus: Wine 11.0 has almost nothing of `windows.ui.xaml`, so the older kind does not run at all. The newer kind (WinUI 3) was not tested.
 
 ### Programs from the Store - partly possible, small gain

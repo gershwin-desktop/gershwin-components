@@ -6,7 +6,7 @@
 
 #import <Foundation/Foundation.h>
 
-/** NO keeps the program's menu bar inside its window; without it, YES. */
+/** NO keeps the program's menu bar as it is inside its window; without it, YES. */
 #define BTGlobalMenuKey @"BottlerGlobalMenu"
 
 /** The programs that read the menus, below Resources. */
