@@ -145,9 +145,9 @@ that behaves differently with the server on stays out. These do:
 ## Firefox and Thunderbird
 
 They need no module: they export their menus over D-Bus (`com.canonical.dbusmenu`), which
-Menu reads by itself, once the preference `widget.gtk.global-menu.enabled` is on. The
-session sets it as a default through `MOZ_DEFAULT_PREFS`
-(gershwin-system, `Library/Preferences/ToolkitIntegration.plist`); no profile and no
+Menu reads by itself, once the preference `widget.gtk.global-menu.enabled` is on. Workspace
+sets it as a default through `MOZ_DEFAULT_PREFS` when it starts a program
+(gershwin-workspace, `Resources/ToolkitEnvironment.plist`); no profile and no
 system-wide configuration is touched, and a choice in the user's profile wins.
 
 They load `libdbusmenu-gtk3.so.4` and `libdbusmenu-glib.so.4` themselves. Without them the
