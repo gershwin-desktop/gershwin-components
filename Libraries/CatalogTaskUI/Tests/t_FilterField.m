@@ -65,6 +65,7 @@ int main(void)
 
     [window makeFirstResponder: field];
     PASS([window firstResponder] == (id)editor, "the field is edited with this editor")
+    PASS([editor isFieldEditor], "which treats Return and Tab as keys that end the editing")
     [editor moveDown: nil];
     PASS([window firstResponder] == (id)editor, "an empty list is not entered")
 

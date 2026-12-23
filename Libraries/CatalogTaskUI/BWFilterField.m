@@ -23,6 +23,16 @@ NSTextField *BWFilterField(NSRect frame)
 
 @synthesize filteredTable = _filteredTable;
 
+- (id)initWithFrame:(NSRect)frame textContainer:(NSTextContainer *)container
+{
+    self = [super initWithFrame:frame textContainer:container];
+    if (self != nil) {
+        /* The window does this for its own editor only. */
+        [self setFieldEditor:YES];
+    }
+    return self;
+}
+
 - (void)leaveForRowAtOffset:(NSInteger)offset
 {
     NSInteger count = [_filteredTable numberOfRows];
