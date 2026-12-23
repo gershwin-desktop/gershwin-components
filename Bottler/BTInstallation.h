@@ -60,6 +60,7 @@ typedef void (^BTInstallationStatus)(NSString *text);
     NSArray *_knownParts;
     NSDictionary *_environment;
     NSArray *_hiddenLibraries;
+    NSString *_userSettings;
     BOOL _isInstaller;
     BOOL _keepsUnfinished;
     NSArray *_missingFiles;
@@ -105,6 +106,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, copy) NSDictionary *environment;
 /** Libraries of Wine the finished program does not find, nil for none. */
 @property (nonatomic, copy) NSArray *hiddenLibraries;
+/** Added to every new Windows folder, see -[BTPrefix addUserSettings:error:]. */
+@property (nonatomic, copy) NSString *userSettings;
 /** As one text; nil gives it none. */
 @property (nonatomic, copy) NSString *installerArguments;
 /**

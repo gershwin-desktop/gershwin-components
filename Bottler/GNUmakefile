@@ -26,6 +26,7 @@ Bottler_OBJC_FILES = \
 	BTDownload.m \
 	BTDownloadMark.m \
 	BTFolderLock.m \
+	BTFontRules.m \
 	BTHangWatch.m \
 	BTIconFile.m \
 	BTInstallation.m \
@@ -63,6 +64,7 @@ Bottler_APPLICATION_ICON = Bottler.png
 Bottler_RESOURCE_FILES = \
 	Resources/Bottler.png \
 	Resources/Dependencies.plist \
+	Resources/Fonts.plist \
 	Resources/PartRules.plist \
 	Resources/TestedPrograms.plist \
 	Resources/Wine.plist \

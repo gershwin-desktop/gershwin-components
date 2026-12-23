@@ -64,6 +64,7 @@ static void tellDesktop(void)
 @synthesize knownParts = _knownParts;
 @synthesize environment = _environment;
 @synthesize hiddenLibraries = _hiddenLibraries;
+@synthesize userSettings = _userSettings;
 @synthesize installerArguments = _installerArguments;
 @synthesize silentArguments = _silentArguments;
 @synthesize longestQuiet = _longestQuiet;
@@ -107,6 +108,7 @@ static void tellDesktop(void)
     [_knownParts release];
     [_environment release];
     [_hiddenLibraries release];
+    [_userSettings release];
     [_installerArguments release];
     [_silentArguments release];
     [_successCodes release];
@@ -672,7 +674,9 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     BTPrefix *prefix = [[[BTPrefix alloc] initWithDirectory:[writer windowsDirectory]
                                               wineDirectory:[_store wineDirectory]] autorelease];
     [self tell:NSLocalizedString(@"Preparing Windows...", @"Installation status")];
-    if (![prefix createWithError:error] || ![self goesOnWithError:error]) {
+    if (![prefix createWithError:error]
+        || (_userSettings != nil && ![prefix addUserSettings:_userSettings error:error])
+        || ![self goesOnWithError:error]) {
         return NO;
     }
     for (NSString *package in _partInstaller == nil ? nil : _packageDependencies) {

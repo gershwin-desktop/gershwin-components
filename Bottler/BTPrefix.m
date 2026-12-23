@@ -239,6 +239,17 @@ static BOOL removeFolderOfLinks(const char *path)
     return [@"disable\n" writeToFile:stamp atomically:YES encoding:NSUTF8StringEncoding error:error];
 }
 
+- (BOOL)addUserSettings:(NSString *)text error:(NSError **)error
+{
+    NSString *path = [_directory stringByAppendingPathComponent:@"user.reg"];
+    NSMutableData *settings = [NSMutableData dataWithContentsOfFile:path options:0 error:error];
+    if (settings == nil) {
+        return NO;
+    }
+    [settings appendData:[text dataUsingEncoding:NSUTF8StringEncoding]];
+    return [settings writeToFile:path options:NSDataWritingAtomic error:error];
+}
+
 - (BOOL)isRunning
 {
     /* Wine's server holds this lock for as long as it runs. */

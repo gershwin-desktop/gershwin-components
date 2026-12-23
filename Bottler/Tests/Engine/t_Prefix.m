@@ -84,6 +84,10 @@ int main(void)
     PASS([prefix setDotsPerInch:192 error:&error]
          && [readFile([folder stringByAppendingPathComponent:@"user.reg"]) rangeOfString:@"\"LogPixels\"=dword:000000c0"].length > 0,
          "the text size is stored");
+    PASS([prefix addUserSettings:@"\n[Software\\\\Test]\n\"One\"=\"1\"\n" error:&error]
+         && [readFile([folder stringByAppendingPathComponent:@"user.reg"]) hasSuffix:@"\n\n[Software\\\\Test]\n\"One\"=\"1\"\n"]
+         && [readFile([folder stringByAppendingPathComponent:@"user.reg"]) hasPrefix:@"WINE REGISTRY"],
+         "a section is added");
 
     putFile(folder, [home stringByAppendingPathComponent:@"Documents/Desktop.ini"], @"");
     putFile(folder, [home stringByAppendingPathComponent:@"Documents/Samples/one.txt"], @"sample");
