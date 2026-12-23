@@ -8,7 +8,7 @@
 #import "X11ShortcutManager.h"
 #import "MenuXErrorTrap.h"
 #import "MenuKeycodes.h"
-#import "GTKActionTarget.h"
+#import "GTKActionHandler.h"
 #import "AppMenuWidget.h"
 #import "DBusMenuShortcutParser.h"
 #import "DBusConnection.h"
@@ -1351,51 +1351,13 @@ static void NoteRefusedGrab(XErrorEvent *event, void *context)
         return NO;
     }
     
-    /* The same target a click on the item reaches (GTKActionHandler): the
-       stored path is the menu's, where GTK exports no actions of its own. */
-    NSString *menuPath = objectPath;
-    NSString *applicationPath = nil;
-    NSString *windowPath = nil;
-    unsigned long activeWindowId = [[WindowMonitor sharedMonitor] currentActiveWindow];
-    if (activeWindowId != 0) {
-        NSString *freshBusName = [MenuUtils getWindowProperty:activeWindowId
-                                                     atomName:@"_GTK_UNIQUE_BUS_NAME"];
-        if ([freshBusName length] > 0) {
-            serviceName = freshBusName;
-        }
-        NSString *freshMenuPath = [MenuUtils getWindowProperty:activeWindowId
-                                                      atomName:@"_GTK_MENUBAR_OBJECT_PATH"];
-        if ([freshMenuPath length] > 0) {
-            menuPath = freshMenuPath;
-        }
-        applicationPath = [MenuUtils getWindowProperty:activeWindowId
-                                              atomName:@"_GTK_APPLICATION_OBJECT_PATH"];
-        windowPath = [MenuUtils getWindowProperty:activeWindowId
-                                         atomName:@"_GTK_WINDOW_OBJECT_PATH"];
-    }
-    NSString *actualActionName = nil;
-    NSString *actualObjectPath = nil;
-    GTKActionTargetResolve(actionName, menuPath, applicationPath, windowPath,
-                           &actualActionName, &actualObjectPath);
-
-    // Prepare platform data for focus/activation context
-    NSMutableDictionary *platformData = [NSMutableDictionary dictionary];
-    [platformData setObject:@"" forKey:@"desktop-startup-id"];
-    
-    // Use empty parameter list for most actions
-    NSArray *parameter = [NSArray array];
-    
-    // Call Activate method on org.gtk.Actions interface
+    /* The same way a click on the item goes */
     NSLog(@"X11ShortcutManager: Attempting GTK Activate: action='%@' on service=%@ path=%@", 
-          actualActionName, serviceName, actualObjectPath);
-    
-    id result = [dbusConnection callGTKActivateMethod:actualActionName
-                                            parameter:parameter
-                                         platformData:platformData
-                                            onService:serviceName
-                                           objectPath:actualObjectPath];
-    
-    return result != nil;
+          actionName, serviceName, objectPath);
+    return [GTKActionHandler activateAction:actionName
+                                  onService:serviceName
+                                   menuPath:objectPath
+                             dbusConnection:dbusConnection];
 }
 
 - (BOOL)tryUnityDBusMenu:(int)menuItemId

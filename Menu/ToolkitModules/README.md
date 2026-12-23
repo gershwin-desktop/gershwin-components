@@ -134,3 +134,36 @@ that does not accept the variables may refuse to start.
 - egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0 and WordCraft 0.21.0 on Linux.
   A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
   tested there.
+
+## Flatpak
+
+Nothing of this directory exists inside the sandbox of a Flatpak, so none of the modules
+is loaded there. `flatpak run` passes `GTK_MODULES`, `GTK_PATH` and `QT_QPA_PLATFORMTHEME`
+on, which costs one line of GTK 3 on standard error (`Failed to load module
+"gtk-appmenu-do"`) and nothing else; `LD_PRELOAD` and `GIO_EXTRA_MODULES` do not reach the
+program and `QT_PLUGIN_PATH` is the runtime's own.
+
+What a sandboxed program hands over by itself over D-Bus is shown:
+
+- Qt and KDE programs and those built on Electron or Chromium, when their package may talk
+  to `com.canonical.AppMenu.Registrar`. Every program on the KDE runtime may, and most of the
+  Electron ones. Checked with KCalc, Kate, qBittorrent and Signal.
+- GTK 3 programs with a menu bar model (`org.gtk.Menus`), without any permission, since they
+  only answer calls.
+
+What does not work:
+
+- A package without that permission, such as Chrome, Obsidian or OBS Studio, keeps its menus
+  in the window. `flatpak info --show-permissions <program>` tells. The user can grant
+  it, Menu never does: `flatpak override --user
+  --talk-name=com.canonical.AppMenu.Registrar <program>`.
+- Firefox: the permission is missing, and so is libdbusmenu, which it needs for its global
+  menu. The permission alone changes nothing.
+- GTK programs without a menu bar model (header bars, `GtkMenuBar` widgets, GTK 2) and those
+  of toolkits without D-Bus menus have nothing to hand over.
+- A GTK 3 program keeps the menu bar in its window too.
+- Shortcuts a GTK program sets with `gtk_application_set_accels_for_action` work in the
+  program, but are not part of what it hands over, so the menu does not show them.
+- `_NET_WM_PID` is the number inside the sandbox. Menu ignores it when it names nothing
+  the user could have started; the rare one that is also the number of a program of the user
+  is taken for that program.

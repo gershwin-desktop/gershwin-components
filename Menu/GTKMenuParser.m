@@ -9,6 +9,7 @@
 #import "DBusMenuShortcutParser.h"
 #import "DBusConnection.h"
 #import "GTKActionHandler.h"
+#import "GTKActionTarget.h"
 #import "GTKSubmenuManager.h"
 
 @implementation GTKMenuParser
@@ -208,14 +209,16 @@
                           sectionMenuId, (unsigned long)[[sectionMenu itemArray] count]);
                     
                     // Add a separator before this section if there are already items in the menu
-                    if ([menu numberOfItems] > 0) {
+                    if ([menu numberOfItems] > 0 && [sectionMenu numberOfItems] > 0) {
                         [menu addItem:[NSMenuItem separatorItem]];
                         NSDebugLog(@"GTKMenuParser: Added separator before section %@", sectionMenuId);
                     }
                     
                     // Add all items from the section to our menu
-                    for (NSMenuItem *item in [sectionMenu itemArray]) {
-                        [menu addItem:[item copy]];
+                    // (moved, not copied: a copy loses what is attached to the item)
+                    for (NSMenuItem *item in [[sectionMenu itemArray] copy]) {
+                        [sectionMenu removeItem:item];
+                        [menu addItem:item];
                     }
                 } else {
                     NSDebugLog(@"GTKMenuParser: Section menu %@ not found", sectionMenuId);
@@ -249,7 +252,7 @@
             
             if (action) {
                 [GTKActionHandler setupActionForMenuItem:item
-                                             actionName:action
+                                             actionName:GTKActionNameWithTarget(action, [menuItem objectForKey:@"target"])
                                             serviceName:serviceName
                                              actionPath:actionPath
                                          dbusConnection:dbusConnection];

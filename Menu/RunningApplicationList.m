@@ -5,6 +5,7 @@
  */
 
 #import "RunningApplicationList.h"
+#import "MenuProcessLiveness.h"
 
 #import <X11/Xlib.h>
 #import <X11/Xatom.h>
@@ -51,7 +52,7 @@
                                            XA_CARDINAL, &pidType, &pidFormat,
                                            &pidNitems, &pidBytesAfter,
                                            &pidProp) == 0 && pidProp && pidFormat == 32) {
-                        pid = (pid_t)((long *)pidProp)[0];
+                        pid = MenuProcessNamedByWindow((pid_t)((long *)pidProp)[0]);
                         XFree(pidProp);
                     }
                     if (pid > 0 && name) {

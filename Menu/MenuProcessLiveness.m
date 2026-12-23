@@ -8,6 +8,8 @@
 
 #include <errno.h>
 #include <signal.h>
+#include <stdio.h>
+#include <unistd.h>
 #if defined(__FreeBSD__)
 #include <sys/param.h>
 #include <sys/sysctl.h>
@@ -61,4 +63,17 @@ BOOL MenuProcessIsAlive(pid_t pid)
         return NO;
     }
     return !ProcessIsZombie(pid);
+}
+
+pid_t MenuProcessNamedByWindow(pid_t pid)
+{
+#if defined(__linux__)
+    char path[64];
+    char executable[2];
+    snprintf(path, sizeof(path), "/proc/%d/exe", (int)pid);
+    return pid > 0 && readlink(path, executable, sizeof(executable)) > 0 ? pid : 0;
+#else
+    /* Only Linux gives a process a second number in a container. */
+    return pid;
+#endif
 }

@@ -24,7 +24,8 @@
 - (BOOL)registerService:(NSString *)serviceName;
 
 /* Delivers every signal of interfaceName to [target selector:info] on the
-   main run loop, info holding "sender", "path" and "member".  Delivery is
+   main run loop, info holding "sender", "path", "member" and "strings", the
+   strings its arguments begin with.  Delivery is
    deferred because signals are seen while libdbus dispatches, which also
    happens in the middle of our own synchronous calls. */
 - (BOOL)watchSignalsOfInterface:(NSString *)interfaceName

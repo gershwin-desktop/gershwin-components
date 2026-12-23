@@ -311,13 +311,13 @@ t_ExtraTick_TOOL_LIBS += -lgnustep-gui -ldispatch
 
 # The window scans in MenuUtils.m are ARC in Menu; the test tool itself stays
 # non-ARC.  Needs an X display to do anything (it says so when there is none).
-t_MenuUtilsWindows_OBJC_FILES = t_MenuUtilsWindows.m ../../MenuUtils.m
+t_MenuUtilsWindows_OBJC_FILES = t_MenuUtilsWindows.m ../../MenuUtils.m ../../MenuProcessLiveness.m
 ../../MenuUtils.m_FILE_FLAGS += $(ARCFLAGS)
 t_MenuUtilsWindows_TOOL_LIBS += -lX11 -ldispatch
 
 # Which window gets the keyboard back after the search box; MenuUtils.m
 # carries its ARC flags from t_MenuUtilsWindows above.
-t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m ../../MenuFocusReturn.m ../../MenuUtils.m
+t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m ../../MenuFocusReturn.m ../../MenuUtils.m ../../MenuProcessLiveness.m
 ../../MenuFocusReturn.m_FILE_FLAGS += $(ARCFLAGS)
 t_MenuFocusReturn_TOOL_LIBS += -lX11 -ldispatch
 

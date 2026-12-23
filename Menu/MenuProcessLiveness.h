@@ -13,6 +13,14 @@
    another user that runs is alive. */
 BOOL MenuProcessIsAlive(pid_t pid);
 
+/* The process that a window's _NET_WM_PID names, or 0 when the number cannot
+   be its process.  A program in a container (Flatpak) writes the number it
+   has in there, small ones that nearly every sandboxed program shares: here
+   they name kernel threads and system services.  Taken at its word, two such
+   programs count as one, and Force Quit ends somebody else.  A program with a
+   window that belongs to this user has an executable this user can read. */
+pid_t MenuProcessNamedByWindow(pid_t pid);
+
 /* The state letter of a Linux /proc/<pid>/stat line ("1234 (name) S ..."),
    read after the last ")" since the name may hold spaces and parentheses;
    0 when the line does not have one. */

@@ -67,6 +67,9 @@
     [self.dbusConnection watchSignalsOfInterface:@"com.canonical.dbusmenu"
                                           target:self
                                         selector:@selector(dbusMenuChanged:)];
+    [self.dbusConnection watchSignalsOfInterface:@"org.freedesktop.DBus"
+                                          target:self
+                                        selector:@selector(busNameChanged:)];
 
     // DO NOT register service yet - we'll do that after full initialization
     // This prevents other applications from seeing us before we're ready
@@ -527,6 +530,26 @@
 
     MENU_PROFILE_END(loadMenuFromDBusForWindow);
     return menu;
+}
+
+/* A program that left the bus takes its menus with it.  The X server gives
+   its window's ID to the next program that starts, which would be shown the
+   menus of the one that quit. */
+- (void)busNameChanged:(NSDictionary *)info
+{
+    NSArray *strings = [info objectForKey:@"strings"];
+    if (![[info objectForKey:@"member"] isEqualToString:@"NameOwnerChanged"]
+        || ![[info objectForKey:@"sender"] isEqualToString:@"org.freedesktop.DBus"]
+        || [strings count] < 3 || [[strings objectAtIndex:2] length] > 0) {
+        return;
+    }
+    NSArray *windows;
+    @synchronized(_windowRegistryLock) {
+        windows = [self.registeredWindows allKeysForObject:[strings objectAtIndex:0]];
+    }
+    for (NSNumber *windowKey in windows) {
+        [self unregisterWindow:[windowKey unsignedLongValue]];
+    }
 }
 
 /* A dbusmenu signal: forget the cached menus of the windows that export
