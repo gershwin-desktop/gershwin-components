@@ -28,5 +28,7 @@
  * value.  A value of another kind is NSNull: that it is there can matter.
  */
 + (NSDictionary *)valuesInText:(NSString *)text belowKey:(NSString *)prefix;
+/** The same for every key that ends so, by what comes before. */
++ (NSDictionary *)valuesInText:(NSString *)text ofKeysEndingWith:(NSString *)suffix;
 
 @end

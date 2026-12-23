@@ -114,16 +114,32 @@ static BOOL sameName(NSString *one, NSString *other)
 
 + (NSDictionary *)valuesInText:(NSString *)text belowKey:(NSString *)prefix
 {
+    return [self valuesInText:text ofKeys:^NSString *(NSString *key) {
+        return [key length] >= [prefix length] && sameName([key substringToIndex:[prefix length]], prefix)
+            ? [key substringFromIndex:[prefix length]] : nil;
+    }];
+}
+
++ (NSDictionary *)valuesInText:(NSString *)text ofKeysEndingWith:(NSString *)suffix
+{
+    return [self valuesInText:text ofKeys:^NSString *(NSString *key) {
+        NSUInteger rest = [key length] >= [suffix length] ? [key length] - [suffix length] : NSNotFound;
+        return rest != NSNotFound && sameName([key substringFromIndex:rest], suffix) ? [key substringToIndex:rest] : nil;
+    }];
+}
+
+/* The block says by which name a key is wanted, nil for not at all. */
++ (NSDictionary *)valuesInText:(NSString *)text ofKeys:(NSString *(^)(NSString *key))nameOfKey
+{
     NSMutableDictionary *keys = [NSMutableDictionary dictionary];
     NSMutableDictionary *values = nil;
     for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
         if ([line hasPrefix:@"["]) {
-            NSString *key = keyOfLine(line);
+            NSString *name = nameOfKey(keyOfLine(line));
             values = nil;
-            if ([key length] >= [prefix length]
-                && sameName([key substringToIndex:[prefix length]], prefix)) {
+            if (name != nil) {
                 values = [NSMutableDictionary dictionary];
-                [keys setObject:values forKey:[key substringFromIndex:[prefix length]]];
+                [keys setObject:values forKey:name];
             }
             continue;
         }

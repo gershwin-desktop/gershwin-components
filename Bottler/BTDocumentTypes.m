@@ -215,6 +215,19 @@ static NSArray *mimeTypesOf(NSArray *extensions, NSDictionary *keys)
         }
     }
 
+    /* What a program can open, for the person to choose in the settings of
+       Windows.  Often all there is unless types were ticked in the installer. */
+    for (NSString *text in texts) {
+        NSDictionary *offers = [BTRegistryText valuesInText:text ofKeysEndingWith:@"\\Capabilities\\FileAssociations"];
+        for (NSDictionary *offer in [offers allValues]) {
+            for (NSString *name in offer) {
+                if ([[offer objectForKey:name] isKindOfClass:[NSString class]]) {
+                    [self addExtension:extensionOfKey(name) ofClass:[offer objectForKey:name] to:classes];
+                }
+            }
+        }
+    }
+
     NSMutableArray *types = [NSMutableArray array];
     NSMutableSet *done = [NSMutableSet set];
     for (NSString *name in [[classes allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
