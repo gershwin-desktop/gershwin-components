@@ -2,7 +2,7 @@
 
 Part of Menu: the protocol these modules speak is `../GNUStepMenuIPC.h`.
 
-They show the menu bar of GTK 2/3/4, Qt 5/6 and some egui programs in Menu.app, using the same
+They show the menu bar of GTK 2/3/4, Qt 5/6, Java Swing and some egui programs in Menu.app, using the same
 Distributed Objects protocol (`io.github.gershwin-desktop.MenuServer` and
 `io.github.gershwin-desktop.MenuClient.<pid>`) that GNUstep applications use through the Eau
 theme. No D-Bus is involved.
@@ -10,14 +10,14 @@ theme. No D-Bus is involved.
 Nothing here is built against GTK, GLib or Qt: there are no headers, no development
 packages and no link dependency. The modules are loaded into a process that already runs
 the toolkit and call its functions by symbol name. One binary serves both major versions
-of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
+of each toolkit. Build time needs only GNUstep base, and libxcb for egui and Java.
 
     make
     make install        # PREFIX defaults to /System/Library/Libraries/appmenu-do
     export GTK_PATH=/System/Library/Libraries/appmenu-do GTK_MODULES=gtk-appmenu-do
     export GIO_EXTRA_MODULES=/System/Library/Libraries/appmenu-do/gio/modules
     export QT_PLUGIN_PATH=/System/Library/Libraries/appmenu-do QT_QPA_PLATFORMTHEME=gad
-    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so
+    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so:/System/Library/Libraries/appmenu-do/lib/libgad-java.so
 
 `QT_QPA_PLATFORMTHEME=gad` only starts the module and then declines to be a theme; Qt goes on with the next name of the list, so put `gad` first and the real theme after it (`gad:kde`, `gad:gtk3`). A theme listed before `gad` is used and stops the search. The session scripts do this.
 
@@ -54,6 +54,9 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui.
   plain C. It looks at the program every 500 ms on the GLib main loop, sends a change,
   hides the in-window menu bar while Menu.app is reachable, and answers activation, state
   and refresh requests of Menu.app on the main thread.
+- `core/preload.c` and `core/xwindows.c`: what egui and Java share, the waiting thread of a
+  preload and the windows of the process as the window manager lists them.
+- `java/`: Java programs with a Swing menu bar. See below.
 - `egui/`: PhotoCraft, VectorCraft and WordCraft, as released. See below.
 
 ## egui
@@ -94,6 +97,34 @@ An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items 
 To add a program with the same server, add its name to `kPrograms` and test it: a program
 that does not accept the variables may refuse to start.
 
+## Java
+
+Any Swing program with a `JMenuBar`, as released, with Java 8 or newer. There is no agent, no
+jar, no `JAVA_TOOL_OPTIONS` (which would make every `java` print a line) and no list of names,
+and the build needs no JDK.
+
+- `java/preload.c` is `libgad-java.so`, loaded with `LD_PRELOAD`. It exports no symbol, needs only
+  the C library and does nothing without `DISPLAY` or outside a Java program (the `java` launcher,
+  or a program with a Java of its own beside it, as jpackage makes them). There a thread waits
+  until AWT has loaded its X11 part, then loads `libgad-java-core.so`. A compiler, a server or
+  a headless program never gets that far.
+- `java/vm.c` calls the Java VM through the function table of JNI, by index; the table is part
+  of the JNI specification and only grows. It also makes the one class that is needed, a
+  `Runnable` that calls back, since the JDK has none that ends in C.
+- `java/java.c` finds the `JFrame`s and `JDialog`s with a menu bar and reads it, all on the event
+  dispatch thread, which is the loop `core/poller.c` runs on.
+- `java/menu.c` turns texts and `KeyStroke`s into the menu tree, without any Java.
+
+The bar in the window is made zero pixels high instead of invisible, because Swing acts on
+the accelerators of a menu bar only while it is showing. So the program keeps handling its
+keys, and Menu.app grabs only the Command and Alt combination of a Control shortcut. A bar that
+holds something else too, such as a search field, stays.
+
+A menu whose program listens for its opening is opened and closed for the program, without
+being shown, when the user starts using the menu bar: `menuSelected` and
+`popupMenuWillBecomeVisible`, then the items are read, then the closing events. Items that are gone after
+closing can still be chosen.
+
 ## Tests
 
     make test     # ObjectTesting unit tests (tests/Unit)
@@ -101,7 +132,9 @@ that does not accept the variables may refuse to start.
                   # Xvfb display: GTK 3 (menu, key equivalents, check state, menus filled
                   # on use, GMenuModel bar), a GTK 2 program when its headers exist, and
                   # Qt 5 and Qt 6 through PyQt when installed, and egui with a
-                  # stand-in for the programs (tests/egui-app.m)
+                  # stand-in for the programs (tests/egui-app.m), and a Swing program
+                  # (tests/SwingApp.java) when a JDK is installed; GAD_JAVAS names
+                  # more java commands to run it with
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched.
 
@@ -137,3 +170,12 @@ that does not accept the variables may refuse to start.
 - egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0 and WordCraft 0.21.0 on Linux.
   A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
   tested there.
+- Java: only `JMenuBar` of a `JFrame` or `JDialog`. Not `java.awt.MenuBar`, menu bars of
+  `JInternalFrame`, JavaFX or SWT (which is GTK).
+- Java: components in a menu that are no items, such as the filter field in Recent Files of jEdit,
+  are left out.
+- Java: when an item has Alt with the same key (Control+O and Alt+O), Menu.app leaves both to the
+  program, so Command+O does nothing there. Control+O still works.
+- Java: a listener that is slow to fill a menu (more than 250 ms) shows its result the next time.
+- Java: checked with OpenJDK 8, 21 and 25 on Linux. Written for the BSDs too, not tested there;
+  a program with a Java of its own beside it is only recognized on Linux.

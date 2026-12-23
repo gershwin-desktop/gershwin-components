@@ -1,6 +1,6 @@
 #!/bin/bash
 # SPDX-License-Identifier: BSD-2-Clause
-# End to end: GTK and Qt programs with the modules loaded talk to a mock Menu.app.
+# End to end: programs of each toolkit with the modules loaded talk to a mock Menu.app.
 set -u
 cd "$(dirname "$0")/.."
 ROOT=$PWD
@@ -8,7 +8,7 @@ OUT=$(mktemp -d "${TMPDIR:-/tmp}/gad-smoke.XXXXXX")
 mkdir -p "$OUT/modules" "$OUT/platformthemes" "$OUT/lib"
 cp obj/modules/libgtk-appmenu-do.so "$OUT/modules/"
 cp obj/platformthemes/*.so "$OUT/platformthemes/"
-cp obj/lib/libgad-qt-core.so obj/lib/libgad-egui*.so "$OUT/lib/"
+cp obj/lib/libgad-qt-core.so obj/lib/libgad-egui*.so obj/lib/libgad-java*.so "$OUT/lib/"
 export GTK_PATH=$OUT GTK_MODULES=gtk-appmenu-do
 export QT_PLUGIN_PATH=$OUT QT_QPA_PLATFORMTHEME=gad
 export GNUSTEP_USER_ROOT=$OUT/gs
@@ -111,7 +111,51 @@ check eguiribbon $OUT/wordcraft.server "title = Home"
 check eguiribbon $OUT/wordcraft.app "RUN engine.execute format.clear"
 DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
 check eguiother $OUT/othercraft.app "NO SERVER"
-unset GAD_PRELOAD
+
+# Java: a Swing program, with the default java and those named in GAD_JAVAS
+JAVAS="$(command -v java) ${GAD_JAVAS:-}"
+if command -v javac > /dev/null; then
+  export GAD_PRELOAD=$OUT/lib/libgad-java.so
+  mkdir "$OUT/classes"
+  javac -Xlint:-options --release 8 -d "$OUT/classes" tests/SwingApp.java || fail=1
+  number=0
+  for java in $JAVAS; do
+    number=$((number + 1))
+    for try in open toggle; do
+      name=java$number$try
+      # The module looks for the windows a window manager lists; there is none here.
+      printf '#!/bin/bash\n"%s/obj/client-list" & LIST=$!\n"%s" -cp "%s/classes" SwingApp "$1"\nkill $LIST\n' \
+        "$ROOT" "$java" "$OUT" > "$OUT/$name"
+      chmod +x "$OUT/$name"
+    done
+    run java$number java${number}open 0,0
+    S=$OUT/java${number}open.server
+    check java$number $S "keyEquivalent = o; keyEquivalentModifierMask = 1048576; state = 0; title = \"Open"
+    check java$number $S "keyEquivalent = l; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 1; title = Wrap"
+    check java$number $S "keyEquivalent = F5; .*title = Reload"
+    check java$number $S "enabled = 0;.*title = Save"
+    check java$number $S "isSeparator = 1"
+    check java$number $S "title = \"Bold & plain\""
+    check java$number $S "REFRESH {items = ("
+    check java$number $S "title = \"Recent 2\""
+    check java$number $S "title = \"Older 2\""
+    absent java$number $S "title = Extra;"
+    check java$number $OUT/java${number}open.app "NATURAL HEIGHT true"
+    check java$number $OUT/java${number}open.app "RUN Open.* HEIGHT 0 QUEUE true"
+    check java$number $OUT/java${number}open.app "PAIRS OPEN 0 FILLS true"
+    run java${number}toggle java${number}toggle 2,1
+    S=$OUT/java${number}toggle.server
+    check java${number}toggle $S "state = 1; title = Changed"
+    check java${number}toggle $S "enabled = 1;.*title = Save"
+    check java${number}toggle $S "title = Extra;"
+    LD_PRELOAD=$GAD_PRELOAD DISPLAY=:none "$java" -version > "$OUT/with" 2>&1
+    "$java" -version > "$OUT/without" 2>&1
+    cmp "$OUT/with" "$OUT/without" || { echo "FAIL [java$number]: a command says something else"; fail=1; }
+  done
+  unset GAD_PRELOAD
+else
+  echo "SKIP Java: no javac"
+fi
 
 [ -n "${GAD_KEEP:-}" ] && cp $OUT/gtk3-app.app $GAD_KEEP
 [ $fail = 0 ] && echo "PASS" || { tail -n 20 $OUT/*.server $OUT/*.app; }
