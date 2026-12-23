@@ -64,6 +64,11 @@ to the SYSTEM domain unless noted.
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
+  With the default `LayerSupport` set, applications are made in layers
+  (`BTLayeredStore`, `BTLayeredPrefix`, an experiment): files of a program are
+  then in several folders, so ask `BTPrefix` for `writableDirectory`,
+  `driveFolders` and `userName`, never build paths from `directory`.
+  `Layers/README.md` says how to try it.
 - `AppGarden/Windows/` is all of AppGarden that deals with Windows programs
   (Bottler's list, which Bottler installs). `gmake windows_programs=no`
   builds AppGarden without it (default yes, no on OpenBSD; `gmake clean`

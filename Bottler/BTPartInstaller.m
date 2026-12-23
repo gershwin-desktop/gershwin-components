@@ -242,6 +242,11 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
 
 - (BOOL)runScriptEntry:(NSString *)entry title:(NSString *)title inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
+    /* The script changes files itself, and would not find any in layers. */
+    if (![[prefix directory] isEqual:[prefix writableDirectory]]) {
+        return fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
+            NSLocalizedString(@"The required part \"%@\" cannot be installed here.", @"Error with a name"), title]);
+    }
     for (NSString *tool in @[@"cabextract", @"unzip"]) {
         if (BWToolPath(tool) == nil) {
             return fail(error, BTPartInstallerErrorTool, [NSString stringWithFormat:

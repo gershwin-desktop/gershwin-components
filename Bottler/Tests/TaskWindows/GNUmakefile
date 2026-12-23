@@ -16,7 +16,8 @@ ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 # "../../" path each object would be written outside obj/, where "make clean"
 # never removes it.
 vpath %.m ../.. ../../Launcher ../../../Libraries/CatalogTaskUI
-ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../Launcher -I../../../Libraries/CatalogTaskUI
+vpath %.c ../../Layers/Registry
+ADDITIONAL_INCLUDE_DIRS += -I../.. -I../../Launcher -I../../Layers/Registry -I../../../Libraries/CatalogTaskUI
 
 t_Question_OBJC_FILES = t_Question.m BTQuestion.m BTDownloadSize.m BTInstalledPrograms.m BTShortcut.m BTDocumentTypes.m \
 	BTRegistryText.m BTPartMatcher.m BTPartScript.m BTProgramFile.m
@@ -26,12 +27,13 @@ t_TaskProgress_OBJC_FILES = t_TaskProgress.m BTTaskProgress.m BWProgressEstimate
 
 INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
-	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTFolderLock.m BTDownload.m BWToolPath.m \
+	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTLayeredStore.m BTLayeredPrefix.m BTFolderLock.m BTDownload.m BWToolPath.m \
 	BTPartInstaller.m BTPartMatcher.m BTPartScript.m BTCatalogStore.m BTCatalog.m BTManifest.m \
 	BTYAMLReader.m BWCachedDownload.m
 t_TaskController_OBJC_FILES = t_TaskController.m BTStandInTask.m BTTaskController.m BTQuestion.m BTQuestionPanel.m BTTaskProgress.m \
 	BWProgressEstimate.m BWProgressPanel.m BWProgressRow.m BWLogWindowController.m \
 	BTTask.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
+t_TaskController_C_FILES = registry.c
 t_TaskController_TOOL_LIBS += -lgnustep-gui -lX11 -lcrypto -lz -lsqlite3
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

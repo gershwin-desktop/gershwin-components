@@ -6,6 +6,7 @@
 
 #import "BTPrefix.h"
 #import "BTRegistryText.h"
+#import "BTWineLinks.h"
 
 #include <dirent.h>
 #include <errno.h>
@@ -125,9 +126,24 @@ static BOOL removeFolderOfLinks(const char *path)
     return [_wineDirectory stringByAppendingPathComponent:@"bin/wineserver"];
 }
 
+- (NSString *)writableDirectory
+{
+    return _directory;
+}
+
+- (NSString *)userName
+{
+    return NSUserName();
+}
+
 - (NSString *)drive
 {
-    return [_directory stringByAppendingPathComponent:@"drive_c"];
+    return [[self writableDirectory] stringByAppendingPathComponent:@"drive_c"];
+}
+
+- (NSArray *)driveFolders
+{
+    return @[[self drive]];
 }
 
 #pragma mark - Processes
@@ -166,48 +182,68 @@ static BOOL removeFolderOfLinks(const char *path)
     return environment;
 }
 
-- (BOOL)prepareDrivesWithError:(NSError **)error
++ (NSString *)privateFolderNamed:(NSString *)name error:(NSError **)error
+{
+    NSString *base = [NSString stringWithFormat:@"/tmp/.bottler-%u", (unsigned)getuid()];
+    NSString *folder = [base stringByAppendingPathComponent:name];
+    if (!makePrivateFolder([base fileSystemRepresentation]) || !makePrivateFolder([folder fileSystemRepresentation])) {
+        failAt(error, [folder fileSystemRepresentation]);
+        return nil;
+    }
+    return folder;
+}
+
+- (NSString *)drivesFolderWithError:(NSError **)error
 {
     struct stat info;
-    const char *directory = [_directory fileSystemRepresentation];
+    const char *directory = [[self writableDirectory] fileSystemRepresentation];
     if (stat(directory, &info) != 0) {
-        return failAt(error, directory);
+        failAt(error, directory);
+        return nil;
     }
     /* Named the way Wine names the folder of its server. */
-    char base[64];
-    char drives[128];
-    char link[PATH_MAX];
-    snprintf(base, sizeof(base), "/tmp/.bottler-%u", (unsigned)getuid());
-    snprintf(drives, sizeof(drives), "%s/drives-%llx-%llx", base, (unsigned long long)info.st_dev,
-             (unsigned long long)info.st_ino);
-    if (!makePrivateFolder(base) || !makePrivateFolder(drives)) {
-        return failAt(error, base);
+    NSString *folder = [BTPrefix privateFolderNamed:[NSString stringWithFormat:@"drives-%llx-%llx",
+        (unsigned long long)info.st_dev, (unsigned long long)info.st_ino] error:error];
+    if (folder == nil) {
+        return nil;
     }
+    const char *drives = [folder fileSystemRepresentation];
+    char link[PATH_MAX];
     snprintf(link, sizeof(link), "%s/c:", drives);
-    if (!makeLink([[self drive] fileSystemRepresentation], link)) {
-        return failAt(error, link);
+    if (!makeLink([[_directory stringByAppendingPathComponent:@"drive_c"] fileSystemRepresentation], link)) {
+        failAt(error, link);
+        return nil;
     }
     snprintf(link, sizeof(link), "%s/z:", drives);
     if (!makeLink("/", link)) {
-        return failAt(error, link);
+        failAt(error, link);
+        return nil;
     }
-    NSString *place = [_directory stringByAppendingPathComponent:@"dosdevices"];
+    return folder;
+}
+
+- (BOOL)prepareDrivesWithError:(NSError **)error
+{
+    NSString *drives = [self drivesFolderWithError:error];
+    if (drives == nil) {
+        return NO;
+    }
+    NSString *place = [[self writableDirectory] stringByAppendingPathComponent:@"dosdevices"];
     const char *path = [place fileSystemRepresentation];
-    if ((!isLink(place) && !removeFolderOfLinks(path)) || !makeLink(drives, path)) {
+    if ((!isLink(place) && !removeFolderOfLinks(path)) || !makeLink([drives fileSystemRepresentation], path)) {
         return failAt(error, path);
     }
     return YES;
 }
 
-- (BOOL)createWithError:(NSError **)error
+/* Without a display, so nothing is shown.  arguments are those of Wine's
+   program that starts Windows. */
+- (BOOL)startWindowsWithArguments:(NSArray *)arguments error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *home = [NSTemporaryDirectory() stringByAppendingPathComponent:
         [NSString stringWithFormat:@"Bottler-%@", [[NSProcessInfo processInfo] globallyUniqueString]]];
-    /* Wine makes the drive only together with the links. */
-    if (![fm createDirectoryAtPath:[self drive] withIntermediateDirectories:YES attributes:nil error:error]
-        || ![self prepareDrivesWithError:error]
-        || ![fm createDirectoryAtPath:home withIntermediateDirectories:YES attributes:nil error:error]) {
+    if (![fm createDirectoryAtPath:home withIntermediateDirectories:YES attributes:nil error:error]) {
         return NO;
     }
     NSMutableDictionary *environment = [NSMutableDictionary dictionaryWithDictionary:
@@ -221,7 +257,7 @@ static BOOL removeFolderOfLinks(const char *path)
     [environment removeObjectForKey:@"WAYLAND_DISPLAY"];
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:[self winePath]];
-    [task setArguments:@[@"wineboot", @"-i"]];
+    [task setArguments:[@[@"wineboot"] arrayByAddingObjectsFromArray:arguments]];
     [task setEnvironment:environment];
     [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
     NSString *problem = nil;
@@ -236,19 +272,52 @@ static BOOL removeFolderOfLinks(const char *path)
     if (problem != nil) {
         return fail(error, problem);
     }
-    if ([task terminationStatus] != 0
-        || ![fm fileExistsAtPath:[_directory stringByAppendingPathComponent:@"system.reg"]]) {
-        return fail(error, NSLocalizedString(@"The Windows folder could not be prepared.", @"Error"));
+    NSString *registry = [[self writableDirectory] stringByAppendingPathComponent:@"system.reg"];
+    return ([task terminationStatus] == 0 && [fm fileExistsAtPath:registry])
+        || fail(error, NSLocalizedString(@"The Windows folder could not be prepared.", @"Error"));
+}
+
+- (BOOL)createWithError:(NSError **)error
+{
+    /* Wine makes the drive only together with the links. */
+    if (![[NSFileManager defaultManager] createDirectoryAtPath:[self drive] withIntermediateDirectories:YES
+                                                    attributes:nil error:error]
+        || ![self prepareDrivesWithError:error] || ![self startWindowsWithArguments:@[@"-i"] error:error]) {
+        return NO;
     }
     /* Otherwise Wine renews the folder at a start, through the links into
        the shared Wine. */
-    NSString *stamp = [_directory stringByAppendingPathComponent:@".update-timestamp"];
+    NSString *stamp = [[self writableDirectory] stringByAppendingPathComponent:@".update-timestamp"];
     return [@"disable\n" writeToFile:stamp atomically:YES encoding:NSUTF8StringEncoding error:error];
+}
+
+- (BOOL)restartWithError:(NSError **)error
+{
+    return [self startWindowsWithArguments:@[] error:error];
+}
+
+- (BOOL)prepareForStartWithError:(NSError **)error
+{
+    return [BTWineLinks pointPrefix:_directory atWine:_wineDirectory error:error]
+        && [self prepareDrivesWithError:error]
+        && [self useScreenScaleWithError:error];
+}
+
+- (BOOL)finishAfterEndWithError:(NSError **)error
+{
+    (void)error;
+    return YES;
+}
+
+- (BOOL)finishWithPersonalFolders:(NSDictionary *)pathsByName error:(NSError **)error
+{
+    return [BTWineLinks linkPrefix:_directory toWine:_wineDirectory error:error]
+        && [self linkPersonalFolders:pathsByName error:error];
 }
 
 - (BOOL)addUserSettings:(NSString *)text error:(NSError **)error
 {
-    NSString *path = [_directory stringByAppendingPathComponent:@"user.reg"];
+    NSString *path = [[self writableDirectory] stringByAppendingPathComponent:@"user.reg"];
     NSMutableData *settings = [NSMutableData dataWithContentsOfFile:path options:0 error:error];
     if (settings == nil) {
         return NO;
@@ -261,7 +330,7 @@ static BOOL removeFolderOfLinks(const char *path)
 {
     /* Wine's server holds this lock for as long as it runs. */
     struct stat info;
-    if (stat([_directory fileSystemRepresentation], &info) != 0) {
+    if (stat([[self writableDirectory] fileSystemRepresentation], &info) != 0) {
         return NO;
     }
     char path[128];
@@ -297,57 +366,73 @@ static BOOL removeFolderOfLinks(const char *path)
 {
     NSString *full = [path isAbsolutePath] ? path
         : [[[NSFileManager defaultManager] currentDirectoryPath] stringByAppendingPathComponent:path];
-    NSString *drive = [[self drive] stringByAppendingString:@"/"];
-    NSString *rest = [full hasPrefix:drive]
-        ? [@"C:/" stringByAppendingString:[full substringFromIndex:[drive length]]]
-        : [@"Z:" stringByAppendingString:full];
+    NSString *rest = [@"Z:" stringByAppendingString:full];
+    for (NSString *folder in [self driveFolders]) {
+        NSString *drive = [folder stringByAppendingString:@"/"];
+        if ([full hasPrefix:drive]) {
+            rest = [@"C:/" stringByAppendingString:[full substringFromIndex:[drive length]]];
+            break;
+        }
+    }
     return [rest stringByReplacingOccurrencesOfString:@"/" withString:@"\\"];
+}
+
+/* The entry of a folder with this name in any case, or nil. */
+static NSString *pathOfPart(NSString *part, NSString *folder)
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *path = [folder stringByAppendingPathComponent:part];
+    if ([fm fileExistsAtPath:path]) {
+        return path;
+    }
+    for (NSString *name in [fm contentsOfDirectoryAtPath:folder error:NULL]) {
+        if ([name caseInsensitiveCompare:part] == NSOrderedSame) {
+            return [folder stringByAppendingPathComponent:name];
+        }
+    }
+    return nil;
 }
 
 - (NSString *)pathForWindowsPath:(NSString *)windowsPath
 {
-    NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *path = nil;
     if ([windowsPath length] < 3 || [windowsPath characterAtIndex:1] != ':') {
         return nil;
     }
     unichar letter = [[windowsPath uppercaseString] characterAtIndex:0];
-    if (letter == 'C') {
-        path = [self drive];
-    } else if (letter == 'Z') {
-        path = @"/";
-    } else {
+    if (letter != 'C' && letter != 'Z') {
         return nil;
     }
+    /* Every folder that has the parts so far; what the first one has counts. */
+    NSArray *folders = letter == 'C' ? [self driveFolders] : @[@"/"];
     NSString *rest = [[windowsPath substringFromIndex:2] stringByReplacingOccurrencesOfString:@"\\"
                                                                                   withString:@"/"];
     for (NSString *part in [rest componentsSeparatedByString:@"/"]) {
         if ([part length] == 0 || [part isEqual:@"."]) {
             continue;
         }
-        NSString *next = [path stringByAppendingPathComponent:part];
-        if (![fm fileExistsAtPath:next]) {
-            next = nil;
-            for (NSString *name in [fm contentsOfDirectoryAtPath:path error:NULL]) {
-                if ([name caseInsensitiveCompare:part] == NSOrderedSame) {
-                    next = [path stringByAppendingPathComponent:name];
-                    break;
-                }
+        NSMutableArray *found = [NSMutableArray array];
+        for (NSString *folder in folders) {
+            NSString *path = pathOfPart(part, folder);
+            if (path != nil) {
+                [found addObject:path];
+            }
+            if ([folders count] > 1 && pathOfPart([@".wh." stringByAppendingString:part], folder) != nil) {
+                break;
             }
         }
-        if (next == nil) {
+        if ([found count] == 0) {
             return nil;
         }
-        path = next;
+        folders = found;
     }
-    return path;
+    return [folders objectAtIndex:0];
 }
 
 #pragma mark - Settings
 
 - (BOOL)setDotsPerInch:(unsigned int)dotsPerInch error:(NSError **)error
 {
-    NSString *path = [_directory stringByAppendingPathComponent:@"user.reg"];
+    NSString *path = [[self writableDirectory] stringByAppendingPathComponent:@"user.reg"];
     NSString *text = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:error];
     if (text == nil) {
         return NO;
@@ -394,7 +479,9 @@ static BOOL removeFolderOfLinks(const char *path)
     NSFileManager *fm = [NSFileManager defaultManager];
     for (NSString *name in [fm contentsOfDirectoryAtPath:folder error:NULL]) {
         if ([[[name pathExtension] lowercaseString] isEqual:@"lnk"]
-            || [[name lowercaseString] isEqual:@"desktop.ini"]) {
+            || [[name lowercaseString] isEqual:@"desktop.ini"]
+            /* In a layer: something of a lower one that was removed. */
+            || [name hasPrefix:@".wh."]) {
             continue;
         }
         NSString *path = [folder stringByAppendingPathComponent:name];
@@ -417,7 +504,7 @@ static BOOL removeFolderOfLinks(const char *path)
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *users = [[self drive] stringByAppendingPathComponent:@"users"];
-    NSString *home = [users stringByAppendingPathComponent:NSUserName()];
+    NSString *home = [users stringByAppendingPathComponent:[self userName]];
     if (![fm fileExistsAtPath:home]) {
         return fail(error, [NSString stringWithFormat:
             NSLocalizedString(@"The folder \"%@\" is missing.", @"Error with a path"), home]);

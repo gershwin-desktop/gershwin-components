@@ -7,6 +7,8 @@
 #import <Foundation/Foundation.h>
 #import "BTDownload.h"
 
+@class BTPrefix;
+
 extern NSString * const BTWineStoreErrorDomain;
 
 typedef NS_ENUM(NSInteger, BTWineStoreError) {
@@ -52,5 +54,14 @@ typedef NS_ENUM(NSInteger, BTWineStoreError) {
 - (NSArray *)changedFiles;
 /** Notes the present state of the Wine folder as the right one. */
 - (BOOL)writeRecordWithError:(NSError **)error;
+
+/** A fresh Windows to install a program in, whose files go into this folder. */
+- (BTPrefix *)freshPrefixInDirectory:(NSString *)directory error:(NSError **)error;
+/** What the Info.plist of a new application has to say about this store. */
+- (NSDictionary *)infoForNewApplication;
+/** The store that an application with this Info.plist was made with, or nil. */
++ (BTWineStore *)storeForApplicationInfo:(NSDictionary *)info;
+/** The Windows of the application whose Resources folder and Info.plist these are. */
+- (BTPrefix *)prefixInResources:(NSString *)resources info:(NSDictionary *)info error:(NSError **)error;
 
 @end

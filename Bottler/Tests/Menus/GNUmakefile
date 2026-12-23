@@ -24,7 +24,7 @@ t_MenuStream_OBJC_FILES = t_MenuStream.m BTMenuStream.m BTMenuAnswer.m BTMenuTit
 
 # Everything but BTWindowProcess, which asks an X server.
 t_MenuBridge_OBJC_FILES = t_MenuBridge.m BTMenuBridge.m BTMenuHelper.m BTMenuWindow.m BTMenuStream.m \
-	BTMenuAnswer.m BTMenuTitle.m BTPrefix.m BTRegistryText.m
+	BTMenuAnswer.m BTMenuTitle.m BTPrefix.m BTRegistryText.m BTWineLinks.m
 
 t_WindowsMenuFiles_OBJC_FILES = t_WindowsMenuFiles.m
 t_WindowsMenuFiles_TOOL_LIBS += -lcrypto

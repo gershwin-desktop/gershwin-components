@@ -6,7 +6,8 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 TOOL_NAME = BottlerLauncher
 
 vpath %.m .. ../../Libraries/CatalogTaskUI
-ADDITIONAL_INCLUDE_DIRS += -I.. -I../../Libraries/CatalogTaskUI
+vpath %.c ../Layers/Registry
+ADDITIONAL_INCLUDE_DIRS += -I.. -I../Layers/Registry -I../../Libraries/CatalogTaskUI
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
 BottlerLauncher_OBJC_FILES = \
@@ -20,6 +21,8 @@ BottlerLauncher_OBJC_FILES = \
 	BTMenuTitle.m \
 	BTMenuWindow.m \
 	BTWindowProcess.m \
+	BTLayeredPrefix.m \
+	BTLayeredStore.m \
 	BTPrefix.m \
 	BTRegistryText.m \
 	BTWineLinks.m \
@@ -27,6 +30,7 @@ BottlerLauncher_OBJC_FILES = \
 	BTDownload.m \
 	BTFolderLock.m \
 	BWToolPath.m
+BottlerLauncher_C_FILES = registry.c
 BottlerLauncher_TOOL_LIBS += -lcrypto -lm -lX11
 
 include $(GNUSTEP_MAKEFILES)/tool.make

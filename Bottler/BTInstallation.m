@@ -17,7 +17,6 @@
 #import "BTProgramFolder.h"
 #import "BTRegistryText.h"
 #import "BTShortcut.h"
-#import "BTWineLinks.h"
 #import "BTZipFile.h"
 
 NSString * const BTInstallationErrorDomain = @"io.github.gershwin-desktop.Bottler.Installation";
@@ -266,7 +265,7 @@ static NSSet *filesInPrefix(BTPrefix *prefix)
 {
     NSMutableSet *files = [NSMutableSet set];
     NSDirectoryEnumerator *all = [[NSFileManager defaultManager] enumeratorAtPath:
-        [[prefix directory] stringByAppendingPathComponent:@"drive_c"]];
+        [[prefix writableDirectory] stringByAppendingPathComponent:@"drive_c"]];
     NSString *path = nil;
     while ((path = [all nextObject]) != nil) {
         NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
@@ -284,7 +283,7 @@ static NSArray *registryTexts(BTPrefix *prefix)
 {
     NSMutableArray *texts = [NSMutableArray array];
     for (NSString *name in @[@"system.reg", @"user.reg"]) {
-        NSString *text = [NSString stringWithContentsOfFile:[[prefix directory] stringByAppendingPathComponent:name]
+        NSString *text = [NSString stringWithContentsOfFile:[[prefix writableDirectory] stringByAppendingPathComponent:name]
                                                    encoding:NSUTF8StringEncoding error:NULL];
         [texts addObject:text ?: @""];
     }
@@ -312,7 +311,7 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
 
 - (BTInstalledPrograms *)programsAddedTo:(BTPrefix *)prefix files:(NSSet *)before entries:(NSDictionary *)entries
 {
-    NSString *drive = [[prefix directory] stringByAppendingPathComponent:@"drive_c"];
+    NSString *drive = [[prefix writableDirectory] stringByAppendingPathComponent:@"drive_c"];
     NSMutableDictionary *shortcuts = [NSMutableDictionary dictionary];
     NSMutableDictionary *programs = [NSMutableDictionary dictionary];
     for (NSString *path in filesInPrefix(prefix)) {
@@ -385,7 +384,7 @@ static BOOL hasNewProgram(BTPrefix *prefix, NSSet *files, NSDictionary *entries)
     if ([added count] > 0) {
         return YES;
     }
-    NSString *drive = [[prefix directory] stringByAppendingPathComponent:@"drive_c"];
+    NSString *drive = [[prefix writableDirectory] stringByAppendingPathComponent:@"drive_c"];
     for (NSString *path in filesInPrefix(prefix)) {
         if ([files containsObject:path] || [path rangeOfString:@"/Start Menu/"].length == 0
             || ![[[path pathExtension] lowercaseString] isEqual:@"lnk"]) {
@@ -524,7 +523,7 @@ static NSString *installerInFolder(NSString *folder)
 /* A program that needs no installer gets a folder like an installed one. */
 - (NSString *)programFolderNamed:(NSString *)name inPrefix:(BTPrefix *)prefix
 {
-    return [[[prefix directory] stringByAppendingPathComponent:@"drive_c/Program Files"]
+    return [[[prefix writableDirectory] stringByAppendingPathComponent:@"drive_c/Program Files"]
         stringByAppendingPathComponent:[BTBundleWriter fileNameForName:name]];
 }
 
@@ -590,7 +589,7 @@ static NSString *nameOfProgram(BTProgramFile *file)
 static void removeShortcutsFromDesktop(BTPrefix *prefix)
 {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *desktop = [NSString stringWithFormat:@"%@/drive_c/users/%@/Desktop", [prefix directory], NSUserName()];
+    NSString *desktop = [NSString stringWithFormat:@"%@/drive_c/users/%@/Desktop", [prefix writableDirectory], [prefix userName]];
     for (NSString *name in [fm contentsOfDirectoryAtPath:desktop error:NULL]) {
         if ([[[name pathExtension] lowercaseString] isEqual:@"lnk"]) {
             [fm removeItemAtPath:[desktop stringByAppendingPathComponent:name] error:NULL];
@@ -603,7 +602,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     NSString *folder = [[prefix pathForWindowsPath:[choice program]] stringByDeletingLastPathComponent];
     BTProgramFolder *contents = [BTProgramFolder folderWithPath:folder error:error];
     NSArray *missing = [contents missingFilesWithWineFolder:
-        [[_store wineDirectory] stringByAppendingPathComponent:@"lib/wine"] prefix:[prefix directory] error:error];
+        [[_store wineDirectory] stringByAppendingPathComponent:@"lib/wine"] prefix:[prefix writableDirectory] error:error];
     [_missingFiles release];
     _missingFiles = [missing copy];
     return missing != nil;
@@ -630,7 +629,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         }
         for (BTDotNetRuntime *runtime in [BTDotNetRuntime runtimesOfProgramAtPath:
             [prefix pathForWindowsPath:[choice program]]]) {
-            if (![runtime isInstalledOnDrive:[[prefix directory] stringByAppendingPathComponent:@"drive_c"]]
+            if (![runtime isInstalledOnDrive:[[prefix writableDirectory] stringByAppendingPathComponent:@"drive_c"]]
                 && ![tried containsObject:[runtime wingetIdentifier]]) {
                 [tried addObject:[runtime wingetIdentifier]];
                 [parts addObject:[BTPartMatch matchWithTitle:[runtime title] winget:[runtime wingetIdentifier]
@@ -677,7 +676,6 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     }
     NSMutableDictionary *info = [NSMutableDictionary dictionary];
     [info setObject:[choice program] forKey:BTProgramKey];
-    [info setObject:[_store version] forKey:BTWineVersionKey];
     if (![choice isWindowProgram]) {
         [info setObject:@YES forKey:BTConsoleKey];
     }
@@ -716,10 +714,9 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
 
 - (BOOL)fillBundle:(BTBundleWriter *)writer error:(NSError **)error
 {
-    BTPrefix *prefix = [[[BTPrefix alloc] initWithDirectory:[writer windowsDirectory]
-                                              wineDirectory:[_store wineDirectory]] autorelease];
     [self tell:NSLocalizedString(@"Preparing Windows...", @"Installation status")];
-    if (![prefix createWithError:error]
+    BTPrefix *prefix = [_store freshPrefixInDirectory:[writer windowsDirectory] error:error];
+    if (prefix == nil
         || (_userSettings != nil && ![prefix addUserSettings:_userSettings error:error])
         || ![self goesOnWithError:error]) {
         return NO;
@@ -791,12 +788,14 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     [writer setName:name];
     removeShortcutsFromDesktop(prefix);
     NSString *resources = [[writer windowsDirectory] stringByDeletingLastPathComponent];
-    NSDictionary *info = [self infoForChoice:choice version:version prefix:prefix resources:resources error:error];
+    NSMutableDictionary *info = [NSMutableDictionary dictionaryWithDictionary:
+        [self infoForChoice:choice version:version prefix:prefix resources:resources error:error] ?: @{}];
+    BOOL hasInfo = [info count] > 0;
+    [info addEntriesFromDictionary:[_store infoForNewApplication]];
     NSString *iconFile = [prefix pathForWindowsPath:[choice iconPath]];
     NSData *icon = iconFile == nil ? nil : [BTIconFile PNGDataOfIcon:[choice iconIndex] inFile:iconFile];
-    return info != nil
-        && [BTWineLinks linkPrefix:[prefix directory] toWine:[_store wineDirectory] error:error]
-        && [prefix linkPersonalFolders:_personalFolders error:error]
+    return hasInfo
+        && [prefix finishWithPersonalFolders:_personalFolders error:error]
         && [writer writeInfo:info iconPNG:icon launcher:_launcherPath error:error]
         && [self goesOnWithError:error]
         && [writer finishWithError:error];

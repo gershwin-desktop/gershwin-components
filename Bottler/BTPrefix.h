@@ -27,12 +27,27 @@ extern NSString * const BTPrefixErrorDomain;
 @property (nonatomic, copy) NSArray *hiddenLibraries;
 - (NSString *)winePath;
 - (NSString *)wineServerPath;
+/** Where Wine's changes really are: its registry, and new files.  The directory unless in layers. */
+- (NSString *)writableDirectory;
+/** The folders that drive C: consists of, the one with the changes first. */
+- (NSArray *)driveFolders;
+/** Of the person, as Windows programs see it. */
+- (NSString *)userName;
 
 /** The given environment with what every Wine process here needs. */
 - (NSDictionary *)environmentWithBase:(NSDictionary *)base;
 
 /** Fills the folder with a fresh Windows; takes seconds. */
 - (BOOL)createWithError:(NSError **)error;
+/** Does what waits for the next start of Windows, such as replacing files that were in use. */
+- (BOOL)restartWithError:(NSError **)error;
+/** Before a program is started, and once the last one has ended. */
+- (BOOL)prepareForStartWithError:(NSError **)error;
+- (BOOL)finishAfterEndWithError:(NSError **)error;
+/** What makes a Windows folder that a program was installed in ready for its application. */
+- (BOOL)finishWithPersonalFolders:(NSDictionary *)pathsByName error:(NSError **)error;
+/** Moves what is in a folder of Windows to the person's own, and removes it. */
+- (BOOL)emptyFolder:(NSString *)folder into:(NSString *)personal error:(NSError **)error;
 /** Adds a section in the form of Wine's user.reg; only while nothing runs in the folder. */
 - (BOOL)addUserSettings:(NSString *)text error:(NSError **)error;
 
@@ -74,6 +89,10 @@ extern NSString * const BTPrefixErrorDomain;
  * and go to the Trash with it.
  */
 - (BOOL)linkPersonalFolders:(NSDictionary *)pathsByName error:(NSError **)error;
+/** A folder of this name for temporary files that only this person can change; nil when it cannot be had. */
++ (NSString *)privateFolderNamed:(NSString *)name error:(NSError **)error;
+/** The folder in /tmp that has the drives, which is made; nil when it cannot be had. */
+- (NSString *)drivesFolderWithError:(NSError **)error;
 /** Windows folder name -> path for the person using this computer. */
 + (NSDictionary *)personalFolders;
 

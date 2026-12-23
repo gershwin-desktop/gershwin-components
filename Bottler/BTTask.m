@@ -8,6 +8,7 @@
 #import "BTBundleWriter.h"
 #import "BTCatalogStore.h"
 #import "BTFontRules.h"
+#import "BTLayeredStore.h"
 #import "BTTestedPrograms.h"
 
 static NSError *errorWithText(NSString *text)
@@ -129,8 +130,16 @@ static NSDictionary *wine(void)
     return [NSDictionary dictionaryWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"Wine" ofType:@"plist"]];
 }
 
+/* The default names a folder made by Layers/make-support.sh, to try new
+   applications in layers. */
 static BTWineStore *wineStore(void)
 {
+    NSString *support = [[NSUserDefaults standardUserDefaults] stringForKey:@"LayerSupport"];
+    if (support != nil) {
+        return [[[BTLayeredStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
+                                                  version:[wine() objectForKey:@"Version"]
+                                                  support:support] autorelease];
+    }
     return [[[BTWineStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
                                            version:[wine() objectForKey:@"Version"]] autorelease];
 }

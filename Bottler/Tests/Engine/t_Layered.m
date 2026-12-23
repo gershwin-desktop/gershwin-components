@@ -1,0 +1,154 @@
+/* t_Layered.m - applications in layers: the shared Windows is made once, an
+   application keeps only what its installer added, and what the person
+   changes stays outside of both; with a script in the place of the loader.
+
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+#import "BTTestFolder.h"
+#import "BTTestIcons.h"
+#import "BTTestShortcut.h"
+#import "Testing.h"
+#import "BTBundleKeys.h"
+#import "BTInstallation.h"
+#import "BTLayeredPrefix.h"
+#import "BTLayeredStore.h"
+
+/* Writes where the real one would: into the first layer of the last folder. */
+static NSString * const script =
+    @"#!/bin/sh\n"
+    @"layer=$(awk '/^folder/ { getline; first = substr($0, 7) } END { print first }' \"$LAYERED_FOLDERS\")\n"
+    @"cd \"$layer\" || exit 9\n"
+    @"echo \"$USER $LAYERED_FOLDERS_OUTSIDE_USER $@\" >> \"$TEST_ROOT/calls\"\n"
+    @"if [ \"$2\" = -i ]; then\n"
+    @"    mkdir -p drive_c/windows \"drive_c/users/User/Documents\"\n"
+    @"    printf 'WINE REGISTRY Version 2\\n\\n[Software\\\\\\\\Base] 1\\n\"A\"=\"1\"\\n' > system.reg\n"
+    @"    cp system.reg user.reg; cp system.reg userdef.reg\n"
+    @"fi\n"
+    @"[ \"$1\" = wineboot ] && exit 0\n"
+    @"mkdir -p \"drive_c/Program Files\" drive_c/users/User/Documents\n"
+    @"cp -R \"$TEST_ROOT/brings/.\" \"drive_c/Program Files/\"\n"
+    @"menu='drive_c/ProgramData/Microsoft/Windows/Start Menu/Programs'; mkdir -p \"$menu\"\n"
+    @"cp \"$TEST_ROOT/menu/Pad.lnk\" \"$menu/\"\n"
+    @"echo sample > drive_c/users/User/Documents/sample.txt\n"
+    @": > drive_c/users/User/Documents/.wh.gone\n"
+    @"printf '\\n[Software\\\\\\\\Microsoft\\\\\\\\Windows\\\\\\\\CurrentVersion\\\\\\\\Uninstall\\\\\\\\Pad] 1\\n\"DisplayName\"=\"Pad\"\\n' >> system.reg\n"
+    @"exit 0\n";
+
+static NSString *root;
+
+static NSString *putProgram(NSString *folder, NSString *name, NSString *text)
+{
+    NSString *path = putFile(folder, name, text);
+    chmod([path fileSystemRepresentation], 0755);
+    return path;
+}
+
+static BOOL contains(NSString *path, NSString *text)
+{
+    return [readFile(path) rangeOfString:text].length > 0;
+}
+
+int main(void)
+{
+    NSAutoreleasePool *pool = [NSAutoreleasePool new];
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSError *error = nil;
+    root = newTestFolder();
+    setenv("DISPLAY", ":999", 0);
+    NSString *support = [root stringByAppendingPathComponent:@"Layers"];
+    NSString *directory = [root stringByAppendingPathComponent:@"Support"];
+    BTLayeredStore *store = [[[BTLayeredStore alloc] initWithDirectory:directory version:@"1" support:support] autorelease];
+    PASS(![store isInstalled] && ![store installParts:nil progress:nil error:&error]
+         && [[error localizedDescription] rangeOfString:support].length > 0, "a missing folder is named");
+
+    putWine([store wineDirectory]);
+    putProgram(support, @"bin/wine", [script stringByReplacingOccurrencesOfString:@"$TEST_ROOT" withString:root]);
+    putProgram(support, @"bin/wineserver", @"#!/bin/sh\nexit 0\n");
+    putFile(support, @"loader", @"");
+    putFile(support, @"layers.conf", @"root /x\n");
+    PASS([store isInstalled] && [[store changedFiles] count] == 0, "a complete one can be used");
+
+    NSString *calls = [root stringByAppendingPathComponent:@"calls"];
+    NSString *base = [store baseFolderWithError:&error];
+    PASS_EQUAL(base, [directory stringByAppendingPathComponent:@"Base/1"], "the shared Windows is made");
+    PASS([[readFile(calls) componentsSeparatedByString:@"\n"] count] == 3, "with a second start that ends what waits for one");
+    PASS(contains(calls, [NSString stringWithFormat:@"User %@ wineboot -i", NSUserName()]),
+         "under a name everyone can use, which programs outside do not get");
+    PASS([fm fileExistsAtPath:[base stringByAppendingPathComponent:@"system.reg"]]
+         && [[fm contentsOfDirectoryAtPath:[base stringByDeletingLastPathComponent] error:NULL]
+             containsObject:@".making"] == NO, "nothing else is left");
+    NSString *before = readFile(calls);
+    PASS([[store baseFolderWithError:&error] isEqual:base] && [readFile(calls) isEqual:before], "once only");
+
+    putFile(root, @"launcher", @"launcher");
+    putFile(root, @"WindowsMenus/MenuHelper64.exe", @"helper");
+    [BTTestPE(@{}) writeToFile:[root stringByAppendingPathComponent:@"setup.exe"] atomically:YES];
+    putFile(root, @"brings/Pad/x", @"");
+    [testProgramWithIcons(@[@1]) writeToFile:[root stringByAppendingPathComponent:@"brings/Pad/pad.exe"] atomically:YES];
+    putFile(root, @"menu/Pad.lnk", @"");
+    [makeShortcut(@"C:\\Program Files\\Pad\\pad.exe", @"C:\\Program Files\\Pad", nil, nil, 0, YES)
+        writeToFile:[root stringByAppendingPathComponent:@"menu/Pad.lnk"] atomically:YES];
+    BTInstallation *pad = [[[BTInstallation alloc] initWithPath:[root stringByAppendingPathComponent:@"setup.exe"]
+        store:store launcherPath:[root stringByAppendingPathComponent:@"launcher"]] autorelease];
+    [pad setPersonalFolders:@{ @"Documents": [root stringByAppendingPathComponent:@"Documents"] }];
+    [pad setFolder:[root stringByAppendingPathComponent:@"Applications"]];
+    [pad setUserSettings:@"\n[Software\\\\Font]\n\"F\"=\"1\"\n"];
+    NSString *path = [pad runWithError:&error];
+    PASS_EQUAL([path lastPathComponent], @"Pad.app", "a program is installed: %s", [[error localizedDescription] UTF8String]);
+    NSString *resources = [path stringByAppendingPathComponent:@"Resources"];
+    NSString *layer = [resources stringByAppendingPathComponent:@"Windows"];
+    PASS_EQUAL([[fm contentsOfDirectoryAtPath:layer error:NULL] sortedArrayUsingSelector:@selector(compare:)],
+               (@[@"drive_c", @"system.diff", @"user.diff", @"userdef.diff"]), "the application has only what is new");
+    PASS(contains([layer stringByAppendingPathComponent:@"system.diff"], @"\\\\Pad]")
+         && !contains([layer stringByAppendingPathComponent:@"system.diff"], @"\\\\Base]")
+         && contains([layer stringByAppendingPathComponent:@"user.diff"], @"\\\\Font]"), "of the registry too");
+    PASS([fm fileExistsAtPath:[resources stringByAppendingPathComponent:@"Run"]] == NO
+         && [fm fileExistsAtPath:[resources stringByAppendingPathComponent:@"Run.layers"]] == NO, "no helper file stays");
+    PASS([[fm contentsOfDirectoryAtPath:[root stringByAppendingPathComponent:@"Documents"] error:NULL] isEqual:@[@"sample.txt"]],
+         "a document of the installer is the person's");
+
+    NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:[resources stringByAppendingPathComponent:@"Info.plist"]];
+    PASS([[BTWineStore storeForApplicationInfo:info] isKindOfClass:[BTLayeredStore class]]
+         && ![[BTWineStore storeForApplicationInfo:@{ BTWineVersionKey: @"1" }] isKindOfClass:[BTLayeredStore class]]
+         && [BTWineStore storeForApplicationInfo:@{}] == nil, "an application knows how it was made");
+    NSArray *lower = @[layer, base];
+    NSString *personal = [root stringByAppendingPathComponent:@"Personal/1"];
+    NSString *changes = [personal stringByAppendingPathComponent:@"Changes"];
+    BTLayeredPrefix *prefix = [[[BTLayeredPrefix alloc] initWithDirectory:[personal stringByAppendingPathComponent:@"Windows"]
+        layers:[@[changes] arrayByAddingObjectsFromArray:lower] support:support] autorelease];
+    PASS([prefix joinLayersWithError:&error], "it can be started");
+    NSString *whole = [changes stringByAppendingPathComponent:@"system.reg"];
+    PASS(contains(whole, @"\\\\Pad]") && contains(whole, @"\\\\Base]"), "with the registry of all layers");
+    NSString *drives = [prefix drivesFolderWithError:&error];
+    PASS_EQUAL(readFile([personal stringByAppendingPathComponent:@"Windows.layers"]),
+               ([NSString stringWithFormat:@"root /x\nfolder %@/Windows/dosdevices\nlayer %@\nfolder %@/Windows\nlayer %@\nlayer %@\nlayer %@\n",
+                 personal, drives, personal, changes, layer, base]), "and the list of them");
+    PASS_EQUAL(linkAt([drives stringByAppendingString:@"/c:"]),
+               [personal stringByAppendingPathComponent:@"Windows/drive_c"], "drive C is all of them");
+
+    NSString *program = [layer stringByAppendingPathComponent:@"drive_c/Program Files/Pad/pad.exe"];
+    PASS_EQUAL([prefix pathForWindowsPath:@"C:\\program files\\PAD\\pad.exe"], program, "a file is found in a lower layer");
+    PASS_EQUAL([prefix windowsPathForPath:program], @"C:\\Program Files\\Pad\\pad.exe", "and the other way");
+    NSString *mine = putFile(changes, @"drive_c/Program Files/Pad/pad.exe", @"newer");
+    PASS_EQUAL([prefix pathForWindowsPath:@"C:\\Program Files\\Pad\\pad.exe"], mine, "the person's comes first");
+    [fm removeItemAtPath:mine error:NULL];
+    putFile(changes, @"drive_c/Program Files/Pad/.wh.pad.exe", @"");
+    PASS([prefix pathForWindowsPath:@"C:\\Program Files\\Pad\\pad.exe"] == nil, "what the person removed is gone");
+
+    [[readFile(whole) stringByAppendingString:@"\n[Software\\\\Mine] 1\n\"M\"=\"1\"\n"] writeToFile:whole atomically:YES
+        encoding:NSUTF8StringEncoding error:NULL];
+    PASS([prefix finishAfterEndWithError:&error] && ![fm fileExistsAtPath:whole], "after the end only the changes stay");
+    NSString *kept = [changes stringByAppendingPathComponent:@"system.diff"];
+    PASS(contains(kept, @"\\\\Mine]") && !contains(kept, @"\\\\Pad]"), "those of the person alone");
+    PASS([prefix joinLayersWithError:&error] && contains(whole, @"\\\\Mine]"), "and are there at the next start");
+    [[readFile(whole) stringByAppendingString:@"\n[Software\\\\Late] 1\n\"L\"=\"1\"\n"] writeToFile:whole atomically:YES
+        encoding:NSUTF8StringEncoding error:NULL];
+    PASS([prefix joinLayersWithError:&error] && contains(whole, @"\\\\Late]") && contains(kept, @"\\\\Late]"),
+         "as is what a crash of the computer left");
+
+    [fm removeItemAtPath:root error:NULL];
+    [pool release];
+    return 0;
+}

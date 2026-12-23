@@ -15,7 +15,6 @@
 #import "BTMenuBridge.h"
 #import "BTMenuKeys.h"
 #import "BTPrefix.h"
-#import "BTWineLinks.h"
 #import "BTWineStore.h"
 
 #include <errno.h>
@@ -271,30 +270,20 @@ static int run(BTDesktopRequests *requests)
     NSBundle *bundle = [NSBundle mainBundle];
     NSDictionary *info = [bundle infoDictionary];
     NSString *program = [info objectForKey:BTProgramKey];
-    NSString *version = [info objectForKey:BTWineVersionKey];
-    if (program == nil || version == nil) {
+    BTWineStore *store = [BTWineStore storeForApplicationInfo:info];
+    if (program == nil || store == nil) {
         return fail(NSLocalizedString(@"This application is damaged.", @"Error"));
     }
-    BTWineStore *store = [[[BTWineStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
-                                                         version:version] autorelease];
     /* A program that replaces a system file could have changed the one all
        applications share. */
     if (![store isInstalled] || [[store changedFiles] count] > 0) {
         return fail(NSLocalizedString(@"The software needed for Windows programs is missing or damaged. "
                                       @"Open Bottler to install it again.", @"Error"));
     }
-    BTPrefix *prefix = [[[BTPrefix alloc]
-        initWithDirectory:[[bundle resourcePath] stringByAppendingPathComponent:BTWindowsFolderName]
-            wineDirectory:[store wineDirectory]] autorelease];
-    [prefix setHiddenLibraries:[info objectForKey:BTHiddenLibrariesKey]];
     NSError *error = nil;
-    if (![BTWineLinks pointPrefix:[prefix directory] atWine:[store wineDirectory] error:&error]) {
-        return fail([error localizedDescription]);
-    }
-    if (![prefix prepareDrivesWithError:&error]) {
-        return fail([error localizedDescription]);
-    }
-    if (![prefix useScreenScaleWithError:&error]) {
+    BTPrefix *prefix = [store prefixInResources:[bundle resourcePath] info:info error:&error];
+    [prefix setHiddenLibraries:[info objectForKey:BTHiddenLibrariesKey]];
+    if (prefix == nil || ![prefix prepareForStartWithError:&error]) {
         return fail([error localizedDescription]);
     }
 
@@ -340,6 +329,9 @@ static int run(BTDesktopRequests *requests)
     int result = [running runWithArguments:[arguments subarrayWithRange:NSMakeRange(1, [arguments count] - 1)]
                                   requests:requests];
     [menus stop];
+    if (![prefix finishAfterEndWithError:&error]) {
+        return fail([error localizedDescription]);
+    }
     return result;
 }
 

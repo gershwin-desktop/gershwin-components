@@ -5,7 +5,10 @@
  */
 
 #import "BTWineStore.h"
+#import "BTBundleKeys.h"
 #import "BTFolderLock.h"
+#import "BTLayeredStore.h"
+#import "BTPrefix.h"
 #import "BWToolPath.h"
 
 #include <errno.h>
@@ -157,6 +160,39 @@ static long long nanosecondsOfChange(const struct stat *info)
     free(line);
     fclose(file);
     return changed;
+}
+
+#pragma mark - Applications
+
+- (BTPrefix *)freshPrefixInDirectory:(NSString *)directory error:(NSError **)error
+{
+    BTPrefix *prefix = [[[BTPrefix alloc] initWithDirectory:directory wineDirectory:[self wineDirectory]] autorelease];
+    return [prefix createWithError:error] ? prefix : nil;
+}
+
+- (NSDictionary *)infoForNewApplication
+{
+    return @{ BTWineVersionKey: _version };
+}
+
++ (BTWineStore *)storeForApplicationInfo:(NSDictionary *)info
+{
+    NSString *version = [info objectForKey:BTWineVersionKey];
+    NSString *support = [info objectForKey:BTLayerSupportKey];
+    if (version == nil) {
+        return nil;
+    }
+    return support != nil
+        ? [[[BTLayeredStore alloc] initWithDirectory:[self defaultDirectory] version:version support:support] autorelease]
+        : [[[BTWineStore alloc] initWithDirectory:[self defaultDirectory] version:version] autorelease];
+}
+
+- (BTPrefix *)prefixInResources:(NSString *)resources info:(NSDictionary *)info error:(NSError **)error
+{
+    (void)info;
+    (void)error;
+    return [[[BTPrefix alloc] initWithDirectory:[resources stringByAppendingPathComponent:BTWindowsFolderName]
+                                  wineDirectory:[self wineDirectory]] autorelease];
 }
 
 #pragma mark - Installation

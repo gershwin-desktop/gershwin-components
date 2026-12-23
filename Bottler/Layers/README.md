@@ -1,6 +1,7 @@
 # Layers for Windows programs (experiment)
 
-Undecided whether Bottler will use it; `Bottler` itself does not build it.
+Undecided whether Bottler will use it. Bottler makes applications in layers only
+when told to, see "Trying it with Bottler".
 
 - `Loader/`: a Linux program without a C library (`make`, x86_64 and aarch64).
   It runs Wine with the libraries of one folder tree only, and with folders
@@ -33,6 +34,9 @@ Undecided whether Bottler will use it; `Bottler` itself does not build it.
   libraries: sound, media, name lookup, an encrypted connection, printing,
   OpenGL and Direct3D 11.
 
+- `make-support.sh FOLDER`: writes the start scripts and the common part of the
+  list of layers beside the loader and the tree.
+
 Whoever starts a Windows program sets its text size from `GSScaleFactor`
 first (`-[BTPrefix useScreenScaleWithError:]`), with layers too.
 
@@ -48,3 +52,25 @@ time. A layer cannot carry the mark `.wh..wh..opq` in its top folder.
 
 End the recording of a layer with one more start of Wine: files in use are
 replaced at the next restart of Windows, and every layer above would do it again.
+
+## Trying it with Bottler
+
+There is no download yet. A folder needs `loader`, `tree` (from
+`collect-libraries.py`, with Wine in `tree/opt/wine`) and `tree/sites`; then
+
+    sh make-support.sh /FOLDER
+    defaults write io.github.gershwin-desktop.Bottler LayerSupport /FOLDER
+
+and every new application is made in layers. Applications made before, and all
+after `defaults delete ... LayerSupport`, work as they did.
+
+What is where, below `Bottler` in the person's Application Support:
+
+- `Base/VERSION`: Windows without a program, made once and shared.
+- `Resources/Windows` in the application: what the installer added.
+- `Personal/IDENTIFIER/Changes`: what the person and the program changed.
+
+`BTLayeredPrefix` joins them before a start and keeps only the difference of the
+registry afterwards. Still open: parts that winetricks installs are refused,
+since that script changes files itself; an application that uses the network
+while it is installed takes root certificates of this computer with it.

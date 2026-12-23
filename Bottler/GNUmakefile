@@ -32,6 +32,8 @@ Bottler_OBJC_FILES = \
 	BTInstallation.m \
 	BTInstalledPrograms.m \
 	BTInstallerRun.m \
+	BTLayeredPrefix.m \
+	BTLayeredStore.m \
 	BTListController.m \
 	BTListFilter.m \
 	BTListNames.m \
@@ -61,10 +63,12 @@ Bottler_OBJC_FILES = \
 	BTZipFile.m \
 	Launcher/BTWindowProcess.m
 
+Bottler_C_FILES = Layers/Registry/registry.c
+
 # The build-tree directory comes first so an uninstalled build links the
 # library it was built with; only the linker flags come before the system's
 # own directories.
-ADDITIONAL_INCLUDE_DIRS += -ILauncher -I../Libraries/CatalogTaskUI
+ADDITIONAL_INCLUDE_DIRS += -ILauncher -ILayers/Registry -I../Libraries/CatalogTaskUI
 ADDITIONAL_LDFLAGS += -L../Libraries/CatalogTaskUI/obj
 ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3 -lX11
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra

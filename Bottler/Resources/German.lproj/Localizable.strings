@@ -195,6 +195,8 @@
 
 /* A finished application when it starts */
 "This application is damaged." = "Dieses Programm ist beschädigt.";
+"The settings of the Windows program cannot be used: %s." = "Die Einstellungen des Windows-Programms können nicht verwendet werden: %s.";
+"The software needed for Windows programs is not in \"%@\"." = "Die Software für Windows-Programme ist nicht in „%@“ enthalten.";
 "The software needed for Windows programs is missing or damaged. Open Bottler to install it again." = "Die Software für Windows-Programme fehlt oder ist beschädigt. Öffnen Sie Bottler, um sie erneut zu installieren.";
 "The program \"%@\" is missing." = "Das Programm „%@“ fehlt.";
 
