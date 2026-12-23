@@ -26,6 +26,7 @@ extern NSString * const BTManifestErrorDomain;
     NSArray *_packageDependencies;
     NSArray *_successCodes;
     NSArray *_refusedArchitectures;
+    NSString *_releaseDate;
 }
 
 /** "x64", "x86", "arm64", "arm" or "neutral". */
@@ -60,6 +61,8 @@ extern NSString * const BTManifestErrorDomain;
 @property (nonatomic, readonly) NSString *productCode;
 /** winget ids. */
 @property (nonatomic, readonly) NSArray *packageDependencies;
+/** Such as "2026-12-23", or nil. */
+@property (nonatomic, readonly) NSString *releaseDate;
 /** Exit codes besides 0 that mean success, as NSNumber. */
 @property (nonatomic, readonly) NSArray *successCodes;
 /** NO for Store packages, fonts, web applications and ARM programs. */

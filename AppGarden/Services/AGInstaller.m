@@ -246,6 +246,7 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
       if ([catalog appNamed:name] == nil)
         [registry removeEntryForName:name];
     }
+  [installed addObjectsFromArray:[_appSource installedAppsInCatalog:catalog]];
   return installed;
 }
 

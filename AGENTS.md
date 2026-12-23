@@ -269,7 +269,8 @@ to the SYSTEM domain unless noted.
   headless, no Wine and no network.
 - `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
   programs AppGarden shows and in what order, search, what Bottler is asked
-  for, installed ones) and `t_AGWindowsIcons` (which icon a program gets,
+  for, installed ones, also those from a file, and the rows of the detail
+  page) and `t_AGWindowsIcons` (which icon a program gets,
   checksums, rejected and unusable pictures): `gmake`, then run `./obj/t_*`,
   headless, no network.
 - `Bottler/Tests/List/`: the window with the list of Windows programs:
