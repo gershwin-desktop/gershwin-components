@@ -425,6 +425,7 @@ int main(void)
     /* --- with no player at all --- */
     [hub shutdown];
     [restartedConnection registerName:nil];
+    [[restartedConnection receivePort] invalidate];
     [restartedConnection invalidate];
     [restartedConnection release];
     [restarted release];
