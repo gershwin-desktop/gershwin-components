@@ -225,6 +225,7 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
     }
 
   NSSet<NSString *> *failed = [NSSet setWithArray:[tested failedIdentifiers]];
+  NSSet<NSString *> *working = [NSSet setWithArray:[tested workingIdentifiers]];
   BTListNames *names = [[BTListNames alloc] initWithEntries:[list programs]];
   NSMutableArray<AGApp *> *apps = [NSMutableArray arrayWithArray:[catalog apps]];
   for (BTCatalogEntry *entry in [list programs])
@@ -261,7 +262,8 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
           AGWindowsApp *app = [[AGWindowsApp alloc]
               initWithIdentifier:identifier displayName:[names nameForEntry:entry] maker:maker
                          summary:[BTListNames hintForEntry:entry] keywords:keywords
-                taggedOpenSource:AGIsTaggedOpenSource(entry)];
+                taggedOpenSource:AGIsTaggedOpenSource(entry)
+                          tested:[working containsObject:identifier]];
           if (app != nil)
             {
               [app takeDescription:[descriptions descriptionForEntry:entry]

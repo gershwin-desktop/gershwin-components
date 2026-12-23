@@ -56,7 +56,9 @@ to the SYSTEM domain unless noted.
   every application (it ends Wine with the program and answers the
   desktop). `WINDOWS-APPS-PLAN.md` holds the plan and what was measured.
   `Resources/TestedPrograms.plist` holds settings single programs need, only
-  what our own test with and without them confirmed (`BTTestedPrograms`).
+  what our own test with and without them confirmed (`BTTestedPrograms`),
+  and which programs opened their window without any (`Works`): AppGarden
+  lists these first.
   `Resources/Fonts.plist` says which font of the desktop stands in for
   which font of Windows, in every new application (`BTFontRules`).
   Never put a file named like `c:` into an application: Foundation drops

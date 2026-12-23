@@ -30,6 +30,7 @@ NSString *const AGWindowsCategory = @"Windows";
                            summary:(NSString *)summary
                           keywords:(NSArray<NSString *> *)keywords
                   taggedOpenSource:(BOOL)taggedOpenSource
+                            tested:(BOOL)tested
 {
   if ([identifier length] == 0 || [displayName length] == 0)
     {
@@ -44,6 +45,7 @@ NSString *const AGWindowsCategory = @"Windows";
       _summary = [summary copy];
       _keywords = [keywords copy];
       _taggedOpenSource = taggedOpenSource;
+      _tested = tested;
       _categories = @[ AGWindowsCategory ];
       _authors = @[ [[AGAuthor alloc] initWithName:maker url:nil] ];
       _links = @[];
@@ -55,7 +57,11 @@ NSString *const AGWindowsCategory = @"Windows";
 
 - (NSInteger)listGroup
 {
-  return _taggedOpenSource ? 2 : 1;
+  if (_taggedOpenSource)
+    {
+      return 3;
+    }
+  return _tested ? 1 : 2;
 }
 
 - (NSString *)sourceMark

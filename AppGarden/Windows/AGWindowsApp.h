@@ -26,7 +26,8 @@ extern NSString *const AGWindowsCategory;
                              maker:(NSString *)maker
                            summary:(NSString *)summary
                           keywords:(NSArray<NSString *> *)keywords
-                  taggedOpenSource:(BOOL)taggedOpenSource;
+                  taggedOpenSource:(BOOL)taggedOpenSource
+                            tested:(BOOL)tested;
 
 @property (nonatomic, copy, readonly) NSString *identifier;
 
@@ -34,6 +35,10 @@ extern NSString *const AGWindowsCategory;
    all others, since most have a version for this system. Many open programs
    carry no such tag, so NO means "not known". */
 @property (nonatomic, readonly) BOOL taggedOpenSource;
+
+/* It worked in our own test. Such programs come before all others, except
+   for those tagged as open source. */
+@property (nonatomic, readonly, getter=isTested) BOOL tested;
 
 @property (nonatomic, copy, readonly) NSString *name;
 @property (nonatomic, copy, readonly) NSString *displayName;

@@ -80,7 +80,11 @@ int main(void)
   makeApplication(dir, @"Bottler.app", @{ @"NSExecutable": @"Bottler" });
   NSString *testedPath = [bottler stringByAppendingPathComponent: @"Resources/TestedPrograms.plist"];
   [@{ @"Broken.Pad": @{ @"Fails": @"YES", @"Reason": @"Stops.", @"ProgramVersion": @"1.0",
-                        @"WineVersion": @"11.0", @"Date": @"2026-12-23" } }
+                        @"WineVersion": @"11.0", @"Date": @"2026-12-23" },
+     @"Acme.Ledger": @{ @"Works": @"YES", @"ProgramVersion": @"1.0",
+                        @"WineVersion": @"11.0", @"Date": @"2026-12-23" },
+     @"Other.Ledger": @{ @"Works": @"YES", @"ProgramVersion": @"1.0",
+                         @"WineVersion": @"11.0", @"Date": @"2026-12-23" } }
       writeToFile: testedPath atomically: YES];
   AGCatalog *feed = [[[AGCatalog alloc]
       initWithApps: @[ feedApp(@"Zebra_Studio", @"zebra-studio/zebra"), feedApp(@"Draw", @"Some/Draw") ]
@@ -138,8 +142,8 @@ int main(void)
     }];
     PASS(calls == 1, "the stored list is enough");
     PASS_EQUAL([[all apps] valueForKey: @"displayName"],
-               (@[ @"Draw", @"Zebra Studio", @"Books", @"Draw", @"Ledger (Acme)", @"Aardvark", @"Ledger (Other)" ]),
-               "Windows programs follow all others, those tagged as open source last");
+               (@[ @"Draw", @"Zebra Studio", @"Ledger (Acme)", @"Books", @"Draw", @"Aardvark", @"Ledger (Other)" ]),
+               "Windows programs follow all others: tested ones first, those tagged as open source last");
     PASS([[all categories] containsObject: AGWindowsCategory]
          && [[all appsInCategory: AGWindowsCategory] count] == 5, "they have a category");
     PASS_EQUAL([[all appsToDiscover] valueForKey: @"displayName"], (@[ @"Draw", @"Zebra Studio" ]),
@@ -189,7 +193,7 @@ int main(void)
 
   START_SET("installing")
     AGWindowsApp *app = [[[AGWindowsApp alloc] initWithIdentifier: @"Acme.Ledger" displayName: @"Ledger"
-        maker: @"Acme" summary: @"Acme" keywords: @[] taggedOpenSource: NO] autorelease];
+        maker: @"Acme" summary: @"Acme" keywords: @[] taggedOpenSource: NO tested: NO] autorelease];
     PASS([AGDownloadResolver kindForApp: app architecture: @"x86_64" payload: NULL]
          == AGDownloadKindOtherApplication, "nothing is downloaded by AppGarden");
     PASS_EQUAL([app installingApplication], @"Bottler", "Bottler installs it");
@@ -197,7 +201,7 @@ int main(void)
                (@[ @"-catalogBottleName", @"Acme.Ledger", @"-autoInstallLaunch" ]),
                "asked for it and to start it");
     PASS([[AGWindowsApp alloc] initWithIdentifier: @"A.B" displayName: @"" maker: @"A" summary: nil
-        keywords: @[] taggedOpenSource: NO] == nil, "a program without a name is none");
+        keywords: @[] taggedOpenSource: NO tested: NO] == nil, "a program without a name is none");
     PASS_EQUAL([app sourceMark], @"Windows", "it is marked");
 
     PASS([windows installedPathForApp: app] == nil,
