@@ -391,6 +391,8 @@ to the SYSTEM domain unless noted.
   `gmake`, then run each `./obj/t_*` (the GUI ones with `DISPLAY` set to a
   private Xvfb). Never run `gnustep-tests` there: it overwrites that
   `GNUmakefile` with a generated one, and most tools then fail to build.
+  `t_DBusSubmenuAboutToShow` opens real menus against a stand-in program
+  that fills and renumbers them as Firefox does (needs `DISPLAY`).
 - `Tests/run-unit.sh` runs every listed unit suite (`SUITES` in the
   script) the way CI does after `make components`: tracked makefiles with
   GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb

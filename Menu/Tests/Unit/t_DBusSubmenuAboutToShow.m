@@ -150,6 +150,26 @@ static void Open(NSMenu *menu, NSInteger index)
   [[menu menuRepresentation] attachSubmenuForItemAtIndex: index];
 }
 
+/* A menu with a separator for each "-" and an item for each other title. */
+static NSString *TitlesShownFor(NSString *titles)
+{
+  NSMenu *menu = [[[NSMenu alloc] initWithTitle: @"Edit"] autorelease];
+  NSMutableArray *children = [NSMutableArray array];
+
+  for (NSString *title in [titles componentsSeparatedByString: @"|"])
+    {
+      int itemId = 100 + (int)[children count];
+      [children addObject: [title isEqual: @"-"] ? Separator(itemId)
+                                                 : Item(itemId, title, nil)];
+    }
+  [DBusMenuParser addItemsFromLayoutChildren: children
+                                      toMenu: menu
+                                 serviceName: nil
+                                  objectPath: nil
+                              dbusConnection: nil];
+  return TitlesOf(menu);
+}
+
 int main(void)
 {
   GSTestUsePlainTheme();
@@ -212,6 +232,14 @@ int main(void)
   PASS(program.replyTimeout == 5000, "other calls wait as long as ever");
   [[bar menuRepresentation] detachSubmenu];
   END_SET("a program that does not answer");
+
+  START_SET("separators around items a program does not show");
+  /* The Edit menu of Kate begins with four separators in a row. */
+  PASS_EQUAL(TitlesShownFor(@"-|-|-|-|Undo"), @"Undo",
+             "separators in a row at the beginning are not shown");
+  PASS_EQUAL(TitlesShownFor(@"Undo|-|-|Cut|-"), @"Undo|-|Cut",
+             "several between two items are one, the last is dropped");
+  END_SET("separators around items a program does not show");
 
   [bar close];
   [bar release];
