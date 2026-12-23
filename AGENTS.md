@@ -70,7 +70,11 @@ to the SYSTEM domain unless noted.
   rest goes through `AGAppSource` and what `AGWindowsApp` overrides of
   `AGApp`; texts go into the folder's own `Windows.strings`. It compiles
   Bottler's parser sources (`Windows/bottler.make`), so a new source file
-  these need is added there.
+  these need is added there. `Windows/Resources/WindowsIcons.plist` names
+  icons not to be shown: `RejectedMatches` by identifier (UniGetUI's short
+  name means another program), `RejectedPictures` by the SHA-256 of the file
+  (placeholders, or right only for the identifiers beginning with
+  `RightFor`). Look at the picture before adding one.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -262,8 +266,9 @@ to the SYSTEM domain unless noted.
   headless, no Wine and no network.
 - `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
   programs AppGarden shows and in what order, search, what Bottler is asked
-  for, installed ones): `gmake`, then run it from `./obj`, headless, no
-  network.
+  for, installed ones) and `t_AGWindowsIcons` (which icon a program gets,
+  checksums, rejected and unusable pictures): `gmake`, then run `./obj/t_*`,
+  headless, no network.
 - `Bottler/Tests/List/`: the window with the list of Windows programs:
   `t_ListFilter` (matches, their order, the time per key), `t_ListNames`
   (programs of the same name told apart), `t_ProgramDescriptions` (fetching

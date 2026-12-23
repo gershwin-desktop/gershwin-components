@@ -112,7 +112,7 @@ registry, install task, risk keywords):
 
 The Windows programs have a suite of their own:
 
-    cd AppGarden/Windows/Tests/Unit && gmake && ./obj/t_AGWindowsCatalog
+    cd AppGarden/Windows/Tests/Unit && gmake && ./obj/t_AGWindowsCatalog && ./obj/t_AGWindowsIcons
 
 The rules that choose which file of a GitHub release to download live in the
 framework rather than here, and are tested with it:

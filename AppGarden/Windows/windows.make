@@ -10,11 +10,13 @@ include Windows/bottler.make
 AppGarden_OBJC_FILES += \
   Windows/AGWindowsApp.m \
   Windows/AGWindowsCatalog.m \
+  Windows/AGWindowsIcons.m \
   $(AG_BOTTLER_FILES)
 ADDITIONAL_GUI_LIBS += $(AG_BOTTLER_LIBS)
 ADDITIONAL_OBJCFLAGS += -IWindows -DAG_WINDOWS_PROGRAMS
 
-AppGarden_RESOURCE_FILES += ../Windows/Resources/windows.tiff
+AppGarden_RESOURCE_FILES += ../Windows/Resources/windows.tiff \
+  ../Windows/Resources/WindowsIcons.plist
 AG_ICONS += Windows/Resources/windows.svg
 
 # gnustep-make takes localized files from one folder only, which is Resources.

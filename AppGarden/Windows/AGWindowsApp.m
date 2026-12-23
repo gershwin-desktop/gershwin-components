@@ -6,6 +6,7 @@
 
 #import "AGWindowsApp.h"
 #import "AGAuthor.h"
+#import "AGWindowsIcons.h"
 
 NSString *const AGWindowsCategory = @"Windows";
 
@@ -70,6 +71,16 @@ NSString *const AGWindowsCategory = @"Windows";
 - (NSString *)installationFailedTitle
 {
   return NSLocalizedStringFromTable(@"Installation Failed", @"Windows", @"");
+}
+
+- (NSURL *)iconURL
+{
+  return [[self icon] URL];
+}
+
+- (NSData *)pictureInIconData:(NSData *)data
+{
+  return [[self icon] pictureInData:data];
 }
 
 - (void)takeDescription:(NSString *)description license:(NSString *)license

@@ -106,12 +106,22 @@ int main(void)
       @[ @"some.draw", @"Draw for Windows", @"" ],
       @[ @"ZebraStudio.Zebra.Beta", @"Zebra Studio", @"" ],
       @[ @"Else.Draw", @"Draw", @"" ],
+      @[ @"Acme.Books", @"Books", @"" ],
       @[ @"Hidden.Origin", @"Origin", @"" ] ]), "a list is made");
+    [@"{\"icons_and_screenshots\": {\"ledger\": {\"icon\": \"https://icons.example.org/two.png\"},"
+      @" \"aardvark\": {\"icon\": \"https://icons.example.org/zoo.png\"},"
+      @" \"books\": {\"icon\": \"https://icons.example.org/books.png\"}}}"
+        writeToFile: [cache stringByAppendingPathComponent: @"UniGetUI-Icons.json"]
+         atomically: YES encoding: NSUTF8StringEncoding error: NULL];
     [@{ @"Language": @"en", @"Programs": @{
           @"Hidden.Origin": @{ @"Description": @"Draws.", @"License": @"MIT",
-                               @"Repositories": @[ @"some/draw" ], @"VersionListSHA256": kHash },
+                               @"Repositories": @[ @"some/draw" ], @"VersionListSHA256": kHash,
+                               @"IconURL": @"", @"IconSHA256": @"" },
+          @"Acme.Books": @{ @"Description": @"Prints.", @"License": @"Proprietary", @"IconURL": @"",
+                            @"Repositories": @[], @"VersionListSHA256": kHash, @"IconSHA256": @"" },
           @"Acme.Ledger": @{ @"Description": @"Keeps the books.", @"License": @"Proprietary",
-                             @"Repositories": @[], @"VersionListSHA256": kHash } } }
+                             @"Repositories": @[], @"VersionListSHA256": kHash,
+                             @"IconURL": @"https://icons.example.org/ledger.ico", @"IconSHA256": kHash } } }
         writeToFile: [cache stringByAppendingPathComponent: @"Descriptions.plist"] atomically: YES];
     PASS([windows isStored] && ![windows isOld], "a new list is not fetched again");
     [fm setAttributes: @{ NSFileModificationDate: [NSDate dateWithTimeIntervalSinceNow: -7 * 3600] }
@@ -128,10 +138,10 @@ int main(void)
     }];
     PASS(calls == 1, "the stored list is enough");
     PASS_EQUAL([[all apps] valueForKey: @"displayName"],
-               (@[ @"Draw", @"Zebra Studio", @"Draw", @"Ledger (Acme)", @"Aardvark", @"Ledger (Other)" ]),
+               (@[ @"Draw", @"Zebra Studio", @"Books", @"Draw", @"Ledger (Acme)", @"Aardvark", @"Ledger (Other)" ]),
                "Windows programs follow all others, those tagged as open source last");
     PASS([[all categories] containsObject: AGWindowsCategory]
-         && [[all appsInCategory: AGWindowsCategory] count] == 4, "they have a category");
+         && [[all appsInCategory: AGWindowsCategory] count] == 5, "they have a category");
     PASS_EQUAL([[all appsToDiscover] valueForKey: @"displayName"], (@[ @"Draw", @"Zebra Studio" ]),
                "and are not among the applications to discover");
     PASS([all appNamed: @"windows:Broken.Pad"] == nil, "one that failed the test is not shown");
@@ -151,6 +161,15 @@ int main(void)
     AGApp *other = [all appNamed: @"windows:Other.Ledger"];
     PASS([other descriptionText] == nil && [[other summary] hasPrefix: @"Other"],
          "maker and tags stand in for a missing one");
+
+    PASS_EQUAL([[ledger iconURL] absoluteString], @"https://icons.example.org/ledger.ico",
+               "the icon of the manifest is shown");
+    PASS_EQUAL([[[all appNamed: @"windows:Acme.Books"] iconURL] absoluteString],
+               @"https://icons.example.org/books.png", "or else one from the list of icons");
+    PASS([[all appNamed: @"windows:Acme.Aardvark"] iconURL] == nil,
+         "but none before the manifest told whether it has one");
+    PASS([ledger pictureInIconData: [NSData dataWithBytes: "x" length: 1]] == nil,
+         "a file that is no icon is not shown");
 
     AGSearchIndex *index = [[[AGSearchIndex alloc] initWithCatalog: all] autorelease];
     PASS([[index appsMatchingQuery: @"draw" inCategory: nil] count] == 2, "a search finds both kinds");

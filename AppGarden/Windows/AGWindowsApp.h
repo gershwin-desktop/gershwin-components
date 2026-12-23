@@ -6,6 +6,8 @@
 
 #import "AGApp.h"
 
+@class AGWindowsIcon;
+
 /* The category of these programs, which is also the mark they carry. */
 extern NSString *const AGWindowsCategory;
 
@@ -48,5 +50,9 @@ extern NSString *const AGWindowsCategory;
 /* What the maker says, which arrives after the list; nil leaves what is
    there. On the main thread once the application is shown. */
 - (void)takeDescription:(NSString *)description license:(NSString *)license;
+
+/* Arrives after the list too, and is what iconURL and pictureInIconData:
+   answer with. */
+@property (strong) AGWindowsIcon *icon;
 
 @end
