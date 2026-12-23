@@ -6,6 +6,8 @@
 # Does the same random file operations in a stack of three layers and in an
 # ordinary folder with the same contents. Every result, and in the end every
 # file, must be the same, and the lower layers must not have changed.
+#
+# Lists the loader has to refuse are tried after that.
 
 import os
 import random
@@ -15,6 +17,7 @@ import subprocess
 import sys
 
 NAMES = ["a", "b", "C", "d.txt", "long name"]
+KINDS = 26
 
 
 def show(path):
@@ -103,7 +106,7 @@ def merge(layers, target):
 def operate(rng, root):
     p, q = random_path(rng), random_path(rng)
     a, b = os.path.join(root, p), os.path.join(root, q)
-    kind = rng.randrange(23)
+    kind = rng.randrange(KINDS)
     text = str(rng.random())
     try:
         if kind < 3:
@@ -160,6 +163,30 @@ def operate(rng, root):
             winding = os.path.join(root, up, q)
             return [os.path.exists(a + "/"), os.path.exists(a + "/."), os.path.exists(winding),
                     sorted(os.listdir(os.path.join(root, up)))]
+        elif kind == 22:
+            # a folder cannot be cut short, the stack itself neither
+            os.truncate(rng.choice([a, root, root + "/."]), rng.randint(0, 5))
+        elif kind in (23, 24):
+            # ways to the stack that are not written like its name
+            around, stack = os.path.split(root)
+            way = rng.choice([around + "/./" + stack, around + "//" + stack, around + "/../"
+                              + os.path.basename(around) + "/" + stack, "../" + os.path.basename(around) + "/" + stack,
+                              "./" + stack + "/../" + stack])
+            name = way + "/" + p + rng.choice(["/..", "/.", "/../" + q, "/./" + q, ""])
+            here = os.getcwd()
+            os.chdir(around)
+            try:
+                found = []
+                for look in (os.lstat, os.stat, os.listdir, os.readlink):
+                    try:
+                        answer = look(name)
+                        found.append(sorted(answer) if isinstance(answer, list) else
+                                     answer if isinstance(answer, str) else stat.S_IFMT(answer.st_mode))
+                    except OSError as error:
+                        found.append("error %d" % error.errno)
+                return found
+            finally:
+                os.chdir(here)
         else:
             fd = os.open(os.path.dirname(a), os.O_RDONLY | os.O_DIRECTORY)
             try:
@@ -184,7 +211,7 @@ def inside(seed, count, work):
             again.setstate(state)
             p, q = random_path(again), random_path(again)
             print("seed %d, operation %d, kind %d, %s, %s: stack %r, folder %r"
-                  % (seed, number, again.randrange(23), p, q, r, s))
+                  % (seed, number, again.randrange(KINDS), p, q, r, s))
             return 1
         if number % 20 == 0 or number == count - 1:
             r, s = show(work + "/one/stack"), show(work + "/two/stack")
@@ -196,6 +223,15 @@ def inside(seed, count, work):
                           % (seed, number, name, r.get(name), s.get(name)))
                     return 1
     return 0
+
+
+def refuses(loader, work, text):
+    """Whether the loader ends with a message instead of using such a list."""
+    with open(work + "/refused.conf", "w") as f:
+        f.write(text)
+    result = subprocess.run([loader, "/bin/true"], env={"LAYERED_FOLDERS": work + "/refused.conf"},
+                            stderr=subprocess.PIPE)
+    return result.returncode == 127 and b"loader: " in result.stderr
 
 
 def main():
@@ -225,7 +261,17 @@ def main():
     if before != [raw(layer) for layer in layers[1:]]:
         print("seed %d: a lower layer has changed" % seed)
         return 1
-    return result.returncode
+    if result.returncode != 0:
+        return result.returncode
+    # What one folder never changes, another must not change: what the layers
+    # below the first one said is kept.
+    start = "root /\nprograms /usr\nfolder %s/one/stack\n" % work
+    for text in ("layer %s\nlayer %s\nfolder %s/one/other\nlayer %s\n" % (layers[0], layers[1], work, layers[1]),
+                 "layer %s\nlayer %s\nfolder %s/one/other\nlayer %s/a\n" % (layers[0], layers[1], work, layers[1])):
+        if not refuses(loader, work, start + text):
+            print("seed %d: a layer that one folder changes and another only reads was not refused" % seed)
+            return 1
+    return 0
 
 
 sys.exit(main())

@@ -63,6 +63,7 @@
 
 typedef struct {
 	const char *shown;
+	size_t length;          /* of shown */
 	int count;
 	const char *layer[MAX_LAYERS];
 } folder_t;
@@ -304,7 +305,8 @@ static int recall(kept_t *e, const place_t *p, uint32_t asked, lower_t *l)
 	return e->turn == turn;
 }
 
-static void keep(kept_t *e, const place_t *p, uint32_t asked, const lower_t *l)
+/* Not made part of its caller: Tests/barriers.py looks at it by its name. */
+static __attribute__((noinline)) void keep(kept_t *e, const place_t *p, uint32_t asked, const lower_t *l)
 {
 	unsigned turn = e->turn;
 	size_t n = lf_length(p->rel);
@@ -312,6 +314,9 @@ static void keep(kept_t *e, const place_t *p, uint32_t asked, const lower_t *l)
 	if (n >= KEPT_NAME || (turn & 1) || !__sync_bool_compare_and_swap(&e->turn, turn, turn + 1)) {
 		return;
 	}
+	/* Without it the new contents could be seen before the odd turn that
+	 * says they are being written. */
+	__sync_synchronize();
 	e->folder = p->folder;
 	e->asked = asked;
 	e->visible = p->visible;
@@ -415,6 +420,70 @@ static int is_last(const char *rest)
 }
 
 /*
+ * Goes along name (absolute) to the first stack it comes to. Returns what
+ * follows the stack's name there, with the stack in p->folder, or NULL with
+ * the whole name tidied in p->path. Up to the stack the text alone is
+ * followed; from there on every step has to be looked up, so the remainder is
+ * given back as it was written. Of stacks whose names begin alike the one
+ * listed first counts, as long as plain names lead on to it.
+ */
+static const char *reach(const char *name, place_t *p)
+{
+	char *head = p->path;
+	const char *in = name, *rest = 0;
+	size_t length = 0;
+	int best = g_folders, i;
+
+	p->folder = 0;
+	for (;;) {
+		size_t n = 0;
+		int further = best == g_folders;
+
+		for (i = 0; i < best; i++) {
+			const folder_t *f = &g_folder[i];
+
+			if (f->length == length && memcmp(head, f->shown, length) == 0) {
+				best = i;
+				rest = in;
+			} else if (!further && f->length > length && f->shown[length] == '/' &&
+			    memcmp(head, f->shown, length) == 0) {
+				further = 1;
+			}
+		}
+		while (*in == '/') {
+			in++;
+		}
+		if (!further || *in == 0) {
+			break;
+		}
+		while (in[n] && in[n] != '/') {
+			n++;
+		}
+		if (n == 2 && in[0] == '.' && in[1] == '.') {
+			if (best < g_folders) {
+				break;  /* only the stack knows what is above a name in it */
+			}
+			while (length > 0 && head[--length] != '/') {
+			}
+		} else if (n != 1 || in[0] != '.') {
+			head[length++] = '/';
+			memmove(head + length, in, n);
+			length += n;
+		}
+		in += n;
+	}
+	if (best < g_folders) {
+		p->folder = &g_folder[best];
+		return rest;
+	}
+	if (length == 0) {
+		head[length++] = '/';
+	}
+	head[length] = 0;
+	return 0;
+}
+
+/*
  * Finds where name (absolute) leads. follow says whether a link at the end is
  * followed. Links inside a stack are followed here, as the kernel would leave
  * the stack at the first one.
@@ -422,31 +491,16 @@ static int is_last(const char *rest)
 static long find(const char *name, int follow, place_t *p)
 {
 	char todo[LF_PATH], part[LF_PATH];
+	const char *rest;
 	int i, links = 0;
 
 	if (join(todo, name, "", "") < 0) {
 		return -LF_ENAMETOOLONG;
 	}
 again:
-	if (join(p->path, todo, "", "") < 0) {
-		return -LF_ENAMETOOLONG;
-	}
-	tidy(p->path);
-	p->folder = 0;
 	p->layer = 0;
 	p->parent = 1;
-	/* A name that begins in a stack is followed there even when it leaves it
-	 * again later: the kernel sees an empty folder in its place. */
-	for (i = 0; i < g_folders && !p->folder; i++) {
-		if (below(todo, g_folder[i].shown)) {
-			p->folder = &g_folder[i];
-		}
-	}
-	for (i = 0; i < g_folders && !p->folder; i++) {
-		if (below(p->path, g_folder[i].shown)) {
-			p->folder = &g_folder[i];
-		}
-	}
+	rest = reach(todo, p);
 	if (!p->folder && shown_name(p->path, part)) {
 		/* the place where a layer is really kept: only by its shown name
 		 * is it known what may be written */
@@ -462,15 +516,7 @@ again:
 		}
 		return join(p->path, todo, "", "");
 	}
-	/* the way to the stack itself has no links worth following */
-	{
-		const char *rest = below(p->path, p->folder->shown);
-
-		if (below(todo, p->folder->shown)) {
-			rest = below(todo, p->folder->shown);
-		}
-		memmove(todo, rest, lf_length(rest) + 1);
-	}
+	memmove(todo, rest, lf_length(rest) + 1);
 	/* all layers have the top folder and count in it, see lf_layers_read */
 	p->rel[0] = 0;
 	p->layer = 0;
@@ -1545,7 +1591,9 @@ static int h_name(syscall_frame_t *f, long *res)
 			*res = -LF_ENOENT;
 			break;
 		}
+		/* that it is a folder is said before the rights are looked at */
 		r = c->kind != CHANGES ? 0
+			: f->nr == SYS_truncate && (p.mode & S_IFMT) == S_IFDIR ? -LF_EISDIR
 			: f->nr == SYS_truncate && !(p.mode & 0200) ? -LF_EACCES : copy_up(&p);
 		*res = r < 0 ? r : call_with(f, c, p.path);
 	}
@@ -2235,6 +2283,7 @@ void lf_layers_read(const char *file)
 	long fd = sys4(SYS_openat, LF_AT_FDCWD, (long)file, O_CLOEXEC, 0), n;
 	char *line, *next;
 	unsigned mode;
+	int i, k, other;
 
 	n = fd < 0 ? fd : sys3(SYS_read, fd, (long)g_text, sizeof(g_text) - 1);
 	if (n <= 0 || n == (long)sizeof(g_text) - 1) {
@@ -2283,6 +2332,23 @@ void lf_layers_read(const char *file)
 			f->layer[f->count++] = value;
 		} else {
 			lf_die("an unknown entry, or too many of this kind", line);
+		}
+	}
+	for (i = 0; i < g_folders; i++) {
+		folder_t *f = &g_folder[i];
+
+		f->length = lf_length(f->shown);
+		/* What the layers below the first one said is kept for as long
+		 * as the process lives, so no folder may change what another
+		 * only reads. */
+		for (other = 0; f->count && other < g_folders; other++) {
+			for (k = 1; k < g_folder[other].count; k++) {
+				if (below(f->layer[0], g_folder[other].layer[k]) ||
+				    below(g_folder[other].layer[k], f->layer[0])) {
+					lf_die("the first layer of a folder is in a layer that must not change, or the other way",
+						f->layer[0]);
+				}
+			}
 		}
 	}
 }

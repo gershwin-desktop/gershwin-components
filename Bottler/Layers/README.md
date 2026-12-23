@@ -24,8 +24,11 @@ Bottler makes new applications in layers, see "In Bottler".
   purpose, and why.
 - `Tests/compare-stack.py LOADER NEW-FOLDER [SEED [COUNT]]`: the same random
   file operations in a stack and in an ordinary folder; every result and every
-  file must be the same, and the lower layers unchanged. Run it as an ordinary
-  user, with several seeds.
+  file must be the same, and the lower layers unchanged. Lists the loader has
+  to refuse are tried after that. Run it as an ordinary user, with several
+  seeds.
+- `Tests/barriers.py LOADER-SOURCES`: on aarch64 a full barrier follows the
+  taking of a turn in the table of kept answers (needs clang).
 - `Tests/safety.c`: every way around the ordinary calls that could change a
   lower layer, and memory and processes as they are without the loader.
 - `Tests/threads.c`: listings, new processes and signals at the same time.
@@ -58,7 +61,9 @@ or be on a file system that is mounted read-only.
 
 Each program remembers what the layers below the first one answered, so these
 must not change while programs run on them. Only the first layer is asked every
-time. A layer cannot carry the mark `.wh..wh..opq` in its top folder.
+time. A layer cannot carry the mark `.wh..wh..opq` in its top folder. The
+first layer of a folder cannot be a lower layer of any folder of the same
+list, nor lie inside one or around one: the loader refuses such a list.
 
 End the recording of a layer with one more start of Wine: files in use are
 replaced at the next restart of Windows, and every layer above would do it again.
