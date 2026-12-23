@@ -90,7 +90,7 @@ int main(void)
         PASS([[folder files] count] == 5, "libraries too, but nothing behind a link");
         PASS([[folder unreadable] objectForKey:@"old.exe"] != nil, "files of other systems are listed apart");
 
-        NSArray *missing = [folder missingFilesWithWineFolder:At(@"wine") prefix:nil error:&error];
+        NSArray *missing = [folder missingFilesWithWineFolder:At(@"wine") prefix:nil searchFolders:nil error:&error];
         PASS_EQUAL(Listed(missing), @"control.ocx:x86 engine.dll:x86 deep.dll:x86_64 late.dll:x86_64 "
                    @"only32.dll:x86_64 plugin-only.dll:x86_64 runtime.dll:x86_64",
                    "what is missing, each architecture by itself");
@@ -113,13 +113,20 @@ int main(void)
         Write(@"prefix/drive_c/windows/system32/engine.dll", [NSData data]);
         Write(@"prefix/drive_c/windows/winsxs/amd64_example_1/deep.dll", [NSData data]);
         Write(@"prefix/drive_c/windows/winsxs/x86_example_1/late.dll", [NSData data]);
-        NSArray *missing = [folder missingFilesWithWineFolder:At(@"wine") prefix:At(@"prefix") error:NULL];
+        NSArray *missing = [folder missingFilesWithWineFolder:At(@"wine") prefix:At(@"prefix") searchFolders:nil error:NULL];
         PASS_EQUAL(Listed(missing), @"engine.dll:x86 late.dll:x86_64 only32.dll:x86_64 plugin-only.dll:x86_64",
                    "is not missing, if it is for the right architecture");
         [[NSFileManager defaultManager] removeFileAtPath:At(@"prefix/drive_c/windows/syswow64") handler:nil];
-        missing = [folder missingFilesWithWineFolder:At(@"wine") prefix:At(@"prefix") error:NULL];
+        missing = [folder missingFilesWithWineFolder:At(@"wine") prefix:At(@"prefix") searchFolders:nil error:NULL];
         PASS_EQUAL(Listed(missing), @"control.ocx:x86 late.dll:x86_64 only32.dll:x86_64 plugin-only.dll:x86_64 runtime.dll:x86_64",
                    "the system folder of a prefix for 32-bit programs alone counts for those");
+        Write(@"prefix/drive_c/Sound/Control.OCX", PE(NO, YES, @"kernel32.dll", @""));
+        Write(@"prefix/drive_c/Sound/runtime.dll", PE(NO, YES, @"kernel32.dll", @""));
+        Write(@"prefix/drive_c/Sound/late.dll", PE(YES, YES, @"kernel32.dll", @""));
+        missing = [folder missingFilesWithWineFolder:At(@"wine") prefix:At(@"prefix")
+                                       searchFolders:[NSArray arrayWithObject:At(@"prefix/drive_c/Sound")] error:NULL];
+        PASS_EQUAL(Listed(missing), @"only32.dll:x86_64 plugin-only.dll:x86_64 runtime.dll:x86_64",
+                   "nor what lies in a search folder, again for the right architecture");
     END_SET("What the installer put into the system folders")
 
     START_SET("Folders that cannot be read")
@@ -128,7 +135,7 @@ int main(void)
              && [error localizedDescription] != nil, "no program folder");
         BTProgramFolder *folder = [BTProgramFolder folderWithPath:At(@"app") error:NULL];
         error = nil;
-        PASS([folder missingFilesWithWineFolder:At(@"nowhere") prefix:nil error:&error] == nil
+        PASS([folder missingFilesWithWineFolder:At(@"nowhere") prefix:nil searchFolders:nil error:&error] == nil
              && error != nil, "no Wine: an error, not an empty list");
     END_SET("Folders that cannot be read")
 

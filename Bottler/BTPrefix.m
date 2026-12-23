@@ -304,6 +304,29 @@ static BOOL removeFolderOfLinks(const char *path)
     return [rest stringByReplacingOccurrencesOfString:@"/" withString:@"\\"];
 }
 
+- (NSArray *)searchFolders
+{
+    NSMutableArray *folders = [NSMutableArray array];
+    NSDictionary *keys = @{ @"system.reg": @"System\\ControlSet001\\Control\\Session Manager\\Environment",
+                            @"user.reg": @"Environment" };
+    for (NSString *name in @[@"system.reg", @"user.reg"]) {
+        NSString *text = [NSString stringWithContentsOfFile:[_directory stringByAppendingPathComponent:name]
+                                                   encoding:NSUTF8StringEncoding error:NULL];
+        id value = [[[BTRegistryText valuesInText:text belowKey:[keys objectForKey:name]] objectForKey:@""] objectForKey:@"path"];
+        if (![value isKindOfClass:[NSString class]]) {
+            continue;
+        }
+        for (NSString *entry in [value componentsSeparatedByString:@";"]) {
+            /* Those with a variable are the folders of Windows itself. */
+            NSString *folder = [entry rangeOfString:@"%"].length > 0 ? nil : [self pathForWindowsPath:entry];
+            if (folder != nil && ![folders containsObject:folder]) {
+                [folders addObject:folder];
+            }
+        }
+    }
+    return folders;
+}
+
 - (NSString *)pathForWindowsPath:(NSString *)windowsPath
 {
     NSFileManager *fm = [NSFileManager defaultManager];

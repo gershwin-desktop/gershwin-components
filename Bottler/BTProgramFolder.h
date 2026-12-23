@@ -57,13 +57,14 @@
 
 /**
  * Leaves out what the folder brings along for the same architecture, what
- * the system folders of the prefix hold (nil: no prefix), api-ms-*, ext-ms-*
- * and what this Wine has.  wineFolder is the one with x86_64-windows and
+ * the system folders of the prefix hold (nil: no prefix), what lies in the
+ * search folders, api-ms-*, ext-ms-* and what this Wine has.  wineFolder is the one with x86_64-windows and
  * i386-windows inside.  Sorted by architecture, then by name; nil with an
  * error when the Wine folder cannot be read.
  */
 - (NSArray *)missingFilesWithWineFolder:(NSString *)wineFolder
                                  prefix:(NSString *)prefix
+                          searchFolders:(NSArray *)searchFolders
                                   error:(NSError **)error;
 
 /** Lower-case names of the files this Wine has for programs of a kind. */
