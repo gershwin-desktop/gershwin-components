@@ -212,4 +212,11 @@
         WineVersion = "11.0";
         Date = "2026-12-23";
     };
+    "CologneCodeCompany.XYplorer" = {
+        Fails = "YES";
+        Reason = "It ends with an error message before its window opens.";
+        ProgramVersion = "28.60.0000";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
 }
