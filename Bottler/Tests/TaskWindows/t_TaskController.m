@@ -233,6 +233,29 @@ int main(void)
         PASS(endedWith(madePath, YES) && answer == BTPartsInstall, "nothing is asked when all was said before");
     END_SET("required parts")
 
+    START_SET("another file than the expected one")
+        BTStandInScript script = ^NSString *(BTStandInTask *aTask, NSError **error) {
+            answer = [[aTask delegate] taskDidGetUnexpectedFile:aTask];
+            return answer == BTUnexpectedFileInstall ? madePath : canceledIn(error);
+        };
+        controller = started(script);
+        PASS(openQuestion(controller, @"Install Pad anyway?") != nil, "is asked about");
+        press(controller, BTAnswerOther);
+        PASS(openQuestion(controller, @"Made Pad is ready.") != nil && answer == BTUnexpectedFileInstall, "Install Anyway");
+        press(controller, BTAnswerCancel);
+        PASS(endedWith(madePath, NO), "Done");
+        for (NSString *key in @[@"\r", @"\e"]) {
+            controller = started(script);
+            sendKey(openQuestion(controller, @"Install"), key);
+            PASS(endedWith(nil, NO) && answer == BTUnexpectedFileCancel, "%s cancels",
+                 [key isEqual:@"\r"] ? "Return" : "Escape");
+        }
+        controller = started(script);
+        openQuestion(controller, @"Install");
+        [controller cancel];
+        PASS(endedWith(nil, NO) && answer == BTUnexpectedFileCancel, "so does stopping");
+    END_SET("another file than the expected one")
+
     START_SET("which program")
         NSArray *choices = @[[[[BTProgramChoice alloc] initWithName:@"PuTTY" program:@"C:\\P\\putty.exe" isWindowProgram:YES] autorelease],
                              [[[BTProgramChoice alloc] initWithName:@"PuTTY" program:@"C:\\P\\pageant.exe" isWindowProgram:YES] autorelease]];

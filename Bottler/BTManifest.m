@@ -9,6 +9,8 @@
 
 NSString * const BTManifestErrorDomain = @"BTManifestErrorDomain";
 
+static NSString * const kHistory =
+    @"https://api.github.com/repos/microsoft/winget-pkgs/commits?per_page=1&path=";
 static NSString * const kRepository = @"https://raw.githubusercontent.com/microsoft/winget-pkgs/master/";
 
 static NSError *ManifestError(NSString *text)
@@ -721,6 +723,12 @@ static NSUInteger LanguageRank(NSString *locale, NSString *language)
                      [parts componentsJoinedByString:@"/"]];
 }
 
+static NSString *EscapedPath(NSString *path)
+{
+    return [path stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet characterSetWithCharactersInString:
+        @"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~/"]];
+}
+
 + (NSURL *)repositoryURLForIdentifier:(NSString *)identifier version:(NSString *)version
                                suffix:(NSString *)suffix
 {
@@ -730,10 +738,13 @@ static NSUInteger LanguageRank(NSString *locale, NSString *language)
         return nil;
     }
     NSString *path = [folder stringByAppendingFormat:@"%@%@.yaml", identifier, suffix];
-    NSCharacterSet *plain = [NSCharacterSet characterSetWithCharactersInString:
-        @"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~/"];
-    NSString *escaped = [path stringByAddingPercentEncodingWithAllowedCharacters:plain];
-    return [NSURL URLWithString:[kRepository stringByAppendingString:escaped]];
+    return [NSURL URLWithString:[kRepository stringByAppendingString:EscapedPath(path)]];
+}
+
++ (NSURL *)historyURLForIdentifier:(NSString *)identifier version:(NSString *)version
+{
+    NSString *folder = [self repositoryPathForIdentifier:identifier version:version];
+    return folder == nil ? nil : [NSURL URLWithString:[kHistory stringByAppendingString:EscapedPath(folder)]];
 }
 
 @end

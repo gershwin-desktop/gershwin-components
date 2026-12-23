@@ -63,6 +63,12 @@
 "Together they are a download of at least %lld MB." = "Zusammen werden mindestens %lld MB geladen.";
 "%@ (%lld MB)" = "%@ (%lld MB)";
 "Skip" = "Überspringen";
+"Download %@ anyway?" = "%@ trotzdem laden?";
+"The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB)." = "Der Hersteller hat die Datei am %@ geändert, nachdem die Liste zuletzt aktualisiert wurde. Ob sie noch die in der Liste beschriebene ist, zeigt sich erst nach dem Laden (%lld MB).";
+"Download" = "Laden";
+"Install %@ anyway?" = "%@ trotzdem installieren?";
+"The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker." = "Die geladene Datei ist nicht die in der Liste beschriebene. Wahrscheinlich hat der Hersteller sie geändert, seit die Liste zuletzt aktualisiert wurde. Sie könnte aber auch beschädigt oder manipuliert sein. Wenn Sie nicht sicher sind, brechen Sie ab und laden Sie das Programm von der Website des Herstellers.";
+"Install Anyway" = "Trotzdem installieren";
 "Which program do you want to use?" = "Welches Programm möchten Sie verwenden?";
 "%@ comes with several programs. The new application opens the one you choose." = "%@ enthält mehrere Programme. Wählen Sie aus, welches geöffnet werden soll.";
 "Choose" = "Auswählen";
@@ -109,6 +115,8 @@
 "Number (1):" = "Nummer (1):";
 "\nNobody answers. Use -program to name it." = "\nNiemand antwortet. Geben Sie das Programm mit -program an.";
 "The program needs parts of Windows that are missing:" = "Dem Programm fehlen diese Windows-Komponenten:";
+"Install it anyway? (y)es, (n)o:" = "Trotzdem installieren? (y) Ja, (n) Nein:";
+"\nNobody answers, so it is not installed." = "\nNiemand antwortet, daher wird es nicht installiert.";
 "Install them? (y)es, (s)kip, (c)ancel:" = "Installieren? (y) Ja, (s) Überspringen, (c) Abbrechen:";
 "\nNobody answers, so they are left out. Use -installMissing to install them." = "\nNiemand antwortet, daher werden sie weggelassen. Mit -installMissing werden sie installiert.";
 "There is no display. -noGui works in the terminal, but Windows installers need a display even then." = "Es gibt keinen Bildschirm. -noGui arbeitet im Terminal, aber Windows-Installationsprogramme benötigen auch dann einen Bildschirm.";
@@ -147,7 +155,9 @@
 "The download tool (curl) is missing." = "Das Programm zum Laden (curl) fehlt.";
 "The download was stopped." = "Das Laden wurde gestoppt.";
 "The download from %@ failed (curl exit %d)." = "Das Laden von %@ ist fehlgeschlagen (curl-Status %d).";
-"The file from %@ is not the one that was expected. It was deleted." = "Die Datei von %@ ist nicht die erwartete. Sie wurde gelöscht.";
+"The file from %@ was not used, because it is not the one the list describes. It may have been changed by its maker, damaged or tampered with." = "Die Datei von %@ wurde nicht verwendet, weil sie nicht die in der Liste beschriebene ist. Vielleicht hat der Hersteller sie geändert, oder sie wurde beschädigt oder manipuliert.";
+"The download from %@ ended before it was complete. Try again." = "Das Laden von %@ endete, bevor es vollständig war. Versuchen Sie es erneut.";
+"%@ sent something else than an installer, perhaps a web page or an incomplete file. Try again later." = "%@ hat kein Installationsprogramm gesendet, sondern vielleicht eine Webseite oder eine unvollständige Datei. Versuchen Sie es später erneut.";
 "The downloaded file could not be stored: %s." = "Die geladene Datei konnte nicht gesichert werden: %s.";
 "Could not download the catalog (curl exit %d)." = "Der Katalog konnte nicht geladen werden (curl-Status %d).";
 "The catalog server returned an error (HTTP %d)." = "Der Server des Katalogs hat einen Fehler gemeldet (HTTP %d).";

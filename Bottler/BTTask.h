@@ -9,6 +9,13 @@
 
 @class BTTask;
 
+typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
+    /** Nobody was there to decide: an error. */
+    BTUnexpectedFileRefuse,
+    BTUnexpectedFileCancel,
+    BTUnexpectedFileInstall
+};
+
 /**
  * Whoever shows a task: the terminal or a window.  Everything here is called
  * on the thread the task runs on, which waits for the answers.
@@ -24,6 +31,10 @@
 - (void)taskDidLearnName:(BTTask *)task;
 /** Before anything of this size is downloaded that all Windows programs share. */
 - (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size;
+/** The installer is this large and was changed on the date, after the list was: it may not be the one of the list. */
+- (BOOL)task:(BTTask *)task mayDownloadInstallerOfSize:(long long)size changedAt:(NSDate *)date;
+/** The installer has another checksum than the list says. */
+- (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task;
 /** Which parts of Windows (BTPartMatch objects) to install. */
 - (BTPartsAnswer)task:(BTTask *)task askForParts:(NSArray *)parts;
 /** One of these BTProgramChoice objects, the likely one first; nil cancels. */

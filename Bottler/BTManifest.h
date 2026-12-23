@@ -118,5 +118,7 @@ extern NSString * const BTManifestErrorDomain;
 /** Address of one file: suffix "", ".installer" or ".locale.en-US". */
 + (NSURL *)repositoryURLForIdentifier:(NSString *)identifier version:(NSString *)version
                                suffix:(NSString *)suffix;
+/** Tells when these files were changed last. */
++ (NSURL *)historyURLForIdentifier:(NSString *)identifier version:(NSString *)version;
 
 @end

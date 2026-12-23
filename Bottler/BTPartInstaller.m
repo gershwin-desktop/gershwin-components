@@ -189,7 +189,7 @@ static BTInstaller *installerFor(BTManifest *manifest, BTArchitecture architectu
         (void)done;
         (void)total;
         return [self goesOnWithError:NULL];
-    } error:error];
+    } unexpectedFile:nil error:error];
     [lock unlock];
     return path != nil
         && [self runArguments:[BTInstallerRun argumentsForInstaller:path options:silent prefix:prefix]

@@ -63,6 +63,12 @@
 "Together they are a download of at least %lld MB." = "Together they are a download of at least %lld MB.";
 "%@ (%lld MB)" = "%@ (%lld MB)";
 "Skip" = "Skip";
+"Download %@ anyway?" = "Download %@ anyway?";
+"The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB)." = "The maker changed the file on %@, after the list was last updated. Whether it is still the one the list describes is known only after the download (%lld MB).";
+"Download" = "Download";
+"Install %@ anyway?" = "Install %@ anyway?";
+"The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker." = "The downloaded file is not the one the list describes. The maker has probably changed it since the list was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get the program from the website of its maker.";
+"Install Anyway" = "Install Anyway";
 "Which program do you want to use?" = "Which program do you want to use?";
 "%@ comes with several programs. The new application opens the one you choose." = "%@ comes with several programs. The new application opens the one you choose.";
 "Choose" = "Choose";
@@ -109,6 +115,8 @@
 "Number (1):" = "Number (1):";
 "\nNobody answers. Use -program to name it." = "\nNobody answers. Use -program to name it.";
 "The program needs parts of Windows that are missing:" = "The program needs parts of Windows that are missing:";
+"Install it anyway? (y)es, (n)o:" = "Install it anyway? (y)es, (n)o:";
+"\nNobody answers, so it is not installed." = "\nNobody answers, so it is not installed.";
 "Install them? (y)es, (s)kip, (c)ancel:" = "Install them? (y)es, (s)kip, (c)ancel:";
 "\nNobody answers, so they are left out. Use -installMissing to install them." = "\nNobody answers, so they are left out. Use -installMissing to install them.";
 "There is no display. -noGui works in the terminal, but Windows installers need a display even then." = "There is no display. -noGui works in the terminal, but Windows installers need a display even then.";
@@ -147,7 +155,9 @@
 "The download tool (curl) is missing." = "The download tool (curl) is missing.";
 "The download was stopped." = "The download was stopped.";
 "The download from %@ failed (curl exit %d)." = "The download from %@ failed (curl exit %d).";
-"The file from %@ is not the one that was expected. It was deleted." = "The file from %@ is not the one that was expected. It was deleted.";
+"The file from %@ was not used, because it is not the one the list describes. It may have been changed by its maker, damaged or tampered with." = "The file from %@ was not used, because it is not the one the list describes. It may have been changed by its maker, damaged or tampered with.";
+"The download from %@ ended before it was complete. Try again." = "The download from %@ ended before it was complete. Try again.";
+"%@ sent something else than an installer, perhaps a web page or an incomplete file. Try again later." = "%@ sent something else than an installer, perhaps a web page or an incomplete file. Try again later.";
 "The downloaded file could not be stored: %s." = "The downloaded file could not be stored: %s.";
 "Could not download the catalog (curl exit %d)." = "Could not download the catalog (curl exit %d).";
 "The catalog server returned an error (HTTP %d)." = "The catalog server returned an error (HTTP %d).";

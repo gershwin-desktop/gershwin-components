@@ -6,6 +6,7 @@
 
 #import "BTCommandLine.h"
 #import "BTProgramFolder.h"
+#import "BTQuestion.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -188,6 +189,43 @@ static void say(NSString *text)
     (void)task;
     (void)size;
     return YES;
+}
+
+- (BOOL)task:(BTTask *)task mayDownloadInstallerOfSize:(long long)size changedAt:(NSDate *)date
+{
+    /* Whoever types can also press Control-C. */
+    say([[BTQuestion changedInstallerQuestionForName:[task name] size:size date:date] text]);
+    return YES;
+}
+
+- (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task
+{
+    /* Whoever wants no questions gets no such file either. */
+    if (_installsMissing) {
+        return BTUnexpectedFileRefuse;
+    }
+    say([[BTQuestion unexpectedFileQuestionForName:[task name]] text]);
+    char line[32];
+    while (![task isCanceled]) {
+        printf("%s ", [NSLocalizedString(@"Install it anyway? (y)es, (n)o:", @"Question") UTF8String]);
+        fflush(stdout);
+        if (fgets(line, sizeof(line), stdin) == NULL) {
+            say(NSLocalizedString(@"\nNobody answers, so it is not installed.", @"Message"));
+            return BTUnexpectedFileRefuse;
+        }
+        switch (line[0]) {
+            case 'y':
+            case 'Y':
+                return BTUnexpectedFileInstall;
+            case 'n':
+            case 'N':
+            case '\n':
+                return BTUnexpectedFileCancel;
+            default:
+                break;
+        }
+    }
+    return BTUnexpectedFileCancel;
 }
 
 - (BTProgramChoice *)task:(BTTask *)task chooseProgram:(NSArray *)choices

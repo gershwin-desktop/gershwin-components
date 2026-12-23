@@ -122,9 +122,36 @@ static NSError *unreadable(NSError *problem)
     return manifest;
 }
 
+- (NSDate *)dateOfManifest:(BTManifest *)manifest
+{
+    NSURL *history = [BTManifest historyURLForIdentifier:[manifest identifier] version:[manifest version]];
+    return history == nil ? nil : [BTCatalogStore dateWithHistory:[BTDownload dataOfURLString:[history absoluteString]]];
+}
+
+/* The value, or nil when it is of another kind than the web promised. */
+static id valueIn(id map, NSString *key)
+{
+    return [map isKindOfClass:[NSDictionary class]] ? [map objectForKey:key] : nil;
+}
+
++ (NSDate *)dateWithHistory:(NSData *)data
+{
+    id changes = data == nil ? nil : [NSJSONSerialization JSONObjectWithData:data options:0 error:NULL];
+    if (![changes isKindOfClass:[NSArray class]]) {
+        return nil;
+    }
+    id text = valueIn(valueIn(valueIn([changes firstObject], @"commit"), @"committer"), @"date");
+    NSDateFormatter *formatter = [[[NSDateFormatter alloc] init] autorelease];
+    [formatter setLocale:[[[NSLocale alloc] initWithLocaleIdentifier:@"en_US_POSIX"] autorelease]];
+    [formatter setTimeZone:[NSTimeZone timeZoneForSecondsFromGMT:0]];
+    [formatter setDateFormat:@"yyyy-MM-dd'T'HH:mm:ss'Z'"];
+    return [text isKindOfClass:[NSString class]] ? [formatter dateFromString:text] : nil;
+}
+
 - (NSString *)downloadInstaller:(BTInstaller *)installer
                      intoFolder:(NSString *)folder
                        progress:(BTDownloadProgress)progress
+                 unexpectedFile:(BTDownloadUnexpectedFile)unexpectedFile
                           error:(NSError **)error
 {
     /* Some addresses end in a word such as "download".  Wine decides by the
@@ -142,6 +169,7 @@ static NSError *unreadable(NSError *problem)
                                   sha256:[installer sha256]
                                     size:0
                                 progress:progress
+                          unexpectedFile:unexpectedFile
                                    error:error] ? path : nil;
 }
 
