@@ -93,6 +93,10 @@ int main(void)
         PASS_EQUAL([descriptions repositoriesForEntry:b], (@[@"maker/b"]), "and where the program comes from");
         PASS_EQUAL([descriptions licenseForEntry:b], @"Free", "and the license");
 
+        PASS_EQUAL([descriptions iconURLStringForEntry:b], @"https://example.org/icon.png",
+                   "and the address of the icon");
+        PASS_EQUAL([descriptions iconSHA256ForEntry:b], [b versionListSHA256], "with its checksum");
+
         BTCatalogEntry *newer = [[[BTCatalogEntry alloc] initWithIdentifier:@"B.B" name:@"B" version:@"2.0"
             moniker:nil tags:[NSArray array]
             sha256:[@"" stringByPaddingToLength:64 withString:@"f" startingAtIndex:0]] autorelease];
@@ -108,10 +112,11 @@ int main(void)
         descriptions = [[[BTProgramDescriptions alloc] initWithStore:store path:path language:@"en"] autorelease];
         PASS([descriptions descriptionForEntry:a] == nil && [descriptions descriptionForEntry:b] == nil,
              "a damaged file counts for nothing");
-        [@{@"Language": @"en", @"Programs": @{@"A.A": @{@"Description": @"Old.", @"Repositories": @[]}}}
+        [@{@"Language": @"en", @"Programs": @{@"A.A": @{@"Description": @"Old.", @"License": @"Free",
+                                                       @"Repositories": @[]}}}
             writeToFile:path atomically:YES];
         descriptions = [[[BTProgramDescriptions alloc] initWithStore:store path:path language:@"en"] autorelease];
-        PASS([descriptions descriptionForEntry:a] == nil, "one kept without its license is fetched again");
+        PASS([descriptions descriptionForEntry:a] == nil, "one kept without its icon is fetched again");
     END_SET("keeping")
 
     START_SET("native programs")

@@ -58,7 +58,6 @@
 #define DS_NOBODY_ID	65534
 #define DS_DEFAULT_SHELL "/usr/sbin/nologin"
 #define DS_ADMIN_GID	5000		/* dscli creates admin with this gid */
-#define DS_WHEEL_GID	0		/* given to admins, as dshelper did */
 
 struct ds_user {
 	char	*name;
@@ -137,8 +136,9 @@ int	dsdb_pack_admin_group(const char *name, gid_t gid, const char *etcgroup,
 /*
  * The group set for a user: `agroup` first, the primary gid, every plist
  * group whose members list the user, the hardware-access groups where
- * `etcgroup` defines them, and for members of admin, wheel (gid 0) and
- * sudo where `etcgroup` defines it. Deduplicated.
+ * `etcgroup` defines them, and for members of admin, wheel and sudo
+ * where `etcgroup` defines them (by name: wheel is gid 0 on the BSDs, but
+ * on Linux gid 0 is root). Deduplicated.
  *
  * dsdb_groupset returns a malloc'd list in *out (free(3) it) and its
  * length in *count. dsdb_membership has getgrouplist(3) semantics: it

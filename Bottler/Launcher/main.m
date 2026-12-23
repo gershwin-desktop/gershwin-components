@@ -294,11 +294,8 @@ static int run(BTDesktopRequests *requests)
     if (![prefix prepareDrivesWithError:&error]) {
         return fail([error localizedDescription]);
     }
-    if (![prefix isRunning]) {
-        CGFloat scale = [[NSUserDefaults standardUserDefaults] floatForKey:@"GSScaleFactor"];
-        if (![prefix setDotsPerInch:(unsigned int)lround(96 * (scale > 0 ? scale : 1)) error:&error]) {
-            return fail([error localizedDescription]);
-        }
+    if (![prefix useScreenScaleWithError:&error]) {
+        return fail([error localizedDescription]);
     }
 
     NSMutableArray *command = [NSMutableArray arrayWithObject:[prefix winePath]];

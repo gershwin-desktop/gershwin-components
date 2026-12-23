@@ -1,0 +1,47 @@
+{
+    RejectedMatches = {
+        "Aardappel.Cube" = "The logo of the game Cube 2.";
+        "Akaere.whois" = "A picture for the whois of Sysinternals.";
+        "Excelano.xftp" = "The icon of Xftp of NetSarang.";
+        "Internxt.Drive" = "The icon of Google Drive.";
+        "NAVER.Whale" = "The icon of a program for Trello.";
+        "Sangoma.Zulu" = "The logo of Zulu, a Java runtime of Azul.";
+        "avborup.kitty" = "The icon of the terminal KiTTY.";
+        "jamaljsr.Polar" = "The icon of the reader Polar Bookshelf.";
+        "wahibre.mtn" = "The logo of Monotone.";
+    };
+    RejectedPictures = {
+        "1517ce25f3a06af8aa2d311d97b97c43cb3a23d94ea3d9ea09f216cf1f2a319d" = {
+            Reason = "Two bubbles, which Chocolatey shows for packages without an icon.";
+        };
+        "9b5936f4006146e4e1e9025b474c02863c0b5614132ad40db4b925a10e8bfbb9" = {
+            Reason = "The text of Imgur that an image does not exist.";
+        };
+        "392206b573a809997f3ff16fe68f456a52e931c372107eade9572b329bbe3321" = {
+            Reason = "The icon every new Tauri program has until its maker draws one.";
+        };
+        "92dce348ab30cc7ce2c1d08567f8b9af84d62128c2f2d4b1e0e117a0924fb3f6" = {
+            Reason = "The icon of Edge, given to Microsoft.Teams.";
+            RightFor = "Microsoft.Edge";
+        };
+        "b9bed3b3dd42cfa684b0867733ec7e6a61c767e55a1a6b4f957c56a01eb760d3" = {
+            Reason = "The icon of OneDrive, given to JASP.JASP and Learneo.LanguageTool.";
+            RightFor = "Microsoft.OneDrive";
+        };
+        "784b39d23898ec00dad547b627a134a603aacae0591a3ec000236bef2b656cff" = {
+            Reason = "White on nothing, invisible on a card (CeruleanStudios.Trillian).";
+        };
+        "a6e317ac0a93232790afe07ae7ee55d25df69dec9319e3b8eb0d041a23c3639e" = {
+            Reason = "White on nothing, invisible on a card (ifedapoolarewaju.IGdm).";
+        };
+        "3324ed0cde202e6b3e2a3567f50772e053f2bdcae3aefda8a6765875cf800d9d" = {
+            Reason = "White on nothing, invisible on a card (JohannesMillan.superProductivity).";
+        };
+        "58ba3174f3d396e8bba5ba1a6d7a39626cc4633b1be1eb6e417fe553f51d0508" = {
+            Reason = "White on nothing, invisible on a card (OffSec.KaliLinux).";
+        };
+        "83f020460ef2b453aea2214cc4fb853fde03d654563c791674df617062dfe7d8" = {
+            Reason = "White on nothing, invisible on a card (advaith.CurrencyConverterPowerToys).";
+        };
+    };
+}

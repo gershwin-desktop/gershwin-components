@@ -50,6 +50,23 @@ static NSString *Choice(NSString *identifier)
 
 static NSString * const kHash = @"0123456789ABCDEF0123456789abcdef0123456789abcdef0123456789abcdef";
 
+/* The words of an icon as a manifest lists them; its address is /N.png. */
+static NSString *Icon(int number, NSString *words)
+{
+    return [NSString stringWithFormat:@"- IconUrl: https://icons.example.org/%d.png\n  IconSha256: %@\n%@",
+        number, kHash, words];
+}
+
+static NSString *IconOf(NSArray *icons)
+{
+    NSString *text = [NSString stringWithFormat:@"PackageIdentifier: Some.Program\nPackageVersion: '1'\n"
+        @"PackageLocale: en-US\nIcons:\n%@Installers:\n- Architecture: x64\n  InstallerType: exe\n"
+        @"  InstallerUrl: https://example.org/a.exe\n  InstallerSha256: %@\n"
+        @"ManifestType: merged\nManifestVersion: 1.12.0\n", [icons componentsJoinedByString:@""], kHash];
+    BTManifest *manifest = [BTManifest manifestWithData:Bytes(text) error:NULL];
+    return manifest == nil ? @"no manifest" : [[manifest iconURLStringWithSHA256:NULL] lastPathComponent];
+}
+
 /* A merged manifest: what is said for all installers, and each installer. */
 static NSString *Made(NSString *root, NSArray *installers)
 {
@@ -249,6 +266,32 @@ int main(void)
         PASS_EQUAL([manifest textForKey:@"PackageName" language:@"de"], @"Program", "one that is not translated");
         PASS_EQUAL([manifest shortDescription], @"Hello", "the default");
     END_SET("Choosing and inheriting")
+
+    START_SET("Icons")
+        BTManifest *real = [BTManifest manifestWithData:
+            [NSData dataWithContentsOfFile:@"Fixtures/merged/HandBrake.HandBrake.yaml"] error:NULL];
+        NSString *sum = nil;
+        NSString *address = [real iconURLStringWithSHA256:&sum];
+        PASS([sum hasPrefix:@"41b1001a"] && [address hasSuffix:[sum stringByAppendingString:@".ico"]],
+             "the icon of a real manifest, with its checksum");
+        PASS([Real(@"7zip.7zip") iconURLStringWithSHA256:&sum] == nil, "a manifest without an icon");
+
+        NSString *small = Icon(1, @"  IconFileType: png\n  IconTheme: default\n  IconResolution: 32x32\n");
+        NSString *large = Icon(2, @"  IconFileType: png\n  IconTheme: default\n  IconResolution: 256x256\n");
+        NSString *dark = Icon(3, @"  IconFileType: ico\n  IconTheme: dark\n  IconResolution: custom\n");
+        NSString *light = Icon(4, @"  IconFileType: ico\n  IconTheme: light\n");
+        NSString *plain = Icon(5, @"  IconFileType: png\n");
+        PASS_EQUAL(IconOf(@[small, large, dark]), @"2.png", "the largest for every background");
+        PASS_EQUAL(IconOf(@[dark, light]), @"4.png", "a bright one before a dark one");
+        PASS_EQUAL(IconOf(@[dark, plain]), @"5.png", "no theme means every background");
+        PASS_EQUAL(IconOf(@[dark]), @"3.png", "a dark one is better than none");
+        PASS(IconOf(@[Icon(6, @"  IconFileType: jpeg\n")]) == nil, "a photo is no icon");
+        PASS(IconOf(@[@"- IconUrl: http://example.org/a.png\n  IconFileType: png\n  IconSha256: ", kHash, @"\n"]) == nil,
+             "nor is one from an open connection");
+        PASS(IconOf(@[@"- IconUrl: https://example.org/a.png\n  IconFileType: png\n"]) == nil,
+             "nor one without a checksum");
+        PASS(IconOf(@[@"- IconFileType: png\n  IconSha256: ", kHash, @"\n"]) == nil, "nor one without an address");
+    END_SET("Icons")
 
     START_SET("Manifests that are refused")
         NSArray *one = [NSArray arrayWithObject:@"Architecture: x64"];

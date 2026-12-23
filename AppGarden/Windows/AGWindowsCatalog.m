@@ -6,6 +6,7 @@
 
 #import "AGWindowsCatalog.h"
 #import "AGWindowsApp.h"
+#import "AGWindowsIcons.h"
 #import "AGCatalog.h"
 #import "AGCategoryNames.h"
 #import "BTBundleKeys.h"
@@ -55,10 +56,14 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
   NSString *_applicationsFolder;
   BTCatalogStore *_store;
   NSString *_descriptionsPath;
+  AGWindowsIcons *_icons;
 
   /* Set by the thread that reads the list. */
   BTProgramDescriptions *_descriptions;
   BTCatalog *_list;
+
+  /* The list of icons was asked for since the programs were read. */
+  BOOL _didRefreshIcons;
 
   /* Those whose details are wished for, by identifier; main thread. */
   NSDictionary<NSString *, AGWindowsApp *> *_wished;
@@ -100,6 +105,10 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
           ? [cacheDirectory stringByAppendingPathComponent:
                 [[BTProgramDescriptions defaultPath] lastPathComponent]]
           : [BTProgramDescriptions defaultPath];
+      _icons = [[AGWindowsIcons alloc]
+          initWithPath:[[_descriptionsPath stringByDeletingLastPathComponent]
+                           stringByAppendingPathComponent:@"UniGetUI-Icons.json"]
+             rulesPath:[[NSBundle mainBundle] pathForResource:@"WindowsIcons" ofType:@"plist"]];
       _applicationsFolder = (applicationsFolder != nil) ? [applicationsFolder copy]
           : [NSHomeDirectory() stringByAppendingPathComponent:BTApplicationsFolderName];
     }
@@ -196,6 +205,7 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
       descriptions = _descriptions;
     }
   [descriptions forgetFailures];
+  [_icons readForIdentifiers:[[list programs] valueForKey:@"identifier"]];
 
   NSMutableSet<NSString *> *repositories = [NSMutableSet set];
   NSMutableSet<NSString *> *ownedNames = [NSMutableSet set];
@@ -215,6 +225,7 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
     }
 
   NSSet<NSString *> *failed = [NSSet setWithArray:[tested failedIdentifiers]];
+  NSSet<NSString *> *working = [NSSet setWithArray:[tested workingIdentifiers]];
   BTListNames *names = [[BTListNames alloc] initWithEntries:[list programs]];
   NSMutableArray<AGApp *> *apps = [NSMutableArray arrayWithArray:[catalog apps]];
   for (BTCatalogEntry *entry in [list programs])
@@ -251,11 +262,13 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
           AGWindowsApp *app = [[AGWindowsApp alloc]
               initWithIdentifier:identifier displayName:[names nameForEntry:entry] maker:maker
                          summary:[BTListNames hintForEntry:entry] keywords:keywords
-                taggedOpenSource:AGIsTaggedOpenSource(entry)];
+                taggedOpenSource:AGIsTaggedOpenSource(entry)
+                          tested:[working containsObject:identifier]];
           if (app != nil)
             {
               [app takeDescription:[descriptions descriptionForEntry:entry]
                            license:[descriptions licenseForEntry:entry]];
+              [app setIcon:[self iconForEntry:entry]];
               [apps addObject:app];
             }
         }
@@ -264,6 +277,7 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
   @synchronized (self)
     {
       _list = list;
+      _didRefreshIcons = NO;
     }
   return [[AGCatalog alloc] initWithApps:apps fetchDate:[catalog fetchDate]];
 }
@@ -306,6 +320,63 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
     }
 }
 
+#pragma mark - Icons
+
+/* Nil until the manifest is known: its icon comes first, and one that is
+   replaced by another a second later is worse than one that comes later. */
+- (AGWindowsIcon *)iconForEntry:(BTCatalogEntry *)entry
+{
+  BTProgramDescriptions *descriptions;
+  @synchronized (self)
+    {
+      descriptions = _descriptions;
+    }
+  if ([descriptions repositoriesForEntry:entry] == nil)
+    {
+      return nil;
+    }
+  return [_icons iconForIdentifier:[entry identifier]
+                 manifestURLString:[descriptions iconURLStringForEntry:entry]
+                            sha256:[descriptions iconSHA256ForEntry:entry]];
+}
+
+/* On a thread of its own, since it waits for the network. */
+- (void)refreshIcons
+{
+  @autoreleasepool
+    {
+      if ([_icons refresh])
+        {
+          BTCatalog *list;
+          @synchronized (self)
+            {
+              list = _list;
+            }
+          [_icons readForIdentifiers:[[list programs] valueForKey:@"identifier"]];
+          [self performSelectorOnMainThread:@selector(showNewIcons) withObject:nil waitUntilDone:NO];
+        }
+    }
+}
+
+- (void)showNewIcons
+{
+  for (AGWindowsApp *app in [_wished allValues])
+    {
+      BTCatalogEntry *entry;
+      @synchronized (self)
+        {
+          entry = [_list entryWithIdentifier:[app identifier]];
+        }
+      AGWindowsIcon *icon = ([app icon] == nil) ? [self iconForEntry:entry] : nil;
+      if (icon != nil)
+        {
+          [app setIcon:icon];
+          [[NSNotificationCenter defaultCenter] postNotificationName:AGAppDidGetDetailsNotification
+                                                              object:app];
+        }
+    }
+}
+
 #pragma mark - Descriptions
 
 - (void)wishForDetailsOfApps:(NSArray<AGApp *> *)apps
@@ -313,6 +384,7 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
   BTProgramDescriptions *descriptions;
   NSMutableArray *entries = [NSMutableArray array];
   NSMutableDictionary<NSString *, AGWindowsApp *> *wished = [NSMutableDictionary dictionary];
+  BOOL refreshesIcons;
   @synchronized (self)
     {
       descriptions = _descriptions;
@@ -330,10 +402,17 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
               [wished setObject:(AGWindowsApp *)app forKey:[entry identifier]];
             }
         }
+      refreshesIcons = [entries count] > 0 && !_didRefreshIcons;
+      _didRefreshIcons = _didRefreshIcons || refreshesIcons;
     }
   _wished = wished;
+  if (refreshesIcons)
+    {
+      [NSThread detachNewThreadSelector:@selector(refreshIcons) toTarget:self withObject:nil];
+    }
   [descriptions setDelegate:self];
   [descriptions wishForEntries:entries];
+  [self showNewIcons];
 }
 
 - (void)programDescriptions:(BTProgramDescriptions *)descriptions didGetEntry:(BTCatalogEntry *)entry
@@ -345,6 +424,7 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
     }
   [app takeDescription:[descriptions descriptionForEntry:entry]
                license:[descriptions licenseForEntry:entry]];
+  [app setIcon:[self iconForEntry:entry]];
   [[NSNotificationCenter defaultCenter] postNotificationName:AGAppDidGetDetailsNotification object:app];
 }
 

@@ -53,7 +53,6 @@ AppGarden_OBJC_FILES = \
   Views/AGInstallButton.m \
   Views/AGScreenshotView.m \
   Views/AGPlaceholderIcon.m \
-  Views/AGSourceMarkView.m \
   Views/AGSourceListCell.m \
   Views/AGTextFitting.m
 
@@ -125,13 +124,15 @@ include $(GNUSTEP_MAKEFILES)/application.make
 # GSScaleFactor 1 and 2. The TIFFs are committed so that building needs no
 # SVG renderer; run "gmake icons" after editing an SVG. svgconvert is built
 # from this repository; ImageMagick's convert only assembles the TIFF pages,
-# so only someone regenerating the icons needs it.
+# so only someone regenerating the icons needs it. A badge (*mark.svg) is as
+# large as on the page of an application, the glyphs as in the sidebar.
 .PHONY: icons
 icons:
 	set -e; for svg in $(AG_ICONS); do \
 	  tiff=$${svg%.svg}.tiff; \
-	  svgconvert -background none $$svg -resize 16x16! $$tiff.1x.png; \
-	  svgconvert -background none $$svg -resize 32x32! $$tiff.2x.png; \
+	  case $$svg in *mark.svg) one=46; two=92;; *) one=16; two=32;; esac; \
+	  svgconvert -background none $$svg -resize $${one}x$${one}! $$tiff.1x.png; \
+	  svgconvert -background none $$svg -resize $${two}x$${two}! $$tiff.2x.png; \
 	  convert \( $$tiff.1x.png -set units PixelsPerInch -set density 72 \) \
 	    \( $$tiff.2x.png -set units PixelsPerInch -set density 144 \) \
 	    -type TrueColorAlpha -compress lzw -define tiff:alpha=associated $$tiff; \

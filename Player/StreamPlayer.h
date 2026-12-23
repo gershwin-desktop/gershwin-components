@@ -309,7 +309,8 @@ const char *StreamPlayerMemToMemDecoderName(int codecID);
 - (void)setFadeGain:(float)gain;
 /// Moves the fade gain smoothly to the target over the duration.
 - (void)fadeToGain:(float)gain duration:(NSTimeInterval)duration;
-/// Stop playback and wait for the playback thread to end.
+/// Stop playback and wait until the playback thread no longer uses the
+/// stream.  The thread itself may still be exiting.
 - (void)stop;
 /// Stop and release all resources of the stream.
 - (void)close;

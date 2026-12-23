@@ -21,7 +21,13 @@ static BOOL hasTexts(id dictionary, NSArray *keys)
 
 static BOOL isComplete(id entry)
 {
-    if (!hasTexts(entry, @[BTTestedReason, BTTestedProgramVersion, BTTestedWineVersion, BTTestedDate])) {
+    if (!hasTexts(entry, @[BTTestedProgramVersion, BTTestedWineVersion, BTTestedDate])) {
+        return NO;
+    }
+    if ([entry objectForKey:BTTestedWorks] != nil) {
+        return [[entry objectForKey:BTTestedWorks] isEqual:@"YES"] && [entry objectForKey:BTTestedFails] == nil;
+    }
+    if (!hasTexts(entry, @[BTTestedReason])) {
         return NO;
     }
     NSDictionary *environment = [entry objectForKey:BTTestedEnvironment];
@@ -86,15 +92,25 @@ static BOOL isComplete(id entry)
     [super dealloc];
 }
 
-- (NSArray *)failedIdentifiers
+- (NSArray *)identifiersThatFail:(BOOL)fails
 {
-    NSMutableArray *failed = [NSMutableArray array];
+    NSMutableArray *identifiers = [NSMutableArray array];
     for (NSString *identifier in _entries) {
-        if ([[_entries objectForKey:identifier] objectForKey:BTTestedFails] != nil) {
-            [failed addObject:identifier];
+        if (([[_entries objectForKey:identifier] objectForKey:BTTestedFails] != nil) == fails) {
+            [identifiers addObject:identifier];
         }
     }
-    return failed;
+    return identifiers;
+}
+
+- (NSArray *)failedIdentifiers
+{
+    return [self identifiersThatFail:YES];
+}
+
+- (NSArray *)workingIdentifiers
+{
+    return [self identifiersThatFail:NO];
 }
 
 - (NSDictionary *)environmentForIdentifier:(NSString *)identifier

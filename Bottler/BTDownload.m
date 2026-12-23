@@ -24,6 +24,15 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
     return NO;
 }
 
+static NSString *hexadecimal(const unsigned char *digest, unsigned int length)
+{
+    NSMutableString *text = [NSMutableString string];
+    for (unsigned int i = 0; i < length; i++) {
+        [text appendFormat:@"%02x", digest[i]];
+    }
+    return text;
+}
+
 @implementation BTDownload
 
 + (NSString *)sha256OfFile:(NSString *)path
@@ -45,14 +54,15 @@ static BOOL fail(NSError **error, BTDownloadError code, NSString *text)
     ok = ok && EVP_DigestFinal_ex(context, digest, &digestLength) == 1;
     EVP_MD_CTX_free(context);
     fclose(file);
-    if (!ok) {
-        return nil;
-    }
-    NSMutableString *text = [NSMutableString string];
-    for (unsigned int i = 0; i < digestLength; i++) {
-        [text appendFormat:@"%02x", digest[i]];
-    }
-    return text;
+    return ok ? hexadecimal(digest, digestLength) : nil;
+}
+
++ (NSString *)sha256OfData:(NSData *)data
+{
+    unsigned char digest[EVP_MAX_MD_SIZE];
+    unsigned int length = 0;
+    return EVP_Digest([data bytes], [data length], digest, &length, EVP_sha256(), NULL) == 1
+        ? hexadecimal(digest, length) : nil;
 }
 
 /* What curl writes, or nil when it failed. */

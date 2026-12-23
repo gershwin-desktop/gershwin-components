@@ -159,6 +159,11 @@ static NSString *AGSummaryFromDescription(NSString *descriptionText)
   return 0;
 }
 
+- (NSString *)sourceMarkIconName
+{
+  return nil;
+}
+
 - (NSString *)sourceMark
 {
   return nil;
@@ -174,6 +179,11 @@ static NSString *AGSummaryFromDescription(NSString *descriptionText)
 {
   return _buildsFromSource ? NSLocalizedString(@"Build Failed", @"")
                            : NSLocalizedString(@"Download Failed", @"");
+}
+
+- (NSData *)pictureInIconData:(NSData *)data
+{
+  return data;
 }
 
 - (instancetype)initWithFeedItem:(NSDictionary *)item

@@ -212,4 +212,191 @@
         WineVersion = "11.0";
         Date = "2026-12-23";
     };
+    "CologneCodeCompany.XYplorer" = {
+        Fails = "YES";
+        Reason = "It ends with an error message before its window opens.";
+        ProgramVersion = "28.60.0000";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Amazon.Music" = {
+        Works = "YES";
+        ProgramVersion = "9.4.0.2386";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "AndreWiethoff.ExactAudioCopy" = {
+        Works = "YES";
+        ProgramVersion = "1.8";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "AntibodySoftware.WizTree" = {
+        Works = "YES";
+        ProgramVersion = "4.35";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Apple.iTunes" = {
+        Works = "YES";
+        ProgramVersion = "12.13.12.3";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "CodeSector.TeraCopy" = {
+        Works = "YES";
+        ProgramVersion = "4.0.5";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "CPUID.CPU-Z" = {
+        Works = "YES";
+        ProgramVersion = "3.02.1";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Daum.PotPlayer" = {
+        Works = "YES";
+        ProgramVersion = "26.10.21.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Emurasoft.EmEditor" = {
+        Works = "YES";
+        ProgramVersion = "26.5.1";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "ES-Computing.EditPlus" = {
+        Works = "YES";
+        ProgramVersion = "6.1.780.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "EZBSystems.UltraISO" = {
+        Works = "YES";
+        ProgramVersion = "9.76";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "FastStone.Viewer" = {
+        Works = "YES";
+        ProgramVersion = "8.5";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Figma.Figma" = {
+        Works = "YES";
+        ProgramVersion = "126.13.7";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "FlorianHeidenreich.Mp3tag" = {
+        Works = "YES";
+        ProgramVersion = "3.37.2";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Ghisler.TotalCommander" = {
+        Works = "YES";
+        ProgramVersion = "11.58.1";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "IDMComputerSolutions,Inc.UltraEdit" = {
+        Works = "YES";
+        ProgramVersion = "33.1.0.27";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "IrfanSkiljan.IrfanView" = {
+        Works = "YES";
+        ProgramVersion = "4.76";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "Kingsoft.WPSOffice" = {
+        Works = "YES";
+        ProgramVersion = "12.2.0.23196";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "mIRC.mIRC" = {
+        Works = "YES";
+        ProgramVersion = "7.83";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Mobatek.MobaXterm" = {
+        Works = "YES";
+        ProgramVersion = "26.7.0.5580";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Notion.Notion" = {
+        Works = "YES";
+        ProgramVersion = "7.48.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "PDFgear.PDFgear" = {
+        Works = "YES";
+        ProgramVersion = "3.0.2";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "PeterPawlowski.foobar2000" = {
+        Works = "YES";
+        ProgramVersion = "2.26.5";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Rakuten.Kobo" = {
+        Works = "YES";
+        ProgramVersion = "4.38.23483";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "RARLab.WinRAR" = {
+        Works = "YES";
+        ProgramVersion = "7.30.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "reMarkable.reMarkableCompanionApp" = {
+        Works = "YES";
+        ProgramVersion = "3.29.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "TrackerSoftware.PDF-XChangeEditor" = {
+        Works = "YES";
+        ProgramVersion = "11.1.2.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "voidtools.Everything" = {
+        Works = "YES";
+        ProgramVersion = "1.4.1.1032";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Winamp.Winamp" = {
+        Works = "YES";
+        ProgramVersion = "5.92.0.10042";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "XnSoft.XnView.Classic" = {
+        Works = "YES";
+        ProgramVersion = "2.52.7";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "ZhornSoftware.Stickies" = {
+        Works = "YES";
+        ProgramVersion = "10.2";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
 }

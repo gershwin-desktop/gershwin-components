@@ -22,8 +22,12 @@ SetupAssistant_OBJC_FILES = \
 	SAWorldMap.m \
 	../../Keyboard/KeyboardBackend.m
 
+SetupAssistant_APPLICATION_ICON = SetupAssistant.png
+
 # The land of the time zone map (Natural Earth, public domain).
-SetupAssistant_RESOURCE_FILES = Resources/WorldLand.txt
+SetupAssistant_RESOURCE_FILES = \
+	Resources/WorldLand.txt \
+	Resources/SetupAssistant.png
 
 # Whether a keyboard with Command keys is attached, and how the Keyboard
 # pane keeps that choice, are the pane's own; compiled in, as the login

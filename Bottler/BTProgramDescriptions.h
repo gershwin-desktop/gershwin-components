@@ -48,6 +48,10 @@
 - (NSString *)licenseForEntry:(BTCatalogEntry *)entry;
 /** For BTNativePrograms; nil when they are not known (yet). */
 - (NSArray *)repositoriesForEntry:(BTCatalogEntry *)entry;
+/** Address of the icon the manifest names; nil without one or when it is not known (yet). */
+- (NSString *)iconURLStringForEntry:(BTCatalogEntry *)entry;
+/** Checksum of the file there, which is nothing to use with another one. */
+- (NSString *)iconSHA256ForEntry:(BTCatalogEntry *)entry;
 
 /**
  * Fetches what is missing for these BTCatalogEntry objects, the first one

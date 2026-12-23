@@ -30,6 +30,8 @@ typedef BOOL (^BTDownloadUnexpectedFile)(NSString *path, NSError **error);
 
 /** Lower-case hexadecimal SHA-256 of a file, or nil when it cannot be read. */
 + (NSString *)sha256OfFile:(NSString *)path;
+/** The same of data. */
++ (NSString *)sha256OfData:(NSData *)data;
 /** How long the server says that the file is, or 0 when it does not say or has only a web page. */
 + (long long)sizeOfURLString:(NSString *)urlString;
 /** The same, and when the server says that the file was changed, or nil. */

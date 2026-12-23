@@ -56,7 +56,9 @@ to the SYSTEM domain unless noted.
   every application (it ends Wine with the program and answers the
   desktop). `WINDOWS-APPS-PLAN.md` holds the plan and what was measured.
   `Resources/TestedPrograms.plist` holds settings single programs need, only
-  what our own test with and without them confirmed (`BTTestedPrograms`).
+  what our own test with and without them confirmed (`BTTestedPrograms`),
+  and which programs opened their window without any (`Works`): AppGarden
+  lists these first.
   `Resources/Fonts.plist` says which font of the desktop stands in for
   which font of Windows, in every new application (`BTFontRules`).
   Never put a file named like `c:` into an application: Foundation drops
@@ -70,7 +72,11 @@ to the SYSTEM domain unless noted.
   rest goes through `AGAppSource` and what `AGWindowsApp` overrides of
   `AGApp`; texts go into the folder's own `Windows.strings`. It compiles
   Bottler's parser sources (`Windows/bottler.make`), so a new source file
-  these need is added there.
+  these need is added there. `Windows/Resources/WindowsIcons.plist` names
+  icons not to be shown: `RejectedMatches` by identifier (UniGetUI's short
+  name means another program), `RejectedPictures` by the SHA-256 of the file
+  (placeholders, or right only for the identifiers beginning with
+  `RightFor`). Look at the picture before adding one.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -262,8 +268,9 @@ to the SYSTEM domain unless noted.
   headless, no Wine and no network.
 - `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
   programs AppGarden shows and in what order, search, what Bottler is asked
-  for, installed ones): `gmake`, then run it from `./obj`, headless, no
-  network.
+  for, installed ones) and `t_AGWindowsIcons` (which icon a program gets,
+  checksums, rejected and unusable pictures): `gmake`, then run `./obj/t_*`,
+  headless, no network.
 - `Bottler/Tests/List/`: the window with the list of Windows programs:
   `t_ListFilter` (matches, their order, the time per key), `t_ListNames`
   (programs of the same name told apart), `t_ProgramDescriptions` (fetching
@@ -328,8 +335,7 @@ to the SYSTEM domain unless noted.
   copied, so a run over many AppImages takes seconds; needs `mksquashfs`):
   `gmake`, then run `./obj/t_*`, headless.
 - `Assistants/AssistantFramework/Tests/Unit/` (disk names, the last page,
-  error pages, the account and language commands and the chosen keyboard
-  layout, links the framework built in the tree; `gmake` in
+  error pages and the chosen keyboard layout, links the framework built in the tree; `gmake` in
   AssistantFramework first; `t_CompletionStep` and `t_ErrorPage` build
   views, so set `DISPLAY` to a private Xvfb) and
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases

@@ -10,7 +10,7 @@
 @class AGLink;
 
 // Posted on the main thread when an application of an AGAppSource, the
-// object, learned its description or license.
+// object, learned its description, license or icon.
 extern NSString *const AGAppDidGetDetailsNotification;
 
 // One catalog item: an immutable value object. Every field is derived once
@@ -54,13 +54,19 @@ extern NSString *const AGAppDidGetDetailsNotification;
 @property (nonatomic, copy, readonly) NSArray<NSString *> *keywords;
 // The catalog shows group 0, its own applications, before all others.
 @property (nonatomic, readonly) NSInteger listGroup;
-// A word shown on it that tells where it is from; nil for the catalog's own.
+// Where it is from: the name of a badge shown on its icon, and the word that
+// explains the badge. Both are nil for the catalog's own.
+@property (nonatomic, copy, readonly) NSString *sourceMarkIconName;
 @property (nonatomic, copy, readonly) NSString *sourceMark;
 
 // What the button says while it is installed, and the title of the alert
 // when that failed.
 - (NSString *)installingToolTip;
 - (NSString *)installationFailedTitle;
+
+// The picture in what is behind iconURL, or nil when it is not to be shown.
+// Called on a background thread.
+- (NSData *)pictureInIconData:(NSData *)data;
 
 // Returns nil for an item that has no usable name, which the parser counts
 // as skipped instead of failing the whole feed.

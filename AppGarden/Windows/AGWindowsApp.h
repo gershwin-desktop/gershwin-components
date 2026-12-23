@@ -6,6 +6,8 @@
 
 #import "AGApp.h"
 
+@class AGWindowsIcon;
+
 /* The category of these programs, which is also the mark they carry. */
 extern NSString *const AGWindowsCategory;
 
@@ -24,7 +26,8 @@ extern NSString *const AGWindowsCategory;
                              maker:(NSString *)maker
                            summary:(NSString *)summary
                           keywords:(NSArray<NSString *> *)keywords
-                  taggedOpenSource:(BOOL)taggedOpenSource;
+                  taggedOpenSource:(BOOL)taggedOpenSource
+                            tested:(BOOL)tested;
 
 @property (nonatomic, copy, readonly) NSString *identifier;
 
@@ -32,6 +35,10 @@ extern NSString *const AGWindowsCategory;
    all others, since most have a version for this system. Many open programs
    carry no such tag, so NO means "not known". */
 @property (nonatomic, readonly) BOOL taggedOpenSource;
+
+/* It worked in our own test. Such programs come before all others, except
+   for those tagged as open source. */
+@property (nonatomic, readonly, getter=isTested) BOOL tested;
 
 @property (nonatomic, copy, readonly) NSString *name;
 @property (nonatomic, copy, readonly) NSString *displayName;
@@ -48,5 +55,9 @@ extern NSString *const AGWindowsCategory;
 /* What the maker says, which arrives after the list; nil leaves what is
    there. On the main thread once the application is shown. */
 - (void)takeDescription:(NSString *)description license:(NSString *)license;
+
+/* Arrives after the list too, and is what iconURL and pictureInIconData:
+   answer with. */
+@property (strong) AGWindowsIcon *icon;
 
 @end

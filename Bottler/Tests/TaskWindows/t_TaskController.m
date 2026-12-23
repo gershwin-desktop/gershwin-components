@@ -184,7 +184,7 @@ int main(void)
         PASS(openQuestion(controller, @"Install the software") != nil, "is asked for");
         PASS([controller progressPanel] == nil, "before any progress shows");
         press(controller, BTAnswerDefault);
-        PASS(waitFor(^BOOL { return [[controller progressPanel] isVisible]; }) && answer == YES, "Install goes on");
+        PASS(waitFor(^BOOL { return [[controller progressPanel] isVisible] && answer == YES; }), "Install goes on");
         PASS([controller questionPanel] == nil, "the question is gone");
         cancelNow(controller);
         PASS(endedWith(nil, NO), "and it can still be canceled");
@@ -197,7 +197,7 @@ int main(void)
         PASS(endedWith(nil, NO) && answer == NO, "so does Escape");
         controller = started(script);
         sendKey(openQuestion(controller, @"Install"), @"\r");
-        PASS(waitFor(^BOOL { return [[controller progressPanel] isVisible]; }) && answer == YES, "Return installs");
+        PASS(waitFor(^BOOL { return [[controller progressPanel] isVisible] && answer == YES; }), "Return installs");
         cancelNow(controller);
         PASS(endedWith(nil, NO), "canceled again");
     END_SET("software for all Windows programs")

@@ -14,6 +14,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <limits.h>
+#include <math.h>
 
 NSString * const BTPrefixErrorDomain = @"io.github.gershwin-desktop.Bottler.Prefix";
 
@@ -357,6 +358,15 @@ static BOOL removeFolderOfLinks(const char *path)
                                          key:@"Control Panel\\Desktop"];
     return [changed isEqual:text]
         || [changed writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:error];
+}
+
+- (BOOL)useScreenScaleWithError:(NSError **)error
+{
+    if ([self isRunning]) {
+        return YES;
+    }
+    double scale = [[NSUserDefaults standardUserDefaults] doubleForKey:@"GSScaleFactor"];
+    return [self setDotsPerInch:(unsigned int)lround(96 * (scale > 0 ? scale : 1)) error:error];
 }
 
 + (NSDictionary *)personalFolders

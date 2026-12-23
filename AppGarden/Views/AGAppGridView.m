@@ -292,7 +292,7 @@ static NSDictionary *AGStatusAttributes(void)
 
   NSRange range = [self visibleIndexRangeForWidth:width count:count];
   [self bindCardsInRange:range width:width];
-  [self updateIconRequestsInRange:range];
+  [self updateIconRequests];
   [self scheduleDetails];
   [self updateFocusDisplay];
 
@@ -406,12 +406,18 @@ static NSDictionary *AGStatusAttributes(void)
 {
   AGApp *app = (index < [_apps count]) ? [_apps objectAtIndex:index] : nil;
   [card setApp:app];
+  [self showCachedIconOfCard:card];
+}
 
-  /* Asked synchronously first: the card was just created, so without a hit
-   * here every scroll step would flash the placeholder for a frame. */
-  NSURL *url = [app iconURL];
+/* Asked synchronously before any request: without a hit here every scroll
+ * step would flash the placeholder for a frame. */
+- (void)showCachedIconOfCard:(AGAppCardView *)card
+{
+  NSURL *url = [[card app] iconURL];
   if (url != nil)
-    [card setIcon:[_imageCache cachedImageForURL:url]];
+    {
+      [card setIcon:[_imageCache cachedImageForURL:url]];
+    }
 }
 
 - (void)recycleAllCards
@@ -462,48 +468,56 @@ static NSDictionary *AGStatusAttributes(void)
       if ([card app] == [note object])
         {
           [card reloadTexts];
+          [self showCachedIconOfCard:card];
         }
     }
+  [self updateIconRequests];
 }
 
 #pragma mark - Icons
 
-- (void)updateIconRequestsInRange:(NSRange)range
+/* For the cards there are, which are those on the screen and just below. */
+- (void)updateIconRequests
 {
   if (_imageCache == nil)
-    return;
-
-  NSMutableSet<NSString *> *wanted = [[NSMutableSet alloc] init];
-  for (NSUInteger i = range.location; i < NSMaxRange(range); i++)
     {
-      NSURL *url = [[_apps objectAtIndex:i] iconURL];
-      if (url != nil)
-        [wanted addObject:[url absoluteString]];
+      return;
     }
 
-  for (NSString *key in [[_requestedIcons allObjects] copy])
+  NSMutableDictionary<NSString *, AGApp *> *wanted = [NSMutableDictionary dictionary];
+  for (AGAppCardView *card in [_cardsByIndex allValues])
     {
-      if ([wanted containsObject:key])
-        continue;
-      /* Off screen: stop the transfer instead of letting a fast scroll queue
-       * one for every row the user has already passed. */
-      [_imageCache cancelRequestsForURL:[NSURL URLWithString:key]];
-      [_requestedIcons removeObject:key];
+      NSString *key = [[[card app] iconURL] absoluteString];
+      if (key != nil)
+        {
+          [wanted setObject:[card app] forKey:key];
+        }
+    }
+
+  for (NSString *key in [_requestedIcons allObjects])
+    {
+      if ([wanted objectForKey:key] == nil)
+        {
+          /* Off screen: stop the transfer instead of letting a fast scroll
+           * queue one for every row the user has already passed. */
+          [_imageCache cancelRequestsForURL:[NSURL URLWithString:key]];
+          [_requestedIcons removeObject:key];
+        }
     }
 
   for (NSString *key in wanted)
     {
       if ([_requestedIcons containsObject:key])
-        continue;
+        {
+          continue;
+        }
       [_requestedIcons addObject:key];
-      NSURL *url = [NSURL URLWithString:key];
       __weak AGAppGridView *weakSelf = self;
-      [_imageCache imageForURL:url
-              maximumPixelSize:AGImageCacheIconPixelSize
-                    completion:^(NSImage *image, NSError *error) {
-                      (void)error;
-                      [weakSelf deliverIcon:image forURLString:key];
-                    }];
+      [_imageCache iconForApp:[wanted objectForKey:key]
+                   completion:^(NSImage *image, NSError *error) {
+                     (void)error;
+                     [weakSelf deliverIcon:image forURLString:key];
+                   }];
     }
 }
 

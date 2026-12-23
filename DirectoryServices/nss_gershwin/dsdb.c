@@ -793,7 +793,11 @@ add_gid(struct gidset *set, gid_t gid)
 	set->list[set->count++] = gid;
 }
 
-/* The hardware-access groups, and sudo for an admin, from /etc/group. */
+/*
+ * The hardware-access groups, and wheel and sudo for an admin, from
+ * /etc/group. wheel goes by name: its gid is 0 on the BSDs, but on Linux
+ * gid 0 is root, whose group-writable files an admin must not get.
+ */
 static void
 add_etc_groups(const char *etcgroup, int is_admin, struct gidset *set)
 {
@@ -808,7 +812,8 @@ add_etc_groups(const char *etcgroup, int is_admin, struct gidset *set)
 	while (getline(&line, &cap, fp) != -1) {
 		if (etc_split(line, &e) == -1)
 			continue;
-		if (is_admin && strcmp(e.name, "sudo") == 0) {
+		if (is_admin && (strcmp(e.name, "sudo") == 0 ||
+		    strcmp(e.name, "wheel") == 0)) {
 			add_gid(set, e.gid);
 			continue;
 		}
@@ -850,8 +855,6 @@ dsdb_groupset(const char *name, gid_t agroup, const char *etcgroup,
 			break;
 		}
 	}
-	if (is_admin)
-		add_gid(&set, DS_WHEEL_GID);
 	if (etcgroup != NULL)
 		add_etc_groups(etcgroup, is_admin, &set);
 	if (set.failed) {
