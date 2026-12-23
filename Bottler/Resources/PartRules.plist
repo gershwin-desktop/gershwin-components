@@ -55,7 +55,12 @@
     {
         Family = "Visual Basic 6";
         Title = "Visual Basic 6 runtime";
-        Entries = ("vb6run");
+        Download = {
+            URL = "https://download.microsoft.com/download/vb60pro/Redist/sp4/win98/EN-US/VBRun60sp4.exe";
+            SHA256 = "64e01a61d0cb2400d8c9cc00b00adfdfbfcf5af50ab7cd31d0ba9d700661a377";
+            Size = 1045192;
+            Files = ("msvbvm60.dll");
+        };
     },
     {
         Family = "Visual Basic 5";

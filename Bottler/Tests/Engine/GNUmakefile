@@ -68,7 +68,7 @@ t_Installation_OBJC_FILES = t_Installation.m $(INSTALLATION_FILES)
 t_Installation_C_FILES = registry.c
 t_Installation_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
-t_PartInstaller_OBJC_FILES = t_PartInstaller.m $(INSTALLATION_FILES)
+t_PartInstaller_OBJC_FILES = t_PartInstaller.m TestHTTPServer.m $(INSTALLATION_FILES)
 t_PartInstaller_C_FILES = registry.c
 t_PartInstaller_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 

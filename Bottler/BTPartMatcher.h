@@ -17,6 +17,7 @@ extern NSString * const BTPartMatcherErrorDomain;
     NSArray *_candidates;
     NSString *_verb;
     NSString *_wingetIdentifier;
+    NSDictionary *_download;
     NSString *_title;
     NSString *_family;
     long long _downloadSize;
@@ -30,6 +31,8 @@ extern NSString * const BTPartMatcherErrorDomain;
 @property (nonatomic, readonly) NSString *verb;
 /** The winget package with the same runtime, preferred to the entry. */
 @property (nonatomic, readonly) NSString *wingetIdentifier;
+/** URL, SHA256, Size and Files of the rule, preferred to both others, or nil. */
+@property (nonatomic, readonly) NSDictionary *download;
 /** Plain name for the person, such as "Visual Basic 6 runtime". */
 @property (nonatomic, readonly) NSString *title;
 /** Name of the rule that decided, or nil. */
@@ -48,7 +51,7 @@ extern NSString * const BTPartMatcherErrorDomain;
 - (BOOL)isDecided;
 /** YES when several entries install the file and nothing decides. */
 - (BOOL)isAmbiguous;
-/** "winget:ID", "winetricks:ENTRY" or nil; equal for files of one part. */
+/** "download:SHA256", "winget:ID", "winetricks:ENTRY" or nil; equal for files of one part. */
 - (NSString *)partIdentifier;
 
 @end
@@ -66,6 +69,9 @@ extern NSString * const BTPartMatcherErrorDomain;
  *   Entries    entry name patterns in the order of preference; of several
  *              that match one pattern the highest number wins
  *   Winget     winget package id by architecture
+ *   Download   a cabinet file with libraries for 32-bit programs: URL, SHA256,
+ *              Size and Files, the names of those to take from it; every
+ *              one is found for the rule
  *   Megabytes  what the entry downloads, when that is much
  */
 @interface BTPartMatcher : NSObject

@@ -240,14 +240,21 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
                  successCodes:[installer successCodes] error:error];
 }
 
+- (NSString *)pathOfTool:(NSString *)tool error:(NSError **)error
+{
+    NSString *path = BWToolPath(tool);
+    if (path == nil) {
+        fail(error, BTPartInstallerErrorTool, [NSString stringWithFormat:
+            NSLocalizedString(@"The program \"%@\" is needed for a required part and is not installed.",
+                              @"Error with the name of a command line tool"), tool]);
+    }
+    return path;
+}
+
 - (BOOL)runScriptEntry:(NSString *)entry title:(NSString *)title inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
-    for (NSString *tool in @[@"cabextract", @"unzip"]) {
-        if (BWToolPath(tool) == nil) {
-            return fail(error, BTPartInstallerErrorTool, [NSString stringWithFormat:
-                NSLocalizedString(@"The program \"%@\" is needed for a required part and is not installed.",
-                                  @"Error with the name of a command line tool"), tool]);
-        }
+    if ([self pathOfTool:@"cabextract" error:error] == nil || [self pathOfTool:@"unzip" error:error] == nil) {
+        return NO;
     }
     BTFolderLock *lock = [self lockWithError:error];
     if (lock == nil) {
@@ -295,8 +302,53 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
     return [prefix leaveOrdinaryFolderKeepingChanges:ok error:ok ? error : NULL] && ok;
 }
 
+/* Only the files that Wine lacks are taken: a runtime of its time also brings
+   old ones in the place of Wine's own. */
+- (BOOL)installDownload:(NSDictionary *)download title:(NSString *)title inPrefix:(BTPrefix *)prefix error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *cabextract = [self pathOfTool:@"cabextract" error:error];
+    NSString *address = [download objectForKey:@"URL"];
+    NSString *folder = [_cacheDirectory stringByAppendingPathComponent:[download objectForKey:@"SHA256"]];
+    NSString *file = [folder stringByAppendingPathComponent:[address lastPathComponent]];
+    NSString *unpacked = [folder stringByAppendingPathComponent:@"unpacked"];
+    NSString *system = [[prefix writableDirectory] stringByAppendingPathComponent:@"drive_c/windows/syswow64"];
+    BTFolderLock *lock = cabextract == nil ? nil : [self lockWithError:error];
+    if (lock == nil) {
+        return NO;
+    }
+    BOOL ok = [BTDownload downloadURLString:address toPath:file sha256:[download objectForKey:@"SHA256"]
+                                       size:[[download objectForKey:@"Size"] longLongValue]
+                                   progress:^BOOL (long long done, long long total) {
+            (void)done;
+            (void)total;
+            return [self goesOnWithError:NULL];
+        } error:error];
+    if (ok) {
+        NSTask *task = [[[NSTask alloc] init] autorelease];
+        [task setLaunchPath:cabextract];
+        [task setArguments:@[@"-q", @"-L", @"-d", unpacked, file]];
+        [task launch];
+        [task waitUntilExit];
+        ok = [task terminationStatus] == 0 || fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
+            NSLocalizedString(@"The %@ could not be installed (%d).", @"Error with a part and a number"),
+            title, [task terminationStatus]]);
+    }
+    ok = ok && [fm createDirectoryAtPath:system withIntermediateDirectories:YES attributes:nil error:error];
+    for (NSString *name in [download objectForKey:@"Files"]) {
+        ok = ok && [fm copyItemAtPath:[unpacked stringByAppendingPathComponent:name]
+                               toPath:[system stringByAppendingPathComponent:name] error:error];
+    }
+    [fm removeItemAtPath:unpacked error:NULL];
+    [lock unlock];
+    return ok && [self goesOnWithError:error];
+}
+
 - (BOOL)installPart:(BTPartMatch *)part inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
+    if ([part download] != nil) {
+        return [self installDownload:[part download] title:[part title] inPrefix:prefix error:error];
+    }
     return [part wingetIdentifier] != nil ? [self installPackage:[part wingetIdentifier] architecture:[part architecture] inPrefix:prefix error:error]
         : [self runScriptEntry:[part verb] title:[part title] inPrefix:prefix error:error];
 }
