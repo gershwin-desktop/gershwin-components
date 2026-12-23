@@ -56,9 +56,14 @@ Do not repeat them here. Keep the rows sorted by name; a new test of a program r
 | --- | --- | --- | --- | --- | --- |
 | 7-Zip | - | Windows menus | Yes | | 2026-12-22 |
 | AkelPad | - | Windows menus | Yes | | 2026-12-22 |
+| Amazon Music | 9.4.0.2386 | web pages | No | draws its window itself, has no menu bar | 2026-12-23 |
 | Audacity | 4 | - | No | no Windows menu to read | 2026-12-22 |
 | Code::Blocks | - | Windows menus | Yes | seen with the version of the helper before the present one | 2026-12-22 |
+| CPU-Z | 3.02.1 | MFC | No | has no menu bar | 2026-12-23 |
 | Double Commander | - | Windows menus | Yes | | 2026-12-22 |
+| EditPlus | 6.1.780.0 | MFC | Yes | dimmed behind a dialog, submenus, shortcuts and disabled items checked | 2026-12-23 |
+| EmEditor | 26.5.1 | own | No | draws its menu bar itself (EmEditorMenuBar), no Windows menu | 2026-12-23 |
+| FastStone Image Viewer | 8.5 | Delphi | No | draws its menu bar with a tool bar library, no Windows menu | 2026-12-23 |
 | Firefox | - | own | No | no Windows menu to read | 2026-12-22 |
 | foobar2000 | - | - | No | no Windows menu to read | 2026-12-22 |
 | GIMP | - | GTK | No | no Windows menu to read | 2026-12-22 |
@@ -66,14 +71,25 @@ Do not repeat them here. Keep the rows sorted by name; a new test of a program r
 | IrfanView | - | Windows menus | Yes | | 2026-12-22 |
 | KeePass | - | .NET | Partly | prototype: menu partly readable, the bar cannot be hidden | 2026-12-22 |
 | LeoCAD | 26.09 | Qt 6 | Yes | command, shortcut, disabled items, a check mark and a killed program checked | 2026-12-23 |
+| mIRC | 7.83 | Windows menus | Yes | dimmed behind a dialog, submenus checked | 2026-12-23 |
 | MKVToolNix | 103.0 | Qt 6 | Open | as qBittorrent | 2026-12-23 |
 | MPC-HC | - | Windows menus | Yes | | 2026-12-22 |
 | Mumble | - | Qt 6 | Yes | disabled items checked | 2026-12-23 |
 | Notepad++ | - | Windows menus | Yes | command, shortcut and disabled items checked | 2026-12-22 |
+| PDF-XChange Editor | 11.1.2.0 | own | No | has a ribbon | 2026-12-23 |
+| PDFgear | 3.0.2 | .NET | No | has no menu bar | 2026-12-23 |
+| PotPlayer | 26.10.21.0 | own | No | one button opens its menu | 2026-12-23 |
 | qBittorrent | 5.3.1 | Qt 6 | Open | needs a newer Wine (12.0-rc2 starts it); makes Windows menus there | 2026-12-23 |
+| reMarkable | 3.29.0 | Qt Quick 6.10 | No | draws its menus itself, also with the option for Windows menus | 2026-12-23 |
 | SumatraPDF | - | - | No | no Windows menu to read | 2026-12-22 |
 | TinyCAD | 3.00.04 | MFC | Yes | reported by the user; details not checked | 2026-12-23 |
+| Total Commander | 11.58.1 | Lazarus | Yes | command, dimmed behind a dialog and a killed program checked | 2026-12-23 |
+| UltraEdit | 33.1.0.27 | own | No | has a ribbon | 2026-12-23 |
 | VLC | - | Qt 5.6 | No | its Qt is older than the option that makes Windows menus | 2026-12-23 |
 | VSCodium | - | Electron | No | no Windows menu to read | 2026-12-22 |
+| Winamp | 5.92.0.10042 | own | Partly | only the menu of its first run window; the player draws its own | 2026-12-23 |
 | WinDirStat | - | Windows menus | Yes | | 2026-12-22 |
+| WinRAR | 7.30.0 | Windows menus | Yes | submenus, shortcuts and disabled items checked | 2026-12-23 |
 | WinSCP | - | - | Partly | prototype: menu partly readable, the bar cannot be hidden | 2026-12-22 |
+| WizTree | 4.35 | Delphi | No | draws its menu bar itself, no Windows menu | 2026-12-23 |
+| WPS Office | 12.2.0.23196 | Qt | No | draws its window itself, has no menu bar in it | 2026-12-23 |
