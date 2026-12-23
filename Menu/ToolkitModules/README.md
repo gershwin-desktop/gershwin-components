@@ -94,6 +94,27 @@ An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items 
 To add a program with the same server, add its name to `kPrograms` and test it: a program
 that does not accept the variables may refuse to start.
 
+## Firefox and Thunderbird
+
+They need no module: they export their menus over D-Bus (`com.canonical.dbusmenu`), which
+Menu reads by itself, once the preference `widget.gtk.global-menu.enabled` is on. The
+session sets it as a default through `MOZ_DEFAULT_PREFS`
+(gershwin-system, `Library/Preferences/ToolkitIntegration.plist`); no profile and no
+system-wide configuration is touched, and a choice in the user's profile wins.
+
+They load `libdbusmenu-gtk3.so.4` and `libdbusmenu-glib.so.4` themselves. Without them the
+windows stay as they are. The packages are `libdbusmenu-gtk3-4` (Debian), `libdbusmenu-gtk3`
+(Arch) and `libdbusmenu` (FreeBSD); the placeholders in `PackageManager/Placeholders/Internet`
+install them with the program. OpenBSD's `libdbusmenu` has other library versions
+(`.so.0.0`) and was not tried.
+
+What they do not tell (Firefox 153):
+
+- Disabled items are left out of the menu instead of being shown disabled, and Undo, Cut or
+  Paste always count as enabled.
+- A check mark that changes (View > Sidebar, Full Screen, Work Offline) is exported only
+  when Firefox next rebuilds its menus, for instance when History is opened.
+
 ## Tests
 
     make test     # ObjectTesting unit tests (tests/Unit)

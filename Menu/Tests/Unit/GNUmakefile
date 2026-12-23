@@ -195,10 +195,19 @@ t_DBusMenuItemState_TOOL_LIBS += -L/usr/local/lib -lintl
 endif
 ../../DBusMenuParser.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../DBusMenuShortcutParser.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-# The AboutToShow bookkeeping of DBusSubmenuManager; the connection, the
-# parser and the Quit controller it talks to are stand-ins in the test.
-t_DBusSubmenuAboutToShow_OBJC_FILES = t_DBusSubmenuAboutToShow.m ../../DBusSubmenuManager.m
-t_DBusSubmenuAboutToShow_TOOL_LIBS += -lgnustep-gui
+# A program's submenus opened and closed in real menus (DISPLAY), with the
+# swizzle that tells their delegates; the program is a stand-in in the test.
+t_DBusSubmenuAboutToShow_OBJC_FILES = t_DBusSubmenuAboutToShow.m ../../DBusSubmenuManager.m \
+	../../DBusMenuParser.m ../../DBusMenuLayout.m ../../DBusMenuShortcutParser.m \
+	../../DBusMenuActionHandler.m ../../MenuQuitPolicy.m ../../MenuOpeningSwizzle.m \
+	../../MenuShortcutItems.m
+t_DBusSubmenuAboutToShow_TOOL_LIBS += -lgnustep-gui -lX11
+ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
+t_DBusSubmenuAboutToShow_TOOL_LIBS += -L/usr/local/lib -lintl
+endif
+../../DBusMenuActionHandler.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+../../MenuOpeningSwizzle.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
+../../MenuShortcutItems.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../DBusSubmenuManager.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 t_MenuContentsMatch_OBJC_FILES = t_MenuContentsMatch.m ../../MenuContentsMatch.m
 t_MenuContentsMatch_TOOL_LIBS += -lgnustep-gui

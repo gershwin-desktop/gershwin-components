@@ -16,6 +16,9 @@
 @property (nonatomic, assign) void *connection; // DBusConnection pointer (opaque)
 @property (nonatomic, assign) BOOL connected;
 @property (nonatomic, strong) NSMutableDictionary *messageHandlers;
+/* How many milliseconds callMethod: waits for a reply.  A caller that holds
+   the pointer, as an opening menu does, lowers it for the time of its calls. */
+@property (nonatomic, assign) int replyTimeout;
 
 + (GNUDBusConnection *)sessionBus;
 - (BOOL)connect;
@@ -31,6 +34,15 @@
 - (BOOL)watchSignalsOfInterface:(NSString *)interfaceName
                          target:(id)target
                        selector:(SEL)selector;
+
+/* Runs calls, then waits until a signal of interfaceName (a watched one)
+   from objectPath has come, sent while calls ran or since, and no other
+   follows it at once.  Returns NO when none came within timeout
+   milliseconds. */
+- (BOOL)awaitSignalOfInterface:(NSString *)interfaceName
+                    objectPath:(NSString *)objectPath
+                       timeout:(int)timeout
+                    afterCalls:(void (^)(void))calls;
 - (BOOL)registerObjectPath:(NSString *)objectPath 
                  interface:(NSString *)interfaceName 
                    handler:(id)handler;

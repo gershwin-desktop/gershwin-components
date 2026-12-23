@@ -11,6 +11,7 @@
 #import "GTKActionHandler.h"
 #import "AppMenuWidget.h"
 #import "DBusMenuShortcutParser.h"
+#import "DBusMenuActionHandler.h"
 #import "DBusConnection.h"
 #import "WindowMonitor.h"
 #import "MenuUtils.h"
@@ -1317,7 +1318,15 @@ static void NoteRefusedGrab(XErrorEvent *event, void *context)
         return;
     }
     
-    int menuItemId = [tagNumber intValue] & 0xFFFF;  // Tag encodes (modBits << 16) | itemId - extract only the item ID
+    /* Firefox numbers its whole menu anew whenever one opens, and its ids
+       soon leave 16 bits: the id is asked for, as for a click. */
+    int menuItemId = [tagNumber intValue];
+    if ([chosen target] == [DBusMenuActionHandler class]) {
+        menuItemId = [DBusMenuActionHandler currentItemIdForMenuItem:chosen
+                                                         serviceName:serviceName
+                                                          objectPath:objectPath
+                                                      dbusConnection:dbusConnection];
+    }
     NSLog(@"X11ShortcutManager: Shortcut triggered for menu item ID=%d (service=%@, path=%@)", 
           menuItemId, serviceName, objectPath);
     

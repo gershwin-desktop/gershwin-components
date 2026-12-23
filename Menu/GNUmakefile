@@ -53,6 +53,7 @@ Menu_OBJC_FILES = \
 	MenuDBusWakeups.m \
 	MenuTrackingKeyboard.m \
 	MenuItemSubmenuSwizzle.m \
+	MenuOpeningSwizzle.m \
 	GTKMenuParser.m \
 	DBusMenuShortcutParser.m \
 	MenuShortcutItems.m \
