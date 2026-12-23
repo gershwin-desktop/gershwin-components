@@ -75,9 +75,14 @@
     {
         Family = "Visual Basic controls";
         Title = "Visual Basic 6 controls";
-        Files = ("*.ocx");
-        Entries = ("comctl32ocx", "comdlg32ocx", "msflxgrd", "mshflxgd", "msmask", "richtx32", "tabctl32");
-        Megabytes = 10;
+        Download = {
+            URL = "https://download.microsoft.com/download/b/a/5/ba51304f-1dfb-4dae-bc4f-f54323018562/VB60SP6-KB3096896-x86-ENU.msi";
+            SHA256 = "917b65a22b60bddeae603f5692436f727d4f1213d72a6f801706ba5480a36661";
+            Size = 10335744;
+            Files = ("comct232.ocx", "comct332.ocx", "comctl32.ocx", "comdlg32.ocx", "dbadapt.dll", "dbgrid32.ocx", "dblist32.ocx", "mci32.ocx", "msadodc.ocx", "msbind.dll", "mschrt20.ocx", "mscomct2.ocx", "mscomctl.ocx", "mscomm32.ocx", "msdatgrd.ocx", "msdatlst.ocx", "msdatrep.ocx", "msdbrpt.dll", "msdbrptr.dll", "msflxgrd.ocx", "mshflxgd.ocx", "msinet.ocx", "msmapi32.ocx", "msmask32.ocx", "msrdc20.ocx", "msrdo20.dll", "msstdfmt.dll", "msstkprp.dll", "mswinsck.ocx", "picclp32.ocx", "richtx32.ocx", "sysinfo.ocx", "tabctl32.ocx");
+            Register = YES;
+            Needs = "msvbvm60.dll";
+        };
     },
     {
         Family = "XACT";

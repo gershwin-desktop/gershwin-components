@@ -149,6 +149,21 @@ static const char etc_group_text[] =
 "\n"
 "broken line\n";
 
+/*
+ * Linux: gid 0 is root, wheel (where it exists at all, as on Arch) has
+ * another number. Handing an admin gid 0 there would let them write every
+ * group-writable file of root.
+ */
+static const char linux_group_text[] =
+"root:x:0:\n"
+"wheel:x:998:\n"
+"sudo:x:27:\n"
+"audio:x:29:\n";
+
+static const char debian_group_text[] =
+"root:x:0:\n"
+"sudo:x:27:\n";
+
 static void
 test_plist_reader(void)
 {
@@ -256,9 +271,14 @@ test_users(void)
 	u = dsdb_user_by_name("jane");
 	CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, 8) == ERANGE);
 	{
-		size_t need = strlen("jane") + 1 + strlen("*") + 1 + 1 +
+		/* The empty login class takes one byte, but only the BSDs
+		 * have that field. */
+		size_t need = strlen("jane") + 1 + strlen("*") + 1 +
 		    strlen(u->real) + 1 + strlen("/Local/Users/jane") + 1 +
 		    strlen("/bin/zsh") + 1;
+#ifndef __linux__
+		need += 1;
+#endif
 		CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, need) == 0);
 		CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, need - 1) == ERANGE);
 	}
@@ -352,9 +372,32 @@ test_membership(void)
 	CHECK(dsdb_membership("jane", 1001, gids, 2, &cnt, etcgroup) == 0);
 	CHECK(cnt == 12 && gids[0] == 1001);
 
-	/* No /etc/group: only plist groups and wheel. */
+	/* No /etc/group: only the plist groups. */
 	CHECK(dsdb_membership("jane", 1001, gids, 16, &cnt, NULL) == 0);
-	CHECK(cnt == 4);
+	CHECK(cnt == 3);
+	for (i = 0; i < cnt; i++)
+		CHECK(gids[i] != 0);
+
+	/* wheel is taken by name: 998 on Arch, never root's gid 0. */
+	write_file(root, "group", linux_group_text);
+	CHECK(dsdb_membership("jane", 1001, gids, 16, &cnt, etcgroup) == 0);
+	for (i = 0, have = 0; i < cnt && i < 16; i++) {
+		CHECK(gids[i] != 0);
+		if (gids[i] == 998 || gids[i] == 27 || gids[i] == 29)
+			have++;
+	}
+	CHECK(have == 3);
+
+	/* Debian has no wheel at all: sudo only. */
+	write_file(root, "group", debian_group_text);
+	CHECK(dsdb_membership("jane", 1001, gids, 16, &cnt, etcgroup) == 0);
+	for (i = 0, have = 0; i < cnt && i < 16; i++) {
+		CHECK(gids[i] != 0);
+		if (gids[i] == 27)
+			have++;
+	}
+	CHECK(have == 1);
+	write_file(root, "group", etc_group_text);
 
 	CHECK(dsdb_membership("stranger", 1, gids, 16, &cnt, etcgroup) == -1);
 	dsdb_unlock();

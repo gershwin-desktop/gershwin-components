@@ -11,6 +11,7 @@
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "GSTestPlainTheme.h"
+#import "GSTestLanguage.h"
 #import "GSAssistantFramework.h"
 
 static GSAssistantStep *plainStep(NSString *title)
@@ -24,6 +25,7 @@ int main(void)
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
 
   GSTestUsePlainTheme();
+  GSTestUseEnglish();
   [NSApplication sharedApplication];
 
   NSArray *steps = @[plainStep(@"Account"), plainStep(@"Creating"), plainStep(@"Done")];

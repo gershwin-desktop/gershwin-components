@@ -117,6 +117,10 @@ int main(void)
         PASS_EQUAL([[matcher matchForFile:@"msvcr80.dll" architecture:x86] wingetIdentifier],
                    @"Microsoft.VCRedist.2005.x86", "older ones by their year");
         PASS([[matcher matchForFile:@"MSVBVM60.DLL" architecture:x86] download] != nil, "Visual Basic 6 comes from its maker");
+        BTPartMatch *control = [matcher matchForFile:@"MSCOMCTL.OCX" architecture:x86];
+        PASS([[[control download] objectForKey:@"Register"] boolValue]
+             && [[control partIdentifier] isEqual:[[matcher matchForFile:@"mswinsck.ocx" architecture:x86] partIdentifier]],
+             "and so do its controls, all in one part");
     END_SET("The rules Bottler ships")
 
     START_SET("Rules with mistakes")
