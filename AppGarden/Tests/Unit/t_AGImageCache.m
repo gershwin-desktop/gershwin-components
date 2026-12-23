@@ -116,6 +116,17 @@ int main(void)
     PASS(widthOf(request) == 0 && calls == 1, "a refused picture is not shown");
     PASS(![fm fileExistsAtPath: path], "and not kept");
     PASS(widthOf(request) == 0 && calls == 1, "nor asked for again");
+
+    NSString *own = [dir stringByAppendingPathComponent: @"an application.png"];
+    [png(48) writeToFile: own atomically: YES];
+    PASS(widthOf(^(void (^done)(NSImage *, NSError *)) {
+      [cache imageForURL: [NSURL fileURLWithPath: own] completion: done];
+    }) == 48, "the icon of an installed application is read where it is");
+    own = [dir stringByAppendingPathComponent: @"damaged.png"];
+    [@"damaged picture" writeToFile: own atomically: YES encoding: NSUTF8StringEncoding error: NULL];
+    PASS(widthOf(^(void (^done)(NSImage *, NSError *)) {
+      [cache imageForURL: [NSURL fileURLWithPath: own] completion: done];
+    }) == 0 && [fm fileExistsAtPath: own], "and never removed, even when it is no picture");
   END_SET("reading")
 
   START_SET("leaving the screen")

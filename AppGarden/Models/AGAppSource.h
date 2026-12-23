@@ -31,6 +31,20 @@
 - (NSString *)installedPathForApp:(AGApp *)app;
 
 /*
+ * Those of its applications that are there, wherever they were installed
+ * from: the objects of catalog, and one of its own for each application that
+ * catalog does not have. On the main thread.
+ */
+- (NSArray<AGApp *> *)installedAppsInCatalog:(AGCatalog *)catalog;
+
+/*
+ * The user reads the page of this one: ask how much it downloads, which is
+ * told by AGAppDidGetDetailsNotification too. For one at a time, since it is
+ * the maker's server that is asked. On the main thread.
+ */
+- (void)wishForDownloadSizeOfApp:(AGApp *)app;
+
+/*
  * The user looks at these: fetch what is missing about them, one after
  * another in the background, and forget those asked for earlier that were
  * not begun. AGAppDidGetDetailsNotification tells of each. Call it on the

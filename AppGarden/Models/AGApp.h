@@ -59,6 +59,10 @@ extern NSString *const AGAppDidGetDetailsNotification;
 @property (nonatomic, copy, readonly) NSString *sourceMarkIconName;
 @property (nonatomic, copy, readonly) NSString *sourceMark;
 
+// Rows for the detail page after those it makes itself, each the name of the
+// row, its text and, for a link, its NSURL; never nil.
+- (NSArray<NSArray *> *)furtherInformation;
+
 // What the button says while it is installed, and the title of the alert
 // when that failed.
 - (NSString *)installingToolTip;

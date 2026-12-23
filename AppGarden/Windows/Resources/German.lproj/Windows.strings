@@ -1,3 +1,14 @@
 /* The Windows programs of AppGarden (AGWindowsApp). */
 "Installing. Bottler's window can cancel it." = "Wird installiert. Abbrechen im Fenster von Bottler.";
 "Installation Failed" = "Installation fehlgeschlagen";
+"Version" = "Version";
+"Released" = "Erschienen";
+"Download size" = "Downloadgr\U00F6\U00DFe";
+"Unknown" = "Unbekannt";
+"%lld MB" = "%lld MB";
+"%.1f GB" = "%.1f GB";
+"Website" = "Website";
+"Release notes" = "Versionshinweise";
+"Support" = "Hilfe";
+"License terms" = "Lizenzbedingungen";
+"Privacy policy" = "Datenschutz";

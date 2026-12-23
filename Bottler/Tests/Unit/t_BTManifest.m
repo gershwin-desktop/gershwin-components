@@ -168,6 +168,7 @@ int main(void)
         PASS_EQUAL([seven identifier], @"7zip.7zip", "id");
         PASS_EQUAL([seven version], @"26.06", "a version is text, not a number");
         PASS_EQUAL([seven name], @"7-Zip", "name");
+        PASS([[[seven bestInstallerForLanguage:nil] releaseDate] length] == 10, "release date");
         PASS_EQUAL([seven publisher], @"Igor Pavlov", "publisher");
         PASS([[seven shortDescription] length] > 0 && [[seven license] length] > 0
              && [[seven homepage] hasPrefix:@"https://"], "description, license and home page");

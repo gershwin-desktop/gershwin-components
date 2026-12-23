@@ -12,7 +12,9 @@
 #import "BTBundleKeys.h"
 #import "BTCatalogStore.h"
 #import "BTListNames.h"
+#import "BTDownload.h"
 #import "BTProgramDescriptions.h"
+#import "BTSizeLookup.h"
 #import "BTTestedPrograms.h"
 
 /* After the categories of the catalog itself, before "Unknown". */
@@ -47,7 +49,7 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
   return NO;
 }
 
-@interface AGWindowsCatalog () <BTProgramDescriptionsDelegate>
+@interface AGWindowsCatalog () <BTProgramDescriptionsDelegate, BTSizeLookupDelegate>
 @end
 
 @implementation AGWindowsCatalog
@@ -72,6 +74,11 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
      the case it was asked in, as of this date of the folder. */
   NSDictionary<NSString *, NSString *> *_installed;
   NSDate *_installedDate;
+  /* What Bottler made, with or without an origin in the list, by path. */
+  NSDictionary<NSString *, AGWindowsApp *> *_made;
+
+  BTSizeLookup *_sizes;
+  AGWindowsApp *_sizedApp;
 }
 
 + (void)initialize
@@ -109,6 +116,15 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
           initWithPath:[[_descriptionsPath stringByDeletingLastPathComponent]
                            stringByAppendingPathComponent:@"UniGetUI-Icons.json"]
              rulesPath:[[NSBundle mainBundle] pathForResource:@"WindowsIcons" ofType:@"plist"]];
+      BTCatalogStore *store = _store;
+      NSString *language = [BTProgramDescriptions defaultLanguage];
+      _sizes = [[BTSizeLookup alloc] initWithFinder:^BTDownloadSize *(BTCatalogEntry *entry) {
+        BTInstaller *installer = [[store manifestForEntry:entry error:NULL] bestInstallerForLanguage:language];
+        long long size = (installer != nil)
+            ? [BTDownload sizeOfURLString:[[installer URL] absoluteString]] : 0;
+        return (size > 0) ? [[BTDownloadSize alloc] initWithProgram:size support:0 parts:0] : nil;
+      }];
+      [_sizes setDelegate:self];
       _applicationsFolder = (applicationsFolder != nil) ? [applicationsFolder copy]
           : [NSHomeDirectory() stringByAppendingPathComponent:BTApplicationsFolderName];
     }
@@ -124,6 +140,7 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
 - (void)dealloc
 {
   [_descriptions setDelegate:nil];
+  [_sizes setDelegate:nil];
 }
 
 #pragma mark - The list
@@ -205,6 +222,8 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
       descriptions = _descriptions;
     }
   [descriptions forgetFailures];
+  /* Some may be unknown only because the network was not there. */
+  [_sizes forgetSizes];
   [_icons readForIdentifiers:[[list programs] valueForKey:@"identifier"]];
 
   NSMutableSet<NSString *> *repositories = [NSMutableSet set];
@@ -267,7 +286,8 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
           if (app != nil)
             {
               [app takeDescription:[descriptions descriptionForEntry:entry]
-                           license:[descriptions licenseForEntry:entry]];
+                           license:[descriptions licenseForEntry:entry]
+                           details:[descriptions detailsForEntry:entry]];
               [app setIcon:[self iconForEntry:entry]];
               [apps addObject:app];
             }
@@ -284,40 +304,90 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
 
 #pragma mark - Installed applications
 
-- (NSString *)installedPathForApp:(AGApp *)app
+/* Within @synchronized. */
+- (void)readInstalledApplications
 {
-  NSString *identifier = [(AGWindowsApp *)app identifier];
   /* Every card asks, so the applications are only looked into again after
      one came or went, which changes the date of the folder. */
   NSFileManager *fm = [NSFileManager defaultManager];
   NSDate *date = [[fm attributesOfItemAtPath:_applicationsFolder error:NULL] fileModificationDate];
+  if (_installed != nil && (date == _installedDate || [date isEqualToDate:_installedDate]))
+    {
+      return;
+    }
+  NSMutableDictionary<NSString *, NSString *> *installed = [NSMutableDictionary dictionary];
+  NSMutableDictionary<NSString *, AGWindowsApp *> *made = [NSMutableDictionary dictionary];
+  for (NSString *name in [fm contentsOfDirectoryAtPath:_applicationsFolder error:NULL])
+    {
+      if (![[name pathExtension] isEqualToString:@"app"])
+        {
+          continue;
+        }
+      NSString *path = [_applicationsFolder stringByAppendingPathComponent:name];
+      /* Not through NSBundle, which keeps what it read of an application
+         that was replaced since. */
+      NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:
+          [path stringByAppendingPathComponent:@"Resources/Info.plist"]];
+      id origin = [info objectForKey:BTCatalogIdentifierKey];
+      if ([origin isKindOfClass:[NSString class]])
+        {
+          [installed setObject:path forKey:[origin lowercaseString]];
+        }
+      AGWindowsApp *app = [[AGWindowsApp alloc] initWithInstalledPath:path info:info];
+      if (app != nil)
+        {
+          [made setObject:app forKey:path];
+        }
+    }
+  _installed = installed;
+  _made = made;
+  _installedDate = date;
+}
+
+- (NSString *)installedPathForApp:(AGApp *)app
+{
+  AGWindowsApp *program = (AGWindowsApp *)app;
   @synchronized (self)
     {
-      if (_installed == nil || !(date == _installedDate || [date isEqualToDate:_installedDate]))
+      [self readInstalledApplications];
+      if ([program installedPath] != nil)
         {
-          NSMutableDictionary<NSString *, NSString *> *installed = [NSMutableDictionary dictionary];
-          for (NSString *name in [fm contentsOfDirectoryAtPath:_applicationsFolder error:NULL])
-            {
-              if (![[name pathExtension] isEqualToString:@"app"])
-                {
-                  continue;
-                }
-              NSString *path = [_applicationsFolder stringByAppendingPathComponent:name];
-              /* Not through NSBundle, which keeps what it read of an
-                 application that was replaced since. */
-              NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:
-                  [path stringByAppendingPathComponent:@"Resources/Info.plist"]];
-              id origin = [info objectForKey:BTCatalogIdentifierKey];
-              if ([origin isKindOfClass:[NSString class]])
-                {
-                  [installed setObject:path forKey:[origin lowercaseString]];
-                }
-            }
-          _installed = installed;
-          _installedDate = date;
+          return ([_made objectForKey:[program installedPath]] != nil) ? [program installedPath] : nil;
         }
-      return [_installed objectForKey:[identifier lowercaseString]];
+      return [_installed objectForKey:[[program identifier] lowercaseString]];
     }
+}
+
+- (NSArray<AGApp *> *)installedAppsInCatalog:(AGCatalog *)catalog
+{
+  NSDictionary<NSString *, NSString *> *installed;
+  NSMutableDictionary<NSString *, AGWindowsApp *> *made;
+  @synchronized (self)
+    {
+      [self readInstalledApplications];
+      installed = _installed;
+      made = [NSMutableDictionary dictionaryWithDictionary:_made];
+    }
+  NSMutableArray<AGApp *> *apps = [NSMutableArray array];
+  for (AGApp *app in ([installed count] > 0) ? [catalog apps] : @[])
+    {
+      if (![app isKindOfClass:[AGWindowsApp class]])
+        {
+          continue;
+        }
+      NSString *path = [installed objectForKey:[[(AGWindowsApp *)app identifier] lowercaseString]];
+      if (path != nil)
+        {
+          [apps addObject:app];
+          [made removeObjectForKey:path];
+        }
+    }
+  /* A program can also be from a file, or no longer in the list. */
+  [apps addObjectsFromArray:[made allValues]];
+  [apps sortUsingComparator:^NSComparisonResult(AGApp *a, AGApp *b) {
+    return [[a displayName] localizedCaseInsensitiveCompare:[b displayName]];
+  }];
+  return apps;
 }
 
 #pragma mark - Icons
@@ -415,6 +485,41 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
   [self showNewIcons];
 }
 
+- (void)wishForDownloadSizeOfApp:(AGApp *)app
+{
+  BTCatalogEntry *entry = nil;
+  if ([app isKindOfClass:[AGWindowsApp class]] && [(AGWindowsApp *)app identifier] != nil)
+    {
+      @synchronized (self)
+        {
+          entry = [_list entryWithIdentifier:[(AGWindowsApp *)app identifier]];
+        }
+    }
+  _sizedApp = (entry != nil) ? (AGWindowsApp *)app : nil;
+  [_sizes wishForEntry:entry];
+  [self sizeLookupDidFindSize:_sizes];
+}
+
+- (void)sizeLookupDidFindSize:(BTSizeLookup *)lookup
+{
+  if (_sizedApp == nil)
+    {
+      return;
+    }
+  BTCatalogEntry *entry;
+  @synchronized (self)
+    {
+      entry = [_list entryWithIdentifier:[_sizedApp identifier]];
+    }
+  long long size = [[lookup sizeForEntry:entry] program];
+  if (size != 0 && size != [_sizedApp downloadSize])
+    {
+      [_sizedApp setDownloadSize:size];
+      [[NSNotificationCenter defaultCenter] postNotificationName:AGAppDidGetDetailsNotification
+                                                          object:_sizedApp];
+    }
+}
+
 - (void)programDescriptions:(BTProgramDescriptions *)descriptions didGetEntry:(BTCatalogEntry *)entry
 {
   AGWindowsApp *app = [_wished objectForKey:[entry identifier]];
@@ -423,7 +528,8 @@ static BOOL AGIsTaggedOpenSource(BTCatalogEntry *entry)
       return;
     }
   [app takeDescription:[descriptions descriptionForEntry:entry]
-               license:[descriptions licenseForEntry:entry]];
+               license:[descriptions licenseForEntry:entry]
+               details:[descriptions detailsForEntry:entry]];
   [app setIcon:[self iconForEntry:entry]];
   [[NSNotificationCenter defaultCenter] postNotificationName:AGAppDidGetDetailsNotification object:app];
 }

@@ -77,7 +77,8 @@ typedef NS_ENUM(NSInteger, AGInstallState) {
 /*
  * Registry entries that still exist on disk, as the catalog's AGApp objects,
  * in catalog order. Entries the catalog no longer carries cannot be shown as
- * cards and are dropped from the registry by the same reconcile pass.
+ * cards and are dropped from the registry by the same reconcile pass. Those
+ * of the source that are installed follow.
  */
 - (NSArray<AGApp *> *)installedAppsFromCatalog:(AGCatalog *)catalog;
 
