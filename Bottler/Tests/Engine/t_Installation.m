@@ -208,6 +208,17 @@ int main(void)
     path = [installation(@"Folder") runWithError:&error];
     PASS(path != nil && [fm fileExistsAtPath:[root stringByAppendingPathComponent:@"Folder/tool.exe"]],
          "a folder is copied, not moved");
+    [fm removeItemAtPath:path error:NULL];
+    putData(@"Folder/other.exe", tool);
+    BTInstallation *chosen = installation(@"Folder");
+    [chosen setPathInside:@"other.exe"];
+    path = [chosen runWithError:&error];
+    files = [path stringByAppendingPathComponent:@"Resources/Windows/drive_c/Program Files/other"];
+    PASS([[path lastPathComponent] isEqual:@"other.app"]
+         && [fm fileExistsAtPath:[files stringByAppendingPathComponent:@"tool.exe"]]
+         && [fm fileExistsAtPath:[files stringByAppendingPathComponent:@"a.txt"]],
+         "the program that was opened, with all of its folder");
+    [fm removeItemAtPath:path error:NULL];
     putData(@"Pad.zip", testZip(@[@"readme.txt", @"read", @"setup.exe", tool], 0));
     path = [installation(@"Pad.zip") runWithError:&error];
     PASS_EQUAL([path lastPathComponent], @"Pad.app", "an installer in a zip file is run");

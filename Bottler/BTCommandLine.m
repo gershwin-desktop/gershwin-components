@@ -267,6 +267,41 @@ static BTUnexpectedFileAnswer answerToInstallAnyway(BTTask *task)
     return nil;
 }
 
+- (BTFolderAnswer)task:(BTTask *)task askForFolder:(BTProgramNeighbors *)neighbors
+{
+    say([[BTQuestion folderQuestionForFile:[[task path] lastPathComponent] neighbors:neighbors] text]);
+    NSString *unanswered = NSLocalizedString(
+        @"Only this file is used. Name the folder instead of the file to use all of it.", @"Message");
+    if (_installsMissing) {
+        say(unanswered);
+        return BTFolderAnswerOnlyFile;
+    }
+    char line[32];
+    while (![task isCanceled]) {
+        printf("%s ", [NSLocalizedString(@"Use the whole folder? (y)es, (n)o, (c)ancel:", @"Question") UTF8String]);
+        fflush(stdout);
+        if (fgets(line, sizeof(line), stdin) == NULL) {
+            say([@"\n" stringByAppendingString:unanswered]);
+            return BTFolderAnswerOnlyFile;
+        }
+        switch (line[0]) {
+            case 'y':
+            case 'Y':
+            case '\n':
+                return BTFolderAnswerWhole;
+            case 'n':
+            case 'N':
+                return BTFolderAnswerOnlyFile;
+            case 'c':
+            case 'C':
+                return BTFolderAnswerCancel;
+            default:
+                break;
+        }
+    }
+    return BTFolderAnswerCancel;
+}
+
 - (BTPartsAnswer)task:(BTTask *)task askForParts:(NSArray *)parts
 {
     if (_installsMissing) {

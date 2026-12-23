@@ -9,7 +9,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 TEST_TOOL_NAME = t_WineLinks t_WineStore t_RegistryText t_Prefix t_BundleWriter t_DocumentTypes \
 	t_IconFile t_DocumentIcons t_DesktopRequests t_Shortcut t_InstalledPrograms \
 	t_InstallerRun t_Installation t_CommandLine t_ZipFile \
-	t_TestedPrograms t_PartInstaller t_DownloadMark t_FontRules
+	t_TestedPrograms t_PartInstaller t_DownloadMark t_FontRules t_ProgramNeighbors
 
 # As a system folder, because its header compares signed with unsigned numbers.
 ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
@@ -57,13 +57,16 @@ t_InstallerRun_OBJC_FILES = t_InstallerRun.m BTInstallerRun.m BTHangWatch.m BTWi
 	BTPrefix.m BTRegistryText.m BTShortcut.m
 t_InstallerRun_TOOL_LIBS += -lX11
 
-INSTALLATION_FILES = BTInstallation.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
+INSTALLATION_FILES = BTInstallation.m BTProgramNeighbors.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
 	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTFolderLock.m BTDownload.m BWToolPath.m \
 	BTPartInstaller.m BTPartMatcher.m BTPartScript.m BTCatalogStore.m BTCatalog.m BTManifest.m \
 	BTYAMLReader.m BWCachedDownload.m
 t_Installation_OBJC_FILES = t_Installation.m $(INSTALLATION_FILES)
 t_Installation_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
+
+t_ProgramNeighbors_OBJC_FILES = t_ProgramNeighbors.m $(INSTALLATION_FILES)
+t_ProgramNeighbors_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
 t_PartInstaller_OBJC_FILES = t_PartInstaller.m TestHTTPServer.m $(INSTALLATION_FILES)
 t_PartInstaller_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3

@@ -57,6 +57,12 @@
 "The list of programs cannot be opened." = "The list of programs cannot be opened.";
 
 /* Questions and results */
+"There are other program files beside \"%@\", which it may need. The folder has %lu files (%lld MB)." = "There are other program files beside \"%@\", which it may need. The folder has %lu files (%lld MB).";
+"Use the whole folder \"%@\"?" = "Use the whole folder \"%@\"?";
+"Use Folder" = "Use Folder";
+"Only This File" = "Only This File";
+"Only this file is used. Name the folder instead of the file to use all of it." = "Only this file is used. Name the folder instead of the file to use all of it.";
+"Use the whole folder? (y)es, (n)o, (c)ancel:" = "Use the whole folder? (y)es, (n)o, (c)ancel:";
 "Install the software needed for Windows programs?" = "Install the software needed for Windows programs?";
 "It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB)." = "It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB).";
 "Install required parts?" = "Install required parts?";

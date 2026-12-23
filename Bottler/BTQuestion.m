@@ -134,6 +134,22 @@ static long long megabytes(long long bytes)
         @"finish or it will not open.", @"Below the question whether to install a program anyway")];
 }
 
++ (instancetype)folderQuestionForFile:(NSString *)fileName neighbors:(BTProgramNeighbors *)neighbors
+{
+    NSString *text = [NSString stringWithFormat:NSLocalizedString(
+        @"There are other program files beside \"%@\", which it may need. The folder has %lu files (%lld MB).",
+        @"Below the question whether to use a whole folder, with a file name, a number and a size"),
+        fileName, (unsigned long)[neighbors fileCount], MAX(1, megabytes([neighbors size]))];
+    return [[[self alloc] initWithTitle:[NSString stringWithFormat:
+                                            NSLocalizedString(@"Use the whole folder \"%@\"?", @"Question with a folder name"),
+                                            [[neighbors folder] lastPathComponent]]
+                                   text:text
+                          defaultButton:NSLocalizedString(@"Use Folder", @"Button")
+                           cancelButton:cancelText()
+                            otherButton:NSLocalizedString(@"Only This File", @"Button, instead of the whole folder")
+                                choices:nil] autorelease];
+}
+
 /* The parts of the list together, or nil when their own sizes say enough. */
 static NSString *totalOfParts(NSArray *parts)
 {

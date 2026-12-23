@@ -57,6 +57,12 @@
 "The list of programs cannot be opened." = "Die Liste der Programme kann nicht geöffnet werden.";
 
 /* Questions and results */
+"There are other program files beside \"%@\", which it may need. The folder has %lu files (%lld MB)." = "Neben „%@“ liegen weitere Programmdateien, die es vielleicht braucht. Der Ordner enthält %lu Dateien (%lld MB).";
+"Use the whole folder \"%@\"?" = "Den ganzen Ordner „%@“ verwenden?";
+"Use Folder" = "Ordner verwenden";
+"Only This File" = "Nur diese Datei";
+"Only this file is used. Name the folder instead of the file to use all of it." = "Nur diese Datei wird verwendet. Geben Sie statt der Datei den Ordner an, um alles zu verwenden.";
+"Use the whole folder? (y)es, (n)o, (c)ancel:" = "Den ganzen Ordner verwenden? (y) Ja, (n) Nein, (c) Abbrechen:";
 "Install the software needed for Windows programs?" = "Software für Windows-Programme installieren?";
 "It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB)." = "Damit laufen Windows-Programme auf diesem Computer. Alle verwenden sie gemeinsam, daher wird sie nur einmal geladen (%lld MB).";
 "Install required parts?" = "Benötigte Komponenten installieren?";
