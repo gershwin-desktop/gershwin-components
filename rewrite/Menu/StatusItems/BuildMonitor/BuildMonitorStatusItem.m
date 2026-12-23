@@ -18,12 +18,6 @@
 static NSString *const RepositoriesKey = @"BuildMonitor.repos";
 static NSString *const TokenKey = @"BuildMonitor.token";
 
-/* What a running GNUstep application answers over Distributed Objects
-   (the Workspace's services manager). */
-@protocol BuildMonitorURLOpening
-- (BOOL)application:(NSApplication *)application openURL:(NSURL *)url;
-@end
-
 @interface BuildMonitorStatusItem : NSObject
 /* The repositories watched and their states from the last check (the
    tests set them). */
@@ -243,30 +237,10 @@ extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
     StatusItemAddLine(menu, choose, @selector(showPanel:), self);
 }
 
-/* Through the running Workspace, which knows the person's browser
-   (NSWorkspace would start it with an argument browsers ignore); on a
-   thread, as the Workspace may answer slowly or show an alert. */
 - (void)openActions:(NSMenuItem *)sender
 {
-    NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"https://github.com/%@/actions",
-                                                                 [sender representedObject]]];
-    [NSThread detachNewThreadWithBlock:^{
-        if (MBCrashHandlerPrepareThread != NULL) {
-            MBCrashHandlerPrepareThread();
-        }
-        BOOL opened = NO;
-        @try {
-            id<BuildMonitorURLOpening> workspace = (id)[NSConnection
-                rootProxyForConnectionWithRegisteredName:@"Workspace" host:@""];
-            opened = [workspace application:nil openURL:url];
-        } @catch (NSException *exception) {
-            NSLog(@"BuildMonitor: the Workspace did not open %@: %@", url, exception);
-        }
-        if (!opened) {
-            NSLog(@"BuildMonitor: could not open %@ through the Workspace", url);
-            NSBeep();
-        }
-    }];
+    StatusItemOpenURL([NSURL URLWithString:[NSString stringWithFormat:@"https://github.com/%@/actions",
+                                                                      [sender representedObject]]]);
 }
 
 #pragma mark - Settings panel

@@ -64,6 +64,9 @@ NSMenuItem *StatusItemAddLine(NSMenu *menu, NSString *title, SEL action, id targ
    Shared.make makes NSLocalizedString read them). */
 NSString *StatusItemLocalizedString(NSString *key);
 
+/* Opens a web page in the person's browser; returns at once. */
+void StatusItemOpenURL(NSURL *url);
+
 @interface NSObject (StatusItemMenu)
 - (void)fillMenu:(NSMenu *)menu;
 @end

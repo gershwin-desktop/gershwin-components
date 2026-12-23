@@ -15,6 +15,7 @@
    network. */
 
 #import <AppKit/AppKit.h>
+#import <objc/runtime.h>
 #import "Testing.h"
 #import "StatusBarHost.h"
 #import "NetworkBackend.h"
@@ -81,6 +82,43 @@
     return self.canTurnOff;
 }
 @end
+
+/* The portal probe's answer, and the Workspace that is asked to open the
+   login page: both stand in, so nothing touches a network or a browser. */
+static BOOL portalFound = NO;
+static NSString *portalURL = nil;
+static int probes = 0;
+static NSMutableArray *openedURLs = nil;
+
+static void Probe(id self, SEL selector, void (^completion)(BOOL, NSString *))
+{
+    probes++;
+    completion(portalFound, portalURL);
+}
+
+@interface FakeWorkspace : NSObject
+@end
+@implementation FakeWorkspace
+- (BOOL)application:(NSApplication *)application openURL:(NSURL *)url
+{
+    @synchronized (openedURLs) {
+        [openedURLs addObject:[url absoluteString]];
+    }
+    return YES;
+}
+@end
+
+static id WorkspaceProxy(id self, SEL selector, NSString *name, NSString *host)
+{
+    return [[FakeWorkspace new] autorelease];
+}
+
+static NSUInteger Opened(void)
+{
+    @synchronized (openedURLs) {
+        return [openedURLs count];
+    }
+}
 
 static BOOL Wait(BOOL (^condition)(void), NSTimeInterval seconds)
 {
@@ -268,6 +306,42 @@ int main(void)
                  isEqual:@"Mit „%@“ verbinden"], "and the password helper's title");
         MBTestUseLanguage(@"English", bundle);
     END_SET("in German")
+
+    START_SET("a login page")
+        openedURLs = [NSMutableArray new];
+        Class detector = NSClassFromString(@"CaptivePortalDetector");
+        method_setImplementation(class_getClassMethod(detector,
+            NSSelectorFromString(@"checkForCaptivePortalWithCompletion:")), (IMP)(void (*)(void))Probe);
+        method_setImplementation(class_getClassMethod(detector,
+            NSSelectorFromString(@"checkForCaptivePortalForceWithCompletion:")), (IMP)(void (*)(void))Probe);
+        method_setImplementation(class_getClassMethod([NSConnection class],
+            @selector(rootProxyForConnectionWithRegisteredName:host:)), (IMP)WorkspaceProxy);
+        [(id)wlan setNoInternetCheck:NO];
+        backend.available = YES;
+        backend.enabled = YES;
+        portalFound = YES;
+        backend.networks = @[ Network(@"Hotel", -55, WLANSecurityNone, YES) ];
+        Refreshed(wlan, backend, @"wlan-good");
+        Wait(^BOOL { return NO; }, 0.3);
+        PASS(probes > 0 && Opened() == 0, "a portal that names no page opens nothing");
+        portalURL = @"http://portal.example.net/login";
+        Refreshed(wlan, backend, @"wlan-good");
+        PASS(Wait(^BOOL { return Opened() == 1; }, 5)
+             && [openedURLs containsObject:@"http://portal.example.net/login"],
+             "a later refresh asks again and the Workspace opens the page");
+        Refreshed(wlan, backend, @"wlan-good");
+        Wait(^BOOL { return NO; }, 0.3);
+        PASS(Opened() == 1, "the page is opened once per network");
+        portalFound = NO;
+        backend.networks = @[ Network(@"Office", -55, WLANSecurityWPA2, YES) ];
+        Refreshed(wlan, backend, @"wlan-good");
+        Wait(^BOOL { return NO; }, 0.3);
+        int before = probes;
+        Refreshed(wlan, backend, @"wlan-good");
+        Wait(^BOOL { return NO; }, 0.3);
+        PASS(probes == before, "a network that reaches the Internet is not probed again");
+        [(id)wlan setNoInternetCheck:YES];
+    END_SET("a login page")
 
     START_SET("refresh only while shown")
         [item setVisible:NO];

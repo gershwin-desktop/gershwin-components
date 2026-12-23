@@ -342,17 +342,30 @@ static WLAN *ActiveWLANFromNMCLI(void)
     [self checkInternet:forMenu];
 }
 
-/* Whether the joined network reaches the Internet, asked again when it
-   changes and, without the detector's rate limit, when the menu opens. */
+/* Whether the joined network reaches the Internet.  Right after joining the
+   network may not answer yet, so every refresh asks again (the detector
+   limits its own rate) until the Internet is reached or the login page has
+   been opened; opening the menu asks without that limit. */
 - (void)checkInternet:(BOOL)forMenu
 {
     NSString *ssid = [_connected ssid];
-    if (_noInternetCheck || ssid == nil || (!forMenu && [ssid isEqualToString:_checkedSSID])) {
+    if (ssid == nil) {
+        /* Joining the same network again checks it anew. */
+        _checkedSSID = nil;
+        _portalOpenedFor = nil;
+        return;
+    }
+    if (_noInternetCheck) {
         _checkedSSID = ssid;
         return;
     }
-    _checkedSSID = ssid;
-    _internet = NO;
+    if (![ssid isEqualToString:_checkedSSID]) {
+        _checkedSSID = ssid;
+        _portalOpenedFor = nil;
+        _internet = NO;
+    } else if (!forMenu && (_internet || [ssid isEqualToString:_portalOpenedFor])) {
+        return;
+    }
     __weak WLANStatusItem *weakSelf = self;
     void (^done)(BOOL, NSString *) = ^(BOOL captive, NSString *url) {
         dispatch_async(dispatch_get_main_queue(), ^{
@@ -376,11 +389,7 @@ static WLAN *ActiveWLANFromNMCLI(void)
     _internet = !captive;
     if (captive && [url length] > 0 && ![_portalOpenedFor isEqualToString:ssid]) {
         _portalOpenedFor = ssid;
-        @try {
-            [NSTask launchedTaskWithLaunchPath:@"/usr/bin/env" arguments:@[ @"open", url ]];
-        } @catch (NSException *exception) {
-            NSLog(@"WLAN: the login page did not open: %@", exception);
-        }
+        StatusItemOpenURL([NSURL URLWithString:url]);
     }
 }
 

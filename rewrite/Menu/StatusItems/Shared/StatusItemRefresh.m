@@ -100,6 +100,41 @@ NSImage *StatusItemImage(Class owner, NSString *name)
     return image;
 }
 
+/* What a running GNUstep application answers over Distributed Objects
+   (the Workspace's services manager). */
+@protocol StatusItemURLOpening
+- (BOOL)application:(NSApplication *)application openURL:(NSURL *)url;
+@end
+
+/* Menu's crash handler gives a thread an alternate signal stack, so a stack
+   overflow on it is reported (S38); weak, since tools and the other Menu
+   that load this code have none. */
+extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
+
+/* Through the running Workspace, which knows the person's browser
+   (NSWorkspace would start it with an argument browsers ignore); on a
+   thread, as the Workspace may answer slowly or show an alert. */
+void StatusItemOpenURL(NSURL *url)
+{
+    [NSThread detachNewThreadWithBlock:^{
+        if (MBCrashHandlerPrepareThread != NULL) {
+            MBCrashHandlerPrepareThread();
+        }
+        BOOL opened = NO;
+        @try {
+            id<StatusItemURLOpening> workspace = (id)[NSConnection
+                rootProxyForConnectionWithRegisteredName:@"Workspace" host:@""];
+            opened = [workspace application:nil openURL:url];
+        } @catch (NSException *exception) {
+            NSLog(@"Menu: the Workspace did not open %@: %@", url, exception);
+        }
+        if (!opened) {
+            NSLog(@"Menu: could not open %@ through the Workspace", url);
+            NSBeep();
+        }
+    }];
+}
+
 @interface StatusItemPaneOpener : NSObject
 @end
 

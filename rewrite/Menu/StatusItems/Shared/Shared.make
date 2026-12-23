@@ -19,7 +19,7 @@ endif
 ADDITIONAL_INCLUDE_DIRS += -I$(SHARED) -I../../../../Libraries/StatusBar
 ADDITIONAL_CPPFLAGS += $(foreach n,StatusItemRefresh StatusItemPaneOpener StatusItemImage \
 	StatusItemPreferencesItem StatusItemMenuFiller StatusItemMake StatusItemShow \
-	StatusItemAddLine StatusItemLocalizedString,-D$(n)=$(BUNDLE_NAME)$(n))
+	StatusItemAddLine StatusItemLocalizedString StatusItemOpenURL,-D$(n)=$(BUNDLE_NAME)$(n))
 ifeq ($(STRINGS),yes)
 ADDITIONAL_CPPFLAGS += -include $(SHARED)/StatusItemStrings.h
 $(BUNDLE_NAME)_RESOURCE_FILES += $(SHARED)/English.lproj $(SHARED)/German.lproj \
