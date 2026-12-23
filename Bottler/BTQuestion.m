@@ -107,18 +107,31 @@ static long long megabytes(long long bytes)
                                 choices:nil] autorelease];
 }
 
-+ (instancetype)unexpectedFileQuestionForName:(NSString *)name
+/* Cancel is the default, because the answer is usually no. */
++ (instancetype)questionToInstall:(NSString *)name anyway:(NSString *)text
 {
     return [[[self alloc] initWithTitle:[NSString stringWithFormat:
                                             NSLocalizedString(@"Install %@ anyway?", @"Question with a program name"), name]
-                                   text:NSLocalizedString(
-        @"The downloaded file is not the one the list describes. The maker has probably changed it since the list "
-        @"was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get "
-        @"the program from the website of its maker.", @"Below the question whether to install a file anyway")
+                                   text:text
                           defaultButton:cancelText()
                            cancelButton:nil
-                            otherButton:NSLocalizedString(@"Install Anyway", @"Button, uses a file that is not the expected one")
+                            otherButton:NSLocalizedString(@"Install Anyway", @"Button, against the advice in the question")
                                 choices:nil] autorelease];
+}
+
++ (instancetype)unexpectedFileQuestionForName:(NSString *)name
+{
+    return [self questionToInstall:name anyway:NSLocalizedString(
+        @"The downloaded file is not the one the list describes. The maker has probably changed it since the list "
+        @"was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get "
+        @"the program from the website of its maker.", @"Below the question whether to install a file anyway")];
+}
+
++ (instancetype)failedProgramQuestionForName:(NSString *)name
+{
+    return [self questionToInstall:name anyway:NSLocalizedString(
+        @"This program did not work in our test. You can install it and try, but probably its installation will not "
+        @"finish or it will not open.", @"Below the question whether to install a program anyway")];
 }
 
 /* The parts of the list together, or nil when their own sizes say enough. */

@@ -218,9 +218,14 @@ int main(void)
                 return [[[BTDownloadSize alloc] initWithProgram:size support:0 parts:0] autorelease];
             }];
         [store setPrograms:programs];
+        [controller setFailedIdentifiers:@[[[programs objectAtIndex:0] identifier]]];
         [controller showWindow];
         PASS(WaitUntil(^BOOL { return [[controller table] numberOfRows] == 3
                                    && [[controller installButton] isEnabled] == NO; }), "a list");
+        PASS([[controller status] hasPrefix:@"These programs are not tested."], "no program, no verdict");
+        Type(controller, [[programs objectAtIndex:0] name]);
+        PASS_EQUAL([controller status], @"This program did not work in our test.", "the program is one that failed");
+        Type(controller, @"");
         PASS_EQUAL([controller size], @"", "no program, no size");
         [server lock];
         Type(controller, @"alpha");

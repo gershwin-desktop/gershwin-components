@@ -33,6 +33,7 @@
     BTCatalogStore *_store;
     BTProgramDescriptions *_descriptions;
     BTSizeLookup *_sizes;
+    NSArray *_failedIdentifiers;
     BTListFilter *_filter;
     BTListNames *_names;
     BTNativePrograms *_natives;
@@ -70,6 +71,8 @@
 
 /** Shows the list that is there already and gets the newest in the background. */
 - (void)showWindow;
+/** Programs that did not work in our tests; the line below the list says so. */
+@property (nonatomic, copy) NSArray *failedIdentifiers;
 /** After an installation: less has to be downloaded for the next one. */
 - (void)forgetSizes;
 

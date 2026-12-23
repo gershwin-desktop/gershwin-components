@@ -39,9 +39,16 @@ int main(void)
          && [programs environmentForIdentifier:@"Some.Pad"] == nil, "a part with its size");
     [programs release];
 
+    programs = [[BTTestedPrograms alloc] initWithPath:put([NSString stringWithFormat:
+        @"{ \"Some.Pad\" = { %@ Fails = YES; }; \"Other.Pad\" = { %@ HiddenLibraries = (speech); }; }", tested, tested])
+        error:&error];
+    PASS_EQUAL([programs failedIdentifiers], @[@"Some.Pad"], "a program that does not work");
+    [programs release];
+
     NSArray *damaged = @[@"{ \"Some.Pad\" = ", @"{ \"Some.Pad\" = \"text\"; }",
         @"{ \"Some.Pad\" = { Environment = { A = \"b\"; }; }; }",
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ }; }", tested],
+        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Fails = perhaps; }; }", tested],
         @"{ \"Some.Pad\" = { ProgramVersion = 1; WineVersion = 2; Date = 3; Environment = { A = b; }; }; }",
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Environment = { A = (b); }; }; }", tested],
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ HiddenLibraries = speech; }; }", tested],

@@ -48,6 +48,8 @@ typedef NS_ENUM(NSInteger, BTAnswer) {
 + (instancetype)changedInstallerQuestionForName:(NSString *)name size:(long long)size date:(NSDate *)date;
 /** The other button installs a file that is not the one of the list; the default one cancels. */
 + (instancetype)unexpectedFileQuestionForName:(NSString *)name;
+/** Before the download of a program that did not work in our test; the same answers. */
++ (instancetype)failedProgramQuestionForName:(NSString *)name;
 /** Whether to install these BTPartMatch objects; the other button skips them. */
 + (instancetype)questionForParts:(NSArray *)parts name:(NSString *)name;
 /** Which of these BTProgramChoice objects to open. */

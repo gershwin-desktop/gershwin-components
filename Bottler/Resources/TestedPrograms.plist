@@ -58,4 +58,130 @@
             { Entry = "dotnet48"; Title = ".NET Framework 4.8"; Megabytes = "889"; }
         );
     };
+    "Telegram.TelegramDesktop" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "7.5.4";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "qBittorrent.qBittorrent" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "5.3.1";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Transmission.Transmission" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "4.1.4";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Anki.Anki" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "26.11";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "KeePassXCTeam.KeePassXC" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "2.8.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Zoom.Zoom" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "7.3.55624";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "OBSProject.OBSStudio" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "33.0.3";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Foxit.FoxitReader" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "2026.2.2.39862";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "WiresharkFoundation.Wireshark" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "5.0.1";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "MoritzBunkus.MKVToolNix" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "103.0.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Stellarium.Stellarium" = {
+        Fails = "YES";
+        Reason = "Does not start. Wine 12.0-rc2 starts it.";
+        ProgramVersion = "26.3";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "PCSX2Team.PCSX2" = {
+        Fails = "YES";
+        Reason = "Does not start: Wine 11 has no \"icuuc.dll\".";
+        ProgramVersion = "2.8.2";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Spotify.Spotify" = {
+        Fails = "YES";
+        Reason = "Quits, or stays with an empty window. Wine 12.0-rc2 does not help.";
+        ProgramVersion = "1.3.14.3042.gfdd7fef95d9f";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Discord.Discord" = {
+        Fails = "YES";
+        Reason = "Its installer does not finish. Wine 12.0-rc2 does not help.";
+        ProgramVersion = "1.0.9275";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Google.Chrome" = {
+        Fails = "YES";
+        Reason = "Its installer does not finish. Wine 12.0-rc2 does not help.";
+        ProgramVersion = "159.0.8154.113";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "calibre.calibre" = {
+        Fails = "YES";
+        Reason = "Its installer does not finish. Wine 12.0-rc2 does not help.";
+        ProgramVersion = "9.21.0";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "TeamViewer.TeamViewer" = {
+        Fails = "YES";
+        Reason = "Its installer does not finish. Wine 12.0-rc2 does not help.";
+        ProgramVersion = "15.85.6";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "Adobe.Acrobat.Reader.64-bit" = {
+        Fails = "YES";
+        Reason = "Its installer does not finish. Wine 12.0-rc2 does not help.";
+        ProgramVersion = "26.003.22210";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
 }

@@ -199,13 +199,9 @@ static void say(NSString *text)
     return YES;
 }
 
-- (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task
+/* Refuse when nobody answers. */
+static BTUnexpectedFileAnswer answerToInstallAnyway(BTTask *task)
 {
-    /* Whoever wants no questions gets no such file either. */
-    if (_installsMissing) {
-        return BTUnexpectedFileRefuse;
-    }
-    say([[BTQuestion unexpectedFileQuestionForName:[task name]] text]);
     char line[32];
     while (![task isCanceled]) {
         printf("%s ", [NSLocalizedString(@"Install it anyway? (y)es, (n)o:", @"Question") UTF8String]);
@@ -227,6 +223,23 @@ static void say(NSString *text)
         }
     }
     return BTUnexpectedFileCancel;
+}
+
+- (BOOL)taskMayInstallFailedProgram:(BTTask *)task
+{
+    say([[BTQuestion failedProgramQuestionForName:[task name]] text]);
+    /* Whoever wants no questions can still see the reason of a failure. */
+    return _installsMissing || answerToInstallAnyway(task) == BTUnexpectedFileInstall;
+}
+
+- (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task
+{
+    /* Whoever wants no questions gets no such file either. */
+    if (_installsMissing) {
+        return BTUnexpectedFileRefuse;
+    }
+    say([[BTQuestion unexpectedFileQuestionForName:[task name]] text]);
+    return answerToInstallAnyway(task);
 }
 
 - (BTProgramChoice *)task:(BTTask *)task chooseProgram:(NSArray *)choices

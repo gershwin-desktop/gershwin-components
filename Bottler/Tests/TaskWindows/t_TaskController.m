@@ -256,6 +256,22 @@ int main(void)
         PASS(endedWith(nil, NO) && answer == BTUnexpectedFileCancel, "so does stopping");
     END_SET("another file than the expected one")
 
+    START_SET("a program that failed our test")
+        BTStandInScript script = ^NSString *(BTStandInTask *aTask, NSError **error) {
+            answer = [[aTask delegate] taskMayInstallFailedProgram:aTask];
+            return answer ? madePath : canceledIn(error);
+        };
+        controller = started(script);
+        openQuestion(controller, @"Install Pad anyway?");
+        press(controller, BTAnswerOther);
+        PASS(openQuestion(controller, @"Made Pad is ready.") != nil && answer == YES, "can be tried");
+        press(controller, BTAnswerCancel);
+        PASS(endedWith(madePath, NO), "Done");
+        controller = started(script);
+        sendKey(openQuestion(controller, @"Install"), @"\r");
+        PASS(endedWith(nil, NO) && answer == NO, "Return cancels");
+    END_SET("a program that failed our test")
+
     START_SET("which program")
         NSArray *choices = @[[[[BTProgramChoice alloc] initWithName:@"PuTTY" program:@"C:\\P\\putty.exe" isWindowProgram:YES] autorelease],
                              [[[BTProgramChoice alloc] initWithName:@"PuTTY" program:@"C:\\P\\pageant.exe" isWindowProgram:YES] autorelease]];

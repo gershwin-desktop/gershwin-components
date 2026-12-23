@@ -582,6 +582,11 @@ static NSArray *allModes(void)
     return [[self pendingAnswerTo:question] answer] == BTAnswerDefault;
 }
 
+- (BOOL)taskMayInstallFailedProgram:(BTTask *)task
+{
+    return [[self pendingAnswerTo:[BTQuestion failedProgramQuestionForName:[task name]]] answer] == BTAnswerOther;
+}
+
 - (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task
 {
     BTQuestion *question = [BTQuestion unexpectedFileQuestionForName:[task name]];

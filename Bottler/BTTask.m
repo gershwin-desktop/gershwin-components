@@ -174,6 +174,11 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     return size;
 }
 
++ (NSArray *)failedIdentifiers
+{
+    return [testedPrograms(NULL) failedIdentifiers];
+}
+
 + (BTDownloadSize *)downloadSizeOfEntry:(BTCatalogEntry *)entry fromList:(BTCatalogStore *)list
 {
     BTManifest *manifest = [list manifestForEntry:entry error:NULL];
@@ -291,6 +296,15 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     BTBundleWriter *writer = [[[BTBundleWriter alloc] initWithName:[self name]
                                                             folder:[BTInstallation defaultFolder]] autorelease];
     if (![writer checkDestinationWithError:error]) {
+        return NO;
+    }
+    BTTestedPrograms *tested = testedPrograms(error);
+    if (tested == nil) {
+        return NO;
+    }
+    if ([[tested failedIdentifiers] containsObject:[_manifest identifier]]
+        && ![_delegate taskMayInstallFailedProgram:self]) {
+        *error = cancellation();
         return NO;
     }
     _downloadSize = [downloadSize(_manifest, _installer) retain];

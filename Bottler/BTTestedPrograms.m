@@ -47,6 +47,9 @@ static BOOL isComplete(id entry)
             return NO;
         }
     }
+    if ([entry objectForKey:BTTestedFails] != nil) {
+        return [[entry objectForKey:BTTestedFails] isEqual:@"YES"];
+    }
     return [environment count] > 0 || [hidden count] > 0 || [parts count] > 0;
 }
 
@@ -81,6 +84,17 @@ static BOOL isComplete(id entry)
 {
     [_entries release];
     [super dealloc];
+}
+
+- (NSArray *)failedIdentifiers
+{
+    NSMutableArray *failed = [NSMutableArray array];
+    for (NSString *identifier in _entries) {
+        if ([[_entries objectForKey:identifier] objectForKey:BTTestedFails] != nil) {
+            [failed addObject:identifier];
+        }
+    }
+    return failed;
 }
 
 - (NSDictionary *)environmentForIdentifier:(NSString *)identifier

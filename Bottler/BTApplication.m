@@ -109,6 +109,7 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
                 autorelease];
             return [BTTask downloadSizeOfEntry:entry fromList:store];
         }];
+        [_list setFailedIdentifiers:[BTTask failedIdentifiers]];
         [_list setDelegate:self];
     }
     _isListOpen = YES;

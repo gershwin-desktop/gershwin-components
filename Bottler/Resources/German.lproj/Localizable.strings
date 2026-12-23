@@ -43,6 +43,8 @@
 "The list could not be updated." = "Die Liste konnte nicht aktualisiert werden.";
 "Also available without Windows: %@, in AppGarden." = "Auch ohne Windows erhältlich: %@, in AppGarden.";
 "These programs are not tested. Some may not work here." = "Diese Programme sind nicht getestet. Manche funktionieren hier vielleicht nicht.";
+"This program did not work in our test." = "Dieses Programm hat in unserem Test nicht funktioniert.";
+"This program did not work in our test. You can install it and try, but probably its installation will not finish or it will not open." = "Dieses Programm hat in unserem Test nicht funktioniert. Sie können es installieren und ausprobieren, aber wahrscheinlich wird die Installation nicht fertig oder es lässt sich nicht öffnen.";
 "Getting the list of Windows programs" = "Die Liste der Windows-Programme wird geladen";
 "This is only needed once and takes a moment." = "Das ist nur einmal nötig und dauert einen Moment.";
 "The list of Windows programs is not available" = "Die Liste der Windows-Programme ist nicht verfügbar";

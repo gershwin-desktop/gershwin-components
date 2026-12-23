@@ -41,6 +41,8 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
 - (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size withProgram:(BTDownloadSize *)all;
 /** The installer is this large and was changed on the date, after the list was: it may not be the one of the list. */
 - (BOOL)task:(BTTask *)task mayDownloadInstallerOfSize:(long long)size changedAt:(NSDate *)date;
+/** The program did not work in our test; YES to install it all the same. */
+- (BOOL)taskMayInstallFailedProgram:(BTTask *)task;
 /** The installer has another checksum than the list says. */
 - (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task;
 /** Which parts of Windows (BTPartMatch objects) to install. */
@@ -99,6 +101,8 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
 - (void)cancel;
 @property (readonly) BOOL isCanceled;
 
+/** Identifiers of programs from the list that did not work in our tests. */
++ (NSArray *)failedIdentifiers;
 /** What installing this program downloads, or nil when it cannot be looked up.  Waits. */
 + (BTDownloadSize *)downloadSizeOfEntry:(BTCatalogEntry *)entry fromList:(BTCatalogStore *)list;
 

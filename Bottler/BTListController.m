@@ -123,6 +123,8 @@ static const NSTimeInterval BTRestTime = 0.4;
 
 @implementation BTListController
 
+@synthesize failedIdentifiers = _failedIdentifiers;
+
 @synthesize delegate = _delegate;
 
 - (id)initWithSizeFinder:(BTSizeFinder)finder
@@ -170,6 +172,7 @@ static const NSTimeInterval BTRestTime = 0.4;
     [_store release];
     [_descriptions release];
     [_sizes release];
+    [_failedIdentifiers release];
     [_filter release];
     [_names release];
     [_natives release];
@@ -554,6 +557,9 @@ static const NSTimeInterval BTRestTime = 0.4;
     if (native != nil) {
         return [NSString stringWithFormat:NSLocalizedString(@"Also available without Windows: %@, in AppGarden.",
             @"Status below the list: the selected Windows program (its name follows) has a native version"), native];
+    }
+    if (entry != nil && [_failedIdentifiers containsObject:[entry identifier]]) {
+        return NSLocalizedString(@"This program did not work in our test.", @"Status below the list of Windows programs");
     }
     return NSLocalizedString(@"These programs are not tested. Some may not work here.",
         @"Status below the list of Windows programs");

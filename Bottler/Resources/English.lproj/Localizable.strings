@@ -43,6 +43,8 @@
 "The list could not be updated." = "The list could not be updated.";
 "Also available without Windows: %@, in AppGarden." = "Also available without Windows: %@, in AppGarden.";
 "These programs are not tested. Some may not work here." = "These programs are not tested. Some may not work here.";
+"This program did not work in our test." = "This program did not work in our test.";
+"This program did not work in our test. You can install it and try, but probably its installation will not finish or it will not open." = "This program did not work in our test. You can install it and try, but probably its installation will not finish or it will not open.";
 "Getting the list of Windows programs" = "Getting the list of Windows programs";
 "This is only needed once and takes a moment." = "This is only needed once and takes a moment.";
 "The list of Windows programs is not available" = "The list of Windows programs is not available";
