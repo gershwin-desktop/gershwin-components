@@ -57,6 +57,8 @@ to the SYSTEM domain unless noted.
   desktop). `WINDOWS-APPS-PLAN.md` holds the plan and what was measured.
   `Resources/TestedPrograms.plist` holds settings single programs need, only
   what our own test with and without them confirmed (`BTTestedPrograms`).
+  `Resources/Fonts.plist` says which font of the desktop stands in for
+  which font of Windows, in every new application (`BTFontRules`).
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
