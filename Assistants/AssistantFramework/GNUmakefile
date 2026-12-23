@@ -63,54 +63,15 @@ GSAssistantFramework_FRAMEWORKS_DEPEND_UPON = AppKit Foundation
 GSAssistantFramework_CPPFLAGS += -Wall -Wextra -fobjc-arc -Werror -Wno-unused-parameter -O2 -I/usr/include
 GSAssistantFramework_LDFLAGS += -ldispatch -lX11 -lutil
 
-# Installation directory
+# Installation directory.  An empty GNUSTEP_SYSTEM_LIBRARY (a broken
+# GNUstep environment under sudo) would make this /Frameworks, and the
+# install would scatter the framework and its links over /.
+ifeq ($(filter /%,$(GNUSTEP_SYSTEM_LIBRARY)),)
+ $(error GNUSTEP_SYSTEM_LIBRARY is "$(GNUSTEP_SYSTEM_LIBRARY)", not an absolute path; source GNUstep.sh or use sudo -E)
+endif
 FRAMEWORK_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Frameworks
 
 include $(GNUSTEP_MAKEFILES)/framework.make
-
-# Custom install target that completely overrides built-in behavior.  The
-# localized tables are inside the built wrapper, so the copy carries them.
-.PHONY: custom-install custom-uninstall
-
-install:: custom-install
-
-# A framework bundle contains symlinks (Versions/Current, Resources, Headers).
-# Copying over an existing install makes cp descend into those symlinked
-# directories: GNU cp replaces the link, but BSD cp refuses with
-#   "cannot overwrite directory ... with non-directory"
-# which broke reinstalls on OpenBSD. Remove the old bundle first so the copy
-# always lands on a clean target.
-custom-install: $(FRAMEWORK_NAME).framework
-	@if [ -n "$(DESTDIR)" ]; then \
-		echo "Installing $(FRAMEWORK_NAME) to $(DESTDIR)$(FRAMEWORK_INSTALL_DIR)"; \
-		mkdir -p $(DESTDIR)$(FRAMEWORK_INSTALL_DIR); \
-		rm -rf $(DESTDIR)$(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework; \
-		cp -R $(FRAMEWORK_NAME).framework $(DESTDIR)$(FRAMEWORK_INSTALL_DIR)/; \
-	else \
-		echo "Installing $(FRAMEWORK_NAME) to $(FRAMEWORK_INSTALL_DIR)"; \
-		mkdir -p $(FRAMEWORK_INSTALL_DIR); \
-		rm -rf $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework; \
-		cp -R $(FRAMEWORK_NAME).framework $(FRAMEWORK_INSTALL_DIR)/; \
-	fi
-
-# Override uninstall target to properly support DESTDIR
-uninstall:: custom-uninstall
-
-custom-uninstall:
-	@if [ -n "$(DESTDIR)" ]; then \
-		echo "Uninstalling $(FRAMEWORK_NAME) from $(DESTDIR)$(FRAMEWORK_INSTALL_DIR)"; \
-		rm -rf $(DESTDIR)$(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework; \
-	else \
-		echo "Uninstalling $(FRAMEWORK_NAME) from $(FRAMEWORK_INSTALL_DIR)"; \
-		rm -rf $(FRAMEWORK_INSTALL_DIR)/$(FRAMEWORK_NAME).framework; \
-	fi
-
-# Override built-in install targets to do nothing
-internal-framework-install::
-	@true
-
-shared-instance-framework-install::
-	@true
 
 # Development helpers
 debug:
