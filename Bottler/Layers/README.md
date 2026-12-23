@@ -39,3 +39,12 @@ first (`-[BTPrefix useScreenScaleWithError:]`), with layers too.
 The loader keeps programs from changing a lower layer by mistake. A program that
 means to can get around it, so finished layers have to belong to another user
 or be on a file system that is mounted read-only.
+
+## Finished layers and time
+
+Each program remembers what the layers below the first one answered, so these
+must not change while programs run on them. Only the first layer is asked every
+time. A layer cannot carry the mark `.wh..wh..opq` in its top folder.
+
+End the recording of a layer with one more start of Wine: files in use are
+replaced at the next restart of Windows, and every layer above would do it again.

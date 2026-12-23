@@ -248,66 +248,159 @@ static int goes_on(const place_t *p, uint32_t asked, int layer)
 	return (asked & (((uint32_t)1 << p->visible) - 1)) >> (layer + 1) != 0;
 }
 
+/* What the layers below the first one say about a name. */
+typedef struct {
+	int layer;              /* the uppermost that has it, -1 when none has */
+	unsigned mode;
+	uint32_t having;        /* those that belong to a folder of this name */
+	int end;                /* the first one that does not count in it */
+} lower_t;
+
 /*
- * Looks rel up in the first p->visible layers, from the one numbered from.
- * Only layers that have the folder it is in are asked, and the lowest of them
- * is not asked for marks, as there is nothing below it to hide: most of the
- * time a program needs to start is spent here.
+ * Answers of the layers below the first one. They never change, so an answer
+ * stays right as long as the process lives; without this every name costs
+ * several calls for each folder on the way to it. An entry is only used when
+ * its turn is even and the same before and after reading it. One that is being
+ * written, or was when the process forked, is passed over, so nothing waits.
  */
-static void look(place_t *p, int from)
+#define KEPT 1024
+#define KEPT_NAME 208
+
+typedef struct {
+	unsigned turn;
+	uint32_t asked;
+	const folder_t *folder;
+	int visible;
+	lower_t answer;
+	char rel[KEPT_NAME];
+} kept_t;
+
+static kept_t g_kept[KEPT];
+
+static unsigned long hash_of(const char *s)
+{
+	unsigned long h = 5381;
+
+	while (*s) {
+		h = h * 33 + (unsigned char)*s++;
+	}
+	return h;
+}
+
+static int recall(kept_t *e, const place_t *p, uint32_t asked, lower_t *l)
+{
+	unsigned turn = e->turn;
+
+	__sync_synchronize();
+	if ((turn & 1) || e->folder != p->folder || e->asked != asked || e->visible != p->visible ||
+	    !lf_equal(e->rel, p->rel)) {
+		return 0;
+	}
+	*l = e->answer;
+	__sync_synchronize();
+	return e->turn == turn;
+}
+
+static void keep(kept_t *e, const place_t *p, uint32_t asked, const lower_t *l)
+{
+	unsigned turn = e->turn;
+	size_t n = lf_length(p->rel);
+
+	if (n >= KEPT_NAME || (turn & 1) || !__sync_bool_compare_and_swap(&e->turn, turn, turn + 1)) {
+		return;
+	}
+	e->folder = p->folder;
+	e->asked = asked;
+	e->visible = p->visible;
+	e->answer = *l;
+	memmove(e->rel, p->rel, n + 1);
+	__sync_synchronize();
+	e->turn = turn + 2;
+}
+
+/*
+ * Asks the layers below the first one. Only those that have the folder the name
+ * is in are asked, and the lowest of them is not asked for marks, as there is
+ * nothing below it to hide.
+ */
+static void look_below(const place_t *p, uint32_t asked, lower_t *l)
 {
 	folder_t *f = p->folder;
+	kept_t *e = &g_kept[hash_of(p->rel) % KEPT];
 	char path[LF_PATH];
-	uint32_t asked = p->having;
-	int i, k;
 	unsigned mode;
+	int k;
 
-	p->layer = -1;
-	p->inside = 0;
-	p->having = 0;
-	for (i = from; i < p->visible; i++) {
-		if (!(asked & (uint32_t)1 << i)) {
-			continue;
-		}
-		if (join(p->path, f->layer[i], p->rel, "") < 0) {
-			return;
-		}
-		if (mode_of(p->path, &mode) == 0) {
-			break;
-		}
-		if (goes_on(p, asked, i) && (hidden_path(p->path, f->layer[i], p->rel) < 0 || exists(p->path))) {
-			return;
-		}
-	}
-	if (i >= p->visible) {
+	if (recall(e, p, asked, l)) {
 		return;
 	}
-	p->layer = i;
-	p->mode = mode;
-	if ((mode & S_IFMT) != S_IFDIR) {
-		return;
-	}
-	/* a folder goes on in the layers below until one of them ends it */
-	for (k = i; k < p->visible; k++) {
+	l->layer = -1;
+	l->mode = 0;
+	l->having = 0;
+	for (k = 1; k < p->visible; k++) {
 		if (!(asked & (uint32_t)1 << k)) {
 			continue;
 		}
-		if (k == i || (join(path, f->layer[k], p->rel, "") == 0 && mode_of(path, &mode) == 0)) {
+		if (join(path, f->layer[k], p->rel, "") == 0 && mode_of(path, &mode) == 0) {
+			if (l->layer < 0) {
+				l->layer = k;
+				l->mode = mode;
+			}
 			if ((mode & S_IFMT) != S_IFDIR) {
 				break;
 			}
-			p->having |= (uint32_t)1 << k;
+			l->having |= (uint32_t)1 << k;
 			if (goes_on(p, asked, k) && opaque(f->layer[k], p->rel)) {
 				k++;
 				break;
 			}
 		}
-		if (goes_on(p, asked, k) && p->rel[0] && hidden_path(path, f->layer[k], p->rel) == 0 && exists(path)) {
+		if (goes_on(p, asked, k) && hidden_path(path, f->layer[k], p->rel) == 0 && exists(path)) {
 			k++;
 			break;
 		}
 	}
-	p->inside = k;
+	l->end = k;
+	keep(e, p, asked, l);
+}
+
+/* Looks rel up in the first p->visible layers. */
+static void look(place_t *p)
+{
+	folder_t *f = p->folder;
+	char path[LF_PATH];
+	uint32_t asked = p->having;
+	int first = p->visible > 0 && (asked & 1), marks = first && goes_on(p, asked, 0);
+	lower_t l;
+
+	p->layer = -1;
+	p->inside = 0;
+	p->having = 0;
+	if (join(p->path, f->layer[0], p->rel, "") < 0) {
+		return;
+	}
+	if (first && mode_of(p->path, &p->mode) == 0) {
+		p->layer = 0;
+		if ((p->mode & S_IFMT) != S_IFDIR) {
+			return;
+		}
+		p->having = 1;
+		p->inside = 1;
+	}
+	if (marks && ((p->layer == 0 && opaque(f->layer[0], p->rel)) ||
+	    hidden_path(path, f->layer[0], p->rel) < 0 || exists(path))) {
+		return;
+	}
+	look_below(p, asked & ~(uint32_t)1, &l);
+	if (p->layer == 0) {
+		p->having |= l.having;
+		p->inside = l.end;
+	} else if (l.layer > 0 && join(p->path, f->layer[l.layer], p->rel, "") == 0) {
+		p->layer = l.layer;
+		p->mode = l.mode;
+		p->having = l.having;
+		p->inside = (l.mode & S_IFMT) == S_IFDIR ? l.end : 0;
+	}
 }
 
 static int is_last(const char *rest)
@@ -339,7 +432,14 @@ again:
 	p->folder = 0;
 	p->layer = 0;
 	p->parent = 1;
-	for (i = 0; i < g_folders; i++) {
+	/* A name that begins in a stack is followed there even when it leaves it
+	 * again later: the kernel sees an empty folder in its place. */
+	for (i = 0; i < g_folders && !p->folder; i++) {
+		if (below(todo, g_folder[i].shown)) {
+			p->folder = &g_folder[i];
+		}
+	}
+	for (i = 0; i < g_folders && !p->folder; i++) {
 		if (below(p->path, g_folder[i].shown)) {
 			p->folder = &g_folder[i];
 		}
@@ -368,10 +468,13 @@ again:
 		}
 		memmove(todo, rest, lf_length(rest) + 1);
 	}
+	/* all layers have the top folder and count in it, see lf_layers_read */
 	p->rel[0] = 0;
-	p->visible = p->folder->count;
+	p->layer = 0;
+	p->mode = S_IFDIR;
+	p->visible = p->inside = p->folder->count;
 	p->having = ~(uint32_t)0;
-	look(p, 0);
+	join(p->path, p->folder->layer[0], "", "");
 	while (!is_last(todo)) {
 		char *s = todo;
 		size_t n = 0, at = lf_length(p->rel);
@@ -385,21 +488,38 @@ again:
 		memmove(part, s, n);
 		part[n] = 0;
 		memmove(todo, s + n, lf_length(s + n) + 1);
+		if (p->layer < 0) {
+			return -LF_ENOENT;
+		}
+		if ((p->mode & S_IFMT) != S_IFDIR) {
+			return -LF_ENOTDIR;
+		}
 		if (lf_equal(part, ".")) {
 			continue;
 		}
 		if (lf_equal(part, "..")) {
 			if (at == 0) {
 				/* out of the stack: what remains is a name beside it */
-				if (join(part, p->folder->shown, "/..", todo) < 0) {
+				size_t up = lf_length(p->folder->shown);
+
+				while (p->folder->shown[--up] != '/') {
+				}
+				memmove(part, p->folder->shown, up + 1);
+				part[up + 1] = 0;
+				if (join(p->path, part, todo, "") < 0) {
 					return -LF_ENAMETOOLONG;
 				}
-				memmove(todo, part, lf_length(part) + 1);
-				tidy(todo);
+				memmove(todo, p->path, lf_length(p->path) + 1);
 				goto again;
 			}
-			/* Look the folder above up again, from the top. */
+			/* Look the folder above up again, from the top; the one
+			 * above that at once when it is meant. */
 			while (p->rel[--at] != '/') {
+			}
+			while (at > 0 && lf_begins(todo, "/..") && (todo[3] == '/' || todo[3] == 0)) {
+				memmove(todo, todo + 3, lf_length(todo + 3) + 1);
+				while (p->rel[--at] != '/') {
+				}
 			}
 			p->rel[at] = 0;
 			if (join(part, p->rel, todo, "") < 0 || join(todo, p->folder->shown, part, "") < 0) {
@@ -413,19 +533,13 @@ again:
 		if (lf_begins(part, HIDDEN)) {
 			return -LF_EINVAL;      /* it would be taken for a mark */
 		}
-		if (p->layer < 0) {
-			return -LF_ENOENT;
-		}
-		if ((p->mode & S_IFMT) != S_IFDIR) {
-			return -LF_ENOTDIR;
-		}
 		if (at + n + 2 > LF_PATH) {
 			return -LF_ENAMETOOLONG;
 		}
 		p->visible = p->inside;
 		p->rel[at] = '/';
 		memmove(p->rel + at + 1, part, n + 1);
-		look(p, 0);
+		look(p);
 		if (p->layer >= 0 && (p->mode & S_IFMT) == S_IFLNK && (!is_last(todo) || follow)) {
 			long r = sys4(SYS_readlinkat, LF_AT_FDCWD, (long)p->path, (long)part, LF_PATH - 1);
 
@@ -877,16 +991,6 @@ typedef struct {
 	char *entries;
 } listing_t;
 
-static unsigned long hash_of(const char *s)
-{
-	unsigned long h = 5381;
-
-	while (*s) {
-		h = h * 33 + (unsigned char)*s++;
-	}
-	return h;
-}
-
 /*
  * Writes the entries of all layers that count in a folder to out, each name
  * once, "." and ".." first. Returns their size, or an error.
@@ -1099,7 +1203,7 @@ static long copy_up_all(place_t *p)
 		if (r < 0) {
 			break;
 		}
-		look(child, 0);
+		look(child);
 		if (child->layer < 0) {
 			continue;
 		}
@@ -2131,6 +2235,7 @@ void lf_layers_read(const char *file)
 {
 	long fd = sys4(SYS_openat, LF_AT_FDCWD, (long)file, O_CLOEXEC, 0), n;
 	char *line, *next;
+	unsigned mode;
 
 	n = fd < 0 ? fd : sys3(SYS_read, fd, (long)g_text, sizeof(g_text) - 1);
 	if (n <= 0 || n == (long)sizeof(g_text) - 1) {
@@ -2170,8 +2275,11 @@ void lf_layers_read(const char *file)
 		} else if (lf_equal(line, "layer") && g_folders && g_folder[g_folders - 1].count < MAX_LAYERS) {
 			folder_t *f = &g_folder[g_folders - 1];
 
-			if (!exists(value)) {
+			if (mode_of(value, &mode) < 0 || (mode & S_IFMT) != S_IFDIR) {
 				lf_die("there is no layer", value);
+			}
+			if (opaque(value, "")) {
+				lf_die("a layer cannot hide all layers below it", value);
 			}
 			f->layer[f->count++] = value;
 		} else {

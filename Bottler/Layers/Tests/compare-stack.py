@@ -103,7 +103,7 @@ def merge(layers, target):
 def operate(rng, root):
     p, q = random_path(rng), random_path(rng)
     a, b = os.path.join(root, p), os.path.join(root, q)
-    kind = rng.randrange(22)
+    kind = rng.randrange(23)
     text = str(rng.random())
     try:
         if kind < 3:
@@ -154,6 +154,12 @@ def operate(rng, root):
                 return [os.path.relpath(os.getcwd(), root), sorted(os.listdir("..")), os.path.exists(q)]
             finally:
                 os.chdir(here)
+        elif kind == 21:
+            # up again from a folder, by several steps at once
+            up = p + "/.." * rng.randint(1, p.count("/") + 1)
+            winding = os.path.join(root, up, q)
+            return [os.path.exists(a + "/"), os.path.exists(a + "/."), os.path.exists(winding),
+                    sorted(os.listdir(os.path.join(root, up)))]
         else:
             fd = os.open(os.path.dirname(a), os.O_RDONLY | os.O_DIRECTORY)
             try:
@@ -171,17 +177,17 @@ def inside(seed, count, work):
     for number in range(count):
         state = one.getstate()
         r = operate(one, work + "/one/stack")
-        s = operate(two, work + "/two/plain")
+        s = operate(two, work + "/two/stack")
         two.setstate(one.getstate())
         if r != s:
             again = random.Random()
             again.setstate(state)
             p, q = random_path(again), random_path(again)
             print("seed %d, operation %d, kind %d, %s, %s: stack %r, folder %r"
-                  % (seed, number, again.randrange(22), p, q, r, s))
+                  % (seed, number, again.randrange(23), p, q, r, s))
             return 1
         if number % 20 == 0 or number == count - 1:
-            r, s = show(work + "/one/stack"), show(work + "/two/plain")
+            r, s = show(work + "/one/stack"), show(work + "/two/stack")
             for name in sorted(set(r) | set(s)):
                 if r.get(name) != s.get(name):
                     again = random.Random()
@@ -208,7 +214,7 @@ def main():
         os.mkdir(layer)
     for layer in layers[1:]:
         fill(rng, layer)
-    merge(layers, work + "/two/plain")
+    merge(layers, work + "/two/stack")
     with open(work + "/layers.conf", "w") as f:
         f.write("root /\nprograms /usr\nfolder %s/one/stack\n" % work)
         f.write("".join("layer %s\n" % layer for layer in layers))
