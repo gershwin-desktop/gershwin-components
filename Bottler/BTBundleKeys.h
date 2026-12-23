@@ -9,6 +9,8 @@
 /* What Bottler writes into the Info.plist of an application it makes, beside
    the usual entries, and the launcher inside reads. */
 
+/** Where the applications are, below the person's home folder. */
+#define BTApplicationsFolderName @"Applications"
 /** The program, as a Windows path. */
 #define BTProgramKey @"BottlerProgram"
 /** What it is started with, before the documents. */

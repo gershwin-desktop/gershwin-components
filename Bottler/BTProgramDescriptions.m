@@ -11,6 +11,7 @@ static NSString * const BTLanguageKey = @"Language";
 static NSString * const BTProgramsKey = @"Programs";
 static NSString * const BTVersionsKey = @"VersionListSHA256";
 static NSString * const BTTextKey = @"Description";
+static NSString * const BTLicenseKey = @"License";
 static NSString * const BTRepositoriesKey = @"Repositories";
 
 static NSString *OneLine(NSString *text)
@@ -30,12 +31,24 @@ static BOOL IsRecord(id record)
 {
     return [record isKindOfClass:[NSDictionary class]]
         && [[record objectForKey:BTTextKey] isKindOfClass:[NSString class]]
+        && [[record objectForKey:BTLicenseKey] isKindOfClass:[NSString class]]
         && [[record objectForKey:BTRepositoriesKey] isKindOfClass:[NSArray class]];
 }
 
 @implementation BTProgramDescriptions
 
 @synthesize delegate = _delegate;
+
++ (NSString *)defaultPath
+{
+    return [[BTCatalogStore defaultDirectory] stringByAppendingPathComponent:@"Descriptions.plist"];
+}
+
++ (NSString *)defaultLanguage
+{
+    NSString *language = [[[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"] firstObject];
+    return [NSLocale canonicalLanguageIdentifierFromString:language ?: @"en"];
+}
 
 - (id)initWithStore:(BTCatalogStore *)store path:(NSString *)path language:(NSString *)language
 {
@@ -78,10 +91,21 @@ static BOOL IsRecord(id record)
     }
 }
 
+/* An empty text is kept too, or the manifest would be fetched again and again. */
+- (NSString *)textForKey:(NSString *)key ofEntry:(BTCatalogEntry *)entry
+{
+    NSString *text = [[self recordForEntry:entry] objectForKey:key];
+    return [text length] > 0 ? text : nil;
+}
+
 - (NSString *)descriptionForEntry:(BTCatalogEntry *)entry
 {
-    NSString *text = [[self recordForEntry:entry] objectForKey:BTTextKey];
-    return [text length] > 0 ? text : nil;
+    return [self textForKey:BTTextKey ofEntry:entry];
+}
+
+- (NSString *)licenseForEntry:(BTCatalogEntry *)entry
+{
+    return [self textForKey:BTLicenseKey ofEntry:entry];
 }
 
 - (NSArray *)repositoriesForEntry:(BTCatalogEntry *)entry
@@ -160,6 +184,7 @@ static BOOL IsRecord(id record)
         NSDictionary *record = [NSDictionary dictionaryWithObjectsAndKeys:
             [entry versionListSHA256], BTVersionsKey,
             OneLine([manifest textForKey:@"ShortDescription" language:_language] ?: @""), BTTextKey,
+            OneLine([manifest license] ?: @""), BTLicenseKey,
             [BTNativePrograms repositoriesOfManifest:manifest], BTRepositoriesKey, nil];
         [_programs setObject:record forKey:[entry identifier]];
         _isChanged = YES;

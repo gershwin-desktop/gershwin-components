@@ -182,7 +182,7 @@ static BOOL isPackage(NSString *path)
 
 + (NSString *)defaultFolder
 {
-    return [NSHomeDirectory() stringByAppendingPathComponent:@"Applications"];
+    return [NSHomeDirectory() stringByAppendingPathComponent:BTApplicationsFolderName];
 }
 
 + (BOOL)checkFileAtPath:(NSString *)path error:(NSError **)error

@@ -129,10 +129,9 @@ static const NSTimeInterval BTRestTime = 0.4;
 
 - (id)initWithSizeFinder:(BTSizeFinder)finder
 {
-    NSString *descriptions = [[BTCatalogStore defaultDirectory] stringByAppendingPathComponent:@"Descriptions.plist"];
     BTCatalogStore *store = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
     return [self initWithStore:store
-              descriptionsPath:descriptions
+              descriptionsPath:[BTProgramDescriptions defaultPath]
                     nativePath:[BTNativePrograms defaultPath]
                   hasAppGarden:[[NSWorkspace sharedWorkspace] fullPathForApplication:@"AppGarden"] != nil
                     sizeFinder:finder];
@@ -143,10 +142,9 @@ static const NSTimeInterval BTRestTime = 0.4;
 {
     self = [super init];
     if (self != nil) {
-        NSString *language = [[[NSUserDefaults standardUserDefaults] stringArrayForKey:@"NSLanguages"] firstObject];
         _store = [store retain];
         _descriptions = [[BTProgramDescriptions alloc] initWithStore:store path:path
-            language:[NSLocale canonicalLanguageIdentifierFromString:language ?: @"en"]];
+            language:[BTProgramDescriptions defaultLanguage]];
         [_descriptions setDelegate:self];
         _sizes = [[BTSizeLookup alloc] initWithFinder:finder];
         [_sizes setDelegate:self];
