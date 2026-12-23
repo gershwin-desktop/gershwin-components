@@ -29,6 +29,7 @@ Bottler_OBJC_FILES = \
 	BTInstallation.m \
 	BTInstalledPrograms.m \
 	BTInstallerRun.m \
+	BTListController.m \
 	BTManifest.m \
 	BTPartInstaller.m \
 	BTPartMatcher.m \
@@ -40,6 +41,7 @@ Bottler_OBJC_FILES = \
 	BTRegistryText.m \
 	BTShortcut.m \
 	BTTask.m \
+	BTTaskController.m \
 	BTTestedPrograms.m \
 	BTWineLinks.m \
 	BTWineStore.m \
