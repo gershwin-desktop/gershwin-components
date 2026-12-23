@@ -33,10 +33,11 @@ static const CGFloat BWPanelInterspace = 36.0;
         [self setReleasedWhenClosed:NO];
         [self setHidesOnDeactivate:NO];
         [self setFloatingPanel:NO];
+        /* As the row, for what may come below it. */
+        [self setBackgroundColor:[NSColor controlBackgroundColor]];
 
         _row = [[BWProgressRow alloc] initWithFrame:contentRect];
         [_row setDelegate:delegate];
-        [[_row stopButton] setKeyEquivalent:@"\e"];
         [[self contentView] addSubview:_row];
 
         NSRect screen = [[NSScreen mainScreen] frame];
@@ -97,6 +98,16 @@ static const CGFloat BWPanelInterspace = 36.0;
 {
     if (_accessoryView == nil) {
         [super saveFrameUsingName:name];
+    }
+}
+
+/* A panel with a close button would take Escape for closing. */
+- (void)keyDown:(NSEvent *)event
+{
+    if ([[event charactersIgnoringModifiers] isEqual:@"\e"]) {
+        [[_row stopButton] performClick:self];
+    } else {
+        [super keyDown:event];
     }
 }
 

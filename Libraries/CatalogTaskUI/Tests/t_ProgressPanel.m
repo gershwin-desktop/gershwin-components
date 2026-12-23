@@ -57,9 +57,12 @@ int main(void)
     [panel orderFront: nil];
     [[[panel row] stopButton] performClick: nil];
     PASS(counter->stops == 1, "the stop button asks the delegate")
-    PASS_EQUAL([[[panel row] stopButton] keyEquivalent], @"\e", "Escape stops")
+    [panel sendEvent: [NSEvent keyEventWithType: NSKeyDown location: NSZeroPoint modifierFlags: 0 timestamp: 0
+                                   windowNumber: [panel windowNumber] context: nil characters: @"\e"
+                    charactersIgnoringModifiers: @"\e" isARepeat: NO keyCode: 0]];
+    PASS(counter->stops == 2 && [panel isVisible], "Escape stops too, and does not close")
     [panel performClose: nil];
-    PASS(![panel isVisible] && counter->stops == 1, "closing puts it away and stops nothing")
+    PASS(![panel isVisible] && counter->stops == 2, "closing puts it away and stops nothing")
     [panel orderFront: nil];
     PASS([panel isVisible], "and it can come back")
     [panel close];
