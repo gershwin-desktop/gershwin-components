@@ -5,6 +5,7 @@
  */
 
 #import "AGImageCache.h"
+#import "AGApp.h"
 #import "AGFetch.h"
 
 /* Fetch failures of this class only ever reach the caller as one line next
@@ -39,6 +40,8 @@ static void AGDeliver(void (^completion)(NSImage *, NSError *),
 
 const NSUInteger AGImageCacheIconPixelSize = 256;
 static const NSUInteger kAGMemoryCacheBytes = 32 * 1024 * 1024;
+/* An address can lead to a file of any size. */
+static NSString *const AGMaximumDownloadBytes = @"16000000";
 
 #pragma mark - Memory cache
 
@@ -204,9 +207,14 @@ static NSBitmapImageRep *AGDownscaledBitmap(NSBitmapImageRep *source,
  * hundreds of them at full size is what made scrolling the catalog grow the
  * process past 400 MB. Zero keeps the original. */
 static NSImage *AGDecodeImage(NSString *path, NSUInteger maximumPixelSize,
-                              NSError **error)
+                              AGImageReader reader, NSError **error)
 {
-  NSImage *image = [[NSImage alloc] initWithContentsOfFile:path];
+  NSData *data = [NSData dataWithContentsOfFile:path];
+  if (reader != nil && data != nil)
+    {
+      data = reader(data);
+    }
+  NSImage *image = (data != nil) ? [[NSImage alloc] initWithData:data] : nil;
   if (image != nil && [[image representations] count] > 0)
     {
       NSImageRep *rep = [[image representations] firstObject];
@@ -240,8 +248,10 @@ static NSImage *AGDecodeImage(NSString *path, NSUInteger maximumPixelSize,
 static NSError *AGDownloadImage(NSString *urlString, NSString *tmpPath,
                                 NSString *destPath)
 {
-  NSArray *arguments = @[ @"-fsSL", @"--max-time", @"30",
-                          @"-o", tmpPath, urlString ];
+  NSArray *arguments = @[ @"-fsSL", @"--globoff", @"--max-time", @"30",
+                          @"--proto", @"=https", @"--proto-redir", @"=https",
+                          @"--max-filesize", AGMaximumDownloadBytes,
+                          @"-o", tmpPath, @"--", urlString ];
   NSString *reason = nil;
   int status = AGRunCurl(arguments, &reason);
   NSFileManager *fm = [NSFileManager defaultManager];
@@ -335,11 +345,22 @@ static NSError *AGDownloadImage(NSString *urlString, NSString *tmpPath,
 - (void)imageForURL:(NSURL *)url
          completion:(void (^)(NSImage *image, NSError *error))completion
 {
-  [self imageForURL:url maximumPixelSize:0 completion:completion];
+  [self imageForURL:url maximumPixelSize:0 reader:nil completion:completion];
+}
+
+- (void)iconForApp:(AGApp *)app completion:(void (^)(NSImage *image, NSError *error))completion
+{
+  [self imageForURL:[app iconURL]
+   maximumPixelSize:AGImageCacheIconPixelSize
+             reader:^NSData *(NSData *data) {
+               return [app pictureInIconData:data];
+             }
+         completion:completion];
 }
 
 - (void)imageForURL:(NSURL *)url
    maximumPixelSize:(NSUInteger)maximumPixelSize
+             reader:(AGImageReader)reader
          completion:(void (^)(NSImage *image, NSError *error))completion
 {
   if (completion == nil)
@@ -384,7 +405,7 @@ static NSError *AGDownloadImage(NSString *urlString, NSString *tmpPath,
 
   AGImageCache *blockSelf = self;
   NSBlockOperation *operation = [NSBlockOperation blockOperationWithBlock:^{
-    [blockSelf fetchURL:url key:key maximumPixelSize:maximumPixelSize];
+    [blockSelf fetchURL:url key:key maximumPixelSize:maximumPixelSize reader:reader];
   }];
   [_queue addOperation:operation];
 }
@@ -395,32 +416,61 @@ static NSError *AGDownloadImage(NSString *urlString, NSString *tmpPath,
     return;
   [_lock lock];
   NSMutableArray *waiters = [_pending objectForKey:[url absoluteString]];
-  // Drop the callbacks but keep the entry: the download already running
+  // Drop the callbacks but keep the entry: a download already running
   // answers whoever asks next for this URL, and a card that scrolled back
-  // in should not start a second curl for the same bytes.
+  // in should not start a second curl for the same bytes. One that has not
+  // begun sees that nobody waits and does nothing.
   [waiters removeAllObjects];
   [_lock unlock];
 }
 
 #pragma mark - Private
 
-/* The file name is the URL's path percent-escaped with only ASCII
- * alphanumerics, ".", "-" and "_" left alone. No digest instead: this
- * Foundation ships no hash function, the feed's paths are short enough for
- * any filesystem's name limit, and a reversible name lets a human find the
- * file behind a URL while debugging the cache. */
+/* The file name is the URL without its scheme, percent-escaped with only
+ * ASCII alphanumerics, ".", "-" and "_" left alone, so that a human finds the
+ * file behind a URL while debugging the cache. The host is in it because two
+ * of them can have a file of the same path. A name longer than a filesystem
+ * takes is cut and told apart by a checksum of the whole. That one is written
+ * out here, since this Foundation ships no hash function and its -hash may
+ * differ from one version to the next. */
 - (NSString *)diskPathForURL:(NSURL *)url
 {
   NSMutableCharacterSet *allowed = [[NSMutableCharacterSet alloc] init];
   [allowed addCharactersInString:
       @"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789.-_"];
-  NSString *name = [[url path]
-      stringByAddingPercentEncodingWithAllowedCharacters:allowed];
+  NSString *address = [[url absoluteString] substringFromIndex:[[url scheme] length] + 3];
+  NSString *name = [address stringByAddingPercentEncodingWithAllowedCharacters:allowed];
+  /* 255 less the ".UUID.part" of a download that is not finished. */
+  const NSUInteger maximumLength = 200;
+  if ([name length] > maximumLength)
+    {
+      uint64_t sum = 14695981039346656037ULL; /* FNV-1a, 64 bit */
+      for (const char *byte = [name UTF8String]; *byte != '\0'; byte++)
+        {
+          sum = (sum ^ (unsigned char)*byte) * 1099511628211ULL;
+        }
+      name = [[name substringToIndex:maximumLength - 17]
+          stringByAppendingFormat:@"-%016llx", (unsigned long long)sum];
+    }
   return [_imagesDirectory stringByAppendingPathComponent:name];
 }
 
-- (void)fetchURL:(NSURL *)url key:(NSString *)key maximumPixelSize:(NSUInteger)maximumPixelSize
+- (void)fetchURL:(NSURL *)url key:(NSString *)key
+maximumPixelSize:(NSUInteger)maximumPixelSize reader:(AGImageReader)reader
 {
+  /* Its card left the screen while it was waiting for its turn. */
+  [_lock lock];
+  BOOL isWanted = [[_pending objectForKey:key] count] > 0;
+  if (!isWanted)
+    {
+      [_pending removeObjectForKey:key];
+    }
+  [_lock unlock];
+  if (!isWanted)
+    {
+      return;
+    }
+
   NSFileManager *fm = [NSFileManager defaultManager];
   NSString *path = [self diskPathForURL:url];
   NSImage *image = nil;
@@ -428,7 +478,7 @@ static NSError *AGDownloadImage(NSString *urlString, NSString *tmpPath,
 
   if ([fm fileExistsAtPath:path])
     {
-      image = AGDecodeImage(path, maximumPixelSize, &error);
+      image = AGDecodeImage(path, maximumPixelSize, reader, &error);
     }
   else
     {
@@ -436,10 +486,16 @@ static NSError *AGDownloadImage(NSString *urlString, NSString *tmpPath,
           [[NSUUID UUID] UUIDString]];
       error = AGDownloadImage([url absoluteString], tmpPath, path);
       if (error == nil)
-        image = AGDecodeImage(path, maximumPixelSize, &error);
+        image = AGDecodeImage(path, maximumPixelSize, reader, &error);
     }
 
-  [self finishKey:key image:image error:error];
+  /* The memory cache belongs to the main thread, and several of these run
+     at once. */
+  NSImage *result = image;
+  NSError *resultError = error;
+  [[NSOperationQueue mainQueue] addOperationWithBlock:^{
+    [self finishKey:key image:result error:resultError];
+  }];
 }
 
 - (void)finishKey:(NSString *)key image:(NSImage *)image error:(NSError *)error
@@ -454,19 +510,10 @@ static NSError *AGDownloadImage(NSString *urlString, NSString *tmpPath,
 
   if (image != nil)
     [_memory setImage:image forKey:key cost:AGDecodedByteCount(image)];
-  if ([waiters count] == 0)
-    return;
-
-  NSImage *result = image;
-  NSError *resultError = error;
-  [[NSOperationQueue mainQueue] addOperationWithBlock:^{
-    id waiter;
-    for (waiter in waiters)
-      {
-        void (^callback)(NSImage *, NSError *) = waiter;
-        callback(result, resultError);
-      }
-  }];
+  for (void (^waiter)(NSImage *, NSError *) in waiters)
+    {
+      waiter(image, error);
+    }
 }
 
 @end

@@ -10,7 +10,7 @@
 @class AGLink;
 
 // Posted on the main thread when an application of an AGAppSource, the
-// object, learned its description or license.
+// object, learned its description, license or icon.
 extern NSString *const AGAppDidGetDetailsNotification;
 
 // One catalog item: an immutable value object. Every field is derived once
@@ -61,6 +61,10 @@ extern NSString *const AGAppDidGetDetailsNotification;
 // when that failed.
 - (NSString *)installingToolTip;
 - (NSString *)installationFailedTitle;
+
+// The picture in what is behind iconURL, or nil when it is not to be shown.
+// Called on a background thread.
+- (NSData *)pictureInIconData:(NSData *)data;
 
 // Returns nil for an item that has no usable name, which the parser counts
 // as skipped instead of failing the whole feed.

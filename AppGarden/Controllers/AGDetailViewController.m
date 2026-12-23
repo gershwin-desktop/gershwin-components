@@ -412,6 +412,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
   (void)note;
   [self showDescriptionInTextView:_descriptionView];
   [self showLicense:[_app license] toolTip:nil];
+  [self requestIcon];
 }
 
 - (NSArray<NSArray<NSView *> *> *)buildInformationRows
@@ -458,21 +459,28 @@ static const CGFloat kAGDetailTightGap = 4.0;
 
 #pragma mark - Images
 
+- (void)requestIcon
+{
+  if ([_app iconURL] == nil)
+    {
+      return;
+    }
+  __weak AGDetailViewController *weakSelf = self;
+  [_imageCache iconForApp:_app completion:^(NSImage *image, NSError *error) {
+    (void)error;
+    AGDetailViewController *strongSelf = weakSelf;
+    if (strongSelf != nil && image != nil)
+      {
+        [strongSelf->_iconView setImage:image];
+      }
+  }];
+}
+
 - (void)requestImages
 {
   AGApp *app = _app;
   __weak AGDetailViewController *weakSelf = self;
-  if ([app iconURL] != nil)
-    {
-      [_imageCache imageForURL:[app iconURL]
-              maximumPixelSize:AGImageCacheIconPixelSize
-                    completion:^(NSImage *image, NSError *error) {
-        (void)error;
-        AGDetailViewController *strongSelf = weakSelf;
-        if (strongSelf != nil && image != nil)
-          [strongSelf->_iconView setImage:image];
-      }];
-    }
+  [self requestIcon];
   if (_screenshotView != nil)
     {
       [_imageCache imageForURL:[app screenshotURL] completion:^(NSImage *image, NSError *error) {

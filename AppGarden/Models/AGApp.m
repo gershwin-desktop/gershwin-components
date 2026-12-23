@@ -176,6 +176,11 @@ static NSString *AGSummaryFromDescription(NSString *descriptionText)
                            : NSLocalizedString(@"Download Failed", @"");
 }
 
+- (NSData *)pictureInIconData:(NSData *)data
+{
+  return data;
+}
+
 - (instancetype)initWithFeedItem:(NSDictionary *)item
 {
   if (![item isKindOfClass:[NSDictionary class]])
