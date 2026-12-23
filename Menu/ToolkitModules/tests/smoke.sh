@@ -130,6 +130,7 @@ cp obj/egui-app "$OUT/wordcraft"
 cp obj/egui-app "$OUT/gridcraft"
 cp obj/egui-app "$OUT/othercraft"
 export XDG_CACHE_HOME=$OUT/cache
+unset XDG_RUNTIME_DIR
 run egui photocraft 0,0
 S=$OUT/photocraft.server
 check egui $S "keyEquivalent = o; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = \"Open"
@@ -158,6 +159,13 @@ check eguigrid $OUT/gridcraft.app "TOKEN MODE 600"
 check eguigrid $OUT/gridcraft.app "AUTH 1"
 check eguigrid $OUT/gridcraft.app "TOKEN FILE GONE"
 check eguigrid $OUT/gridcraft.app "RUN ui.dialog zoom"
+mkdir -m 700 "$OUT/login"
+export XDG_RUNTIME_DIR=$OUT/login
+run eguilogin gridcraft 0,2
+check eguilogin $OUT/gridcraft.server "title = Gridlines"
+check eguilogin $OUT/gridcraft.app "AUTH 1"
+check eguilogin $OUT/gridcraft.app "TOKEN FILE GONE"
+unset XDG_RUNTIME_DIR
 DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
 check eguiother $OUT/othercraft.app "NO SERVER"
 unset GAD_PRELOAD XDG_CACHE_HOME
