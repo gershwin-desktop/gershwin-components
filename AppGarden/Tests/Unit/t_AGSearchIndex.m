@@ -58,6 +58,24 @@ static AGCatalog *syntheticCatalog(NSUInteger count)
   return catalog;
 }
 
+/* What an AGAppSource adds. */
+@interface OtherApp : AGApp
+@end
+
+@implementation OtherApp
+
+- (NSInteger)listGroup
+{
+  return 1;
+}
+
+- (NSArray *)keywords
+{
+  return @[ @"Bookkeeping" ];
+}
+
+@end
+
 int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
@@ -161,6 +179,39 @@ int main(void)
           commonQuery * 1000.0);
     [bigIndex release];
     [big release];
+  }
+
+  /* --- applications of another source follow after the catalog's own --- */
+  {
+    AGApp *own = [[AGApp alloc] initWithFeedItem: @{ @"name": @"Zoo", @"description": @"For a ledger.",
+                                                     @"categories": @[ @"Office" ] }];
+    AGApp *other = [[OtherApp alloc] initWithFeedItem: @{ @"name": @"Ledger",
+                                                          @"categories": @[ @"Office" ] }];
+    AGCatalog *both = [[AGCatalog alloc] initWithApps: @[ other, own ] fetchDate: nil];
+    AGSearchIndex *bothIndex = [[AGSearchIndex alloc] initWithCatalog: both];
+    PASS_EQUAL([both apps], (@[ own, other ]), "in the catalog");
+    PASS_EQUAL([both appsToDiscover], (@[ own ]), "which presents only its own");
+    PASS_EQUAL([bothIndex appsMatchingQuery: @"ledger" inCategory: nil], (@[ own, other ]),
+               "and in a search, whatever word matches");
+    PASS_EQUAL([bothIndex appsMatchingQuery: @"bookkeep" inCategory: nil], (@[ other ]),
+               "keywords are searched");
+    [bothIndex release];
+    [both release];
+    [other release];
+    [own release];
+  }
+
+  /* --- a list more than ten times as long --- */
+  {
+    AGCatalog *huge = syntheticCatalog(18000);
+    AGSearchIndex *hugeIndex = [[AGSearchIndex alloc] initWithCatalog: huge];
+    NSDate *start = [NSDate date];
+    [hugeIndex appsMatchingQuery: @"zebrafrost" inCategory: @"Game"];
+    [hugeIndex appsMatchingQuery: @"a" inCategory: @"Game"];
+    NSTimeInterval both = -[start timeIntervalSinceNow];
+    PASS(both < 0.2, "two queries over 18000 apps answer in under 200 ms (%.2f ms)", both * 1000.0);
+    [hugeIndex release];
+    [huge release];
   }
 
   [index release];

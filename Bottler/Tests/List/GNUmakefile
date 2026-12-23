@@ -7,7 +7,7 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_ListFilter t_ListNames t_ProgramDescriptions t_ListWindow show_list
+TEST_TOOL_NAME = t_ListFilter t_ListNames t_ProgramDescriptions t_ListWindow t_DownloadSize show_list
 
 # As a system folder, because its header compares signed with unsigned numbers.
 ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
@@ -30,7 +30,10 @@ t_ListNames_TOOL_LIBS += $(CATALOG_LIBS)
 
 STORE_FILES = BTCatalogStore.m BTDownload.m BTFolderLock.m BTManifest.m BWCachedDownload.m BWToolPath.m \
 	BTNativePrograms.m BTProgramDescriptions.m $(CATALOG_FILES)
-WINDOW_FILES = BTListController.m BTListFilter.m BTListNames.m BWFilterField.m BWListCell.m $(STORE_FILES)
+WINDOW_FILES = BTListController.m BTListFilter.m BTListNames.m BWFilterField.m BWListCell.m BTSizeLookup.m BTDownloadSize.m $(STORE_FILES)
+
+t_DownloadSize_OBJC_FILES = t_DownloadSize.m BTDownloadSize.m BTSizeLookup.m $(CATALOG_FILES)
+t_DownloadSize_TOOL_LIBS += $(CATALOG_LIBS)
 
 t_ProgramDescriptions_OBJC_FILES = t_ProgramDescriptions.m BTTestStore.m $(STORE_FILES)
 t_ProgramDescriptions_TOOL_LIBS += $(CATALOG_LIBS)

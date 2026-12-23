@@ -14,6 +14,12 @@
 
 // Nil for a nil category, the raw name for anything not in the table, and
 // the localized display name otherwise.
+// For a category the feed does not know: its place in the sidebar and its
+// glyph in the resources. On the main thread, before a catalog is made.
++ (void)addCategory:(NSString *)category order:(NSInteger)order iconName:(NSString *)iconName;
+// Nil for a category that was not added.
++ (NSString *)iconNameForAddedCategory:(NSString *)category;
+
 + (NSString *)displayNameForCategory:(NSString *)category;
 
 // YES for the toolkit and desktop categories that stay out of the sidebar.

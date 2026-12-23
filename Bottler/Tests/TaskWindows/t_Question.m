@@ -35,11 +35,23 @@ int main(void)
 {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
 
-    BTQuestion *question = [BTQuestion supportQuestionWithSize:198216663];
+    BTQuestion *question = [BTQuestion supportQuestionWithSize:198216663 withProgram:nil];
     PASS_EQUAL([question title], @"Install the software needed for Windows programs?", "asked once before everything");
     PASS(contains([question text], @"only once (198 MB)"), "says that it happens once, and the size");
     PASS_EQUAL(buttons(question), (@[@"Install", @"Cancel", @"-"]), "Install or Cancel");
     PASS([question choices] == nil, "no pop-up menu");
+    question = [BTQuestion supportQuestionWithSize:198216663 withProgram:
+        [[[BTDownloadSize alloc] initWithProgram:13000000 support:198216663 parts:0] autorelease]];
+    PASS([[question text] hasSuffix:@"(198 MB).\n\nDownload: at least 211 MB (program 13 MB, Windows support 198 MB)"],
+         "with a program of the list, all there is to download");
+
+    question = [BTQuestion unexpectedFileQuestionForName:@"Pad"];
+    PASS_EQUAL([question title], @"Install Pad anyway?", "a file that is not the expected one");
+    PASS_EQUAL(buttons(question), (@[@"Cancel", @"-", @"Install Anyway"]), "Return and Escape cancel");
+    question = [BTQuestion changedInstallerQuestionForName:@"Pad" size:866194203
+                                                     date:[NSDate dateWithTimeIntervalSince1970:1765202883]];
+    PASS(contains([question text], @"2025") && contains([question text], @"(866 MB)"), "a file changed later: date and size");
+    PASS_EQUAL(buttons(question), (@[@"Download", @"Cancel", @"-"]), "Download or Cancel");
 
     question = [BTQuestion questionForParts:@[part(@"Visual Basic 6 runtime", 0)] name:@"Pad"];
     PASS_EQUAL([question title], @"Install required parts?", "asks for parts");

@@ -18,6 +18,8 @@ int main(void)
     NSString *folder = [root stringByAppendingPathComponent:@"Applications"];
     NSString *launcher = putFile(root, @"launcher", @"launcher");
     putFile(root, @"WindowsMenus/MenuHelper64.exe", @"helper");
+    putFile(root, @"German.lproj/Localizable.strings", @"texts");
+    putFile(root, @"German.lproj/InfoPlist.strings", @"about Bottler");
     NSError *error = nil;
 
     PASS_EQUAL([BTBundleWriter fileNameForName:@" ..A/B: C\n"], @"A B C", "a name that can be a file name");
@@ -41,6 +43,10 @@ int main(void)
     PASS([[fm contentsOfDirectoryAtPath:folder error:NULL] isEqual:@[@"Notepad++.app"]], "only the application is there");
     PASS_EQUAL(readFile([application stringByAppendingPathComponent:@"Resources/WindowsMenus/MenuHelper64.exe"]),
                @"helper", "what reads its menus is inside");
+    PASS_EQUAL(readFile([application stringByAppendingPathComponent:@"Resources/German.lproj/Localizable.strings"]),
+               @"texts", "and its texts in other languages");
+    PASS([[fm contentsOfDirectoryAtPath:[application stringByAppendingPathComponent:@"Resources/German.lproj"]
+                                  error:NULL] count] == 1, "but not what Bottler says about itself");
     PASS([fm isExecutableFileAtPath:[application stringByAppendingPathComponent:@"Notepad++"]], "it can be started");
     PASS_EQUAL(readFile([application stringByAppendingPathComponent:@"Resources/Windows/system.reg"]), @"registry",
                "its Windows folder is inside");

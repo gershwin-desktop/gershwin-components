@@ -62,6 +62,15 @@ to the SYSTEM domain unless noted.
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
+- `AppGarden/Windows/` is all of AppGarden that deals with Windows programs
+  (Bottler's list, which Bottler installs). `gmake windows_programs=no`
+  builds AppGarden without it (default yes, no on OpenBSD; `gmake clean`
+  when changing it). Keep it that way: only `Windows/windows.make` and one
+  `#ifdef AG_WINDOWS_PROGRAMS` in `AGAppDelegate.m` connect the two, the
+  rest goes through `AGAppSource` and what `AGWindowsApp` overrides of
+  `AGApp`; texts go into the folder's own `Windows.strings`. It compiles
+  Bottler's parser sources (`Windows/bottler.make`), so a new source file
+  these need is added there.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -243,11 +252,18 @@ to the SYSTEM domain unless noted.
   `PlayerPodcastDirectoryURL`/`PlayerRadioDirectoryURL` defaults (file://), so
   no script needs the Internet.
 - `Bottler/Tests/Unit/` (program files, the winget list and manifests, the
-  matching of missing libraries, the .NET runtime a program names) and
+  matching of missing libraries, the .NET runtime a program names;
+  `t_Translations`: every text of the sources and every part's title is in
+  the `Localizable.strings` of each language, with the same values in the
+  same order, and none is unused, so a new text needs all three) and
   `Bottler/Tests/Engine/` (shared Wine,
   Windows folder, shortcuts, document types and icons, a whole installation
   with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
+- `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
+  programs AppGarden shows and in what order, search, what Bottler is asked
+  for, installed ones): `gmake`, then run it from `./obj`, headless, no
+  network.
 - `Bottler/Tests/List/`: the window with the list of Windows programs:
   `t_ListFilter` (matches, their order, the time per key), `t_ListNames`
   (programs of the same name told apart), `t_ProgramDescriptions` (fetching
@@ -261,6 +277,10 @@ to the SYSTEM domain unless noted.
   uniquely named pasteboard). `Books/Tests/Live/copy_check.sh <N>` drags
   across two paragraphs in a claimed uitest slot, presses Command-C and checks
   the slot user's pasteboard.
+- `Bottler/Tests/bottler.uitest`: the windows in a real session: the list, a
+  file that is no program, a program without an installer that becomes an
+  application, opening it, and one that cannot be opened (needs the network
+  the first time).
 - `Bottler/Tests/Menus/`: the menus of Windows programs in the menu bar:
   `t_MenuTitle` and `t_MenuAnswer` (titles, shortcuts and whole menus as
   Menu wants them, damaged and oversized answers), `t_MenuStream` (the lines

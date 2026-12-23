@@ -266,6 +266,19 @@ int main(void)
             PASS(Is(MenuBarPlanForFocus(showsEditor, NotAwaiting(), ownDialog, facts), @""),
                  "a dialog of the program shown keeps its window's menus");
 
+            /* Many Windows programs open with a dialog that has no menus, and
+               their main window belongs to a hidden window. */
+            MenuBarFocus *mainWindow = [facts window:0x52 pid:editor name:@"gedit" menus:YES];
+            mainWindow.isDialog = YES;
+            PASS(Is(MenuBarPlanForFocus(MenuBarStateAddedMenu(dialog, editor), NotAwaiting(), mainWindow, facts),
+                    @"ShowWindowMenus(0x52)"),
+                 "a window with menus of its own gets them after a dialog without");
+            PASS(Is(MenuBarPlanForRegisteredWindow(MenuBarStateAddedMenu(dialog, editor), NotAwaiting(), 0x52, 0x52,
+                                                   facts), @"ShowWindowMenus(0x52)"),
+                 "also when they come after the window");
+            PASS(Is(MenuBarPlanForFocus(showsEditor, NotAwaiting(), mainWindow, facts), @""),
+                 "and leaves the menus of another window alone");
+
             [facts window:browserWindow pid:browser name:@"GIMP" menus:YES];
             MenuBarFocus *ownerFocus = [facts.focuses objectForKey:@(browserWindow)];
             MenuBarFocus *otherDialog = [facts window:0x51 pid:browser name:@"GIMP" menus:NO];

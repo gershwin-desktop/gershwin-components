@@ -308,6 +308,10 @@ static int run(BTDesktopRequests *requests)
         windowProgram = BTConsoleWindowProgram;
     }
     [command addObject:program];
+    BOOL showsMenus = [([info objectForKey:BTGlobalMenuKey] ?: @YES) boolValue];
+    if (showsMenus) {
+        [command addObjectsFromArray:BTNativeMenuArguments([prefix pathForWindowsPath:program])];
+    }
     [command addObjectsFromArray:[info objectForKey:BTArgumentsKey] ?: @[]];
     NSString *folder = [prefix pathForWindowsPath:[info objectForKey:BTWorkingFolderKey]];
     if (folder == nil) {
@@ -327,7 +331,7 @@ static int run(BTDesktopRequests *requests)
                                                             windowProgram:windowProgram] autorelease];
     [requests setHandler:running];
     BTMenuBridge *menus = nil;
-    if ([([info objectForKey:BTGlobalMenuKey] ?: @YES) boolValue]) {
+    if (showsMenus) {
         menus = [[[BTMenuBridge alloc] initWithPrefix:prefix programs:
             [[bundle resourcePath] stringByAppendingPathComponent:BTWindowsMenusFolderName]] autorelease];
         /* The program can be used all the same. */

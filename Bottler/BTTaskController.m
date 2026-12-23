@@ -464,7 +464,8 @@ static NSArray *allModes(void)
 {
     BTQuestion *question = [_pendingAnswer question];
     NSUInteger choice = [question choices] != nil ? [_questionPanel chosenIndex] : 0;
-    NSString *button = [question buttonForAnswer:answer];
+    /* Stopping cancels also where that is the default button. */
+    NSString *button = [question buttonForAnswer:answer] ?: [question defaultButton];
     if (answer == BTAnswerDefault && [question choices] != nil) {
         button = [button stringByAppendingFormat:@" \"%@\"", [[question choices] objectAtIndex:choice]];
     }
@@ -569,10 +570,27 @@ static NSArray *allModes(void)
     return pending;
 }
 
-- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size
+- (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size withProgram:(BTDownloadSize *)all
 {
     (void)task;
-    return [[self pendingAnswerTo:[BTQuestion supportQuestionWithSize:size]] answer] == BTAnswerDefault;
+    return [[self pendingAnswerTo:[BTQuestion supportQuestionWithSize:size withProgram:all]] answer] == BTAnswerDefault;
+}
+
+- (BOOL)task:(BTTask *)task mayDownloadInstallerOfSize:(long long)size changedAt:(NSDate *)date
+{
+    BTQuestion *question = [BTQuestion changedInstallerQuestionForName:[task name] size:size date:date];
+    return [[self pendingAnswerTo:question] answer] == BTAnswerDefault;
+}
+
+- (BOOL)taskMayInstallFailedProgram:(BTTask *)task
+{
+    return [[self pendingAnswerTo:[BTQuestion failedProgramQuestionForName:[task name]]] answer] == BTAnswerOther;
+}
+
+- (BTUnexpectedFileAnswer)taskDidGetUnexpectedFile:(BTTask *)task
+{
+    BTQuestion *question = [BTQuestion unexpectedFileQuestionForName:[task name]];
+    return [[self pendingAnswerTo:question] answer] == BTAnswerOther ? BTUnexpectedFileInstall : BTUnexpectedFileCancel;
 }
 
 - (BTPartsAnswer)task:(BTTask *)task askForParts:(NSArray *)parts

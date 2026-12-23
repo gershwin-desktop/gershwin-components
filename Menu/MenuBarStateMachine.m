@@ -255,8 +255,12 @@ NSDictionary *MenuBarStateProperties(MenuBarState state)
         }
     }
 
-    /* A dialog of the program shown keeps its window's menus. */
-    if (focus.isDialog && MenuBarStateShowsWindow(self.state)
+    /* A dialog of the program shown keeps its window's menus.  There are none
+       to keep when the program began with a dialog that has no menus: a main
+       window that belongs to a hidden one, as many Windows programs have it,
+       looks like a dialog too and brings its own. */
+    BOOL bringsFirstMenus = focus.hasRegisteredMenus && self.state.shows == MenuBarShowsAddedMenu;
+    if (focus.isDialog && !bringsFirstMenus && MenuBarStateShowsWindow(self.state)
         && focus.pid != 0 && focus.pid == self.state.pid) {
         return;
     }

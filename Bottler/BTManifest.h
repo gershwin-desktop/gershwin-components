@@ -51,6 +51,8 @@ extern NSString * const BTManifestErrorDomain;
 @property (nonatomic, readonly) NSDictionary *switches;
 /** Silent and Custom switches together, or nil when no silent way is known. */
 - (NSString *)silentArguments;
+/** The same, with this Windows folder for an installer that has to be told where to. */
+- (NSString *)silentArgumentsForFolder:(NSString *)folder;
 /** What makes an installer of this type silent when no manifest says it, or nil. */
 + (NSString *)silentArgumentsForType:(NSString *)type;
 /** The switches every installation needs, or nil. */
@@ -118,5 +120,7 @@ extern NSString * const BTManifestErrorDomain;
 /** Address of one file: suffix "", ".installer" or ".locale.en-US". */
 + (NSURL *)repositoryURLForIdentifier:(NSString *)identifier version:(NSString *)version
                                suffix:(NSString *)suffix;
+/** Tells when these files were changed last. */
++ (NSURL *)historyURLForIdentifier:(NSString *)identifier version:(NSString *)version;
 
 @end

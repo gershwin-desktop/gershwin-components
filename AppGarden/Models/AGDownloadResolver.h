@@ -14,7 +14,8 @@ typedef NS_ENUM(NSInteger, AGDownloadKind) {
     AGDownloadKindDirectURL,           // payload: URL of an .AppImage file
     AGDownloadKindWebPageOnly,         // payload: downloadPageURL; we cannot fetch a file
     AGDownloadKindNone,                // no links at all
-    AGDownloadKindBuildFromSource      // payload: buildCatalogName; Build compiles it
+    AGDownloadKindBuildFromSource,     // payload: buildCatalogName; Build compiles it
+    AGDownloadKindOtherApplication     // payload: nil; its installingApplication does it
 };
 
 // Decides how an application can be obtained. Pure logic: no network, no

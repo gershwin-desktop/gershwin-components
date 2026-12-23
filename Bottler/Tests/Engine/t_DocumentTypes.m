@@ -46,14 +46,17 @@ int main(void)
         key(@".exe\\OpenWithProgids", @"\"Reader.pdf\"=\"\""),
         key(@"Applications\\reader.exe\\shell\\open\\command", open),
         key(@"Applications\\reader.exe\\SupportedTypes", @"\".cbz\"=\"\"\n\".pdf\"=\"\"\n\"*\"=\"\"\n\".dll\"=\"\""),
-        key(@"reader\\shell\\open\\command", open)
+        key(@"reader\\shell\\open\\command", open),
+        @"[Software\\\\Reader\\\\Capabilities\\\\FileAssociations] 1\n\".DjVu\"=\"Reader.EPUB\"\n\".exe\"=\"Reader.epub\"\n"
+        @"\".alien\"=\"Other.file\"\n\n"
     ] componentsJoinedByString:@""];
     NSString *person = [key(@"Reader.epub", @"@=\"My book\"") stringByAppendingString:key(@".own", @"@=\"Reader.epub\"")];
     NSArray *types = [BTDocumentTypes typesForProgram:program registryTexts:@[machine, person]];
 
     BTDocumentType *epub = typeFor(types, @"epub");
-    PASS([[epub name] isEqual:@"My book"] && [[epub extensions] isEqual:(@[@"epub", @"own"])],
-         "a type with the person's own name and extension");
+    PASS([[epub name] isEqual:@"My book"] && [[epub extensions] isEqual:(@[@"djvu", @"epub", @"own"])],
+         "a type with the person's own name and extension, and one the program offers");
+    PASS(typeFor(types, @"alien") == nil, "what is offered for another program does not count");
     PASS([[epub iconPath] isEqual:program] && [epub iconIndex] == 2, "and the picture made for it");
     BTDocumentType *pdf = typeFor(types, @"pdf");
     PASS([[pdf extensions] isEqual:(@[@"pdf", @"pdfa"])], "types the program is only offered for count too");

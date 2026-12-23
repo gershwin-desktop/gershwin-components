@@ -21,6 +21,11 @@ typedef enum
 /* What differs between the programs, see kPrograms in menu.m. */
 typedef struct GadEguiProgram GadEguiProgram;
 const GadEguiProgram *GadEguiProgramNamed(const char *name);
+/* Pixels at the top of the program's window that hold nothing but its menu bar
+   and what the title bar shows too, from its answer to GadEguiScaleRequest; 0
+   when there is more in that row, which then has to stay. */
+NSDictionary *GadEguiScaleRequest(const GadEguiProgram *program);
+uint32_t GadEguiRedundantTop(const GadEguiProgram *program, id result);
 
 /* The request that lists the menus, and those that tell what is switched on.
    A request is a dictionary with "method" and "params". */

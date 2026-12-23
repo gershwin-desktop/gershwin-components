@@ -71,18 +71,67 @@ static long long megabytes(long long bytes)
 
 #pragma mark - The questions
 
-+ (instancetype)supportQuestionWithSize:(long long)size
++ (instancetype)supportQuestionWithSize:(long long)size withProgram:(BTDownloadSize *)all
 {
     NSString *text = [NSString stringWithFormat:NSLocalizedString(
         @"It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB).",
         @"Below the question about the software needed for Windows programs, with the size of the download"),
         megabytes(size)];
+    if (all != nil) {
+        text = [text stringByAppendingFormat:@"\n\n%@", [all text]];
+    }
     return [[[self alloc] initWithTitle:NSLocalizedString(@"Install the software needed for Windows programs?", @"Question")
                                    text:text
                           defaultButton:NSLocalizedString(@"Install", @"Button")
                            cancelButton:cancelText()
                             otherButton:nil
                                 choices:nil] autorelease];
+}
+
++ (instancetype)changedInstallerQuestionForName:(NSString *)name size:(long long)size date:(NSDate *)date
+{
+    NSDateFormatter *formatter = [[[NSDateFormatter alloc] init] autorelease];
+    [formatter setDateStyle:NSDateFormatterMediumStyle];
+    [formatter setTimeStyle:NSDateFormatterNoStyle];
+    NSString *text = [NSString stringWithFormat:NSLocalizedString(
+        @"The maker changed the file on %@, after the list was last updated. Whether it is still the one "
+        @"the list describes is known only after the download (%lld MB).",
+        @"Below the question whether to download, with a date and the size of the download"),
+        [formatter stringFromDate:date], megabytes(size)];
+    return [[[self alloc] initWithTitle:[NSString stringWithFormat:
+                                            NSLocalizedString(@"Download %@ anyway?", @"Question with a program name"), name]
+                                   text:text
+                          defaultButton:NSLocalizedString(@"Download", @"Button")
+                           cancelButton:cancelText()
+                            otherButton:nil
+                                choices:nil] autorelease];
+}
+
+/* Cancel is the default, because the answer is usually no. */
++ (instancetype)questionToInstall:(NSString *)name anyway:(NSString *)text
+{
+    return [[[self alloc] initWithTitle:[NSString stringWithFormat:
+                                            NSLocalizedString(@"Install %@ anyway?", @"Question with a program name"), name]
+                                   text:text
+                          defaultButton:cancelText()
+                           cancelButton:nil
+                            otherButton:NSLocalizedString(@"Install Anyway", @"Button, against the advice in the question")
+                                choices:nil] autorelease];
+}
+
++ (instancetype)unexpectedFileQuestionForName:(NSString *)name
+{
+    return [self questionToInstall:name anyway:NSLocalizedString(
+        @"The downloaded file is not the one the list describes. The maker has probably changed it since the list "
+        @"was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get "
+        @"the program from the website of its maker.", @"Below the question whether to install a file anyway")];
+}
+
++ (instancetype)failedProgramQuestionForName:(NSString *)name
+{
+    return [self questionToInstall:name anyway:NSLocalizedString(
+        @"This program did not work in our test. You can install it and try, but probably its installation will not "
+        @"finish or it will not open.", @"Below the question whether to install a program anyway")];
 }
 
 /* The parts of the list together, or nil when their own sizes say enough. */

@@ -25,6 +25,7 @@
 
 static xcb_connection_t *gX;
 static BOOL gRulers;
+static xcb_window_t gWindow;
 
 static void set_property(xcb_window_t window, const char *name, xcb_atom_t type, uint32_t value)
 {
@@ -38,7 +39,7 @@ static void set_property(xcb_window_t window, const char *name, xcb_atom_t type,
 static void open_window(void)
 {
   xcb_screen_t *screen = xcb_setup_roots_iterator(xcb_get_setup(gX)).data;
-  xcb_window_t window = xcb_generate_id(gX);
+  xcb_window_t window = gWindow = xcb_generate_id(gX);
   uint32_t events = XCB_EVENT_MASK_KEY_PRESS;
   xcb_create_window(gX, XCB_COPY_FROM_PARENT, window, screen->root, 0, 0, 200, 100, 0,
                     XCB_WINDOW_CLASS_INPUT_OUTPUT, screen->root_visual, XCB_CW_EVENT_MASK, &events);
@@ -47,6 +48,20 @@ static void open_window(void)
   set_property(screen->root, "_NET_ACTIVE_WINDOW", XCB_ATOM_WINDOW, window);
   xcb_map_window(gX, window);
   xcb_flush(gX);
+}
+
+/* What a window manager would hide at the top of the window. */
+static uint32_t hidden_top(void)
+{
+  static const char name[] = "_GERSHWIN_CROP_TOP";
+  xcb_intern_atom_reply_t *atom
+      = xcb_intern_atom_reply(gX, xcb_intern_atom(gX, 0, sizeof name - 1, name), NULL);
+  xcb_get_property_reply_t *reply = xcb_get_property_reply(
+      gX, xcb_get_property(gX, 0, gWindow, atom->atom, XCB_ATOM_CARDINAL, 0, 1), NULL);
+  uint32_t value = xcb_get_property_value_length(reply) == 4 ? *(uint32_t *)xcb_get_property_value(reply) : 0;
+  free(reply);
+  free(atom);
+  return value;
 }
 
 static void print_keys(void)
@@ -132,6 +147,10 @@ static NSDictionary *Answer(NSDictionary *request, NSString *token, BOOL *authen
     {
       result = [[[NSProcessInfo processInfo] processName] isEqualToString:@"gridcraft"] ? GridCommands() : Commands();
     }
+  else if ([method isEqualToString:@"ui.inspect"])
+    {
+      result = @{ @"window" : @{ @"pixelsPerPoint" : @1.5 } };
+    }
   else if ([[params objectForKey:@"command"] isEqual:@"format.state"])
     {
       result = @{ @"bold" : @YES };
@@ -212,12 +231,18 @@ int main(int argc, char **argv)
       gX = xcb_connect(NULL, NULL);
       open_window();
 
+      BOOL told = NO;
       while (time(NULL) < end)
         {
           struct pollfd fds[2] = { { client >= 0 ? client : listener, POLLIN, 0 },
                                    { xcb_get_file_descriptor(gX), POLLIN, 0 } };
           poll(fds, 2, 200);
           print_keys();
+          if (!told && hidden_top() > 0)
+            {
+              told = YES;
+              printf("HIDDEN TOP %u\n", hidden_top());
+            }
           if ((fds[0].revents & POLLIN) && client < 0)
             {
               client = accept(listener, NULL, NULL);
@@ -247,6 +272,7 @@ int main(int argc, char **argv)
                 }
             }
         }
+      printf("HIDDEN AT THE END %u\n", hidden_top());
       printf("TOKEN FILE %s\n", access([path UTF8String], F_OK) == 0 ? "LEFT" : "GONE");
     }
   return 0;

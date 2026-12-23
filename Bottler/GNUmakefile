@@ -35,6 +35,8 @@ Bottler_OBJC_FILES = \
 	BTListController.m \
 	BTListFilter.m \
 	BTListNames.m \
+	BTSizeLookup.m \
+	BTDownloadSize.m \
 	BTManifest.m \
 	BTNativePrograms.m \
 	BTPartInstaller.m \
@@ -76,6 +78,9 @@ Bottler_RESOURCE_FILES = \
 	Resources/PartRules.plist \
 	Resources/TestedPrograms.plist \
 	Resources/Wine.plist \
+	Resources/English.lproj \
+	Resources/German.lproj \
+	Resources/Japanese.lproj \
 	Launcher/obj/BottlerLauncher
 
 include $(GNUSTEP_MAKEFILES)/application.make

@@ -42,9 +42,15 @@ int main(void)
                "a document is opened the way the program asked for");
 
     NSDictionary *environment = [prefix environmentWithBase:@{ @"LANG": @"de_DE.UTF-8", @"WINEARCH": @"win32",
+                                                               @"QT_QPA_PLATFORMTHEME": @"gad", @"QT_PLUGIN_PATH": @"/modules",
                                                                @"WINEPREFIX": @"/other" }];
     PASS([[environment objectForKey:@"WINEPREFIX"] isEqual:folder] && [environment objectForKey:@"WINEARCH"] == nil
          && [environment objectForKey:@"LC_ALL"] == nil, "a UTF-8 locale stays, settings for another Wine go");
+    PASS([environment objectForKey:@"QT_QPA_PLATFORMTHEME"] == nil && [environment objectForKey:@"QT_PLUGIN_PATH"] == nil,
+         "nor do the desktop's modules for Qt");
+    PASS_EQUAL(BTNativeMenuArguments(putFile(folder, @"qt.exe", @"MZ ?addMenu@QMenuBar@@QEAAX")),
+               (@[@"-platform", @"windows:menus=native"]), "a Qt menu bar becomes one of Windows");
+    PASS_EQUAL(BTNativeMenuArguments(putFile(folder, @"other.exe", @"MZ QWidget")), @[], "others get no argument");
     environment = [prefix environmentWithBase:@{ @"LANG": @"de_DE.UTF-8", @"LC_ALL": @"C" }];
     PASS_EQUAL([environment objectForKey:@"LC_ALL"], @"C.UTF-8", "a locale without UTF-8 is replaced");
     PASS_EQUAL([environment objectForKey:@"WINEDLLOVERRIDES"], @"winemenubuilder.exe=d", "Wine makes no menu entries");

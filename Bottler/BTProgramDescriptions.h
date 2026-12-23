@@ -32,6 +32,10 @@
     id<BTProgramDescriptionsDelegate> _delegate;
 }
 
+/** The file every application that shows the list shares, below Bottler's caches. */
++ (NSString *)defaultPath;
+/** The person's first one, such as "de" or "en". */
++ (NSString *)defaultLanguage;
 /** Keeps them at path in this language; those in another one are dropped. */
 - (id)initWithStore:(BTCatalogStore *)store path:(NSString *)path language:(NSString *)language;
 
@@ -40,6 +44,8 @@
 
 /** One line, or nil when it is not known (yet). */
 - (NSString *)descriptionForEntry:(BTCatalogEntry *)entry;
+/** As the maker writes it, such as "Proprietary"; nil when it is not known (yet). */
+- (NSString *)licenseForEntry:(BTCatalogEntry *)entry;
 /** For BTNativePrograms; nil when they are not known (yet). */
 - (NSArray *)repositoriesForEntry:(BTCatalogEntry *)entry;
 

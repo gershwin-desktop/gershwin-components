@@ -48,7 +48,15 @@ static NSString *AGSidebarIconNameForCategory(NSString *rawCategory)
                @"X-Tool" : @"utility", @"X-Utilities" : @"utility",
                @"Qt" : @"generic", @"GTK" : @"generic", @"GNOME" : @"generic",
                @"KDE" : @"generic", @"Application" : @"generic" };
-  NSString *name = (rawCategory != nil) ? [names objectForKey:rawCategory] : nil;
+  if (rawCategory == nil)
+    {
+      return @"generic";
+    }
+  NSString *name = [names objectForKey:rawCategory];
+  if (name == nil)
+    {
+      name = [AGCategoryNames iconNameForAddedCategory:rawCategory];
+    }
   return (name != nil) ? name : @"generic";
 }
 

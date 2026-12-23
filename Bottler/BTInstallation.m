@@ -182,7 +182,7 @@ static BOOL isPackage(NSString *path)
 
 + (NSString *)defaultFolder
 {
-    return [NSHomeDirectory() stringByAppendingPathComponent:@"Applications"];
+    return [NSHomeDirectory() stringByAppendingPathComponent:BTApplicationsFolderName];
 }
 
 + (BOOL)checkFileAtPath:(NSString *)path error:(NSError **)error
@@ -377,7 +377,31 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
     return ok ? run : nil;
 }
 
-- (BOOL)runInstaller:(NSString *)path inPrefix:(BTPrefix *)prefix error:(NSError **)error
+/* Whether there is something new to open or to remove. */
+static BOOL hasNewProgram(BTPrefix *prefix, NSSet *files, NSDictionary *entries)
+{
+    NSMutableSet *added = [NSMutableSet setWithArray:[uninstallEntries(prefix) allKeys]];
+    [added minusSet:[NSSet setWithArray:[entries allKeys]]];
+    if ([added count] > 0) {
+        return YES;
+    }
+    NSString *drive = [[prefix directory] stringByAppendingPathComponent:@"drive_c"];
+    for (NSString *path in filesInPrefix(prefix)) {
+        if ([files containsObject:path] || [path rangeOfString:@"/Start Menu/"].length == 0
+            || ![[[path pathExtension] lowercaseString] isEqual:@"lnk"]) {
+            continue;
+        }
+        BTShortcut *shortcut = [BTShortcut shortcutWithData:
+            [NSData dataWithContentsOfFile:[drive stringByAppendingPathComponent:path]]];
+        if ([prefix pathForWindowsPath:[shortcut target]] != nil) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+- (BOOL)runInstaller:(NSString *)path inPrefix:(BTPrefix *)prefix files:(NSSet *)files entries:(NSDictionary *)entries
+               error:(NSError **)error
 {
     BTInstallerRun *run = nil;
     if (_silentArguments != nil) {
@@ -386,16 +410,23 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
             return run != nil;
         }
         [self tell:[run isStuck]
-            ? NSLocalizedString(@"The installer does not go on by itself. Please continue in its window...", @"Installation status")
+            ? NSLocalizedString(@"The installer does not go on. Please continue in its window...", @"Installation status")
             : NSLocalizedString(@"The installer had a problem. Please continue in its window...", @"Installation status")];
     }
     run = [self runInstaller:path options:_installerArguments longestQuiet:0 inPrefix:prefix error:error];
-    if (run != nil && ![run isEndRequested] && ![run succeededWithCodes:_successCodes]) {
+    if (run == nil || [run isEndRequested] || [run succeededWithCodes:_successCodes]) {
+        return run != nil;
+    }
+    /* Some end with any number after they said in their window that all went
+       well (IrfanView: 100), or because a last step without meaning failed
+       (Amazon Music: 1).  What they left behind tells more. */
+    [prefix stop];
+    if (!hasNewProgram(prefix, files, entries)) {
         return fail(error, BTInstallationErrorInstaller, [NSString stringWithFormat:
             NSLocalizedString(@"The installer was canceled or did not succeed (%d).", @"Error with a number"),
             [run exitStatus]]);
     }
-    return run != nil;
+    return YES;
 }
 
 - (BTProgramChoice *)choiceOf:(NSArray *)choices needsAnswer:(BOOL)needsAnswer error:(NSError **)error
@@ -693,11 +724,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         || ![self goesOnWithError:error]) {
         return NO;
     }
-    for (NSString *package in _partInstaller == nil ? nil : _packageDependencies) {
-        /* Wine has its own; what those lack shows in the files later. */
-        if ([package hasPrefix:@"Microsoft.VCRedist."]) {
-            continue;
-        }
+    for (NSString *package in _partInstaller == nil ? nil : [BTPartInstaller neededPackages:_packageDependencies]) {
         [self tell:[NSString stringWithFormat:
             NSLocalizedString(@"Installing the %@...", @"Installation status with a part"), package]];
         if (![_partInstaller installPackage:package architecture:BTArchitectureX86_64 inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
@@ -723,7 +750,7 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
         NSSet *files = filesInPrefix(prefix);
         NSDictionary *entries = uninstallEntries(prefix);
         [self tell:NSLocalizedString(@"Installing the program...", @"Installation status")];
-        if (![self runInstaller:installer inPrefix:prefix error:error] || ![self goesOnWithError:error]) {
+        if (![self runInstaller:installer inPrefix:prefix files:files entries:entries error:error] || ![self goesOnWithError:error]) {
             return NO;
         }
         [self tell:NSLocalizedString(@"Looking at what was installed...", @"Installation status")];

@@ -68,7 +68,7 @@ t_Installation_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 t_PartInstaller_OBJC_FILES = t_PartInstaller.m $(INSTALLATION_FILES)
 t_PartInstaller_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
-t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTTask.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
+t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTQuestion.m BTTask.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
 t_CommandLine_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
 t_ZipFile_OBJC_FILES = t_ZipFile.m BTZipFile.m

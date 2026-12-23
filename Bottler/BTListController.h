@@ -8,6 +8,7 @@
 #import "BTCatalog.h"
 #import "BTCatalogStore.h"
 #import "BTProgramDescriptions.h"
+#import "BTSizeLookup.h"
 
 @class BTListController;
 @class BTListFilter;
@@ -26,11 +27,13 @@
 
 /** The window with the programs that can be installed; typing filters them. */
 @interface BTListController : NSObject <NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate,
-    BTProgramDescriptionsDelegate>
+    BTProgramDescriptionsDelegate, BTSizeLookupDelegate>
 {
     id<BTListControllerDelegate> _delegate;
     BTCatalogStore *_store;
     BTProgramDescriptions *_descriptions;
+    BTSizeLookup *_sizes;
+    NSArray *_failedIdentifiers;
     BTListFilter *_filter;
     BTListNames *_names;
     BTNativePrograms *_natives;
@@ -51,21 +54,26 @@
     NSTextField *_messageText;
     NSProgressIndicator *_spinner;
     NSTextField *_statusLabel;
+    NSTextField *_sizeLabel;
     NSButton *_retryButton;
     NSButton *_openButton;
     NSButton *_installButton;
 }
 
-/** The list in the user's Library/Caches/Bottler. */
-- (id)init;
+/** The list in the user's Library/Caches/Bottler; the finder may be nil. */
+- (id)initWithSizeFinder:(BTSizeFinder)finder;
 /** Another list and folder, for tests; hasAppGarden: whether to name it. */
 - (id)initWithStore:(BTCatalogStore *)store descriptionsPath:(NSString *)path
-         nativePath:(NSString *)nativePath hasAppGarden:(BOOL)hasAppGarden;
+         nativePath:(NSString *)nativePath hasAppGarden:(BOOL)hasAppGarden sizeFinder:(BTSizeFinder)finder;
 
 /** Not retained. */
 @property (nonatomic, assign) id<BTListControllerDelegate> delegate;
 
 /** Shows the list that is there already and gets the newest in the background. */
 - (void)showWindow;
+/** Programs that did not work in our tests; the line below the list says so. */
+@property (nonatomic, copy) NSArray *failedIdentifiers;
+/** After an installation: less has to be downloaded for the next one. */
+- (void)forgetSizes;
 
 @end

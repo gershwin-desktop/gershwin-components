@@ -6,6 +6,7 @@
 #import "AGApp.h"
 #import "AGInstallButton.h"
 #import "AGPlaceholderIcon.h"
+#import "AGSourceMarkView.h"
 #import "AGTextFitting.h"
 
 static const CGFloat kAGCardWidth = 160.0;
@@ -70,6 +71,7 @@ static NSDictionary *AGSummaryAttributes(void)
   NSRect _iconRect;
   NSRect _nameRect;
   NSRect _summaryRect;
+  NSRect _markRect;
   NSTrackingRectTag _trackingTag;
   BOOL _hovered;
 }
@@ -179,6 +181,10 @@ static NSDictionary *AGSummaryAttributes(void)
                                       buttonSize.width, buttonSize.height)];
 
   AGApp *app = _app;
+  /* In the corner, beside the icon, where no other text is. */
+  NSSize markSize = [AGSourceMarkView sizeForMark:[app sourceMark]];
+  _markRect = NSMakeRect(width - METRICS_SPACE_8 - markSize.width, METRICS_SPACE_8,
+                         markSize.width, markSize.height);
   if (app == nil)
     {
       _nameText = nil;
@@ -211,6 +217,12 @@ static NSDictionary *AGSummaryAttributes(void)
                                                     size:kAGIconSide]
       : nil;
   [_installButton setApp:app];
+  [self layoutSubviews];
+  [self setNeedsDisplay:YES];
+}
+
+- (void)reloadTexts
+{
   [self layoutSubviews];
   [self setNeedsDisplay:YES];
 }
@@ -323,6 +335,10 @@ static NSDictionary *AGSummaryAttributes(void)
         [_nameText drawInRect:_nameRect withAttributes:AGNameAttributes()];
       if (_summaryText != nil)
         [_summaryText drawInRect:_summaryRect withAttributes:AGSummaryAttributes()];
+      if ([_app sourceMark] != nil)
+        {
+          [AGSourceMarkView drawMark:[_app sourceMark] inRect:_markRect];
+        }
     }
 
   /* Drawn last so a 2-point ring sits over the card edge instead of half of

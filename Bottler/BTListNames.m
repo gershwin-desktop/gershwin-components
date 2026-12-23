@@ -10,8 +10,12 @@ static const NSUInteger BTShownTags = 6;
 
 static NSString *LettersAndDigits(NSString *text)
 {
-    return [[[text lowercaseString] componentsSeparatedByCharactersInSet:
-        [[NSCharacterSet alphanumericCharacterSet] invertedSet]] componentsJoinedByString:@""];
+    /* Kept: turning the set around takes 140 KB each time. */
+    static NSCharacterSet *others = nil;
+    if (others == nil) {
+        others = [[[NSCharacterSet alphanumericCharacterSet] invertedSet] retain];
+    }
+    return [[[text lowercaseString] componentsSeparatedByCharactersInSet:others] componentsJoinedByString:@""];
 }
 
 static NSArray *PartsOfIdentifier(BTCatalogEntry *entry)

@@ -42,6 +42,7 @@ struct GadEguiProgram
   const char *const *tabs;
   const char *const *states; /* what to ask for the marks: a method, or a command to execute */
   const Mark *marks;
+  int redundantTop; /* points, see GadEguiRedundantTop */
 };
 
 static const char *const kWordTabs[] = { "File", "Edit", "Home", "Insert", "Draw", "Design",
@@ -132,10 +133,10 @@ static const Mark kGridMarks[] = {
 };
 
 static const GadEguiProgram kPrograms[] = {
-  { "photocraft", 0, NULL, NULL, NULL },
-  { "vectorcraft", 0, NULL, kVectorStates, kVectorMarks },
-  { "wordcraft", 1, kWordTabs, kWordStates, kWordMarks },
-  { "gridcraft", 1, kGridTabs, kGridStates, kGridMarks },
+  { "photocraft", 0, NULL, NULL, NULL, 32 },
+  { "vectorcraft", 0, NULL, kVectorStates, kVectorMarks, 0 },
+  { "wordcraft", 1, kWordTabs, kWordStates, kWordMarks, 0 },
+  { "gridcraft", 1, kGridTabs, kGridStates, kGridMarks, 0 },
 };
 
 /* GridCraft commands that act at once or refuse when run without values, while
@@ -223,6 +224,21 @@ NSArray *GadEguiStateRequests(const GadEguiProgram *program)
           : @{ @"method" : what, @"params" : @{} }];
     }
   return requests;
+}
+
+NSDictionary *GadEguiScaleRequest(const GadEguiProgram *program)
+{
+  return program->redundantTop > 0 ? @{ @"method" : @"ui.inspect", @"params" : @{} } : nil;
+}
+
+uint32_t GadEguiRedundantTop(const GadEguiProgram *program, id result)
+{
+  id window = [result isKindOfClass:[NSDictionary class]] ? [result objectForKey:@"window"] : nil;
+  id scale = [window isKindOfClass:[NSDictionary class]] ? [window objectForKey:@"pixelsPerPoint"] : nil;
+  double pixels = [scale isKindOfClass:[NSNumber class]] ? [scale doubleValue] : 0;
+  /* Rounded down: a line of the row is a flaw, a missing line of the content
+     below it a loss. */
+  return pixels > 0 && pixels <= 16 ? (uint32_t)(program->redundantTop * pixels) : 0;
 }
 
 static id Value(NSDictionary *row, NSString *key, Class kind)

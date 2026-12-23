@@ -140,6 +140,9 @@ static BOOL removeFolderOfLinks(const char *path)
     /* Another Wine's settings from the person's shell must not reach this one. */
     [environment removeObjectForKey:@"WINEDLLPATH"];
     [environment removeObjectForKey:@"WINEARCH"];
+    /* These name modules of the desktop, but Qt reads them on Windows too. */
+    [environment removeObjectForKey:@"QT_PLUGIN_PATH"];
+    [environment removeObjectForKey:@"QT_QPA_PLATFORMTHEME"];
     /* Bottler writes the application; Wine's menu builder would add entries
        for it to the desktop a second time. */
     NSArray *hidden = [@[@"winemenubuilder.exe"] arrayByAddingObjectsFromArray:_hiddenLibraries ?: @[]];

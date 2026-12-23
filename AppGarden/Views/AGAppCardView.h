@@ -66,6 +66,9 @@
 
 + (NSSize)cardSize;
 
+/* Shows what the bound application learned since it was bound. */
+- (void)reloadTexts;
+
 /* The application's display name. The card draws its name itself, so this
    is how tools that read the widget tree (DriveUI, the .uitest harness)
    see which card is which. */

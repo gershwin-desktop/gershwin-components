@@ -104,7 +104,12 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 {
     (void)sender;
     if (_list == nil) {
-        _list = [[BTListController alloc] init];
+        _list = [[BTListController alloc] initWithSizeFinder:^BTDownloadSize *(BTCatalogEntry *entry) {
+            BTCatalogStore *store = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]]
+                autorelease];
+            return [BTTask downloadSizeOfEntry:entry fromList:store];
+        }];
+        [_list setFailedIdentifiers:[BTTask failedIdentifiers]];
         [_list setDelegate:self];
     }
     _isListOpen = YES;
@@ -212,7 +217,7 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 
 - (void)launchApplicationAtPath:(NSString *)path
 {
-    if (![[NSWorkspace sharedWorkspace] openFile:path]) {
+    if (![[NSWorkspace sharedWorkspace] launchApplication:path]) {
         NSAlert *alert = [[[NSAlert alloc] init] autorelease];
         [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"\"%@\" could not be opened.",
             @"Error with an application"), [[path lastPathComponent] stringByDeletingPathExtension]]];
@@ -220,12 +225,14 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
             @"Error")];
         [alert runModal];
     }
+    [self quitWhenIdle];
 }
 
 - (void)taskController:(BTTaskController *)controller didFinishWithPath:(NSString *)path launch:(BOOL)launch
 {
     [[controller retain] autorelease];
     [_tasks removeObject:controller];
+    [_list forgetSizes];
     if (_isQuitting) {
         if ([_tasks count] == 0) {
             [NSApp replyToApplicationShouldTerminate:YES];
@@ -233,9 +240,12 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
         return;
     }
     if (path != nil && launch) {
-        [self launchApplicationAtPath:path];
+        /* A step of its own: the task ends in a timer of several modes, and the
+           run loop of an alert would let that timer fire a second time. */
+        [self performSelector:@selector(launchApplicationAtPath:) withObject:path afterDelay:0];
+    } else {
+        [self quitWhenIdle];
     }
-    [self quitWhenIdle];
 }
 
 #pragma mark - List

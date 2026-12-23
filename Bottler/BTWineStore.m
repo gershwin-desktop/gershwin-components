@@ -118,7 +118,7 @@ static long long nanosecondsOfChange(const struct stat *info)
     if (!ok) {
         unlink([partial fileSystemRepresentation]);
         return fail(error, BTWineStoreErrorFile, [NSString stringWithFormat:
-            NSLocalizedString(@"The Windows support could not be recorded: %s.", @"Error with the reason"),
+            NSLocalizedString(@"The software needed for Windows programs could not be recorded: %s.", @"Error with the reason"),
             strerror(code)]);
     }
     return YES;

@@ -40,6 +40,7 @@ unset DISPLAY
 SUITES="
 AddressBook/Tests/Model
 AppGarden/Tests/Unit x
+AppGarden/Windows/Tests/Unit
 Assistants/AssistantFramework/Tests/Unit x
 Assistants/BackupAssistant/Tests/Unit
 Assistants/CreateLiveMediaAssistant/Tests/Unit

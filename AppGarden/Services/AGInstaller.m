@@ -33,7 +33,7 @@ enum {
   AGInstallerErrorRemove = 1,   // the AppImage could not be deleted
   AGInstallerErrorLaunch,       // the AppImage could not be started at all
   AGInstallerErrorReveal,       // the file manager would not show the file
-  AGInstallerErrorBuild         // Build could not be started or built nothing
+  AGInstallerErrorApplication   // Build or the like did not start or installed nothing
 };
 
 static NSError *AGInstallerError(NSInteger code, NSString *text)
@@ -96,7 +96,7 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
 - (void)refreshServicesForApp:(AGApp *)app;
 - (void)runMakeServices;
 - (BOOL)askWorkspaceToTrashPath:(NSString *)path error:(NSError **)error;
-- (void)runBuildForTask:(AGInstallTask *)task app:(AGApp *)app;
+- (void)runApplicationForTask:(AGInstallTask *)task app:(AGApp *)app;
 @end
 
 @implementation AGInstaller
@@ -106,10 +106,10 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
   NSString *_architecture;
   NSMutableSet<NSString *> *_servicesRefreshed;
   GWAppImageDownloader *_downloader;
-  NSOperationQueue *_buildQueue;
+  NSOperationQueue *_applicationQueue;
 }
 
-- (instancetype)initWithRegistry:(AGInstallRegistry *)registry
+- (instancetype)initWithRegistry:(AGInstallRegistry *)registry appSource:(id<AGAppSource>)appSource
 {
   NSParameterAssert(registry != nil);
 
@@ -117,6 +117,7 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
   if (self)
     {
       _registry = registry;
+      _appSource = appSource;
       _gitHubInfo = [[AGGitHubInfo alloc] init];
       _queue = [[NSOperationQueue alloc] init];
       /* One download at a time keeps bandwidth predictable and progress
@@ -125,8 +126,8 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
       [_queue setMaxConcurrentOperationCount:1];
       _tasks = [NSMutableDictionary dictionary];
       _servicesRefreshed = [NSMutableSet set];
-      /* Builds run side by side, each in its own Build window. */
-      _buildQueue = [[NSOperationQueue alloc] init];
+      /* These run side by side, each in windows of its own. */
+      _applicationQueue = [[NSOperationQueue alloc] init];
       _downloader = [[GWAppImageDownloader alloc] init];
       /* Read once at startup: the resolver is a pure function of app plus
        * architecture, so the uname behind it runs a single time per launch. */
@@ -141,10 +142,17 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
  * assert if anything ever slips through. */
 - (instancetype)init
 {
-  return [self initWithRegistry:nil];
+  return [self initWithRegistry:nil appSource:nil];
 }
 
 #pragma mark - State queries
+
+/* Where the installing application put it, or nil. */
+- (NSString *)installedPathForApp:(AGApp *)app
+{
+  return [app buildsFromSource] ? [AGBuildCatalog installedAppPathForName:[app buildCatalogName]]
+                                : [_appSource installedPathForApp:app];
+}
 
 - (AGInstallState)stateForApp:(AGApp *)app
 {
@@ -153,11 +161,12 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
     return AGInstallStateNotInstalled;
 
   AGInstallRegistry *registry = [self registry];
-  if ([app buildsFromSource])
+  if ([app installingApplication] != nil)
     {
-      /* Build installs the application, not AppGarden, so the registry knows
-       * nothing of it: it is installed when it is where Build puts it. */
-      if ([AGBuildCatalog installedAppPathForName:[app buildCatalogName]] != nil)
+      /* Build or the like installs the application, not AppGarden, so the
+       * registry knows nothing of it: it is installed when it is where they
+       * put it. */
+      if ([self installedPathForApp:app] != nil)
         return AGInstallStateInstalled;
     }
   else if ([registry entryForName:name] != nil)
@@ -257,12 +266,12 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
     }
 
   AGInstaller *installer = self;
-  if ([app buildsFromSource])
+  if ([app installingApplication] != nil)
     {
       /* Not on the download queue: a build takes minutes and shows its own
        * window, and downloads queued behind it would wait for nothing. */
-      [_buildQueue addOperationWithBlock:^{
-        [installer runBuildForTask:task app:app];
+      [_applicationQueue addOperationWithBlock:^{
+        [installer runApplicationForTask:task app:app];
       }];
       return task;
     }
@@ -387,83 +396,95 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
   }];
 }
 
-#pragma mark - Building from source
+#pragma mark - Installing with another application
 
-/* Build.app's executable: where the workspace knows Build, else where the
- * desktop installs it. */
-static NSString *AGBuildExecutablePath(void)
++ (NSString *)pathOfApplicationNamed:(NSString *)name
 {
-  NSString *bundlePath = [[NSWorkspace sharedWorkspace] fullPathForApplication:@"Build"];
-  if (bundlePath == nil)
-    bundlePath = @"/System/Applications/Build.app";
-  NSString *executable = [[NSBundle bundleWithPath:bundlePath] executablePath];
-  if (executable == nil)
-    executable = [bundlePath stringByAppendingPathComponent:@"Build"];
-  return [[NSFileManager defaultManager] isExecutableFileAtPath:executable] ? executable : nil;
+  /* The workspace learns of a new application only when make_services ran, so
+     the place where the desktop installs its own is looked at as well. */
+  NSString *path = [[NSWorkspace sharedWorkspace] fullPathForApplication:name];
+  if (path == nil)
+    {
+      path = [NSString stringWithFormat:@"/System/Applications/%@.app", name];
+    }
+  return [[NSFileManager defaultManager] fileExistsAtPath:path] ? path : nil;
 }
 
-/* Runs on a background queue for as long as Build runs. Build shows the
- * clone, the build and its log in its own window, installs the result and
- * starts it (-autoInstallLaunch), then quits; AppGarden only waits for that
- * and looks whether the application is there now. A build is cancelled in
- * Build's window, whose Cancel ends Build cleanly with its compilers, so
- * AppGarden never signals it. */
-- (void)runBuildForTask:(AGInstallTask *)task app:(AGApp *)app
+/* On the main thread; nil with the reason when it cannot be started. */
+- (NSTask *)startInstallingApplicationForApp:(AGApp *)app failure:(NSString **)failure
 {
-  NSString *executable = AGBuildExecutablePath();
-  NSTask *build = nil;
-  NSString *failure = nil;
+  NSString *name = [app installingApplication];
+  NSString *path = [AGInstaller pathOfApplicationNamed:name];
+  NSString *executable = (path != nil) ? [[NSBundle bundleWithPath:path] executablePath] : nil;
   if (executable == nil)
     {
-      failure = NSLocalizedString(@"Build is not installed.", @"");
+      *failure = [NSString stringWithFormat:
+          NSLocalizedString(@"%@ is not installed.", @"With an application such as Build"), name];
+      return nil;
     }
-  else
+  NSTask *task = [[NSTask alloc] init];
+  [task setLaunchPath:executable];
+  [task setArguments:[app installingArguments]];
+  [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
+  @try
     {
-      build = [[NSTask alloc] init];
-      [build setLaunchPath:executable];
-      [build setArguments:@[ @"-catalogBuildName", [app buildCatalogName],
-                             @"-autoInstallLaunch" ]];
-      [build setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
-      /* Started from the main thread: a child inherits the blocked signals
-       * of the thread that starts it, and worker threads block nearly all
-       * of them, which left Build deaf to the end of its own gmake. */
-      __block NSString *launchFailure = nil;
-      NSBlockOperation *launch = [NSBlockOperation blockOperationWithBlock:^{
-        @try
-          {
-            [build launch];
-          }
-        @catch (NSException *exception)
-          {
-            launchFailure = [NSString stringWithFormat:
-                NSLocalizedString(@"Build could not be started: %@", @""), [exception reason]];
-          }
-      }];
-      [[NSOperationQueue mainQueue] addOperations:@[ launch ] waitUntilFinished:YES];
-      if (launchFailure != nil)
-        {
-          failure = launchFailure;
-          build = nil;
-        }
+      [task launch];
     }
+  @catch (NSException *exception)
+    {
+      *failure = [NSString stringWithFormat:
+          NSLocalizedString(@"%@ could not be started: %@", @"With an application and the reason"),
+          name, [exception reason]];
+      return nil;
+    }
+  return task;
+}
 
-  if (build != nil)
+/* Runs on a background queue for as long as the installing application runs.
+ * Build shows the clone, the build and its log in its own window, installs
+ * the result and starts it (-autoInstallLaunch), then quits; AppGarden only
+ * waits for that and looks whether the application is there now. It is
+ * canceled in its own window, whose Cancel ends it cleanly with everything
+ * it started, so AppGarden never signals it. */
+- (void)runApplicationForTask:(AGInstallTask *)task app:(AGApp *)app
+{
+  /* Started from the main thread: a child inherits the blocked signals of
+   * the thread that starts it, and worker threads block nearly all of them,
+   * which left Build deaf to the end of its own gmake. */
+  __block NSTask *running = nil;
+  __block NSString *failure = nil;
+  NSBlockOperation *launch = [NSBlockOperation blockOperationWithBlock:^{
+    NSString *reason = nil;
+    running = [self startInstallingApplicationForApp:app failure:&reason];
+    failure = reason;
+  }];
+  [[NSOperationQueue mainQueue] addOperations:@[ launch ] waitUntilFinished:YES];
+
+  if (running != nil)
     {
       [[NSOperationQueue mainQueue] addOperationWithBlock:^{
         if ([task state] != AGInstallTaskStateWaiting)
-          return;
+          {
+            return;
+          }
         task.state = AGInstallTaskStateDownloading;
         AGPostTaskChange(task);
       }];
-      [build waitUntilExit];
-      if ([AGBuildCatalog installedAppPathForName:[app buildCatalogName]] == nil)
-        failure = NSLocalizedString(@"Build ended without installing the application.", @"");
+      [running waitUntilExit];
+      if ([self installedPathForApp:app] == nil)
+        {
+          failure = [NSString stringWithFormat:
+              NSLocalizedString(@"%@ ended without installing the application.",
+                                @"With an application such as Build"), [app installingApplication]];
+        }
     }
 
-  NSError *error = (failure != nil) ? AGInstallerError(AGInstallerErrorBuild, failure) : nil;
+  NSError *error = (failure != nil) ? AGInstallerError(AGInstallerErrorApplication, failure) : nil;
   [[NSOperationQueue mainQueue] addOperationWithBlock:^{
     if ([task state] == AGInstallTaskStateCancelled)
-      return;
+      {
+        return;
+      }
     if (error != nil)
       {
         task.error = error;
@@ -568,9 +589,9 @@ static NSString *AGBuildExecutablePath(void)
     *error = nil;
 
   NSString *name = [app name];
-  if ([app buildsFromSource])
+  if ([app installingApplication] != nil)
     {
-      NSString *path = [AGBuildCatalog installedAppPathForName:[app buildCatalogName]];
+      NSString *path = [self installedPathForApp:app];
       if (path != nil && [[NSWorkspace sharedWorkspace] launchApplication:path])
         return YES;
       if (error != NULL)

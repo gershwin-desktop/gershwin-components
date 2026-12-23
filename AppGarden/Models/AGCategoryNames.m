@@ -11,6 +11,7 @@
 static NSDictionary *AGCategoryDisplayNames = nil;
 static NSDictionary *AGCategoryOrders = nil;
 static NSSet *AGHiddenCategories = nil;
+static NSDictionary *AGAddedCategoryIcons = nil;
 
 @implementation AGCategoryNames
 
@@ -86,6 +87,21 @@ static NSSet *AGHiddenCategories = nil;
   };
 
   AGHiddenCategories = [NSSet setWithObjects:@"Qt", @"GTK", @"GNOME", @"Application", nil];
+}
+
++ (void)addCategory:(NSString *)category order:(NSInteger)order iconName:(NSString *)iconName
+{
+  NSMutableDictionary *orders = [AGCategoryOrders mutableCopy];
+  [orders setObject:@(order) forKey:category];
+  AGCategoryOrders = [orders copy];
+  NSMutableDictionary *icons = [NSMutableDictionary dictionaryWithDictionary:AGAddedCategoryIcons];
+  [icons setObject:iconName forKey:category];
+  AGAddedCategoryIcons = [icons copy];
+}
+
++ (NSString *)iconNameForAddedCategory:(NSString *)category
+{
+  return [AGAddedCategoryIcons objectForKey:category];
 }
 
 + (NSString *)displayNameForCategory:(NSString *)category
