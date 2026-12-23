@@ -198,4 +198,18 @@
         WineVersion = "11.0";
         Date = "2026-12-23";
     };
+    "JanFiala.PSPad.x64" = {
+        Fails = "YES";
+        Reason = "It starts with an error message and an empty window.";
+        ProgramVersion = "6.0.0.130";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
+    "JAMSoftware.TreeSize.Free" = {
+        Fails = "YES";
+        Reason = "Its installer crashes.";
+        ProgramVersion = "4.8.1.610";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
 }
