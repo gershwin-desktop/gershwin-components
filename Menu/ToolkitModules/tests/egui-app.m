@@ -182,7 +182,9 @@ int main(int argc, char **argv)
       if ([program isEqualToString:@"gridcraft"])
         {
           printf("GIVEN TOKEN FILE %s\n", path ? "YES" : "NO");
-          path = [NSString stringWithFormat:@"%s/gridcraft/control-%@.token", getenv("XDG_CACHE_HOME"), port];
+          const char *login = getenv("XDG_RUNTIME_DIR");
+          path = [NSString stringWithFormat:@"%s/gridcraft/control-%@.token",
+              login != NULL ? login : getenv("XDG_CACHE_HOME"), port];
           umask(077);
           [[NSFileManager defaultManager] createDirectoryAtPath:[path stringByDeletingLastPathComponent]
               withIntermediateDirectories:YES attributes:nil error:NULL];

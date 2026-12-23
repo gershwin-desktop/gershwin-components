@@ -104,8 +104,9 @@ server; the programs run as they were published.
   deleted once the program has read it. It is on no command line, in no environment and in
   no log. The port is learned from the program's own socket, never by trying ports, so the
   token is not sent to another program.
-  GridCraft makes a token of its own and writes it to a file of mode 0600 in its cache
-  directory, so that one is read, and deleted in the same way.
+  GridCraft makes a token of its own and writes it to a file of mode 0600 in the directory
+  of the login (`XDG_RUNTIME_DIR`), or in the cache where there is none, so that one is
+  read, and deleted in the same way.
 - Nothing happens when the user gave the program a port or a `--control` option, and there
   is no menu when the user forbade the server in the program's settings.
 - `egui/menu.m` turns the answers into the menu tree, without any connection.

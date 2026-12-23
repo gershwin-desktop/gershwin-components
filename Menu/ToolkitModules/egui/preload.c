@@ -31,7 +31,7 @@ static const struct
   const char *name;
   int picks_port; /* takes port 0 and listens on a free one */
   /* Where the program itself writes the token for a port, below the user's
-     cache directory, and NULL when it reads the one it is given. */
+     directory (see own_token_directory), and NULL when it reads the one it is given. */
   const char *own_token;
 } kPrograms[] = { { "photocraft", 1, NULL },
                   { "vectorcraft", 1, NULL },
@@ -158,24 +158,41 @@ static int write_token(void)
   return 1;
 }
 
+/* Where a program keeps a token of its own: the directory of the login when
+   there is one, else the cache; below is what follows it.  A path that is not
+   absolute counts as none, as the programs hold it. */
+static const char *own_token_directory(const char **below)
+{
+  const char *const variables[] = { "XDG_RUNTIME_DIR", "XDG_CACHE_HOME" };
+  for (size_t i = 0; i < sizeof variables / sizeof variables[0]; i++)
+    {
+      const char *value = getenv(variables[i]);
+      if (value != NULL && value[0] == '/')
+        {
+          return value;
+        }
+    }
+  *below = "/.cache";
+  return getenv("HOME");
+}
+
 /* A program that makes its own token writes it to a file only its user can
    read, named after the port.  Nothing listens on the port yet, so a file that
    is already there is from a program that ended. */
 static int expect_token(const char *format, int port)
 {
-  const char *cache = getenv("XDG_CACHE_HOME");
-  const char *home = getenv("HOME");
   char name[64];
-  int own = cache != NULL && cache[0] == '/';
+  const char *below = "";
+  const char *directory = own_token_directory(&below);
   int length;
 
-  snprintf(name, sizeof name, format, port);
-  if (!own && home == NULL)
+  if (directory == NULL)
     {
       errno = ENOENT;
       return 0;
     }
-  length = snprintf(gTokenPath, sizeof gTokenPath, "%s%s/%s", own ? cache : home, own ? "" : "/.cache", name);
+  snprintf(name, sizeof name, format, port);
+  length = snprintf(gTokenPath, sizeof gTokenPath, "%s%s/%s", directory, below, name);
   if (length >= (int)sizeof gTokenPath)
     {
       gTokenPath[0] = '\0';
