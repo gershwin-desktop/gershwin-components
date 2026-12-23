@@ -11,7 +11,7 @@
    that it hides as little of the icon as possible. */
 static inline NSRect AGSourceBadgeRect(NSRect iconRect)
 {
-  CGFloat side = round(NSWidth(iconRect) * 0.42);
-  CGFloat overhang = round(side / 5.0);
+  CGFloat side = round(NSWidth(iconRect) * 0.36);
+  CGFloat overhang = round(side / 6.0);
   return NSMakeRect(NSMaxX(iconRect) - side + overhang, NSMaxY(iconRect) - side + overhang, side, side);
 }

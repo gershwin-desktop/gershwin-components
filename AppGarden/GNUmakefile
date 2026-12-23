@@ -130,7 +130,7 @@ include $(GNUSTEP_MAKEFILES)/application.make
 icons:
 	set -e; for svg in $(AG_ICONS); do \
 	  tiff=$${svg%.svg}.tiff; \
-	  case $$svg in *mark.svg) one=54; two=108;; *) one=16; two=32;; esac; \
+	  case $$svg in *mark.svg) one=46; two=92;; *) one=16; two=32;; esac; \
 	  svgconvert -background none $$svg -resize $${one}x$${one}! $$tiff.1x.png; \
 	  svgconvert -background none $$svg -resize $${two}x$${two}! $$tiff.2x.png; \
 	  convert \( $$tiff.1x.png -set units PixelsPerInch -set density 72 \) \
