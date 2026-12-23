@@ -231,6 +231,11 @@ int main(void)
         PASS_EQUAL([made silentArguments], @"/q /b", "single switches are replaced, the others stay");
         PASS_EQUAL([made packageDependencies], [NSArray arrayWithObject:@"C.D"], "dependencies are replaced as a whole");
         PASS_EQUAL([made successCodes], [NSArray arrayWithObject:[NSNumber numberWithInt:3010]], "exit codes");
+        PASS_EQUAL([made silentArgumentsForFolder:@"C:\\Pad"], @"/q /b", "most installers know their folder");
+        BTInstaller *told = Best(@"InstallerType: exe\nInstallerSwitches:\n  Silent: install --confirm-command\n",
+                                 [NSArray arrayWithObject:@"Architecture: x64"], nil);
+        PASS_EQUAL([told silentArgumentsForFolder:@"C:\\My Pad"], @"install --confirm-command --root \"C:\\My Pad\"",
+                   "one made with Qt's framework is told");
         PASS([Best(@"InstallerType: exe\n", [NSArray arrayWithObject:@"Architecture: x64"], nil) silentArguments] == nil,
              "no silent switch is invented");
         PASS_EQUAL([[Best(@"InstallerType: zip\nNestedInstallerType: msi\nNestedInstallerFiles:\n"

@@ -390,6 +390,17 @@ static NSString *SafeRelativePath(NSString *path)
     return [NSString stringWithFormat:@"%@ %@", silent, custom];
 }
 
+- (NSString *)silentArgumentsForFolder:(NSString *)folder
+{
+    NSString *silent = [self silentArguments];
+    /* Installers made with Qt's framework, which alone has this switch, find
+       no usable folder of their own under Wine and then ask for one. */
+    if ([silent rangeOfString:@"--confirm-command"].length == 0 || [silent rangeOfString:@"--root"].length > 0) {
+        return silent;
+    }
+    return [silent stringByAppendingFormat:@" --root \"%@\"", folder];
+}
+
 - (BOOL)isUsable
 {
     NSArray *types = [NSArray arrayWithObjects:@"inno", @"nullsoft", @"wix", @"msi", @"burn", @"exe", @"portable", nil];

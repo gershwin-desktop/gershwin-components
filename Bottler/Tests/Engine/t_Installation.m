@@ -126,8 +126,14 @@ int main(void)
     [fm removeItemAtPath:path error:NULL];
     NSString *registry = readFile([root stringByAppendingPathComponent:@"registry"]);
     putFile(root, @"registry", @"");
+    PASS([installation(@"setup.exe") runWithError:&error] != nil, "or put it into the start menu");
+    [fm removeItemAtPath:path error:NULL];
+    NSString *shortcut = @"brings/ProgramData/Microsoft/Windows/Start Menu/Programs/Pad.lnk";
+    putData(shortcut, makeShortcut(@"C:\\Program Files\\Pad\\gone.exe", nil, nil, nil, 0, YES));
     PASS([installation(@"setup.exe") runWithError:&error] == nil
          && [error code] == BTInstallationErrorInstaller && [applications() count] == 0, "a failure leaves nothing");
+    putData(shortcut, makeShortcut(@"C:\\Program Files\\Pad\\pad.exe", @"C:\\Program Files\\Pad",
+                                   @"--one \"t w o\"", nil, 0, YES));
     pad = installation(@"setup.exe");
     [pad setSuccessCodes:@[@261]];
     PASS([pad runWithError:&error] != nil, "unless the list calls it a success");

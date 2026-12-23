@@ -351,7 +351,8 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     [installation setPackageDependencies:[installer packageDependencies]];
     [installation setSuccessCodes:[installer successCodes]];
     [installation setInstallerArguments:[installer customArguments]];
-    [installation setSilentArguments:_isSilent ? [installer silentArguments] : nil];
+    [installation setSilentArguments:_isSilent ? [installer silentArgumentsForFolder:
+        [@"C:\\Program Files\\" stringByAppendingString:[BTBundleWriter fileNameForName:[self name]]]] : nil];
     return installation;
 }
 
