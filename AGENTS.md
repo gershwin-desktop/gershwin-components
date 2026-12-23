@@ -64,19 +64,23 @@ to the SYSTEM domain unless noted.
   and a simulation backend. `defaults write
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
-- `Menu/ToolkitModules/` hands the menus of GTK, Qt and some egui programs to
+- `Menu/ToolkitModules/` hands the menus of GTK, Qt, Java and some egui programs to
   Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
   serves released storytold programs through their own control server: keep
   `egui/preload.c` free of exported symbols and dependencies, since every
   program of the session loads it, and never print or export the token. A
   program goes into the `kPrograms` tables of `preload.c` and `menu.m` only
   after its released binary was run with and without the module; the README
-  names those that stay out and why. The
+  names those that stay out and why.
+  `java/` serves Swing programs from a preload under the same rules, through
+  JNI functions called by index: no JDK at build time, no `jni.h` copied, and
+  Swing touched on the event dispatch thread only. The
   session environment is in gershwin-system
   (`Library/Preferences/ToolkitIntegration.plist`). GTK programs without a
   menu bar show the menu buttons of their header bar; which menus that makes
   is `gtk/headerrules.c` (no GTK in it, `t_HeaderMenus`). `make check` there runs the
-  unit tests and the end to end runs on private Xvfb displays.
+  unit tests and the end to end runs on private Xvfb displays; the Java part
+  needs a JDK and is skipped without one (`GAD_JAVAS` adds java commands).
 - `MIDI/` is the MIDI pane (Network category), built in code; everything it
   shows comes from `MIDIPaneViewState` (Foundation only) and one `-render`.
 - `PackageManager/` builds the `PackageManager.framework` (cross-distro package

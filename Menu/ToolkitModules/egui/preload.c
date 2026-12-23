@@ -13,12 +13,9 @@
 
 #define _GNU_SOURCE
 #include <arpa/inet.h>
-#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <netinet/in.h>
-#include <pthread.h>
-#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -26,6 +23,7 @@
 #include <sys/stat.h>
 #include <time.h>
 #include <unistd.h>
+#include "preload.h"
 
 /* The environment prefix is the name in capitals (PHOTOCRAFT_CONTROL_PORT). */
 static const struct
@@ -254,10 +252,6 @@ static int listening_port(void)
 static void *wait_for_server(void *unused)
 {
   static const struct timespec pause = { 0, POLL_MS * 1000000L };
-  Dl_info where;
-  char path[1024];
-  char *slash;
-  void *core;
   void (*start)(int, const char *, const char *, void (*)(void));
   int port;
   (void)unused;
@@ -272,24 +266,7 @@ static void *wait_for_server(void *unused)
         }
       nanosleep(&pause, NULL);
     }
-  if (!dladdr((void *)wait_for_server, &where) || strlen(where.dli_fname) >= sizeof path - 40)
-    {
-      return NULL;
-    }
-  strcpy(path, where.dli_fname);
-  slash = strrchr(path, '/');
-  if (slash == NULL)
-    {
-      return NULL;
-    }
-  strcpy(slash, "/libgad-egui-core.so");
-  core = dlopen(path, RTLD_NOW | RTLD_LOCAL);
-  if (core == NULL)
-    {
-      fprintf(stderr, "egui-appmenu-do: %s\n", dlerror());
-      return NULL;
-    }
-  *(void **)&start = dlsym(core, "gad_egui_start");
+  *(void **)&start = gad_preload_core("libgad-egui-core.so", "gad_egui_start");
   if (start != NULL)
     {
       start(port, gProgram, gToken, remove_token);
@@ -319,8 +296,6 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
   const char *program = NULL, *own_token = NULL;
   int picks_port = 0, port = 0;
   char port_variable[64], token_variable[64], owner[24], port_text[8];
-  pthread_t thread;
-  sigset_t all, before;
 
   drop_own_variables();
   for (size_t i = 0; i < sizeof kPrograms / sizeof kPrograms[0]; i++)
@@ -364,14 +339,7 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
       setenv(token_variable, gTokenPath, 1);
     }
 
-  /* The program's signal handlers must keep running on its own threads. */
-  sigfillset(&all);
-  pthread_sigmask(SIG_SETMASK, &all, &before);
-  if (pthread_create(&thread, NULL, wait_for_server, NULL) == 0)
-    {
-      pthread_detach(thread);
-    }
-  pthread_sigmask(SIG_SETMASK, &before, NULL);
+  gad_preload_thread(wait_for_server);
 }
 
 /* The program ended before the server was up: another instance took over, or

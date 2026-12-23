@@ -18,8 +18,14 @@ typedef struct GadNode {
   int enabled;
   int state;          /* NSOffState 0, NSOnState 1, NSMixedState -1 */
   int has_submenu;
-  char key[8];        /* UTF-8, empty when there is no key equivalent */
+  /* UTF-8, empty when there is no key equivalent.  Keys that type nothing have
+     the X11 keysym name ("F5", "Page_Up"), which Menu.app shows and grabs;
+     Return, Tab, Escape and BackSpace are their control characters. */
+  char key[16];
   unsigned long mods; /* NSEvent modifier mask */
+  /* The program reacts to the shown key itself, so Menu.app must not grab it,
+     nor the Alt combination it otherwise grabs in place of Control. */
+  int key_is_own;
   void *widget;       /* what activates the item; valid on the toolkit's main thread only */
   void (*widget_free)(void *widget); /* releases widget when the node is freed, or NULL */
   struct GadNode **children;
@@ -36,14 +42,15 @@ void gad_node_free(GadNode *node);
 #define GAD_GDK_MOD1_MASK    (1u << 3)
 #define GAD_GDK_SUPER_MASK   (1u << 26)
 /* Stores a GDK accelerator as key equivalent and NSEvent modifier mask;
-   keyvals that are not printable Latin-1 leave the node without one. */
+   keyvals that are neither printable ASCII nor a function, cursor or editing
+   key leave the node without one. */
 void gad_node_set_accel(GadNode *node, unsigned keyval, unsigned gdk_mods);
 /* Reads accelerator text as GTK draws it ("Ctrl+O", "Shift+Ctrl+S", German
    "Strg+O") for applications that put a plain label in the item instead of
    registering an accelerator.  names holds the translated modifier names in
    the order Ctrl, Shift, Alt, Super, Meta; the English ones are always
    accepted.  Returns 1 and the GDK key and modifiers for a single character
-   key, 0 for anything else (F1, Return, no accelerator at all). */
+   or a named key ("F5", "Page Up", Qt's "PgUp"), 0 for anything else. */
 int gad_parse_accel_label(const char *text, const char *const names[5],
                           unsigned *keyval, unsigned *gdk_mods);
 /* Follows an index path through the children; NULL when it leaves the tree. */

@@ -49,7 +49,25 @@ int main(void)
 
         n = gad_node_new();
         gad_node_set_accel(n, 0xffbe /* GDK_KEY_F1 */, 0);
-        PASS(n->key[0] == '\0' && n->mods == 0, "non printable keyvals leave no key equivalent");
+        PASS(strcmp(n->key, "F1") == 0 && n->mods == 0, "function keys have their X11 name");
+        gad_node_free(n);
+        static const struct { unsigned keyval; const char *key; } named[] = {
+          { 0xffe0, "F35" }, { 0xff52, "Up" }, { 0xff50, "Home" }, { 0xff56, "Page_Down" },
+          { 0xffff, "Delete" }, { 0xff0d, "\r" }, { 0xfe20, "\t" }, { 0xff1b, "\033" }, { 0xff08, "\b" },
+        };
+        BOOL all = YES;
+        for (size_t i = 0; i < sizeof named / sizeof named[0]; i++)
+          {
+            n = gad_node_new();
+            gad_node_set_accel(n, named[i].keyval, GAD_GDK_CONTROL_MASK);
+            all = all && strcmp(n->key, named[i].key) == 0 && n->mods == (1UL << 20);
+            gad_node_free(n);
+          }
+        PASS(all, "cursor and editing keys too, with their modifiers");
+
+        n = gad_node_new();
+        gad_node_set_accel(n, 0xffe1 /* Shift_L */, GAD_GDK_CONTROL_MASK);
+        PASS(n->key[0] == '\0' && n->mods == 0, "other keys leave no key equivalent");
         gad_node_set_accel(n, 0, GAD_GDK_CONTROL_MASK);
         PASS(n->key[0] == '\0' && n->mods == 0, "keyval 0 means no accelerator");
         gad_node_free(n);
@@ -65,8 +83,16 @@ int main(void)
              && m == (GAD_GDK_SHIFT_MASK | GAD_GDK_CONTROL_MASK), "translated modifier names");
         PASS(gad_parse_accel_label("Ctrl++", de, &k, &m) && k == '+' && m == GAD_GDK_CONTROL_MASK, "the plus key");
         PASS(gad_parse_accel_label("Alt+F", NULL, &k, &m) && m == GAD_GDK_MOD1_MASK, "no translation table");
-        PASS(gad_parse_accel_label("F1", de, &k, &m) == 0, "function keys are not handled");
-        PASS(gad_parse_accel_label("Ctrl+Return", de, &k, &m) == 0, "named keys are not handled");
+        PASS(gad_parse_accel_label("F1", de, &k, &m) && k == 0xffbe && m == 0
+             && gad_parse_accel_label("Shift+F12", de, &k, &m) && k == 0xffc9 && m == GAD_GDK_SHIFT_MASK,
+             "function keys");
+        PASS(gad_parse_accel_label("Ctrl+Return", de, &k, &m) && k == 0xff0d && m == GAD_GDK_CONTROL_MASK
+             && gad_parse_accel_label("Alt+Page Up", de, &k, &m) && k == 0xff55
+             && gad_parse_accel_label("PgUp", de, &k, &m) && k == 0xff55
+             && gad_parse_accel_label("Del", de, &k, &m) && k == 0xffff, "keys with a name, as GTK and Qt write it");
+        PASS(!gad_parse_accel_label("F0", de, &k, &m) && !gad_parse_accel_label("F36", de, &k, &m)
+             && !gad_parse_accel_label("F1x", de, &k, &m) && !gad_parse_accel_label("Find", de, &k, &m)
+             && !gad_parse_accel_label("Ctrl+S, Ctrl+X", de, &k, &m), "other text is no key");
         PASS(gad_parse_accel_label("Foo+O", de, &k, &m) == 0, "unknown modifier");
         PASS(gad_parse_accel_label("", de, &k, &m) == 0 && gad_parse_accel_label(NULL, de, &k, &m) == 0, "no text");
       END_SET("accelerator text")
@@ -118,10 +144,14 @@ int main(void)
       sep->separator = 1;
       GadNode *wrap = Item("Wrap", 0, 1);
       GadNode *unnamed = Item("", 1, 0);
+      GadNode *own = Item("Copy", 1, 0);
+      gad_node_set_accel(own, 'c', GAD_GDK_CONTROL_MASK);
+      own->key_is_own = 1;
       gad_node_add_child(file, open);
       gad_node_add_child(file, sep);
       gad_node_add_child(file, wrap);
       gad_node_add_child(file, unnamed);
+      gad_node_add_child(file, own);
       gad_node_add_child(root, file);
 
       START_SET("menu data for Menu.app")
@@ -134,7 +164,7 @@ int main(void)
         NSDictionary *sub = [fileDict objectForKey:@"submenu"];
         PASS_EQUAL([sub objectForKey:@"title"], @"File", "the submenu is titled like its item");
         NSArray *items = [sub objectForKey:@"items"];
-        PASS([items count] == 4, "separators and unnamed items keep their index");
+        PASS([items count] == 5, "separators and unnamed items keep their index");
         NSDictionary *o = [items objectAtIndex:0];
         PASS_EQUAL([o objectForKey:@"keyEquivalent"], @"o", "key equivalent");
         PASS_EQUAL([o objectForKey:@"keyEquivalentModifierMask"], [NSNumber numberWithUnsignedLong:1UL << 20], "modifier mask");
@@ -147,6 +177,9 @@ int main(void)
         PASS([o objectForKey:@"submenu"] == nil, "leaf items have no submenu");
         PASS_EQUAL([o objectForKey:@"shortcutViaMenu"], [NSNumber numberWithBool:YES], "items with a key equivalent ask Menu to handle it");
         PASS([w objectForKey:@"shortcutViaMenu"] == nil, "items without one do not");
+        NSDictionary *c = [items objectAtIndex:4];
+        PASS([[c objectForKey:@"keyEquivalent"] isEqual:@"c"] && [c objectForKey:@"shortcutViaMenu"] == nil,
+             "a key the program keeps to itself is shown only");
       END_SET("menu data for Menu.app")
 
       START_SET("flat state list")
@@ -155,6 +188,7 @@ int main(void)
           [NSArray arrayWithObjects:@"File", [NSNumber numberWithBool:YES], [NSNumber numberWithInt:0], nil],
           [NSArray arrayWithObjects:@"Open", [NSNumber numberWithBool:YES], [NSNumber numberWithInt:0], nil],
           [NSArray arrayWithObjects:@"Wrap", [NSNumber numberWithBool:NO], [NSNumber numberWithInt:1], nil],
+          [NSArray arrayWithObjects:@"Copy", [NSNumber numberWithBool:YES], [NSNumber numberWithInt:0], nil],
           nil];
         PASS_EQUAL(flat, expect, "depth first title/enabled/state triples without separators and unnamed items");
 

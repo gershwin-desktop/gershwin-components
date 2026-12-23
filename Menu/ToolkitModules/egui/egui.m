@@ -7,12 +7,10 @@
 /* The menus of an egui program that has a control server: newline-delimited
  * JSON on the loopback interface.  egui has no main loop to run code on and no
  * menu objects to ask, so the poller gets a loop of its own here and learns
- * everything about the menus from the server.
- *
- * xcb and not Xlib: an error on a window that just closed goes to the
- * connection that caused it, never to the error handler of the program. */
+ * everything about the menus from the server. */
 
 #import "menu.h"
+#include "xwindows.h"
 #include <arpa/inet.h>
 #include <netinet/in.h>
 #include <pthread.h>
@@ -24,7 +22,6 @@
 #include <sys/uio.h>
 #include <time.h>
 #include <unistd.h>
-#include <xcb/xcb.h>
 #include <xcb/xcbext.h>
 
 #define TICK_MS 500
@@ -255,43 +252,6 @@ static void report(NSDictionary *request, NSDictionary *reply)
 
 static xcb_connection_t *gX;
 static xcb_window_t gRoot;
-static xcb_atom_t gClientList, gActiveWindow, gWindowPid;
-
-static xcb_atom_t atom(const char *name)
-{
-  xcb_intern_atom_reply_t *reply
-      = xcb_intern_atom_reply(gX, xcb_intern_atom(gX, 0, (uint16_t)strlen(name), name), NULL);
-  xcb_atom_t value = reply ? reply->atom : XCB_ATOM_NONE;
-  free(reply);
-  return value;
-}
-
-/* Reads up to max 32 bit values and returns how many there are. */
-static int property(xcb_window_t window, xcb_atom_t name, uint32_t *values, int max)
-{
-  xcb_get_property_reply_t *reply = xcb_get_property_reply(
-      gX, xcb_get_property(gX, 0, window, name, XCB_GET_PROPERTY_TYPE_ANY, 0, (uint32_t)max), NULL);
-  int count = 0;
-  if (reply != NULL && reply->format == 32)
-    {
-      count = xcb_get_property_value_length(reply) / 4;
-      memcpy(values, xcb_get_property_value(reply), (size_t)count * 4);
-    }
-  free(reply);
-  return count;
-}
-
-static int is_ours(xcb_window_t window)
-{
-  uint32_t pid;
-  return property(window, gWindowPid, &pid, 1) == 1 && pid == (uint32_t)getpid();
-}
-
-static xcb_window_t active_window(void)
-{
-  uint32_t window;
-  return property(gRoot, gActiveWindow, &window, 1) == 1 && window != 0 && is_ours(window) ? window : 0;
-}
 
 /* Milliseconds since the user last pressed a key or moved the pointer, which
    the X server knows from its screen saver.  The one request is written out
@@ -326,15 +286,12 @@ static uint32_t since_input(void)
 
 static void enumerate(void (*found)(void *bar, void *window, unsigned long xid, void *ctx), void *ctx)
 {
-  uint32_t windows[MAX_WINDOWS];
-  int count = property(gRoot, gClientList, windows, MAX_WINDOWS);
+  xcb_window_t windows[MAX_WINDOWS];
+  int count = gad_x_windows(windows, MAX_WINDOWS);
   for (int i = 0; i < count; i++)
     {
-      if (is_ours(windows[i]))
-        {
-          void *window = (void *)(uintptr_t)windows[i];
-          found(window, window, windows[i], ctx);
-        }
+      void *window = (void *)(uintptr_t)windows[i];
+      found(window, window, windows[i], ctx);
     }
 }
 
@@ -440,7 +397,7 @@ static int64_t now_ms(void)
    again as soon as it is used. */
 static BOOL worth_asking(void)
 {
-  xcb_window_t active = active_window();
+  xcb_window_t active = gad_x_active_window();
   int64_t age = now_ms() - gAskedAt;
   uint32_t idle;
 
@@ -494,7 +451,7 @@ static GadNode *build(void *bar, void *window, int mode, int *dynamic)
           gRows = [reply objectForKey:@"result"];
           gStates = states();
           gAskedAt = now_ms();
-          gAskedFor = active_window();
+          gAskedFor = gad_x_active_window();
         }
       /* A program busy with a long task does not answer in time.  Its menus
          stay what they were, they are not gone. */
@@ -563,9 +520,6 @@ static const GadToolkit gToolkit = { enumerate, build, is_shown, set_shown, acti
 __attribute__((visibility("default")))
 void gad_egui_start(int port, const char *program, const char *token, void (*authenticated)(void))
 {
-  int screen;
-  xcb_screen_iterator_t screens;
-
   gPort = port;
   gProgram = GadEguiProgramNamed(program);
   if (gProgram == NULL)
@@ -575,21 +529,11 @@ void gad_egui_start(int port, const char *program, const char *token, void (*aut
     }
   gToken = token;
   gAuthenticated = authenticated;
-  gX = xcb_connect(NULL, &screen);
-  if (xcb_connection_has_error(gX))
+  gX = gad_x_connect(&gRoot);
+  if (gX == NULL)
     {
-      fprintf(stderr, "egui-appmenu-do: cannot connect to the X server\n");
       return;
     }
-  screens = xcb_setup_roots_iterator(xcb_get_setup(gX));
-  while (screen-- > 0)
-    {
-      xcb_screen_next(&screens);
-    }
-  gRoot = screens.data->root;
-  gClientList = atom("_NET_CLIENT_LIST");
-  gActiveWindow = atom("_NET_ACTIVE_WINDOW");
-  gWindowPid = atom("_NET_WM_PID");
   gad_poller_start(&gToolkit, idle_add, timeout_add, TICK_MS);
   run_loop();
 }

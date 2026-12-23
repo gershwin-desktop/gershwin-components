@@ -1584,7 +1584,9 @@ static void NoteRefusedGrab(XErrorEvent *event, void *context)
     NSString *keyEquivalent = [menuItem keyEquivalent];
     NSUInteger modifierMask = [menuItem keyEquivalentModifierMask];
 
-    if ([keyEquivalent length] == 0 || modifierMask == 0) {
+    /* A bare key would be taken from every text field, except a function key. */
+    if ([keyEquivalent length] == 0
+        || (modifierMask == 0 && ![DBusMenuShortcutParser isFunctionKeyEquivalent:keyEquivalent])) {
         NSLog(@"X11ShortcutManager: Cannot register app shortcut - no key equivalent or modifier");
         return NO;
     }
