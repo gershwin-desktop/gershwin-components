@@ -36,6 +36,8 @@ extern NSString * const BTBundleWriterErrorDomain;
 /** Where its Windows folder is while it is put together. */
 - (NSString *)windowsDirectory;
 
+/** Fails when the destination exists already; to know it before a long download. */
+- (BOOL)checkDestinationWithError:(NSError **)error;
 /** Makes the hidden folder; fails when the destination exists already. */
 - (BOOL)beginWithError:(NSError **)error;
 

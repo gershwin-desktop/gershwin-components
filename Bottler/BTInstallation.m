@@ -90,7 +90,7 @@ static void tellDesktop(void)
         _longestQuiet = 60;
         _personalFolders = [[BTPrefix personalFolders] copy];
         _isInstaller = [BTInstallation isInstallerAtPath:path];
-        _folder = [[NSHomeDirectory() stringByAppendingPathComponent:@"Applications"] copy];
+        _folder = [[BTInstallation defaultFolder] copy];
     }
     return self;
 }
@@ -162,6 +162,11 @@ static BOOL isFolder(NSString *path)
 static BOOL isPackage(NSString *path)
 {
     return [[[path pathExtension] lowercaseString] isEqual:@"msi"];
+}
+
++ (NSString *)defaultFolder
+{
+    return [NSHomeDirectory() stringByAppendingPathComponent:@"Applications"];
 }
 
 + (BOOL)checkFileAtPath:(NSString *)path error:(NSError **)error

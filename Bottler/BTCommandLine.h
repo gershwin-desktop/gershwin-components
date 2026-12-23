@@ -5,8 +5,7 @@
  */
 
 #import <Foundation/Foundation.h>
-
-@class BTInstallation;
+#import "BTTask.h"
 
 typedef NS_ENUM(int, BTExitStatus) {
     BTExitDone = 0,
@@ -15,7 +14,7 @@ typedef NS_ENUM(int, BTExitStatus) {
 };
 
 /** Bottler used from a terminal: messages, questions and the exit status. */
-@interface BTCommandLine : NSObject
+@interface BTCommandLine : NSObject <BTTaskDelegate>
 {
     NSString *_openPath;
     NSString *_catalogName;
@@ -25,8 +24,7 @@ typedef NS_ENUM(int, BTExitStatus) {
     BOOL _installsMissing;
     BOOL _keepsUnfinished;
     BOOL _wantsHelp;
-    BTInstallation *_installation;
-    BOOL _isCanceled;
+    BTTask *_task;
     int _shownPercent;
 }
 

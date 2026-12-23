@@ -77,7 +77,9 @@ typedef void (^BTInstallationStatus)(NSString *text);
  */
 - (id)initWithPath:(NSString *)path store:(BTWineStore *)store launcherPath:(NSString *)launcherPath;
 
-/** Where the application goes; ~/Applications unless set. */
+/** ~/Applications. */
++ (NSString *)defaultFolder;
+/** Where the application goes; the default folder unless set. */
 @property (nonatomic, copy) NSString *folder;
 /**
  * Whether the file installs a program or is one.  Told by the file itself

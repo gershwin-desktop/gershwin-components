@@ -39,6 +39,7 @@ Bottler_OBJC_FILES = \
 	BTProgramFolder.m \
 	BTRegistryText.m \
 	BTShortcut.m \
+	BTTask.m \
 	BTTestedPrograms.m \
 	BTWineLinks.m \
 	BTWineStore.m \
