@@ -86,7 +86,7 @@ int main(void)
     PASS([run runWithArguments:@[] folder:folder error:&error] && [run isStuck] && ![run succeededWithCodes:nil]
          && -[start timeIntervalSinceNow] < 15, "one that does nothing is ended");
     PASS([[NSString stringWithContentsOfFile:[folder stringByAppendingPathComponent:@"overrides"]
-                                    encoding:NSUTF8StringEncoding error:NULL] rangeOfString:@"powershell.exe=d"].length > 0,
+                                    encoding:NSUTF8StringEncoding error:NULL] rangeOfString:@"powershell.exe,winedbg.exe=d"].length > 0,
          "installers do not see the PowerShell that does nothing");
     writeScript([bin stringByAppendingPathComponent:@"wineserver"], @"#!/bin/sh\nexit 0\n");
     writeScript([bin stringByAppendingPathComponent:@"wine"], @"#!/bin/sh\n"
