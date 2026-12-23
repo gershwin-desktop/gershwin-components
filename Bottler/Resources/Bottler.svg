@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright (c) 2026 Simon Peter / SPDX-License-Identifier: BSD-2-Clause -->
+<!-- Bottler: a program, shown as its window, kept in a clear glass bottle.
+     Bottler.png is rendered from this file:
+     svgconvert -background none Bottler.svg -resize 256x256 Bottler.png -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="shadow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#000" stop-opacity="0.45"/>
+      <stop offset="0.6" stop-color="#000" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <!-- Mostly opaque, or the bottle would vanish on a dark desktop -->
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5fa9b8" stop-opacity="0.95"/>
+      <stop offset="0.1" stop-color="#b5e0e6" stop-opacity="0.9"/>
+      <stop offset="0.35" stop-color="#e4f6f8" stop-opacity="0.85"/>
+      <stop offset="0.7" stop-color="#c9eaef" stop-opacity="0.85"/>
+      <stop offset="0.9" stop-color="#93cad5" stop-opacity="0.9"/>
+      <stop offset="1" stop-color="#4c98a9" stop-opacity="0.95"/>
+    </linearGradient>
+    <linearGradient id="depth" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1f6f82" stop-opacity="0.25"/>
+      <stop offset="0.3" stop-color="#1f6f82" stop-opacity="0"/>
+      <stop offset="0.8" stop-color="#1f6f82" stop-opacity="0"/>
+      <stop offset="1" stop-color="#1f6f82" stop-opacity="0.55"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4f97a6"/>
+      <stop offset="1" stop-color="#1f5a69"/>
+    </linearGradient>
+    <linearGradient id="cork" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#a9713c"/>
+      <stop offset="0.3" stop-color="#e8bd85"/>
+      <stop offset="0.6" stop-color="#d39f63"/>
+      <stop offset="1" stop-color="#8f5a2b"/>
+    </linearGradient>
+    <linearGradient id="title" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5b9df0"/>
+      <stop offset="1" stop-color="#2562c4"/>
+    </linearGradient>
+    <linearGradient id="page" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#e9edf3"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity="0.95"/>
+      <stop offset="1" stop-color="#fff" stop-opacity="0.25"/>
+    </linearGradient>
+    <path id="bottle" d="M 192 104 H 320 V 150
+      C 320 186 436 184 436 268 V 440 A 44 44 0 0 1 392 484
+      H 120 A 44 44 0 0 1 76 440 V 268 C 76 184 192 186 192 150 Z"/>
+  </defs>
+
+  <ellipse cx="256" cy="482" rx="222" ry="26" fill="url(#shadow)"/>
+
+  <!-- cork, its lower end seen through the neck -->
+  <path d="M 200 26 Q 200 14 212 14 H 300 Q 312 14 312 26 L 298 160 Q 256 170 214 160 Z"
+        fill="url(#cork)" stroke="#6d421c" stroke-width="7"/>
+  <g fill="#7d4d22" opacity="0.6">
+    <ellipse cx="236" cy="40" rx="9" ry="4"/>
+    <ellipse cx="276" cy="54" rx="11" ry="4"/>
+    <ellipse cx="246" cy="64" rx="6" ry="3"/>
+  </g>
+
+  <use xlink:href="#bottle" fill="url(#glass)"/>
+  <use xlink:href="#bottle" fill="url(#depth)"/>
+
+  <path d="M 209 122 H 303 L 298 160 Q 256 170 214 160 Z" fill="url(#cork)" opacity="0.6"/>
+
+  <!-- the program: a window leaning in the bottle; upright it would look
+       like a label on the outside -->
+  <ellipse cx="256" cy="456" rx="150" ry="13" fill="#14505f" opacity="0.4"/>
+  <g transform="translate(16 27) rotate(-6 256 344) scale(0.94)">
+  <rect x="118" y="244" width="276" height="200" rx="16" fill="url(#page)"/>
+  <path d="M 118 296 V 260 A 16 16 0 0 1 134 244 H 378 A 16 16 0 0 1 394 260 V 296 Z"
+        fill="url(#title)"/>
+  <circle cx="146" cy="270" r="10" fill="#fff" opacity="0.95"/>
+  <rect x="142" y="322" width="84" height="96" rx="10" fill="#f59a2f"/>
+  <rect x="250" y="324" width="120" height="18" rx="9" fill="#8b99ad"/>
+  <rect x="250" y="361" width="120" height="18" rx="9" fill="#b3bdcb"/>
+  <rect x="250" y="398" width="76" height="18" rx="9" fill="#b3bdcb"/>
+  <rect x="118" y="244" width="276" height="200" rx="16" fill="none" stroke="#1d3f74" stroke-width="7"/>
+  </g>
+
+  <!-- the front of the glass -->
+  <use xlink:href="#bottle" fill="none" stroke="url(#rim)" stroke-width="10"/>
+  <path d="M 203 116 V 152 C 203 194 87 196 87 268 V 438 A 34 34 0 0 0 121 473 H 391
+           A 34 34 0 0 0 425 438 V 268 C 425 196 309 194 309 152 V 116"
+        fill="none" stroke="#fff" stroke-opacity="0.6" stroke-width="6"/>
+  <path d="M 262 230 H 344 L 236 470 H 154 Z" fill="#fff" opacity="0.22"/>
+  <path d="M 362 230 H 386 L 278 470 H 254 Z" fill="#fff" opacity="0.22"/>
+  <path d="M 100 420 V 278 C 100 230 146 214 190 192 C 166 222 122 236 118 288 V 420
+           A 9 9 0 0 1 100 420 Z" fill="url(#shine)"/>
+  <path d="M 332 198 C 374 212 404 226 411 258 C 394 236 362 224 332 198 Z" fill="#fff" opacity="0.85"/>
+
+  <!-- the lip of the neck -->
+  <rect x="176" y="84" width="160" height="38" rx="17" fill="url(#glass)" stroke="url(#rim)" stroke-width="10"/>
+  <rect x="194" y="93" width="70" height="9" rx="4.500" fill="#fff" opacity="0.9"/>
+</svg>
