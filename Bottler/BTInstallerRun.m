@@ -153,6 +153,9 @@ static NSString *programPath(NSString *commandLine)
 
 - (BOOL)runWithArguments:(NSArray *)arguments folder:(NSString *)folder error:(NSError **)error
 {
+    if (![_prefix useScreenScaleWithError:error]) {
+        return NO;
+    }
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:[_prefix winePath]];
     [task setArguments:arguments];

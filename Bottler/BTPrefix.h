@@ -62,6 +62,13 @@ extern NSString * const BTPrefixErrorDomain;
 - (BOOL)setDotsPerInch:(unsigned int)dotsPerInch error:(NSError **)error;
 
 /**
+ * Makes Windows programs as large as the others on this screen
+ * (GSScaleFactor).  Needed before every start of one, an installer too.  Does
+ * nothing while something is running: Wine reads the size only once.
+ */
+- (BOOL)useScreenScaleWithError:(NSError **)error;
+
+/**
  * Leads Documents, Downloads and the like of the Windows side to the
  * person's own folders.  They would otherwise lie inside the application,
  * and go to the Trash with it.
