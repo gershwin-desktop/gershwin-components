@@ -12,10 +12,16 @@
 #import "BTDownload.h"
 #import "BTTestFolder.h"
 #import "../Unit/BTTestPE.h"
+#import "BTManifest.h"
+#import "BTTestZip.h"
 #import "TestHTTPServer.h"
 #include <stdlib.h>
 #include <sys/stat.h>
 #include <unistd.h>
+
+@interface BTPartInstaller (Zip)
++ (NSString *)fileToRun:(NSString *)path ofInstaller:(BTInstaller *)installer error:(NSError **)error;
+@end
 
 int main(int argc, char **argv)
 {
@@ -191,6 +197,26 @@ int main(int argc, char **argv)
     PASS([calls hasSuffix:@"regsvr32 /s C:\\windows\\syswow64\\basic.dll\n"], "and its library registered");
     [server release];
 
+    NSString *list = @"PackageIdentifier: Some.Sound\nPackageVersion: 1.0\nPackageLocale: en-US\nPublisher: Some\n"
+        @"PackageName: Sound\nLicense: Free\nShortDescription: Sound\nInstallerType: zip\nNestedInstallerType: exe\n"
+        @"NestedInstallerFiles:\n- RelativeFilePath: files\\sound.exe\nInstallers:\n- Architecture: x86\n"
+        @"  InstallerUrl: https://example.com/sound.zip\n"
+        @"  InstallerSha256: 0000000000000000000000000000000000000000000000000000000000000000\n"
+        @"ManifestType: singleton\nManifestVersion: 1.6.0\n";
+    BTInstaller *zipped = [[BTManifest manifestWithData:[list dataUsingEncoding:NSUTF8StringEncoding] error:&error]
+        bestInstallerForLanguage:nil];
+    PASS_EQUAL([zipped type], @"zip", "a package of the list in a zip file");
+    NSString *zip = [root stringByAppendingPathComponent:@"sound.zip"];
+    [testZip(@[@"files/sound.exe", @"installer", @"readme.txt", @"read"], 0) writeToFile:zip atomically:NO];
+    PASS_EQUAL(readFile([BTPartInstaller fileToRun:zip ofInstaller:zipped error:&error]), @"installer",
+               "the installer inside is the one to run");
+    [testZip(@[@"readme.txt", @"read"], 0) writeToFile:zip atomically:NO];
+    error = nil;
+    PASS([BTPartInstaller fileToRun:zip ofInstaller:zipped error:&error] == nil && error != nil, "without it that is an error");
+    putFile(root, @"sound.zip", @"no zip file");
+    error = nil;
+    PASS([BTPartInstaller fileToRun:zip ofInstaller:zipped error:&error] == nil && error != nil, "and so is a damaged file");
+
     /* One of the controls is itself a program in Visual Basic. */
     NSString *program = [root stringByAppendingPathComponent:@"program"];
     [[NSFileManager defaultManager] createDirectoryAtPath:program withIntermediateDirectories:YES attributes:nil error:NULL];
@@ -200,7 +226,7 @@ int main(int argc, char **argv)
     putFile(root, @"dlls/i386-windows/user32.dll", @"");
     putFile(root, @"dlls/x86_64-windows/user32.dll", @"");
     NSArray *missing = [[BTProgramFolder folderWithPath:program error:NULL]
-        missingFilesWithWineFolder:[root stringByAppendingPathComponent:@"dlls"] prefix:nil error:NULL];
+        missingFilesWithWineFolder:[root stringByAppendingPathComponent:@"dlls"] prefix:nil searchFolders:nil error:NULL];
     BTPartInstaller *shipped = [[[BTPartInstaller alloc] initWithScriptPath:script
         rulesPath:[[fixture stringByDeletingLastPathComponent]
             stringByAppendingPathComponent:@"../../../Resources/PartRules.plist"]

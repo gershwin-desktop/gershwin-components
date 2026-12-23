@@ -10,6 +10,7 @@
 #import "BTFolderLock.h"
 #import "BTInstallerRun.h"
 #import "BTProgramFolder.h"
+#import "BTZipFile.h"
 #import "BWToolPath.h"
 
 NSString * const BTPartInstallerErrorDomain = @"io.github.gershwin-desktop.Bottler.PartInstaller";
@@ -212,6 +213,18 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
     return YES;
 }
 
+/* Some packages of the list are a zip file with the installer inside. */
++ (NSString *)fileToRun:(NSString *)path ofInstaller:(BTInstaller *)installer error:(NSError **)error
+{
+    if (![[installer type] isEqual:@"zip"]) {
+        return path;
+    }
+    NSString *name = [[installer nestedPaths] firstObject];
+    NSString *file = [[path stringByDeletingLastPathComponent] stringByAppendingPathComponent:
+        [@"unpacked-" stringByAppendingString:[name lastPathComponent]]];
+    return [[BTZipFile zipFileWithPath:path error:error] extractName:name toPath:file error:error] ? file : nil;
+}
+
 - (BOOL)installPackage:(NSString *)identifier
           architecture:(BTArchitecture)architecture
               inPrefix:(BTPrefix *)prefix
@@ -223,7 +236,7 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
     }
     BTInstaller *installer = installerFor(manifest, architecture);
     NSString *silent = [installer silentArguments];
-    if (silent == nil || [[installer type] isEqual:@"zip"] || [[installer type] isEqual:@"portable"]) {
+    if (silent == nil || [[installer effectiveType] isEqual:@"portable"]) {
         return fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
             NSLocalizedString(@"The required part \"%@\" cannot be installed here.", @"Error with a name"),
             [manifest name]]);
@@ -242,6 +255,7 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
         (void)total;
         return [self goesOnWithError:NULL];
     } unexpectedFile:nil error:error];
+    path = path == nil ? nil : [BTPartInstaller fileToRun:path ofInstaller:installer error:error];
     [lock unlock];
     return path != nil
         && [self runArguments:[BTInstallerRun argumentsForInstaller:path options:silent prefix:prefix]

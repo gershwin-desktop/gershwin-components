@@ -98,6 +98,12 @@
         Megabytes = 109;
     },
     {
+        Family = "PhysX";
+        Title = "PhysX";
+        Files = ("physxloader.dll", "physxloader64.dll");
+        Winget = { "x86" = "Nvidia.PhysX"; "x86_64" = "Nvidia.PhysX"; };
+    },
+    {
         Family = "OpenAL";
         Title = "OpenAL sound";
         Files = ("openal32.dll");
