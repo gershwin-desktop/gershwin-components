@@ -192,7 +192,7 @@ static void say(NSString *text)
 
 - (BTProgramChoice *)task:(BTTask *)task chooseProgram:(NSArray *)choices
 {
-    say(NSLocalizedString(@"Which program should the application start?", @"Question"));
+    say(NSLocalizedString(@"Which program do you want to use?", @"Question"));
     NSUInteger number = 0;
     for (BTProgramChoice *choice in choices) {
         number++;

@@ -838,6 +838,29 @@ static BOOL Fail(NSError **error, NSInteger code, NSString *text)
     return NO;
 }
 
+static BOOL FailNotAProgram(NSError **error)
+{
+    return Fail(error, BTProgramFileErrorNotAProgram, NSLocalizedString(@"This is not a Windows program.", @"Error"));
+}
+
+static BOOL FailForDOS(NSError **error)
+{
+    return Fail(error, BTProgramFileErrorSixteenBit,
+                NSLocalizedString(@"This program is for DOS, not for Windows.", @"Error"));
+}
+
+static BOOL FailDamaged(NSError **error)
+{
+    return Fail(error, BTProgramFileErrorDamaged,
+                NSLocalizedString(@"The program file is damaged or incomplete.", @"Error"));
+}
+
+static BOOL FailReading(NSError **error, int code)
+{
+    return Fail(error, BTProgramFileErrorCannotRead, [NSString stringWithFormat:
+        NSLocalizedString(@"The program file cannot be read: %s.", @"Error with the reason"), strerror(code)]);
+}
+
 static BOOL OpenImage(BTImage *image, const uint8_t *bytes, uint64_t length, uint64_t *fileHeader,
                       NSError **error)
 {
@@ -846,38 +869,39 @@ static BOOL OpenImage(BTImage *image, const uint8_t *bytes, uint64_t length, uin
     image->length = length;
     if (length < 2 || bytes[0] != 'M' || bytes[1] != 'Z')
     {
-        return Fail(error, BTProgramFileErrorNotAProgram, @"This is not a Windows program.");
+        return FailNotAProgram(error);
     }
     uint64_t header = Read32(image, 0x3c);
     if (length < 0x40 || !InFile(image, header, 4))
     {
-        return Fail(error, BTProgramFileErrorSixteenBit, @"This program is for DOS.");
+        return FailForDOS(error);
     }
     const uint8_t *signature = bytes + header;
     if (memcmp(signature, "PE\0\0", 4) != 0)
     {
         if (signature[0] == 'N' && signature[1] == 'E')
         {
-            return Fail(error, BTProgramFileErrorSixteenBit, @"This program is for 16-bit Windows.");
+            return Fail(error, BTProgramFileErrorSixteenBit,
+                        NSLocalizedString(@"This program is for 16-bit Windows, which cannot be used here.", @"Error"));
         }
-        return Fail(error, BTProgramFileErrorSixteenBit, @"This program is for DOS.");
+        return FailForDOS(error);
     }
     uint64_t optional = header + 24;
     uint32_t optionalSize = Read16(image, header + 20);
     if (!InFile(image, header, 24) || !InFile(image, optional, optionalSize) || optionalSize < 2)
     {
-        return Fail(error, BTProgramFileErrorDamaged, @"The program file is damaged or incomplete.");
+        return FailDamaged(error);
     }
     uint32_t magic = Read16(image, optional);
     if (magic != 0x10b && magic != 0x20b)
     {
-        return Fail(error, BTProgramFileErrorDamaged, @"The program file is damaged or incomplete.");
+        return FailDamaged(error);
     }
     image->is64 = magic == 0x20b;
     uint32_t fixedSize = image->is64 ? 112 : 96;
     if (optionalSize < fixedSize)
     {
-        return Fail(error, BTProgramFileErrorDamaged, @"The program file is damaged or incomplete.");
+        return FailDamaged(error);
     }
     image->imageBase = image->is64 ? Read64(image, optional + 24) : Read32(image, optional + 28);
     /* Below one page the file is mapped as it is. */
@@ -894,7 +918,7 @@ static BOOL OpenImage(BTImage *image, const uint8_t *bytes, uint64_t length, uin
     if (image->sectionCount > 96 || !InFile(image, image->sections, (uint64_t)image->sectionCount * 40))
     {
         /* 96 is the most the Windows loader accepts. */
-        return Fail(error, BTProgramFileErrorDamaged, @"The program file is damaged or incomplete.");
+        return FailDamaged(error);
     }
     *fileHeader = header;
     return YES;
@@ -1043,18 +1067,17 @@ static BOOL WithMappedFile(NSString *path, NSError **error, BOOL (^body)(const u
     struct stat info;
     if (fd < 0 || fstat(fd, &info) != 0)
     {
-        NSString *reason = [NSString stringWithUTF8String:strerror(errno)];
+        int openError = errno;
         if (fd >= 0)
         {
             close(fd);
         }
-        return Fail(error, BTProgramFileErrorCannotRead,
-                    [NSString stringWithFormat:@"The program file cannot be read: %@", reason]);
+        return FailReading(error, openError);
     }
     if (!S_ISREG(info.st_mode) || info.st_size == 0)
     {
         close(fd);
-        return Fail(error, BTProgramFileErrorNotAProgram, @"This is not a Windows program.");
+        return FailNotAProgram(error);
     }
     size_t length = (size_t)info.st_size;
     void *bytes = mmap(NULL, length, PROT_READ, MAP_PRIVATE, fd, 0);
@@ -1062,8 +1085,7 @@ static BOOL WithMappedFile(NSString *path, NSError **error, BOOL (^body)(const u
     close(fd);
     if (bytes == MAP_FAILED)
     {
-        return Fail(error, BTProgramFileErrorCannotRead,
-                    [NSString stringWithFormat:@"The program file cannot be read: %s", strerror(mapError)]);
+        return FailReading(error, mapError);
     }
     BOOL result = body(bytes, length);
     munmap(bytes, length);

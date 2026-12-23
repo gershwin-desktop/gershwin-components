@@ -94,7 +94,8 @@ static NSError *CannotRead(NSString *path)
     return [NSError errorWithDomain:NSCocoaErrorDomain
                                code:NSFileReadUnknownError
                            userInfo:[NSDictionary dictionaryWithObject:
-                               [NSString stringWithFormat:@"The folder %@ cannot be read.", path]
+                               [NSString stringWithFormat:NSLocalizedString(@"The folder \"%@\" cannot be read.", @"Error with a path"),
+                                   path]
                                                                 forKey:NSLocalizedDescriptionKey]];
 }
 

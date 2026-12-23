@@ -77,6 +77,17 @@ static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache
     return [[[NSFileManager defaultManager] attributesOfItemAtPath:[self indexPath] error:NULL] fileModificationDate];
 }
 
+/* What is wrong where in the file is for the maker of the list; the person
+   needs to know that another try will not help. */
+static NSError *unreadable(NSError *problem)
+{
+    return [NSError errorWithDomain:[problem domain] code:[problem code] userInfo:@{
+        NSLocalizedDescriptionKey: [NSString stringWithFormat:
+            NSLocalizedString(@"The list describes this program in a form that cannot be read. (%@)",
+                              @"Error with a technical reason, which is in English"),
+            [problem localizedDescription]]}];
+}
+
 - (BTManifest *)manifestForEntry:(BTCatalogEntry *)entry error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
@@ -85,6 +96,7 @@ static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache
     NSString *listPath = [work stringByAppendingPathComponent:@"versions"];
     NSString *manifestPath = [work stringByAppendingPathComponent:@"manifest"];
     BTManifest *manifest = nil;
+    NSError *problem = nil;
     BTCatalogVersion *newest = nil;
     if ([BTDownload downloadURLString:[[entry versionListURL] absoluteString]
                                toPath:listPath
@@ -92,7 +104,7 @@ static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache
                                  size:0
                              progress:nil
                                 error:error]) {
-        NSArray *versions = [entry versionsWithData:[NSData dataWithContentsOfFile:listPath] error:error];
+        NSArray *versions = [entry versionsWithData:[NSData dataWithContentsOfFile:listPath] error:&problem];
         newest = [versions count] == 0 ? nil : [versions objectAtIndex:0];
     }
     if (newest != nil && [BTDownload downloadURLString:[[newest manifestURL] absoluteString]
@@ -101,7 +113,10 @@ static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache
                                                   size:0
                                               progress:nil
                                                  error:error]) {
-        manifest = [BTManifest manifestWithData:[NSData dataWithContentsOfFile:manifestPath] error:error];
+        manifest = [BTManifest manifestWithData:[NSData dataWithContentsOfFile:manifestPath] error:&problem];
+    }
+    if (problem != nil && error != NULL) {
+        *error = unreadable(problem);
     }
     [fm removeItemAtPath:work error:NULL];
     return manifest;

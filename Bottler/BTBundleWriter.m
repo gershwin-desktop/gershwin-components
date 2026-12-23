@@ -91,7 +91,7 @@ static BOOL fail(NSError **error, NSString *text)
 {
     if ([[NSFileManager defaultManager] fileExistsAtPath:[self destination]]) {
         return fail(error, [NSString stringWithFormat:
-            NSLocalizedString(@"\"%@\" already exists.", @"Error with a path"), [self destination]]);
+            NSLocalizedString(@"\"%@\" is already in your Applications folder.", @"Error with a program name"), _name]);
     }
     return YES;
 }

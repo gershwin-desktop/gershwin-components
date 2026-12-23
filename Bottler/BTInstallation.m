@@ -386,7 +386,7 @@ static NSDictionary *uninstallEntries(BTPrefix *prefix)
             return run != nil;
         }
         [self tell:[run isStuck]
-            ? NSLocalizedString(@"The installer does not go on by itself. Please continue in its window...", @"Installation status")
+            ? NSLocalizedString(@"The installer does not go on. Please continue in its window...", @"Installation status")
             : NSLocalizedString(@"The installer had a problem. Please continue in its window...", @"Installation status")];
     }
     run = [self runInstaller:path options:_installerArguments longestQuiet:0 inPrefix:prefix error:error];
