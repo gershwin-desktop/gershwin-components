@@ -58,7 +58,6 @@
 #define DS_NOBODY_ID	65534
 #define DS_DEFAULT_SHELL "/usr/sbin/nologin"
 #define DS_ADMIN_GID	5000		/* dscli creates admin with this gid */
-#define DS_WHEEL_GID	0		/* given to admins, as dshelper did */
 
 struct ds_user {
 	char	*name;
