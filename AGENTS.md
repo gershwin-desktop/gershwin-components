@@ -40,7 +40,8 @@ to the SYSTEM domain unless noted.
   from a list needs, linked by `Build`: the list cell (`BWListCell`, for
   entries that adopt `BWListEntry`), the filter field whose arrow keys lead
   into the list (`BWFilterField`), the download that keeps a cached copy by
-  ETag (`BWCachedDownload`, Foundation only), the progress row and its time
+  ETag (`BWCachedDownload`, Foundation only), the progress window with its
+  row and time
   estimate, and the log window. Manual retain/release. Its texts are looked
   up in the main bundle, so an application that links it carries the keys
   its `NSLocalizedString` calls name in its own `Localizable.strings`.
