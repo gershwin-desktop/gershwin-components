@@ -10,6 +10,9 @@
 #import "AGImageCache.h"
 #import "AGInstaller.h"
 #import "AGInstallRegistry.h"
+#ifdef AG_WINDOWS_PROGRAMS
+#import "AGWindowsCatalog.h"
+#endif
 
 static NSString *const kAGHelpURLString =
     @"https://github.com/gershwin-desktop/gershwin-components/tree/dev/AppGarden";
@@ -33,8 +36,15 @@ static NSString *const kAGHelpURLString =
   (void)notification;
   _feedLoader = [[AGFeedLoader alloc] init];
   _imageCache = [[AGImageCache alloc] init];
+  id<AGAppSource> appSource = nil;
+#ifdef AG_WINDOWS_PROGRAMS
+  appSource = [[AGWindowsCatalog alloc]
+      initWithBottlerPath:[AGInstaller pathOfApplicationNamed:@"Bottler"]
+           cacheDirectory:nil
+       applicationsFolder:nil];
+#endif
   _installer = [[AGInstaller alloc] initWithRegistry:[[AGInstallRegistry alloc] init]
-                                           appSource:nil];
+                                           appSource:appSource];
   _mainWindowController = [[AGMainWindowController alloc] initWithFeedLoader:_feedLoader
                                                                   imageCache:_imageCache
                                                                    installer:_installer];

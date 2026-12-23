@@ -62,6 +62,15 @@ to the SYSTEM domain unless noted.
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
+- `AppGarden/Windows/` is all of AppGarden that deals with Windows programs
+  (Bottler's list, which Bottler installs). `gmake windows_programs=no`
+  builds AppGarden without it (default yes, no on OpenBSD; `gmake clean`
+  when changing it). Keep it that way: only `Windows/windows.make` and one
+  `#ifdef AG_WINDOWS_PROGRAMS` in `AGAppDelegate.m` connect the two, the
+  rest goes through `AGAppSource` and what `AGWindowsApp` overrides of
+  `AGApp`; texts go into the folder's own `Windows.strings`. It compiles
+  Bottler's parser sources (`Windows/bottler.make`), so a new source file
+  these need is added there.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -251,6 +260,10 @@ to the SYSTEM domain unless noted.
   Windows folder, shortcuts, document types and icons, a whole installation
   with a script in the place of Wine): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
+- `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
+  programs AppGarden shows and in what order, search, what Bottler is asked
+  for, installed ones): `gmake`, then run it from `./obj`, headless, no
+  network.
 - `Bottler/Tests/List/`: the window with the list of Windows programs:
   `t_ListFilter` (matches, their order, the time per key), `t_ListNames`
   (programs of the same name told apart), `t_ProgramDescriptions` (fetching

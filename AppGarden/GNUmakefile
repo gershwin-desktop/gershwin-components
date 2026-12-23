@@ -81,6 +81,18 @@ AppGarden_RESOURCE_FILES_DIR = Resources
 AppGarden_LOCALIZED_RESOURCE_FILES = Localizable.strings
 AppGarden_LANGUAGES = English German Japanese
 
+# The Windows programs Bottler installs, all of them in the folder Windows:
+# "gmake windows_programs=no" builds without. Run "gmake clean" when changing
+# it. There is no Bottler on OpenBSD.
+ifeq ($(shell uname -s),OpenBSD)
+windows_programs ?= no
+endif
+windows_programs ?= yes
+AG_ICONS = $(wildcard Resources/Icons/*.svg)
+ifeq ($(windows_programs),yes)
+include Windows/windows.make
+endif
+
 # Models/, Services/, Controllers/ and Views/ import their neighbours
 # unqualified (e.g. "AGCatalog.h").
 ADDITIONAL_OBJCFLAGS += -IModels -IServices -IControllers -IViews
@@ -116,7 +128,7 @@ include $(GNUSTEP_MAKEFILES)/application.make
 # so only someone regenerating the icons needs it.
 .PHONY: icons
 icons:
-	set -e; for svg in Resources/Icons/*.svg; do \
+	set -e; for svg in $(AG_ICONS); do \
 	  tiff=$${svg%.svg}.tiff; \
 	  svgconvert -background none $$svg -resize 16x16! $$tiff.1x.png; \
 	  svgconvert -background none $$svg -resize 32x32! $$tiff.2x.png; \
