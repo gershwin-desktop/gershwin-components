@@ -90,6 +90,16 @@ int main(void)
     found = look(@{}, @{ @"C:\\ProgramData\\Package Cache\\{1}\\setup.exe": @YES },
                  @[@{ @"displayname": @"Py", @"displayicon": @"C:\\ProgramData\\Package Cache\\{1}\\setup.exe,0" }]);
     PASS([[found choices] count] == 0 && ![found needsAnswer], "never the installer that keeps itself");
+    NSDictionary *files = @{ @"C:\\Program Files\\X Y\\A B+Editor.exe": @YES, @"C:\\Program Files\\X Y\\ABHost.exe": @YES,
+                             @"C:\\Program Files\\X Y\\ABHorn.exe": @YES, @"C:\\Program Files\\X Y\\A B+Edit.scr": @YES };
+    NSArray *shortNames = @[@[@"C:\\Program Files\\X Y\\A_B_~QZ3.EXE", @"C:\\Program Files\\X Y\\A B+Editor.exe"],
+        @[@"C:\\PROG~FBU\\X_Y~~VHK\\A_B_~QZ3.EXE", @"C:\\Program Files\\X Y\\A B+Editor.exe"],
+        @[@"C:\\PROG~FBU\\X_Y~~VHK\\ABHO~123.EXE", @""], @[@"C:\\PROG~FBU\\A_B_~QZ3.EXE", @""],
+        @[@"C:\\Program Files\\X Y\\~1.EXE", @""]];
+    for (NSArray *name in shortNames) {
+        found = look(@{ inMenu(@"X.lnk"): shortcut([name objectAtIndex:0], nil) }, files, @[@{ @"displayname": @"X" }]);
+        PASS_EQUAL(first(found) ?: @"", [name objectAtIndex:1], "short names, when only one program fits");
+    }
     NSArray *names = @[@[@"Player 3.0.24", @"Player 3.0.24", @"Player"], @[@"7-Pack 26.06 (x64)", @"7-Pack File Manager", @"7-Pack"],
         @[@"Note++ (64-bit x64)", @"Note++", @"Note++"], @[@"Python 3.13.17 (64-bit)", @"IDLE (Python 3.13 64-bit)", @"IDLE"],
         @[@"View 4.76 (64-bit)", @"View 64 4.76", @"View"], @[@"Sync version 1.1.29.0", @"Sync", @"Sync"],

@@ -83,6 +83,55 @@ static NSString *folderOf(NSString *windowsPath)
     return last.location == NSNotFound ? @"" : [windowsPath substringToIndex:last.location];
 }
 
+/* A name the way Wine writes it into a short one. */
+static NSString *shortened(NSString *text)
+{
+    NSCharacterSet *replaced = [NSCharacterSet characterSetWithCharactersInString:@"*?<>|\"+=,;[] ~."];
+    return [[[text componentsSeparatedByCharactersInSet:replaced] componentsJoinedByString:@"_"] uppercaseString];
+}
+
+/* Whether a name such as "PXCE~QZ3.EXE" can stand for the long one.  What
+   follows the tilde is left to programOfTarget, which wants only one to fit. */
+static BOOL standsFor(NSString *name, NSString *longName)
+{
+    if ([name caseInsensitiveCompare:longName] == NSOrderedSame) {
+        return YES;
+    }
+    NSRange tilde = [name rangeOfString:@"~"];
+    if (tilde.location == NSNotFound || tilde.location == 0) {
+        return NO;
+    }
+    NSString *ending = shortened([longName pathExtension]);
+    return [shortened([longName stringByDeletingPathExtension])
+               hasPrefix:[[name substringToIndex:tilde.location] uppercaseString]]
+        && [[[name pathExtension] uppercaseString] isEqual:[ending substringToIndex:MIN([ending length], (NSUInteger)3)]];
+}
+
+/* The program a shortcut means, or nil.  Windows Installer writes short names
+   into shortcuts; one that fits several programs says nothing. */
+static NSString *programOfTarget(NSString *target, NSDictionary *known)
+{
+    NSString *program = [known objectForKey:[target lowercaseString] ?: @""];
+    if (program != nil || [target rangeOfString:@"~"].length == 0) {
+        return program;
+    }
+    NSArray *names = [target componentsSeparatedByString:@"\\"];
+    for (NSString *path in [known allValues]) {
+        NSArray *longNames = [path componentsSeparatedByString:@"\\"];
+        BOOL fits = [longNames count] == [names count];
+        for (NSUInteger i = 0; fits && i < [names count]; i++) {
+            fits = standsFor([names objectAtIndex:i], [longNames objectAtIndex:i]);
+        }
+        if (fits && program != nil) {
+            return nil;
+        }
+        if (fits) {
+            program = path;
+        }
+    }
+    return program;
+}
+
 /* What the choice between them needs. */
 @interface BTProgramChoice ()
 
@@ -251,7 +300,7 @@ static NSString *uninstallProgram(NSDictionary *entry)
     NSMutableDictionary *found = [NSMutableDictionary dictionary];
     for (NSString *path in [[shortcuts allKeys] sortedArrayUsingSelector:@selector(compare:)]) {
         BTShortcut *shortcut = [shortcuts objectForKey:path];
-        NSString *program = [known objectForKey:[[shortcut target] lowercaseString] ?: @""];
+        NSString *program = programOfTarget([shortcut target], known);
         if (program == nil || isUninstaller(program, uninstaller)) {
             continue;
         }
