@@ -60,12 +60,15 @@ Do not repeat them here. Keep the rows sorted by name; a new test of a program r
 | HeidiSQL | - | Windows menus | Yes | no menu anywhere in 1 of 8 starts, cause unknown | 2026-12-22 |
 | IrfanView | - | Windows menus | Yes | | 2026-12-22 |
 | KeePass | - | .NET | Partly | prototype: menu partly readable, the bar cannot be hidden | 2026-12-22 |
-| LeoCAD | 26.09 | Qt 6 | Open | draws its own bar; started with `-platform windows:menus=native` it makes Windows menus and the row leaves the window | 2026-12-23 |
+| LeoCAD | 26.09 | Qt 6 | Yes | command, shortcut, disabled items, a check mark and a killed program checked | 2026-12-23 |
+| MKVToolNix | 103.0 | Qt 6 | Open | as qBittorrent | 2026-12-23 |
 | MPC-HC | - | Windows menus | Yes | | 2026-12-22 |
+| Mumble | - | Qt 6 | Yes | disabled items checked | 2026-12-23 |
 | Notepad++ | - | Windows menus | Yes | command, shortcut and disabled items checked | 2026-12-22 |
+| qBittorrent | 5.3.1 | Qt 6 | Open | needs a newer Wine (12.0-rc2 starts it); makes Windows menus there | 2026-12-23 |
 | SumatraPDF | - | - | No | no Windows menu to read | 2026-12-22 |
 | TinyCAD | 3.00.04 | MFC | Yes | reported by the user; details not checked | 2026-12-23 |
-| VLC | - | Qt | Partly | prototype: menu partly readable, the bar cannot be hidden; try the option of LeoCAD | 2026-12-22 |
+| VLC | - | Qt 5.6 | No | its Qt is older than the option that makes Windows menus | 2026-12-23 |
 | VSCodium | - | Electron | No | no Windows menu to read | 2026-12-22 |
 | WinDirStat | - | Windows menus | Yes | | 2026-12-22 |
 | WinSCP | - | - | Partly | prototype: menu partly readable, the bar cannot be hidden | 2026-12-22 |
