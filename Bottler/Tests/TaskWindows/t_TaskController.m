@@ -358,6 +358,18 @@ int main(void)
         mayEnd = YES;
         PASS(endedWith(nil, NO), "an error that stopping caused is not told");
 
+        controller = started(^NSString *(BTStandInTask *aTask, NSError **error) {
+            [[aTask delegate] task:aTask askForParts:@[[BTStandInTask partWithTitle:@"A" size:0]]];
+            return waitUntilCanceled(aTask, error);
+        });
+        openQuestion(controller, @"Install");
+        cancelNow(controller);
+        NSDate *end = [NSDate dateWithTimeIntervalSinceNow:20];
+        while (listener->calls == 0 && [end timeIntervalSinceNow] > 0) {
+            [[NSRunLoop currentRunLoop] runMode:NSModalPanelRunLoopMode beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
+        }
+        PASS(endedWith(nil, NO), "while quitting waits in another run loop mode");
+
         NSArray *questions = @[^NSString *(BTStandInTask *aTask, NSError **error) {
             answer = [[aTask delegate] task:aTask mayDownloadSupportOfSize:1];
             return canceledIn(error);
@@ -391,6 +403,17 @@ int main(void)
         });
         cancelNow(controller);
         PASS(endedWith(madePath, NO), "too late for the task: the application is told of, nothing asked");
+
+        controller = controllerWith(^NSString *(BTStandInTask *aTask, NSError **error) {
+            (void)aTask;
+            (void)error;
+            return madePath;
+        });
+        [controller setLaunchesWhenReady:YES];
+        [controller start];
+        [NSThread sleepForTimeInterval:0.3];
+        cancelNow(controller);
+        PASS(endedWith(madePath, NO), "ended meanwhile: it is not launched either");
 
         BTStandInScript succeeds = ^NSString *(BTStandInTask *aTask, NSError **error) {
             (void)aTask;

@@ -90,6 +90,19 @@ int main(void)
             return NO;
         } error:&error] && [error code] == BTDownloadErrorCanceled, "a download can be stopped");
 
+    __block long long asked = 0;
+    PASS([BTDownload downloadURLString:[base stringByAppendingString:@"/wine.tar.xz"]
+                                toPath:[root stringByAppendingPathComponent:@"alone"]
+                                sha256:[[parts objectAtIndex:0] objectForKey:@"SHA256"]
+                                  size:0
+                              progress:^BOOL(long long done, long long total) {
+            (void)done;
+            asked = total;
+            return YES;
+        } error:&error]
+         && asked == (long long)[[fm attributesOfItemAtPath:wineArchive error:NULL] fileSize],
+         "the server is asked for a size nobody told");
+
     PASS([store installParts:parts progress:nil error:&error], "Wine is installed");
     PASS([store isInstalled] && [[store changedFiles] count] == 0, "and unchanged");
     PASS_EQUAL(readFile([[store wineDirectory] stringByAppendingPathComponent:@"bin/wine"]), @"program",
