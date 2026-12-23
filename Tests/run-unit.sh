@@ -34,7 +34,8 @@ unset DISPLAY
 
 # The suites, relative to the top of the tree.  "x" marks those with tools
 # that need an X server, "build=DIR" a component to build first because the
-# tests run what it makes, "os=NAME" the only system (uname -s) to run on.  Left out: live tests, which need a real daemon,
+# tests run what it makes, "os=NAME" the only system (uname -s) to run on,
+# "check" a suite in plain C whose "make check" builds and runs it.  Left out: live tests, which need a real daemon,
 # hardware or a uitest slot, and the multi-monitor suites that
 # Tests/run-multihead.sh runs on its 16-output server.
 SUITES="
@@ -64,6 +65,7 @@ Color/Tests/Unit
 Console/Tests/Unit
 CrashReporter/Tests
 DirectoryServices/Tests
+DirectoryServices/nss_gershwin check
 Display/Tests/Unit
 Energy/Tests
 GlobalShortcuts/Tests
@@ -312,7 +314,7 @@ run_suite() {
   for o in $opts; do
     case $o in
       x) gui=x ;;
-      os=*) ;;
+      os=*|check) ;;
       build=*)
         c=${o#build=}
         if ! ( cd "$root/$c" && $gnumake -j"${UNIT_JOBS:-1}" ) > "$logs/build-$(logname "$c").log" 2>&1; then
@@ -332,6 +334,23 @@ run_suite() {
       skip "$dir (needs an X server)"; return
     fi
   fi
+
+  # Plain C suites (no ObjectTesting) say how they went in their exit
+  # status, and in a last line of their own.
+  case " $opts " in
+    *" check "*)
+      log=$logs/$(logname "$dir").log
+      ( cd "$abs" && DISPLAY=$env_display $gnumake -s --no-print-directory check ) > "$log" 2>&1
+      rc=$?
+      if [ "$rc" -eq 0 ]; then
+        ok "$dir ($(tail -n 1 "$log"))"
+      else
+        bad "$dir (exit $rc; log $log)"
+        tail -n 8 "$log" | sed 's/^/  > /'
+      fi
+      return
+      ;;
+  esac
 
   # A suite with a makefile of its own in git builds with GNU make;
   # gnustep-tests would overwrite that makefile.  Only the others go

@@ -271,9 +271,14 @@ test_users(void)
 	u = dsdb_user_by_name("jane");
 	CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, 8) == ERANGE);
 	{
-		size_t need = strlen("jane") + 1 + strlen("*") + 1 + 1 +
+		/* The empty login class takes one byte, but only the BSDs
+		 * have that field. */
+		size_t need = strlen("jane") + 1 + strlen("*") + 1 +
 		    strlen(u->real) + 1 + strlen("/Local/Users/jane") + 1 +
 		    strlen("/bin/zsh") + 1;
+#ifndef __linux__
+		need += 1;
+#endif
 		CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, need) == 0);
 		CHECK(dsdb_pack_passwd(u, 0, 0, &pwd, buf, need - 1) == ERANGE);
 	}
