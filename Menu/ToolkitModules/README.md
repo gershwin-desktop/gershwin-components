@@ -78,8 +78,15 @@ server; the programs run as they were published.
   PhotoCraft and VectorCraft list their menus (`ui.menu.list`). WordCraft has a ribbon and
   no menu bar: the permanent tabs become menus, their groups are set apart by lines, and
   commands that need a value (a font, a color) stay in the ribbon.
+- Only PhotoCraft lists what is checked. For the others the module asks what they tell about
+  their state (VectorCraft `ui.inspect` and `ui.docking`, WordCraft `format.state` and
+  `view.state`), which changes nothing in the program. An item whose state is not told gets
+  no mark.
 - `egui/egui.m` is the connection. It has a thread and a loop of its own, on which
   `core/poller.c` runs, and finds the windows of the process with xcb.
+  Every request makes the program draw its window, so it is not asked on every tick, but
+  when the menu bar is used, when its window becomes active, when the user pauses after a
+  key or a click, and otherwise after 2 seconds, then 4, up to 60.
 
 An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items are not:
 
@@ -91,8 +98,8 @@ An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items 
 - WordCraft commands with a shortcut are sent as that shortcut too, since the command by
   name acts with default values where the shortcut shows a dialog.
 
-To add a program with the same server, add its name to `kPrograms` and test it: a program
-that does not accept the variables may refuse to start.
+To add a program with the same server, add its name to `kPrograms` in both files and test
+it: a program that does not accept the variables may refuse to start.
 
 ## Tests
 
@@ -128,9 +135,11 @@ that does not accept the variables may refuse to start.
 - egui: with the control server on, these programs do not hand a file to a window that is
   already open. Opening a second file from the file manager starts a second process.
   Their AI settings say that launch options manage the connection.
-- egui: VectorCraft and WordCraft do not say which items are checked, and VectorCraft does
-  not list separators, so neither is shown. VectorCraft changes titles instead (Show Rulers,
-  Hide Rulers).
+- egui: some switches have no check mark, because the program does not tell their state:
+  VectorCraft's Proof Colors, Quick Pen Toolbar, workspaces and tools that float; WordCraft's
+  Track Changes and its other kinds of underlines. VectorCraft changes many titles instead
+  (Show Rulers, Hide Rulers).
+- egui: VectorCraft does not list separators, so none are shown.
 - egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0 and WordCraft 0.21.0 on Linux.
   A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
   tested there.

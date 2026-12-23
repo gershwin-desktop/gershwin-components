@@ -108,6 +108,7 @@ check eguitoggle $OUT/photocraft.app "RUN ui.menu.invoke view.rulers"
 check eguitoggle $S "state = 1; title = Rulers"
 run eguiribbon wordcraft 0,1
 check eguiribbon $OUT/wordcraft.server "title = Home"
+check eguiribbon $OUT/wordcraft.server "state = 1; title = Bold"
 check eguiribbon $OUT/wordcraft.app "RUN engine.execute format.clear"
 DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
 check eguiother $OUT/othercraft.app "NO SERVER"

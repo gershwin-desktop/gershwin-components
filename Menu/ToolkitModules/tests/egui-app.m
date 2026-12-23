@@ -120,6 +120,14 @@ static NSDictionary *Answer(NSDictionary *request, NSString *token, BOOL *authen
     {
       result = Commands();
     }
+  else if ([[params objectForKey:@"command"] isEqual:@"format.state"])
+    {
+      result = @{ @"bold" : @YES };
+    }
+  else if ([[params objectForKey:@"command"] isEqual:@"view.state"])
+    {
+      return @{ @"id" : [request objectForKey:@"id"], @"ok" : @NO, @"error" : @"no document" };
+    }
   else if (![method isEqualToString:@"auth"])
     {
       printf("RUN %s %s\n", [method UTF8String],

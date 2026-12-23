@@ -32,8 +32,7 @@ static const struct
 {
   const char *name;
   int picks_port; /* takes port 0 and listens on a free one */
-  int ribbon;     /* has no menus, the ribbon's commands stand in for them */
-} kPrograms[] = { { "photocraft", 1, 0 }, { "vectorcraft", 1, 0 }, { "wordcraft", 0, 1 } };
+} kPrograms[] = { { "photocraft", 1 }, { "vectorcraft", 1 }, { "wordcraft", 0 } };
 
 #define OWNER_VARIABLE "GAD_EGUI_OWNER"
 #define TOKEN_BYTES 32
@@ -45,7 +44,7 @@ static char gDir[256];
 static char gTokenPath[280];
 static char gToken[2 * TOKEN_BYTES + 1];
 static pid_t gPid;
-static int gRibbon;
+static const char *gProgram;
 
 static const char *program_name(void)
 {
@@ -202,7 +201,7 @@ static void *wait_for_server(void *unused)
   char path[1024];
   char *slash;
   void *core;
-  void (*start)(int, int, const char *, void (*)(void));
+  void (*start)(int, const char *, const char *, void (*)(void));
   int port;
   (void)unused;
 
@@ -236,7 +235,7 @@ static void *wait_for_server(void *unused)
   *(void **)&start = dlsym(core, "gad_egui_start");
   if (start != NULL)
     {
-      start(port, gRibbon, gToken, remove_token);
+      start(port, gProgram, gToken, remove_token);
     }
   return NULL;
 }
@@ -272,7 +271,7 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
       if (strcmp(program_name(), kPrograms[i].name) == 0)
         {
           program = kPrograms[i].name;
-          gRibbon = kPrograms[i].ribbon;
+          gProgram = program;
           picks_port = kPrograms[i].picks_port;
         }
     }
