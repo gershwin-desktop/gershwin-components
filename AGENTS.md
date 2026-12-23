@@ -38,7 +38,8 @@ to the SYSTEM domain unless noted.
   and by Menu's Bluetooth extra.
 - `Libraries/CatalogTaskUI/` holds what an application that installs programs
   from a list needs, linked by `Build`: the list cell (`BWListCell`, for
-  entries that adopt `BWListEntry`), the download that keeps a cached copy by
+  entries that adopt `BWListEntry`), the filter field whose arrow keys lead
+  into the list (`BWFilterField`), the download that keeps a cached copy by
   ETag (`BWCachedDownload`, Foundation only), the progress row and its time
   estimate, and the log window. Manual retain/release. Its texts are looked
   up in the main bundle, so an application that links it carries the keys

@@ -34,9 +34,10 @@ ADDITIONAL_GUI_LIBS += -ldispatch
 # The progress row, log window, list cell and catalog download live in
 # libCatalogTaskUI (Libraries/CatalogTaskUI), shared with other applications
 # that install programs from a list. The build-tree directory comes first so
-# an uninstalled build links the library it was built with.
+# an uninstalled build links the library it was built with; only the linker
+# flags come before the system's own directories.
 ADDITIONAL_INCLUDE_DIRS += -I../Libraries/CatalogTaskUI
-ADDITIONAL_LIB_DIRS += -L../Libraries/CatalogTaskUI/obj
+ADDITIONAL_LDFLAGS += -L../Libraries/CatalogTaskUI/obj
 ADDITIONAL_GUI_LIBS += -lCatalogTaskUI
 
 # The PackageManager framework headers rely on nullability annotations; keep

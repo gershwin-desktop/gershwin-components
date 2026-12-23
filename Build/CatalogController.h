@@ -6,13 +6,14 @@
 
 #import <AppKit/AppKit.h>
 
+@class BWFilterFieldEditor;
 @class CatalogEntry;
 
 @interface CatalogController : NSObject <NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate>
 {
     NSWindow *_window;
     NSTableView *_tableView;
-    NSSearchField *_searchField;
+    NSTextField *_searchField;
     NSButton *_buildButton;
     NSArray *_entries;
     NSArray *_filteredEntries;
@@ -20,14 +21,9 @@
     NSProgressIndicator *_spinner;
     NSTextField *_statusLabel;
     NSTextField *_emptyLabel;
-    id _searchFieldEditor;
+    BWFilterFieldEditor *_searchFieldEditor;
 }
 
 - (void)showWindow;
-
-
-/* Called by the search field's field editor when Up/Down is pressed there:
-   jumps focus into the results list. */
-- (void)exitSearchFieldIntoResultsWithDelta:(NSInteger)delta;
 
 @end
