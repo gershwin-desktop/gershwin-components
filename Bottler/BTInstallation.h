@@ -57,6 +57,7 @@ typedef void (^BTInstallationStatus)(NSString *text);
     NSArray *_packageDependencies;
     BTProgramChooser _chooser;
     BTInstallationStatus _status;
+    NSArray *_knownParts;
     NSDictionary *_environment;
     BOOL _isInstaller;
     BOOL _keepsUnfinished;
@@ -93,6 +94,8 @@ typedef void (^BTInstallationStatus)(NSString *text);
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *version;
 @property (nonatomic, copy) NSString *catalogIdentifier;
+/** BTPartMatch objects it is known to need, whatever its files say. */
+@property (nonatomic, copy) NSArray *knownParts;
 /** Variables the finished program is started with, by name. */
 @property (nonatomic, copy) NSDictionary *environment;
 /** As one text; nil gives it none. */

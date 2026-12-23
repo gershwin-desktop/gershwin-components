@@ -8,6 +8,15 @@
  * that is enough; BTTestedPrograms.h explains the keys.
  */
 {
+    /* "Invalid IL code" with the .NET Framework that comes with Wine. */
+    "Cyotek.WebCopy" = {
+        ProgramVersion = "1.9";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+        Parts = (
+            { Entry = "dotnet48"; Title = ".NET Framework 4.8"; Megabytes = "889"; }
+        );
+    };
     /* Its texts are unreadable without: round letters are filled. */
     "Geany.Geany" = {
         ProgramVersion = "2.1";

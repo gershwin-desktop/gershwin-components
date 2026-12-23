@@ -24,12 +24,21 @@ int main(void)
     PASS_EQUAL([programs environmentForIdentifier:@"Some.Pad"], @{ @"A": @"b" }, "the setting of a program");
     PASS([programs environmentForIdentifier:@"Other.Pad"] == nil && [programs environmentForIdentifier:nil] == nil,
          "most have none");
+    PASS([[programs partsForIdentifier:@"Some.Pad"] count] == 0, "or no part");
+    [programs release];
+
+    programs = [[BTTestedPrograms alloc] initWithPath:put([NSString stringWithFormat:
+        @"{ \"Some.Pad\" = { %@ Parts = ({ Entry = net; Title = \"The Net\"; Megabytes = 889; }); }; }", tested]) error:&error];
+    BTPartMatch *part = [[programs partsForIdentifier:@"Some.Pad"] lastObject];
+    PASS([[part partIdentifier] isEqual:@"winetricks:net"] && [[part titleWithSize] isEqual:@"The Net (889 MB)"]
+         && [programs environmentForIdentifier:@"Some.Pad"] == nil, "a part with its size");
     [programs release];
 
     NSArray *damaged = @[@"{ \"Some.Pad\" = ", @"{ \"Some.Pad\" = \"text\"; }",
         @"{ \"Some.Pad\" = { Environment = { A = \"b\"; }; }; }",
         [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ }; }", tested],
-        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Environment = { A = (b); }; }; }", tested]];
+        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Environment = { A = (b); }; }; }", tested],
+        [NSString stringWithFormat:@"{ \"Some.Pad\" = { %@ Parts = ({ Entry = net; }); }; }", tested]];
     for (NSString *text in damaged) {
         error = nil;
         PASS([[BTTestedPrograms alloc] initWithPath:put(text) error:&error] == nil

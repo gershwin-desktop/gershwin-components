@@ -42,6 +42,7 @@ extern NSString * const BTPartMatcherErrorDomain;
 
 /** A part that is known without a missing file. */
 + (instancetype)matchWithTitle:(NSString *)title winget:(NSString *)winget architecture:(BTArchitecture)architecture;
++ (instancetype)matchWithTitle:(NSString *)title entry:(NSString *)entry megabytes:(long long)megabytes;
 
 /** YES when a part was found and it is clear which one. */
 - (BOOL)isDecided;

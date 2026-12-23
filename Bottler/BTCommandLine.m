@@ -308,6 +308,7 @@ static BOOL isCancellation(NSError *error)
     [installation setName:[BTInstalledPrograms plainNameOfProduct:[manifest name]]];
     [installation setVersion:[manifest version]];
     [installation setCatalogIdentifier:[manifest identifier]];
+    [installation setKnownParts:[tested partsForIdentifier:[manifest identifier]]];
     [installation setEnvironment:[tested environmentForIdentifier:[manifest identifier]]];
     [installation setPackageDependencies:[installer packageDependencies]];
     [installation setSuccessCodes:[installer successCodes]];

@@ -41,7 +41,8 @@ t_DocumentIcons_TOOL_LIBS += -lz
 
 t_DesktopRequests_OBJC_FILES = t_DesktopRequests.m BTDesktopRequests.m
 
-t_TestedPrograms_OBJC_FILES = t_TestedPrograms.m BTTestedPrograms.m
+t_TestedPrograms_OBJC_FILES = t_TestedPrograms.m BTTestedPrograms.m BTPartMatcher.m BTPartScript.m BTProgramFile.m
+t_TestedPrograms_TOOL_LIBS += -lz
 
 t_Shortcut_OBJC_FILES = t_Shortcut.m BTShortcut.m
 

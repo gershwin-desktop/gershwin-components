@@ -6,26 +6,39 @@
 
 #import "BTTestedPrograms.h"
 
-static BOOL isComplete(id entry)
+static BOOL hasTexts(id dictionary, NSArray *keys)
 {
-    if (![entry isKindOfClass:[NSDictionary class]]) {
+    if (![dictionary isKindOfClass:[NSDictionary class]]) {
         return NO;
     }
-    for (NSString *key in @[BTTestedProgramVersion, BTTestedWineVersion, BTTestedDate]) {
-        if (![[entry objectForKey:key] isKindOfClass:[NSString class]]) {
-            return NO;
-        }
-    }
-    NSDictionary *environment = [entry objectForKey:BTTestedEnvironment];
-    if (![environment isKindOfClass:[NSDictionary class]]) {
-        return NO;
-    }
-    for (NSString *name in environment) {
-        if (![[environment objectForKey:name] isKindOfClass:[NSString class]]) {
+    for (NSString *key in keys) {
+        if (![[dictionary objectForKey:key] isKindOfClass:[NSString class]]) {
             return NO;
         }
     }
     return YES;
+}
+
+static BOOL isComplete(id entry)
+{
+    if (!hasTexts(entry, @[BTTestedProgramVersion, BTTestedWineVersion, BTTestedDate])) {
+        return NO;
+    }
+    NSDictionary *environment = [entry objectForKey:BTTestedEnvironment];
+    if (environment != nil && !([environment isKindOfClass:[NSDictionary class]]
+                                && hasTexts(environment, [environment allKeys]))) {
+        return NO;
+    }
+    NSArray *parts = [entry objectForKey:BTTestedParts];
+    if (parts != nil && ![parts isKindOfClass:[NSArray class]]) {
+        return NO;
+    }
+    for (id part in parts) {
+        if (!hasTexts(part, @[BTTestedPartEntry, BTTestedPartTitle, BTTestedPartMegabytes])) {
+            return NO;
+        }
+    }
+    return [environment count] > 0 || [parts count] > 0;
 }
 
 @implementation BTTestedPrograms
@@ -64,6 +77,17 @@ static BOOL isComplete(id entry)
 - (NSDictionary *)environmentForIdentifier:(NSString *)identifier
 {
     return [[_entries objectForKey:identifier] objectForKey:BTTestedEnvironment];
+}
+
+- (NSArray *)partsForIdentifier:(NSString *)identifier
+{
+    NSMutableArray *parts = [NSMutableArray array];
+    for (NSDictionary *part in [[_entries objectForKey:identifier] objectForKey:BTTestedParts]) {
+        [parts addObject:[BTPartMatch matchWithTitle:[part objectForKey:BTTestedPartTitle]
+                                               entry:[part objectForKey:BTTestedPartEntry]
+                                           megabytes:[[part objectForKey:BTTestedPartMegabytes] longLongValue]]];
+    }
+    return parts;
 }
 
 @end
