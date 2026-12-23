@@ -8,6 +8,15 @@
  * that is enough; BTTestedPrograms.h explains the keys.
  */
 {
+    /* Its start page has only empty boxes in place of texts and buttons. */
+    "AGSProjectTeam.AdventureGameStudio" = {
+        ProgramVersion = "3.6.3.17";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+        Parts = (
+            { Entry = "dotnet48"; Title = ".NET Framework 4.8"; Megabytes = "889"; }
+        );
+    };
     /* "Invalid IL code" with the .NET Framework that comes with Wine. */
     "Cyotek.WebCopy" = {
         ProgramVersion = "1.9";
@@ -30,5 +39,14 @@
         WineVersion = "11.0";
         Date = "2026-12-23";
         HiddenLibraries = ( sapi );
+    };
+    /* Ends with an error message with the .NET Framework that comes with Wine. */
+    "PredatH0r.ChanSort" = {
+        ProgramVersion = "2026-10-08";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+        Parts = (
+            { Entry = "dotnet48"; Title = ".NET Framework 4.8"; Megabytes = "889"; }
+        );
     };
 }
