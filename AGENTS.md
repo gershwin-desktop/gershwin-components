@@ -315,8 +315,7 @@ to the SYSTEM domain unless noted.
   copied, so a run over many AppImages takes seconds; needs `mksquashfs`):
   `gmake`, then run `./obj/t_*`, headless.
 - `Assistants/AssistantFramework/Tests/Unit/` (disk names, the last page,
-  error pages, the account and language commands and the chosen keyboard
-  layout, links the framework built in the tree; `gmake` in
+  error pages and the chosen keyboard layout, links the framework built in the tree; `gmake` in
   AssistantFramework first; `t_CompletionStep` and `t_ErrorPage` build
   views, so set `DISPLAY` to a private Xvfb) and
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
