@@ -20,6 +20,8 @@
 	<string>1.0</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
+	<key>CFBundleIconFile</key>
+	<string>SetupAssistant.png</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>Authors</key>
