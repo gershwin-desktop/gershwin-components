@@ -13,7 +13,9 @@
 {
   BWFilterFieldEditor *_editor;
   NSInteger _count;
+  NSString *_filteredWith;
 }
+@property (copy) NSString *filteredWith;
 @property (assign) BWFilterFieldEditor *editor;
 @property (assign) NSInteger count;
 @end
@@ -21,6 +23,16 @@
 @implementation TestRows
 @synthesize editor = _editor;
 @synthesize count = _count;
+@synthesize filteredWith = _filteredWith;
+- (void)dealloc
+{
+  [_filteredWith release];
+  [super dealloc];
+}
+- (void)filter:(id)sender
+{
+  [self setFilteredWith: [sender stringValue]];
+}
 - (NSInteger)numberOfRowsInTableView:(NSTableView *)tableView
 {
   return _count;
@@ -86,6 +98,28 @@ int main(void)
     [window makeFirstResponder: field];
     [editor moveUp: nil];
     PASS([table selectedRow] == 2, "Up selects the last row when none is")
+
+    if ([field isKindOfClass: [NSSearchField class]])
+      {
+        NSRect clear = [(NSSearchFieldCell *)[field cell] cancelButtonRectForBounds: [field bounds]];
+        NSPoint middle = [field convertPoint: NSMakePoint(NSMidX(clear), NSMidY(clear)) toView: nil];
+
+        [field setTarget: rows];
+        [field setAction: @selector(filter:)];
+        [field setStringValue: @"some text"];
+        [window makeFirstResponder: field];
+        [field mouseDown: [NSEvent mouseEventWithType: NSLeftMouseDown
+                                             location: middle
+                                        modifierFlags: 0
+                                            timestamp: 0
+                                         windowNumber: [window windowNumber]
+                                              context: nil
+                                          eventNumber: 0
+                                           clickCount: 1
+                                             pressure: 1.0]];
+        PASS_EQUAL([rows filteredWith], @"", "the button in the field says that the text is gone")
+        PASS_EQUAL([[field currentEditor] string], @"", "also the text being edited")
+      }
   END_SET("filter field")
 
   [pool release];

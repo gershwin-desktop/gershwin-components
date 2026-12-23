@@ -6,10 +6,29 @@
 
 #import "BWFilterField.h"
 
+/* The theme's button that empties the field empties its cell only: the text
+   being edited stays, and nobody is told. */
+@interface BWFilterSearchField : NSSearchField
+@end
+
+@implementation BWFilterSearchField
+
+- (void)mouseDown:(NSEvent *)event
+{
+    BOOL hadText = [[[self cell] stringValue] length] > 0;
+    [super mouseDown:event];
+    if (hadText && [[[self cell] stringValue] length] == 0) {
+        [[self currentEditor] setString:@""];
+        [self sendAction:[self action] to:[self target]];
+    }
+}
+
+@end
+
 NSTextField *BWFilterField(NSRect frame)
 {
     if ([NSSearchFieldCell instancesRespondToSelector:@selector(EAUsearchButtonRectForBounds:)]) {
-        return [[[NSSearchField alloc] initWithFrame:frame] autorelease];
+        return [[[BWFilterSearchField alloc] initWithFrame:frame] autorelease];
     }
     NSTextField *field = [[[NSTextField alloc] initWithFrame:frame] autorelease];
     [field setBezeled:YES];
