@@ -66,6 +66,7 @@ Bottler_OBJC_FILES = \
 	BTWineStore.m \
 	BTYAMLReader.m \
 	BTZipFile.m \
+	BTProgramNeighbors.m \
 	Launcher/BTWindowProcess.m
 
 Bottler_C_FILES = Layers/Registry/registry.c

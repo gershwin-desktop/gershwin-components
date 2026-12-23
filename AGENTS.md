@@ -272,7 +272,8 @@ to the SYSTEM domain unless noted.
   with a script in the place of Wine, layers as one folder and back for the
   parts that winetricks installs, which processes `Bottler -endAll` ends;
   `t_ProgramEnd` skips that part while Windows programs of the same user
-  run): `gmake`, then run `./obj/t_*`,
+  run; `t_ProgramNeighbors`: when a program is offered together with its
+  folder): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
 - `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
   programs AppGarden shows and in what order, search, what Bottler is asked

@@ -52,6 +52,13 @@ static BOOL triesFailed(NSString *typed, NSArray *arguments)
     return [line taskMayInstallFailedProgram:[line task]];
 }
 
+static BTFolderAnswer folderFor(NSString *typed, NSArray *arguments)
+{
+    BTCommandLine *line = commandLine([@[@"-openPath", @"/a/tool.exe"] arrayByAddingObjectsFromArray:arguments]);
+    type(typed);
+    return [line task:[line task] askForFolder:nil];
+}
+
 /* The error for a downloaded file with this text, or nil when it is kept. */
 static NSError *errorFor(NSString *path, NSString *typed)
 {
@@ -100,6 +107,13 @@ int main(void)
     PASS(triesFailed(@"y\n", @[]) && !triesFailed(@"n\n", @[]) && !triesFailed(@"", @[]),
          "a program that failed our test is tried only with yes");
     PASS(triesFailed(@"", @[@"-installMissing"]), "or when no questions are wanted");
+
+    PASS(folderFor(@"y\n", @[]) == BTFolderAnswerWhole && folderFor(@"\n", @[]) == BTFolderAnswerWhole,
+         "yes or Return uses the whole folder");
+    PASS(folderFor(@"n\n", @[]) == BTFolderAnswerOnlyFile && folderFor(@"c\n", @[]) == BTFolderAnswerCancel,
+         "no only the file, and it can be canceled");
+    PASS(folderFor(@"", @[]) == BTFolderAnswerOnlyFile && folderFor(@"y\n", @[@"-installMissing"]) == BTFolderAnswerOnlyFile,
+         "without an answer only what was named is used");
 
     NSString *folder = newTestFolder();
     NSString *page = putFile(folder, @"setup.exe", @"<!DOCTYPE html><title>Not found</title>");

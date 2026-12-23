@@ -61,6 +61,18 @@ int main(void)
     PASS([[question title] isEqual:@"\"Pad\" could not be opened."] && [[question text] isEqual:@"No network."],
          "an application whose layers cannot be completed");
 
+    BTProgramNeighbors *neighbors = [[[BTProgramNeighbors alloc] init] autorelease];
+    [neighbors setValue:@"/Downloads/Gain" forKey:@"folder"];
+    [neighbors setValue:@43 forKey:@"fileCount"];
+    [neighbors setValue:@5400000 forKey:@"size"];
+    question = [BTQuestion folderQuestionForFile:@"GainGUI.exe" neighbors:neighbors];
+    PASS_EQUAL([question title], @"Use the whole folder \"Gain\"?", "a program with others beside it");
+    PASS_EQUAL([question text], @"There are other program files beside \"GainGUI.exe\", which it may need. "
+               @"The folder has 43 files (5 MB).", "says how much that is");
+    PASS_EQUAL(buttons(question), (@[@"Use Folder", @"Cancel", @"Only This File"]), "the folder, the file or neither");
+    [neighbors setValue:@400 forKey:@"size"];
+    PASS(contains([[BTQuestion folderQuestionForFile:@"a.exe" neighbors:neighbors] text], @"(1 MB)"), "never 0 MB");
+
     question = [BTQuestion questionForParts:@[part(@"Visual Basic 6 runtime", 0)] name:@"Pad"];
     PASS_EQUAL([question title], @"Install required parts?", "asks for parts");
     PASS_EQUAL([question text], @"Pad may not start without these parts of Windows:\n\n"

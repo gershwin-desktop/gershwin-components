@@ -607,6 +607,20 @@ static NSArray *allModes(void)
     return [[self pendingAnswerTo:question] answer] == BTAnswerOther ? BTUnexpectedFileInstall : BTUnexpectedFileCancel;
 }
 
+- (BTFolderAnswer)task:(BTTask *)task askForFolder:(BTProgramNeighbors *)neighbors
+{
+    BTQuestion *question = [BTQuestion folderQuestionForFile:[[task path] lastPathComponent] neighbors:neighbors];
+    switch ([[self pendingAnswerTo:question] answer]) {
+        case BTAnswerDefault:
+            return BTFolderAnswerWhole;
+        case BTAnswerOther:
+            return BTFolderAnswerOnlyFile;
+        case BTAnswerCancel:
+            break;
+    }
+    return BTFolderAnswerCancel;
+}
+
 - (BTPartsAnswer)task:(BTTask *)task askForParts:(NSArray *)parts
 {
     if (_installsMissing) {

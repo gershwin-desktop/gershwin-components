@@ -13,6 +13,7 @@
 #import "BTCatalogStore.h"
 #import "BTFontRules.h"
 #import "BTLayeredStore.h"
+#import "BTProgramNeighbors.h"
 #import "BTTestedPrograms.h"
 
 static NSError *errorWithText(NSString *text)
@@ -457,6 +458,12 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     if (_path != nil && ![BTInstallation checkFileAtPath:_path error:error]) {
         return nil;
     }
+    BTProgramNeighbors *neighbors = _path == nil ? nil : [BTProgramNeighbors neighborsOfProgramAtPath:_path];
+    BTFolderAnswer answer = neighbors == nil ? BTFolderAnswerOnlyFile : [_delegate task:self askForFolder:neighbors];
+    if (answer == BTFolderAnswerCancel) {
+        *error = cancellation();
+        return nil;
+    }
     BTCatalogStore *list = [[[BTCatalogStore alloc] initWithDirectory:[BTCatalogStore defaultDirectory]] autorelease];
     if (![self checkComputerWithError:error] || (_path == nil && ![self findInstallerInList:list error:error])) {
         return nil;
@@ -467,8 +474,12 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     }
     BTInstallation *installation = nil;
     if (_path != nil) {
-        installation = [[[BTInstallation alloc] initWithPath:_path store:store
+        BOOL isWhole = answer == BTFolderAnswerWhole;
+        installation = [[[BTInstallation alloc] initWithPath:isWhole ? [neighbors folder] : _path store:store
                                                 launcherPath:launcher] autorelease];
+        if (isWhole) {
+            [installation setPathInside:[_path lastPathComponent]];
+        }
         if (_isSilent) {
             [installation setSilentArguments:
                 [BTInstaller silentArgumentsForType:[BTInstallation installerTypeOfFileAtPath:_path]]];

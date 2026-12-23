@@ -12,6 +12,7 @@
 @class BTCatalogStore;
 @class BTInstaller;
 @class BTManifest;
+@class BTProgramNeighbors;
 @class BTTask;
 
 typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
@@ -19,6 +20,12 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
     BTUnexpectedFileRefuse,
     BTUnexpectedFileCancel,
     BTUnexpectedFileInstall
+};
+
+typedef NS_ENUM(NSInteger, BTFolderAnswer) {
+    BTFolderAnswerCancel,
+    BTFolderAnswerWhole,
+    BTFolderAnswerOnlyFile
 };
 
 /**
@@ -50,6 +57,8 @@ typedef NS_ENUM(NSInteger, BTUnexpectedFileAnswer) {
  * for all users; YES to install it for this person only.
  */
 - (BOOL)taskMayInstallForThisUserOnly:(BTTask *)task;
+/** Whether the program needs the folder it lies in; asked before anything else. */
+- (BTFolderAnswer)task:(BTTask *)task askForFolder:(BTProgramNeighbors *)neighbors;
 /** Which parts of Windows (BTPartMatch objects) to install. */
 - (BTPartsAnswer)task:(BTTask *)task askForParts:(NSArray *)parts;
 /** One of these BTProgramChoice objects, the likely one first; nil cancels. */

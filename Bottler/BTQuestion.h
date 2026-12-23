@@ -7,6 +7,7 @@
 #import <Foundation/Foundation.h>
 #import "BTDownloadSize.h"
 #import "BTInstallation.h"
+#import "BTProgramNeighbors.h"
 
 typedef NS_ENUM(NSInteger, BTAnswer) {
     /** The button on the right, also with Return. */
@@ -52,6 +53,8 @@ typedef NS_ENUM(NSInteger, BTAnswer) {
 /** The default installs it for this person, without the administrator. */
 + (instancetype)administratorQuestion;
 + (instancetype)failedProgramQuestionForName:(NSString *)name;
+/** Whether the program needs the folder it lies in; the other button takes the file alone. */
++ (instancetype)folderQuestionForFile:(NSString *)fileName neighbors:(BTProgramNeighbors *)neighbors;
 /** Whether to install these BTPartMatch objects; the other button skips them. */
 + (instancetype)questionForParts:(NSArray *)parts name:(NSString *)name;
 /** Which of these BTProgramChoice objects to open. */
