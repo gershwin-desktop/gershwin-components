@@ -2509,6 +2509,12 @@ static void ALSAForgetReads(void)
         i = [self jackSelectedIndexInDevices:cachedInputDevices
             cardKey:[raw objectForKey:JackSettingInputCard]
             alsaDefault:[raw objectForKey:JackSettingALSAInput]];
+        if (i == NSNotFound) {
+            // The chosen card is unplugged: the supervisor records the ALSA
+            // input then, so the input controls must act on it too.
+            i = [self jackSelectedIndexInDevices:cachedInputDevices cardKey:nil
+                alsaDefault:[raw objectForKey:JackSettingALSAInput]];
+        }
         if (i != NSNotFound) {
             [self adoptDefaultInputIdentifier:[[cachedInputDevices objectAtIndex:i] identifier]];
         }

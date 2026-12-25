@@ -76,18 +76,15 @@
 }
 
 /* Read from the preferences' own file: asking a sound backend probes every
-   output device and held back the start cue for more than a second.  ALSA's
-   "default" alone is not enough, because with JACK running it records from
-   a stand-in card, often a silent one, while JACK's card is unplugged. */
+   output device and held back the start cue for more than a second.  With
+   JACK on only "default" works: JACK holds the device it records from,
+   the stand-in for an unplugged card too, so opening that one fails. */
 - (NSString *)linuxDeviceForSoundSettings:(NSDictionary *)settings
                            cardsDirectory:(NSString *)cardsDirectory
 {
     NSFileManager *fm = [NSFileManager defaultManager];
-    NSString *jackCard = [settings objectForKey:@"JackInputCard"];
 
-    if ([[settings objectForKey:@"UseJack"] boolValue] && [jackCard length] &&
-        [fm fileExistsAtPath:
-            [cardsDirectory stringByAppendingPathComponent:jackCard]])
+    if ([[settings objectForKey:@"UseJack"] boolValue])
         return @"default";
 
     /* "<card id>.<device>" */

@@ -1124,6 +1124,41 @@ static void testAsoundrcFollowsRouting(void)
        && [asoundrc(e) isEqual: @"# mine\n"], "stop: block gone before jackd's SIGTERM, file restored");
 }
 
+static void testInputStandIn(void)
+{
+  /* the chosen JACK mic is unplugged: the ALSA input (a second PCM of the
+     clock card), not the clock device's own capture, is recorded */
+  FakeEnv *e = [[FakeEnv new] autorelease];
+  NSArray *internal = card(0, @"PCH", [NSArray arrayWithObjects: @"pcm0p", @"pcm0c", @"pcm6c", nil]);
+  writeCards(e, [NSArray arrayWithObject: internal]);
+  e->autoUp = YES;
+  NSMutableDictionary *sel = [NSMutableDictionary dictionaryWithDictionary: on()];
+  [sel setObject: @"Microphone" forKey: JackSettingInputCard];
+  setSettings(e, sel);
+  /* the ALSA default is read only to JackSupport: written directly */
+  NSString *plist = [e settingsPath];
+  NSMutableDictionary *raw = [NSMutableDictionary dictionaryWithContentsOfFile: plist];
+  [raw setObject: @"PCH.6" forKey: JackSettingALSAInput];
+  [raw writeToFile: plist atomically: YES];
+  JackSupervisor *s = [[[JackSupervisor alloc] initWithEnvironment: e] autorelease];
+  [s start];
+  tickFor(s, e, 2);
+  PASS(launchesOf(e, @"alsa_in") == 1
+       && [[[lastLaunch(e, @"alsa_in") objectForKey: @"args"] componentsJoinedByString: @" "]
+             rangeOfString: @"hw:CARD=PCH,DEV=6"].location != NSNotFound,
+       "the ALSA input is bridged while the JACK mic is absent");
+  PASS_EQUAL([[s statusDictionary] objectForKey: JackStatusRoutedInputCard], @"PCH_6", "routed to the stand-in");
+  NSString *note = [[s statusDictionary] objectForKey: JackStatusMessage];
+  PASS([note rangeOfString: @"Microphone is not present"].location != NSNotFound, "the absence is still reported");
+
+  /* plugged in again: the chosen mic takes over */
+  writeCards(e, [NSArray arrayWithObjects: internal,
+    card(2, @"Microphone", [NSArray arrayWithObject: @"pcm0c"]), nil]);
+  tickFor(s, e, 3);
+  PASS_EQUAL([[s statusDictionary] objectForKey: JackStatusRoutedInputCard], @"Microphone", "back to the mic");
+  [s stop];
+}
+
 static void testBridgeHealth(void)
 {
   FakeEnv *e = [[FakeEnv new] autorelease];
@@ -1391,6 +1426,7 @@ int main(void)
   testSelectionPolicy();
   testFallbackChain();
   testAsoundrcFollowsRouting();
+  testInputStandIn();
   testBridgeHealth();
   testClockDeviceReturns();
   [arp release];
