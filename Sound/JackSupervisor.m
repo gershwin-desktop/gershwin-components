@@ -1114,17 +1114,20 @@ static NSString *argumentAfter(NSArray *argv, NSString *flag)
     [self setState:JackStateFailed message:[NSString stringWithFormat:@"%@; retrying", why]];
 }
 
-// The present device the user selected for a direction ("playback" or
-// "capture"); *selection names the selection, present or not (nil: none).
+// The present device to use for a direction ("playback" or "capture");
+// *selection names the user's selection, present or not (nil: none).
 - (NSDictionary *)selectedDevice:(NSString *)direction inDevices:(NSDictionary *)devices
                        selection:(NSString **)selection
 {
-    BOOL playback = [direction isEqualToString:@"playback"];
+    if ([direction isEqualToString:@"capture"]) {
+        return [JackSupport inputDeviceInDevices:[devices objectForKey:direction]
+                                        jackCard:[settings objectForKey:JackSettingInputCard]
+                                     alsaDefault:[settings objectForKey:JackSettingALSAInput]
+                                       selection:selection];
+    }
     return [JackSupport selectedDeviceInDevices:[devices objectForKey:direction]
-                                       jackCard:[settings objectForKey:playback ? JackSettingOutputCard
-                                                                                : JackSettingInputCard]
-                                    alsaDefault:[settings objectForKey:playback ? JackSettingALSAOutput
-                                                                                : JackSettingALSAInput]
+                                       jackCard:[settings objectForKey:JackSettingOutputCard]
+                                    alsaDefault:[settings objectForKey:JackSettingALSAOutput]
                                       selection:selection];
 }
 
@@ -1736,13 +1739,18 @@ static BOOL clientHasPorts(NSArray *ports, NSString *client, BOOL playback)
 - (NSString *)clientForDevice:(NSDictionary *)device selection:(NSString *)selection
                     direction:(NSString *)direction problem:(NSString **)problem
 {
+    BOOL playback = [direction isEqualToString:@"playback"];
+    NSString *card = [settings objectForKey:playback ? JackSettingOutputCard : JackSettingInputCard];
+    BOOL standIn = device != nil && card != nil
+        && ![card isEqualToString:[device objectForKey:JackDeviceCardId]];
+    // Unplugged: the setting stays, so the device is used again once it is back.
+    if (standIn || (device == nil && selection != nil)) {
+        NSString *used = standIn ? [device objectForKey:JackDeviceDisplayName] : drivenName;
+        *problem = [NSString stringWithFormat:@"%@ device %@ is not present, using %@",
+                    playback ? @"output" : @"input", selection,
+                    used ? used : @"the device JACK runs on"];
+    }
     if (device == nil) {
-        // Unplugged: the setting stays, so the device is used again once it is back.
-        if (selection != nil) {
-            *problem = [NSString stringWithFormat:@"%@ device %@ is not present, using %@",
-                        [direction isEqualToString:@"playback"] ? @"output" : @"input", selection,
-                        drivenName ? drivenName : @"the device JACK runs on"];
-        }
         return kSystemClient;
     }
     if ([JackSupport isDevice:device clockDevice:serverClock]) return kSystemClient;

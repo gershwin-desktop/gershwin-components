@@ -57,9 +57,8 @@ static void checkLinuxInput(void)
                "the input chosen in the Sound preferences");
     PASS_EQUAL(input(jack, cards), @"default",
                "JACK's input while its card is plugged in");
-    PASS_EQUAL(input(jack, [NSArray arrayWithObject:@"PCH"]),
-               @"plughw:CARD=PCH,DEV=6",
-               "not JACK's stand-in while its card is away");
+    PASS_EQUAL(input(jack, [NSArray arrayWithObject:@"PCH"]), @"default",
+               "JACK holds the stand-in device while its card is away");
     PASS_EQUAL(input(plain, [NSArray array]), @"default",
                "a card that is gone is no choice");
 }

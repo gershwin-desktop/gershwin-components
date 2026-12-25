@@ -16,6 +16,8 @@
 #include <sys/un.h>
 #include <unistd.h>
 #include <string.h>
+#include <locale.h>
+#include <stdlib.h>
 
 #pragma mark Fixtures
 
@@ -744,6 +746,26 @@ static void testSelection(void)
   PASS(d == nil && [sel isEqual: @"PCH.7"], "ALSA default not present: none, named");
 }
 
+static void testInputStandIn(void)
+{
+  NSArray *cap = [NSArray arrayWithObjects:
+    idxDev(@"PCH_0", @"hw:CARD=PCH,DEV=0", 0), idxDev(@"PCH_6", @"hw:CARD=PCH,DEV=6", 0),
+    idxDev(@"USB", @"hw:CARD=USB,DEV=0", 1), nil];
+  NSString *sel = nil;
+  NSDictionary *d = [JackSupport inputDeviceInDevices: cap jackCard: @"Gone" alsaDefault: @"PCH.6"
+                                            selection: &sel];
+  PASS_EQUAL([d objectForKey: JackDeviceCardId], @"PCH_6", "unplugged JACK input: the ALSA input stands in");
+  PASS_EQUAL(sel, @"Gone", "the selection stays the missing card");
+  d = [JackSupport inputDeviceInDevices: cap jackCard: @"USB" alsaDefault: @"PCH.6" selection: &sel];
+  PASS_EQUAL([d objectForKey: JackDeviceCardId], @"USB", "present JACK input wins");
+  d = [JackSupport inputDeviceInDevices: cap jackCard: @"Gone" alsaDefault: @"Other.0" selection: &sel];
+  PASS(d == nil && [sel isEqual: @"Gone"], "ALSA input absent too: none");
+  d = [JackSupport inputDeviceInDevices: cap jackCard: @"Gone" alsaDefault: nil selection: &sel];
+  PASS(d == nil && [sel isEqual: @"Gone"], "no ALSA input: none");
+  d = [JackSupport inputDeviceInDevices: cap jackCard: nil alsaDefault: @"PCH.6" selection: &sel];
+  PASS_EQUAL([d objectForKey: JackDeviceCardId], @"PCH_6", "no JACK input: the ALSA input");
+}
+
 static void testSettings(void)
 {
   NSString *dir = [NSString stringWithFormat: @"%@/gwjacktest.%d",
@@ -874,9 +896,36 @@ static void testServerProbe(void)
 }
 #endif
 
+#ifdef __linux__
+static BOOL messagesMapped(void)
+{
+  NSString *maps = [NSString stringWithContentsOfFile: @"/proc/self/maps"];
+  return [maps rangeOfString: @"/de/LC_MESSAGES/libc.mo"].location != NSNotFound;
+}
+
+/* libjack cancels its threads asynchronously; one cancelled inside the first
+   strerror() keeps the gettext lock for good and hangs whoever translates
+   next.  So the C library's messages must be loaded before libjack is. */
+static void testMessagesLoadedBeforeLibjack(void)
+{
+  setenv("LANGUAGE", "de", 1);
+  if (setlocale(LC_MESSAGES, "de_DE.UTF-8") == NULL || messagesMapped()
+      || access("/usr/share/locale/de/LC_MESSAGES/libc.mo", R_OK) != 0)
+    {
+      printf("SKIPPED: no German C library messages to load\n");
+      return;
+    }
+  [JackConnection isLibraryAvailable];
+  PASS(messagesMapped(), "the C library's messages are loaded before libjack can use them");
+}
+#endif
+
 int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
+#ifdef __linux__
+  testMessagesLoadedBeforeLibjack();
+#endif
   testJackdArguments();
   testClockDevice();
   testBridges();
@@ -890,6 +939,7 @@ int main(void)
   testSettings();
   testIsClockDevice();
   testSelection();
+  testInputStandIn();
 #ifdef __linux__
   testServerProbe();
 #endif

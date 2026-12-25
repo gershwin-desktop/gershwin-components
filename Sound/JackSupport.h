@@ -148,6 +148,15 @@ extern NSString * const JackDeviceDisplayName;
                               alsaDefault:(NSString *)alsaDefault
                                 selection:(NSString **)selection;
 
+/* The capture side of the above.  An unplugged jackCard is stood in for by
+   the ALSA input, while *selection still names jackCard: without that JACK
+   records the clock device's own analog input, which is silent on laptops
+   whose built-in microphone is a separate PCM. */
++ (NSDictionary *)inputDeviceInDevices:(NSArray *)devices
+                              jackCard:(NSString *)jackCard
+                           alsaDefault:(NSString *)alsaDefault
+                             selection:(NSString **)selection;
+
 + (NSString *)bridgeClientNameForCardId:(NSString *)cardId
                               direction:(NSString *)direction;
 /* playback / capture: the devices to bridge (JackDevice* keys); the

@@ -16,6 +16,7 @@
 #include <stdarg.h>
 #ifdef __linux__
 #include <dlfcn.h>
+#include <libintl.h>
 #include <pthread.h>
 #endif
 
@@ -179,6 +180,11 @@ static void quietJackLog(const char *message) { (void)message; }
 
 static void loadJackAPI(void)
 {
+    /* libjack cancels its threads asynchronously.  One cancelled while its
+       strerror() loads the translations keeps the C library's lock for good,
+       and the next translated message hangs Menu's main thread.  Asking for a
+       message no catalog has loads every candidate before any such thread. */
+    (void)dgettext("libc", "gershwin: in no catalog");
     void *lib = dlopen("libjack.so.0", RTLD_NOW | RTLD_LOCAL);
     if (lib == NULL) return;
 
@@ -913,6 +919,20 @@ static NSString *procRead(NSString *path, NSUInteger limit, NSData **raw)
         if (deviceIsClock(d, card, dev)) return d;
     }
     return nil;
+}
+
++ (NSDictionary *)inputDeviceInDevices:(NSArray *)devices
+                              jackCard:(NSString *)jackCard
+                           alsaDefault:(NSString *)alsaDefault
+                             selection:(NSString **)selection
+{
+    NSDictionary *device = [self selectedDeviceInDevices:devices jackCard:jackCard
+                                             alsaDefault:alsaDefault selection:selection];
+    if (device == nil && jackCard != nil) {
+        device = [self selectedDeviceInDevices:devices jackCard:nil
+                                   alsaDefault:alsaDefault selection:NULL];
+    }
+    return device;
 }
 
 + (NSDictionary *)bridgePlanForPlaybackDevices:(NSArray *)playback

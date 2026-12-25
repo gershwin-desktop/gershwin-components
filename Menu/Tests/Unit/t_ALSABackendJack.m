@@ -203,6 +203,21 @@ static void testUnsetSelectionFollowsAlsaDefault(void)
   [b syncSelectionWithJackMode];
   PASS_EQUAL([[b defaultOutputDevice] stableDeviceId], [[outs objectAtIndex: 0] stableDeviceId],
              "nothing set: the first present device");
+
+  NSArray *ins = [b inputDevices];
+  if ([ins count] == 0)
+    {
+      printf("SKIPPED: no ALSA input device on this machine\n");
+    }
+  else
+    {
+      AudioDevice *in = [ins lastObject];
+      writePlist([NSDictionary dictionaryWithObjectsAndKeys: @YES, @"UseJack",
+        @"Gone", @"JackInputCard", [in stableDeviceId], @"defaultInput", nil]);
+      [b syncSelectionWithJackMode];
+      PASS_EQUAL([[b defaultInputDevice] stableDeviceId], [in stableDeviceId],
+                 "JackInputCard unplugged: the ALSA input stands in");
+    }
   [b release];
 }
 
