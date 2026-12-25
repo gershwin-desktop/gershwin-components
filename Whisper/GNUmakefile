@@ -71,6 +71,7 @@ Whisper_HEADER_FILES = \
 	WRecordButton.h \
 	WAudioLoader.h \
 	WCapture.h \
+	WAudioSystem.h \
 	WDictationMachine.h \
 	WDictationViewState.h \
 	WKeyRepeatFilter.h \
@@ -81,6 +82,7 @@ Whisper_HEADER_FILES = \
 #
 Whisper_OBJC_FILES = \
 	WhisperController.m \
+	WAudioSystem.m \
 	WRecordButton.m \
 	WDictationMachine.m \
 	WDictationViewState.m \

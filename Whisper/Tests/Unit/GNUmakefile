@@ -17,7 +17,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_WDictationMachine t_WDictationViewState t_WKeyRepeatFilter
+TEST_TOOL_NAME = t_WDictationMachine t_WDictationViewState t_WKeyRepeatFilter t_WAudioSystem
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_INCLUDE_DIRS += -I../..
@@ -27,6 +27,7 @@ t_WDictationMachine_OBJC_FILES = t_WDictationMachine.m ../../WDictationMachine.m
 t_WDictationViewState_OBJC_FILES = t_WDictationViewState.m \
 	../../WDictationViewState.m ../../WDictationMachine.m
 t_WKeyRepeatFilter_OBJC_FILES = t_WKeyRepeatFilter.m ../../WKeyRepeatFilter.m
+t_WAudioSystem_OBJC_FILES = t_WAudioSystem.m ../../WAudioSystem.m
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make
 
