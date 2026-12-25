@@ -665,3 +665,7 @@
 
 /* SCScanWindow.m */
 "The scanner reads both sides of each page at once." = "The scanner reads both sides of each page at once.";
+"E-Mail" = "E-Mail";
+"E-Mail Pages" = "E-Mail Pages";
+"Save the pages and send them in a new message." = "Save the pages and send them in a new message.";
+"Mail could not be opened." = "Mail could not be opened.";

@@ -18,6 +18,7 @@
 #import "SCSaver.h"
 #import "SCTwoSidedScan.h"
 #import "SCWorkspace.h"
+#import "SCMail.h"
 #import "SCTextRecognizer.h"
 #import "SCSoftwareInstaller.h"
 #import "SCLanguageGuess.h"
@@ -104,6 +105,7 @@ SCPageSizes(void)
   NSImageView *_pageImageView;
   NSPopUpButton *_formatPopUp;
   NSButton *_saveButton;
+  NSButton *_mailButton;
   NSButton *_discardButton;
   BOOL _saving;
   /* Lists this computer on the printer's panel while the window is open */
@@ -114,6 +116,8 @@ SCPageSizes(void)
   BOOL _suggestingLanguage;
   /* Shown in the file viewer by "Show Saved File" */
   NSString *_lastSavedPath;
+  NSArray *_lastSavedPaths;
+  BOOL _mailAfterSave;
   NSScrollView *_previewScroll;
   SCPreviewView *_preview;
   NSTextField *_status;
@@ -328,12 +332,13 @@ SCPageSizes(void)
   [content addSubview: _status];
 }
 
-/* The pages, then "Save as" right above Save and Discard: the column is the document */
+/* The pages, then "Save as" right above what saves, mails or discards them: the
+ * column is the document */
 - (void) buildPageColumnAtX: (CGFloat)x y: (CGFloat)y height: (CGFloat)h
 {
   NSView *content = [[self window] contentView];
   CGFloat top = y + h;
-  CGFloat buttonsTop = y + 2 * METRICS_BUTTON_HEIGHT + METRICS_SPACE_8;
+  CGFloat buttonsTop = y + 3 * METRICS_BUTTON_HEIGHT + 2 * METRICS_SPACE_8;
   CGFloat formatY = buttonsTop + METRICS_SPACE_8;
   NSTextField *label;
   NSScrollView *scroll;
@@ -386,7 +391,7 @@ SCPageSizes(void)
   [_pageList reload];
 
   _saveButton = [[NSButton alloc]
-                  initWithFrame: NSMakeRect(x, y + METRICS_BUTTON_HEIGHT + METRICS_SPACE_8,
+                  initWithFrame: NSMakeRect(x, y + 2 * (METRICS_BUTTON_HEIGHT + METRICS_SPACE_8),
                                             SCPagesWidth, METRICS_BUTTON_HEIGHT)];
   [_saveButton setTitle: NSLocalizedString(@"Save", nil)];
   [_saveButton setBezelStyle: NSRoundedBezelStyle];
@@ -394,6 +399,17 @@ SCPageSizes(void)
   [_saveButton setAction: @selector(savePages:)];
   [_saveButton setAutoresizingMask: NSViewMinXMargin | NSViewMaxYMargin];
   [content addSubview: _saveButton];
+
+  _mailButton = [[NSButton alloc]
+                  initWithFrame: NSMakeRect(x, y + METRICS_BUTTON_HEIGHT + METRICS_SPACE_8,
+                                            SCPagesWidth, METRICS_BUTTON_HEIGHT)];
+  [_mailButton setTitle: NSLocalizedString(@"E-Mail", nil)];
+  [_mailButton setToolTip: NSLocalizedString(@"Save the pages and send them in a new message.", nil)];
+  [_mailButton setBezelStyle: NSRoundedBezelStyle];
+  [_mailButton setTarget: self];
+  [_mailButton setAction: @selector(emailPages:)];
+  [_mailButton setAutoresizingMask: NSViewMinXMargin | NSViewMaxYMargin];
+  [content addSubview: _mailButton];
 
   _discardButton = [[NSButton alloc]
                      initWithFrame: NSMakeRect(x, y, SCPagesWidth, METRICS_BUTTON_HEIGHT)];
@@ -1284,6 +1300,9 @@ SCPageSizes(void)
     }
   [_saveButton setEnabled: [_pages count] > 0 && !_saving && _sheets == nil];
   [_discardButton setEnabled: [_pages count] > 0 && !_saving && _sheets == nil];
+  /* Without new pages, what was saved last can still be sent */
+  [_mailButton setEnabled: ([_pages count] > 0 || _lastSavedPaths != nil)
+                           && !_saving && _sheets == nil];
   [_saveButton setTitle: [_pages count] > 1
     ? [NSString stringWithFormat: NSLocalizedString(@"Save %lu Pages", nil), (unsigned long)[_pages count]]
     : NSLocalizedString(@"Save", nil)];
@@ -1473,12 +1492,17 @@ SCPageSizes(void)
       return;
     }
   _lastSavedPath = [paths lastObject];
+  _lastSavedPaths = paths;
   [_status setStringValue: ([paths count] == 1)
     ? [NSString stringWithFormat: NSLocalizedString(@"Saved %@ in %@.", nil),
                 [_lastSavedPath lastPathComponent], folder]
     : [NSString stringWithFormat: NSLocalizedString(@"Saved %lu files in %@.", nil),
                 (unsigned long)[paths count], folder]];
-  [self showSavedFile: nil];
+  /* Mail comes to the front then, Workspace must not cover it */
+  if (!_mailAfterSave)
+    {
+      [self showSavedFile: nil];
+    }
 }
 
 - (void) showSavedFile: (id)sender
@@ -2125,6 +2149,7 @@ SCPageSizes(void)
       _saving = NO;
       if (paths == nil)
         {
+          _mailAfterSave = NO;
           [self updateButtons];
           [self showPageCountStatus];
           [self showError: error];
@@ -2137,7 +2162,37 @@ SCPageSizes(void)
       [self showPageAtIndex: 0];
       [self updateButtons];
       /* The status line itself is set by -didSave: */
+      if (_mailAfterSave)
+        {
+          _mailAfterSave = NO;
+          [self mailSavedFiles];
+        }
     }];
+}
+
+- (void) mailSavedFiles
+{
+  if (!SCMailFiles(_lastSavedPaths))
+    {
+      [_status setStringValue: NSLocalizedString(@"Mail could not be opened.", nil)];
+    }
+}
+
+- (void) emailPages: (id)sender
+{
+  if (_saving || _sheets != nil)
+    {
+      return;
+    }
+  if ([_pages count] > 0)
+    {
+      _mailAfterSave = YES;
+      [self savePages: sender];
+    }
+  else if (_lastSavedPaths != nil)
+    {
+      [self mailSavedFiles];
+    }
 }
 
 - (void) discardPages: (id)sender
@@ -2235,6 +2290,10 @@ SCPageSizes(void)
   if (a == @selector(savePages:))
     {
       return [_saveButton isEnabled];
+    }
+  if (a == @selector(emailPages:))
+    {
+      return [_mailButton isEnabled];
     }
   if (a == @selector(deletePage:))
     {

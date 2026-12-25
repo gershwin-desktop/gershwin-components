@@ -28,6 +28,7 @@
 - (void) scan: (id)sender;
 - (void) cancelScan: (id)sender;
 - (void) savePages: (id)sender;
+- (void) emailPages: (id)sender;
 - (void) discardPages: (id)sender;
 - (void) deletePage: (id)sender;
 - (void) movePageUp: (id)sender;
