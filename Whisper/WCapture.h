@@ -15,7 +15,8 @@ typedef struct {
     int    sample_rate;
 } WCaptureData;
 
-void   *wcapture_start(int sample_rate, const char *alsa_device);
+void   *wcapture_start(int sample_rate, const char *format,
+                       const char *device);
 WCaptureData *wcapture_stop(void *capture);
 void    wcapture_cancel(void *capture);
 void    wcapture_free_data(WCaptureData *data);

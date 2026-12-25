@@ -10,8 +10,10 @@
 #import "WAppearance.h"
 #import "WAudioLoader.h"
 #import "WCapture.h"
-#import "ALSABackend.h"
+#import "WAudioSystem.h"
+#if defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__)
 #import "OSSBackend.h"
+#endif
 
 #import <AppKit/NSApplication.h>
 #import <AppKit/NSWindow.h>
@@ -204,6 +206,7 @@ static BOOL isBlankSegmentText(const char *text)
 
 @interface WhisperController ()
 - (NSString *)ensureModelLoaded;
+- (void)preloadModel;
 - (void)unloadModel;
 - (NSString *)modelDirPath;
 - (NSString *)captureDevicePath;
@@ -235,57 +238,41 @@ static BOOL isBlankSegmentText(const char *text)
     return nil;
 }
 
+/* The players return only when the sound has ended, so this runs off the
+   main thread: the window must show the recording while the cue sounds. */
+- (void)playSubmarineSoundThread
+{
+    NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+    [self playSubmarineSound];
+    [pool drain];
+}
+
 - (void)playSubmarineSound
 {
-    NSString *path = @"/System/Library/Sounds/Submarine.wav";
-    NSString *aplayer = [self findTool:@"aplay"];
-    NSString *audioplayer = [self findTool:@"audioplay"];
-    NSString *paplayer = [self findTool:@"paplay"];
+    WAudioSystem *audio = [WAudioSystem currentSystem];
+    NSString *player = [self findTool:[audio playerName]];
+    if (!player) {
+        NSLog(@"playSubmarineSound: no %@ to play the cue with",
+              [audio playerName]);
+        return;
+    }
 
     NSMutableDictionary *cEnv = [[[[NSProcessInfo processInfo] environment] mutableCopy] autorelease];
     [cEnv setObject:@"C" forKey:@"LC_ALL"];
 
-    // Try each player: aplay, audioplay, paplay
-    NSString *players[3] = { aplayer, audioplayer, paplayer };
-    NSArray *args[3] = {
-        @[@"-q", path],
-        @[path],
-        @[path]
-    };
-    for (int i = 0; i < 3; i++) {
-        if (!players[i]) continue;
-        NSLog(@"playSubmarineSound: trying %@", players[i]);
-        NSTask *t = [[NSTask alloc] init];
-        [t setLaunchPath:players[i]];
-        [t setArguments:args[i]];
-        [t setEnvironment:cEnv];
-        @try {
-            [t launch];
-            [t waitUntilExit];
-            if ([t terminationStatus] == 0) {
-                NSLog(@"playSubmarineSound: succeeded with %@", players[i]);
-                [t release];
-                return;
-            }
-            NSLog(@"playSubmarineSound: %@ failed status=%d",
-                  players[i], [t terminationStatus]);
-        } @catch (NSException *e) {
-            NSLog(@"playSubmarineSound: %@ threw %@", players[i], e);
-        }
-        [t release];
-    }
-    // Last resort: raw OSS - cat WAV to /dev/dsp
-    NSLog(@"playSubmarineSound: trying cat > /dev/dsp");
     NSTask *t = [[NSTask alloc] init];
-    [t setLaunchPath:@"/bin/sh"];
-    [t setArguments:@[@"-c", [NSString stringWithFormat:@"cat '%@' > /dev/dsp 2>/dev/null", path]]];
+    [t setLaunchPath:player];
+    [t setArguments:[audio playerArgumentsForFile:
+                              @"/System/Library/Sounds/Submarine.wav"]];
     [t setEnvironment:cEnv];
     @try {
         [t launch];
         [t waitUntilExit];
-        NSLog(@"playSubmarineSound: cat > /dev/dsp exit=%d", [t terminationStatus]);
+        if ([t terminationStatus] != 0)
+            NSLog(@"playSubmarineSound: %@ failed status=%d",
+                  player, [t terminationStatus]);
     } @catch (NSException *e) {
-        NSLog(@"playSubmarineSound: cat > /dev/dsp threw %@", e);
+        NSLog(@"playSubmarineSound: %@ threw %@", player, e);
     }
     [t release];
 }
@@ -1183,7 +1170,10 @@ static const unsigned long long modelMinSizes[] = {
 
     NSString *devPath = [self captureDevicePath];
     NSLog(@"startCapture: device %@", devPath);
-    captureHandle = wcapture_start(16000, [devPath UTF8String]);
+    captureHandle = devPath
+        ? wcapture_start(16000, [[WAudioSystem currentSystem] captureFormat],
+                         [devPath UTF8String])
+        : NULL;
     if (!captureHandle) {
         [self fireEvent:WDEventCaptureFailed generation:gen
                  detail:@"No microphone available"];
@@ -1193,7 +1183,8 @@ static const unsigned long long modelMinSizes[] = {
     /* The microphone is really open now: from here the recording can
        produce audio, so Player has to be quiet from here on. */
     [self pausePlayerForRecording];
-    [self playSubmarineSound];
+    [self performSelectorInBackground:@selector(playSubmarineSoundThread)
+                           withObject:nil];
     copyDefaultConsumed = NO;
     [typedText release]; typedText = nil;
 
@@ -1259,7 +1250,8 @@ static const unsigned long long modelMinSizes[] = {
 
     WCaptureData *capData = wcapture_stop(captureHandle);
     captureHandle = NULL;
-    [self playSubmarineSound];
+    [self performSelectorInBackground:@selector(playSubmarineSoundThread)
+                           withObject:nil];
 
     /* The cue has sounded on its own: let Player carry on again if it
        was us who paused it. */
@@ -1298,7 +1290,8 @@ static const unsigned long long modelMinSizes[] = {
     if (captureHandle) {
         wcapture_cancel(captureHandle);
         captureHandle = NULL;
-        [self playSubmarineSound];
+        [self performSelectorInBackground:@selector(playSubmarineSoundThread)
+                               withObject:nil];
     }
     [self resumePlayerIfPaused];
 }
@@ -2389,14 +2382,29 @@ static const unsigned long long modelMinSizes[] = {
     // No positioning - let the WM cascade it.
     [mainWindow makeKeyAndOrderFront:self];
     [NSApp activateIgnoringOtherApps:YES];
+    /* After the window is up, so it is not held back by the load. */
+    [self performSelector:@selector(preloadModel) withObject:nil afterDelay:0];
+}
+
+/* Loaded ahead of the first take, which would otherwise wait for it before
+   the start cue.  Only a complete model: a missing or downloading one is
+   the download's business, and a failure shows up when recording starts. */
+- (void)preloadModel
+{
+    NSString *name = [[NSUserDefaults standardUserDefaults]
+        stringForKey:@"LastModel"];
+    if ([machine state] != WDStateReady || !name || ![self modelExists:name])
+        return;
+    NSString *why = [self ensureModelLoaded];
+    if (why)
+        NSLog(@"preloadModel: %@", why);
 }
 
 #pragma mark - Capture device
 
 /* The device the microphone is opened on: the CaptureDevice default when
    the user named one (an ALSA PCM or an OSS device path), else the input
-   the Sound preferences chose.  nil lets the capture use the system's
-   default input. */
+   the Sound preferences chose. */
 - (NSString *)captureDevicePath
 {
     NSString *chosen = [[NSUserDefaults standardUserDefaults]
@@ -2404,40 +2412,20 @@ static const unsigned long long modelMinSizes[] = {
     if ([chosen length] > 0)
         return chosen;
 
-    NSString *devPath = nil;
-    BOOL found = NO;
+    NSDictionary *sound = [NSDictionary dictionaryWithContentsOfFile:
+        [NSHomeDirectory() stringByAppendingPathComponent:
+            @".config/gershwin/sound-defaults.plist"]];
+    NSString *devPath = [[WAudioSystem currentSystem]
+        captureDeviceForSoundSettings:sound cardsDirectory:@"/proc/asound"];
+    if (devPath)
+        return devPath;
 
-#if defined(__FreeBSD__) || defined(__DragonFly__) || defined(__OpenBSD__) || defined(__NetBSD__)
+#if defined(__FreeBSD__) || defined(__DragonFly__) || defined(__NetBSD__)
     OSSBackend *oss = [[OSSBackend alloc] init];
-    if ([oss isAvailable]) {
-        found = YES;
-        AudioDevice *dev = [oss defaultInputDevice];
-        if (dev)
-            devPath = [NSString stringWithFormat:@"/dev/dsp%d", [dev cardIndex]];
-    }
+    AudioDevice *dev = [oss isAvailable] ? [oss defaultInputDevice] : nil;
+    if (dev)
+        devPath = [NSString stringWithFormat:@"/dev/dsp%d", [dev cardIndex]];
     [oss release];
-#endif
-    if (!found) {
-        ALSABackend *alsa = [[ALSABackend alloc] init];
-        if ([alsa isAvailable]) {
-            found = YES;
-            AudioDevice *dev = [alsa defaultInputDevice];
-            if (dev)
-                devPath = [NSString stringWithFormat:@"plughw:%d,%d",
-                                    [dev cardIndex], [dev deviceIndex]];
-        }
-        [alsa release];
-    }
-#if !defined(__FreeBSD__) && !defined(__DragonFly__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
-    if (!found) {
-        OSSBackend *oss = [[OSSBackend alloc] init];
-        if ([oss isAvailable]) {
-            AudioDevice *dev = [oss defaultInputDevice];
-            if (dev)
-                devPath = [NSString stringWithFormat:@"/dev/dsp%d", [dev cardIndex]];
-        }
-        [oss release];
-    }
 #endif
     return devPath;
 }

@@ -3,7 +3,7 @@
  *
  * SPDX-License-Identifier: BSD-2-Clause
  *
- * Audio capture using ffmpeg via pipe (cross-platform ALSA/OSS/Pulse).
+ * Audio capture using ffmpeg via pipe (ALSA, OSS, sndio).
  */
 
 #include "WCapture.h"
@@ -85,7 +85,8 @@ static void *reader_thread(void *arg)
     return NULL;
 }
 
-void *wcapture_start(int sample_rate, const char *device)
+void *wcapture_start(int sample_rate, const char *format,
+                     const char *device)
 {
     WCapture *cap = calloc(1, sizeof(WCapture));
     if (!cap) return NULL;
@@ -119,7 +120,7 @@ void *wcapture_start(int sample_rate, const char *device)
         snprintf(rate_str, sizeof(rate_str), "%d", sample_rate);
 
         // Build ffmpeg command
-        // ffmpeg -f alsa -i <device> -ar <rate> -ac 1 -f f32le - 2>/dev/null
+        // ffmpeg -f <format> -i <device> -ar <rate> -ac 1 -f f32le - 2>/dev/null
         char *argv[16];
         int ai = 0;
         argv[ai++] = "ffmpeg";
@@ -127,15 +128,10 @@ void *wcapture_start(int sample_rate, const char *device)
         argv[ai++] = "-loglevel";
         argv[ai++] = "error";
 
-        // Determine audio input format
-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
-        argv[ai++] = "-f"; argv[ai++] = "oss";
-#else
-        argv[ai++] = "-f"; argv[ai++] = "alsa";
-#endif
+        argv[ai++] = "-f"; argv[ai++] = (char *)format;
 
         argv[ai++] = "-i";
-        argv[ai++] = (char *)(device ? device : "default");
+        argv[ai++] = (char *)device;
         argv[ai++] = "-ar";  argv[ai++] = rate_str;
         argv[ai++] = "-ac";  argv[ai++] = "1";
         argv[ai++] = "-f";   argv[ai++] = "f32le";
@@ -150,7 +146,7 @@ void *wcapture_start(int sample_rate, const char *device)
     cap->fd = pfd[0];
     pthread_create(&cap->thread, NULL, reader_thread, cap);
     fprintf(stderr, "[WCapture] started ffmpeg (pid=%d, rate=%d, device=%s)\n",
-            cap->pid, sample_rate, device ? device : "default");
+            cap->pid, sample_rate, device);
     log_counter = 0;
     return cap;
 }
