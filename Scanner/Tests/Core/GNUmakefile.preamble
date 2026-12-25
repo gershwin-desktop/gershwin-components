@@ -23,6 +23,9 @@ ADDITIONAL_CPPFLAGS += $(shell pkg-config --cflags cairo libtiff-4)
 t_TextRecognizer_OBJC_FILES += ../../SCLanguageGuess.m ../../SCTextRecognizer.m ../../SCImageWriter.m ../../SCFax.m ../../SCPDFWriter.m
 t_TextRecognizer_TOOL_LIBS += -lgnustep-gui $(shell pkg-config --libs cairo libtiff-4 icu-uc) -lz
 
+../../SCTwoSidedScan.m_FILE_FLAGS += -fobjc-arc
+t_TwoSidedScan_OBJC_FILES += ../../SCTwoSidedScan.m
+
 ../../SCPermissionCheck.m_FILE_FLAGS += -fobjc-arc
 t_PermissionCheck_OBJC_FILES += ../../SCPermissionCheck.m
 

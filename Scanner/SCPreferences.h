@@ -13,6 +13,7 @@ extern NSString * const SCFileFormatKey;
 extern NSString * const SCJPEGQualityKey;
 extern NSString * const SCPreviewResolutionKey;
 extern NSString * const SCInvertColorsKey;
+extern NSString * const SCTwoSidedKey;
 extern NSString * const SCThresholdKey;
 extern NSString * const SCRecognizeTextKey;
 extern NSString * const SCDeclinedLanguagesKey;

@@ -616,3 +616,51 @@
 /* ./SCOptionControl.m:369 */
 "Gamma" = "Gamma";
 
+
+/* SCScanWindow.m */
+"Scan both sides (semi-manual)" = "Scan both sides (semi-manual)";
+
+/* SCScanWindow.m */
+"For pages printed on both sides: the front sides are scanned first, then you turn the stack over and the back sides are scanned. The pages are put into the right order for you." = "For pages printed on both sides: the front sides are scanned first, then you turn the stack over and the back sides are scanned. The pages are put into the right order for you.";
+
+/* SCScanWindow.m */
+"Scanned front side %lu." = "Scanned front side %lu.";
+
+/* SCScanWindow.m */
+"Scanned back side %lu of %lu." = "Scanned back side %lu of %lu.";
+
+/* SCScanWindow.m */
+"Scanning the back sides was cancelled." = "Scanning the back sides was cancelled.";
+
+/* SCScanWindow.m */
+"Front sides scanned: %lu\n\n1. Take all the pages out of the scanner.\n2. Turn the whole stack over like the page of a book. Do not sort the pages.\n3. Put the stack back into the document feeder, then choose Scan Back Sides." = "Front sides scanned: %lu\n\n1. Take all the pages out of the scanner.\n2. Turn the whole stack over like the page of a book. Do not sort the pages.\n3. Put the stack back into the document feeder, then choose Scan Back Sides.";
+
+/* SCScanWindow.m */
+"Now turn the stack over" = "Now turn the stack over";
+
+/* SCScanWindow.m */
+"Scan Back Sides" = "Scan Back Sides";
+
+/* SCScanWindow.m */
+"Keep Fronts Only" = "Keep Fronts Only";
+
+/* SCScanWindow.m */
+"Front and back sides do not match" = "Front and back sides do not match";
+
+/* SCScanWindow.m */
+"Front sides: %lu, back sides: %lu. Two sheets may have gone through together.\n\nPut the whole stack back into the document feeder the same way as before, then choose Scan Back Sides." = "Front sides: %lu, back sides: %lu. Two sheets may have gone through together.\n\nPut the whole stack back into the document feeder the same way as before, then choose Scan Back Sides.";
+
+/* SCScanWindow.m */
+"Keep All Unsorted" = "Keep All Unsorted";
+
+/* SCScanWindow.m */
+"Both sides scanned: %lu pages in reading order. Choose Save." = "Both sides scanned: %lu pages in reading order. Choose Save.";
+
+/* SCScanWindow.m */
+"Put the pages into the document feeder, then choose Scan. You will be asked to turn them over." = "Put the pages into the document feeder, then choose Scan. You will be asked to turn them over.";
+
+/* SCScanWindow.m */
+"Scan both sides (Duplex)" = "Scan both sides (Duplex)";
+
+/* SCScanWindow.m */
+"The scanner reads both sides of each page at once." = "The scanner reads both sides of each page at once.";

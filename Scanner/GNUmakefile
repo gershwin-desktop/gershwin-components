@@ -45,6 +45,7 @@ Scanner_OBJC_FILES = \
 	SCWSDEventListener.m \
 	SCPanelScanning.m \
 	SCSaver.m \
+	SCTwoSidedScan.m \
 	SCFormView.m \
 	SCOptionControl.m \
 	SCPageListView.m \
@@ -77,6 +78,7 @@ Scanner_HEADER_FILES = \
 	SCWSDEventListener.h \
 	SCPanelScanning.h \
 	SCSaver.h \
+	SCTwoSidedScan.h \
 	SCFormView.h \
 	SCOptionControl.h \
 	SCPageListView.h \
