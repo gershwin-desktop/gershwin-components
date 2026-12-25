@@ -95,6 +95,7 @@
   [self add: NSLocalizedString(@"Cancel Scan", nil) action: @selector(cancelScan:) key: @"." to: m];
   [m addItem: [NSMenuItem separatorItem]];
   [self add: NSLocalizedString(@"Save Pages", nil) action: @selector(savePages:) key: @"s" to: m];
+  [self add: NSLocalizedString(@"E-Mail Pages", nil) action: @selector(emailPages:) key: @"" to: m];
   [self add: NSLocalizedString(@"Discard Pages", nil) action: @selector(discardPages:) key: @"" to: m];
   [m addItem: [NSMenuItem separatorItem]];
   [self add: NSLocalizedString(@"Move Page Up", nil) action: @selector(movePageUp:) key: @"" to: m];
@@ -492,6 +493,7 @@
 - (void) scan: (id)sender { [_scanWindow scan: sender]; }
 - (void) cancelScan: (id)sender { [_scanWindow cancelScan: sender]; }
 - (void) savePages: (id)sender { [_scanWindow savePages: sender]; }
+- (void) emailPages: (id)sender { [_scanWindow emailPages: sender]; }
 - (void) discardPages: (id)sender { [_scanWindow discardPages: sender]; }
 - (void) deletePage: (id)sender { [_scanWindow deletePage: sender]; }
 - (void) movePageUp: (id)sender { [_scanWindow movePageUp: sender]; }

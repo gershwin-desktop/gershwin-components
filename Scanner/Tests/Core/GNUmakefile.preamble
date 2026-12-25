@@ -27,6 +27,10 @@ t_TextRecognizer_TOOL_LIBS += -lgnustep-gui $(shell pkg-config --libs cairo libt
 t_PageDrawing_OBJC_FILES += ../../SCPageListView.m ../../SCImageWriter.m ../../SCFax.m ../../SCPDFWriter.m
 t_PageDrawing_TOOL_LIBS += -lgnustep-gui $(shell pkg-config --libs libtiff-4) -lz
 
+../../SCMail.m_FILE_FLAGS += -fobjc-arc
+t_Mail_OBJC_FILES += ../../SCMail.m
+t_Mail_TOOL_LIBS += -lgnustep-gui
+
 ../../SCTwoSidedScan.m_FILE_FLAGS += -fobjc-arc
 t_TwoSidedScan_OBJC_FILES += ../../SCTwoSidedScan.m
 
