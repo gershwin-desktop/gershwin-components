@@ -14,11 +14,11 @@ the toolkit and call its functions by symbol name. One binary serves both major 
 of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java and Tk.
 
     make
-    make install        # PREFIX defaults to /System/Library/Libraries/appmenu-do
-    export GTK_PATH=/System/Library/Libraries/appmenu-do GTK_MODULES=gtk-appmenu-do
-    export GIO_EXTRA_MODULES=/System/Library/Libraries/appmenu-do/gio/modules
-    export QT_PLUGIN_PATH=/System/Library/Libraries/appmenu-do QT_QPA_PLATFORMTHEME=gad
-    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so:/System/Library/Libraries/appmenu-do/lib/libgad-java.so:/System/Library/Libraries/appmenu-do/lib/libgad-tk.so
+    make install        # PREFIX defaults to /System/Library/Libraries/MenuIntegration
+    export GTK_PATH=/System/Library/Libraries/MenuIntegration GTK_MODULES=gtk-appmenu-do
+    export GIO_EXTRA_MODULES=/System/Library/Libraries/MenuIntegration/gio/modules
+    export QT_PLUGIN_PATH=/System/Library/Libraries/MenuIntegration QT_QPA_PLATFORMTHEME=gad
+    export LD_PRELOAD=/System/Library/Libraries/MenuIntegration/lib/libgad-egui.so:/System/Library/Libraries/MenuIntegration/lib/libgad-java.so:/System/Library/Libraries/MenuIntegration/lib/libgad-tk.so
 
 `QT_QPA_PLATFORMTHEME=gad` only starts the module and then declines to be a theme; Qt goes on with the next name of the list, so put `gad` first and the real theme after it (`gad:kde`, `gad:gtk3`). A theme listed before `gad` is used and stops the search. The session scripts do this.
 

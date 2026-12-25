@@ -9,7 +9,7 @@
 #   Tk 8.6 and 9: LD_PRELOAD=$(PREFIX)/lib/libgad-tk.so
 # The egui, Java and Tk cores also need libxcb; no JDK is needed.
 
-PREFIX ?= /System/Library/Libraries/appmenu-do
+PREFIX ?= /System/Library/Libraries/MenuIntegration
 CC = clang
 GS_FLAGS := $(shell gnustep-config --objc-flags)
 GS_LIBS := $(shell gnustep-config --base-libs)

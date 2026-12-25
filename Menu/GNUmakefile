@@ -403,7 +403,7 @@ custom-install: $(APP_NAME).app
 uninstall:: custom-uninstall
 
 custom-uninstall:
-	@rm -rf $(DESTDIR)/System/Library/Libraries/appmenu-do
+	@rm -rf $(DESTDIR)/System/Library/Libraries/MenuIntegration
 	@if [ -n "$(DESTDIR)" ]; then \
 		echo "Uninstalling $(APP_NAME) from $(DESTDIR)$(INSTALL_APPS_DIR)"; \
 		rm -rf $(DESTDIR)$(INSTALL_APPS_DIR)/$(APP_NAME).app; \
