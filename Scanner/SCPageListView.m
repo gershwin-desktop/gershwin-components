@@ -187,8 +187,10 @@ static const CGFloat SCLabelHeight = 15;
         }
       if (image != nil)
         {
+          /* The view is flipped, the image must not be */
           [image drawInRect: box fromRect: NSZeroRect
-                  operation: NSCompositeSourceOver fraction: 1.0];
+                  operation: NSCompositeSourceOver fraction: 1.0
+             respectFlipped: YES hints: nil];
         }
       else
         {
