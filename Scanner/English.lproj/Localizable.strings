@@ -501,6 +501,7 @@
 
 /* ./SCAppDelegate.m:83 */
 "Show Saved File" = "Show Saved File";
+"Workspace could not show the saved file." = "Workspace could not show the saved file.";
 
 /* ./SCAppDelegate.m:85 */
 "Edit" = "Edit";

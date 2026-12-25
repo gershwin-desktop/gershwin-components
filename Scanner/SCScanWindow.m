@@ -17,6 +17,7 @@
 #import "SCPageListView.h"
 #import "SCSaver.h"
 #import "SCTwoSidedScan.h"
+#import "SCWorkspace.h"
 #import "SCTextRecognizer.h"
 #import "SCSoftwareInstaller.h"
 #import "SCLanguageGuess.h"
@@ -1477,14 +1478,15 @@ SCPageSizes(void)
                 [_lastSavedPath lastPathComponent], folder]
     : [NSString stringWithFormat: NSLocalizedString(@"Saved %lu files in %@.", nil),
                 (unsigned long)[paths count], folder]];
+  [self showSavedFile: nil];
 }
 
 - (void) showSavedFile: (id)sender
 {
-  if (_lastSavedPath != nil)
+  if (_lastSavedPath != nil && !SCShowInWorkspace(@"Workspace", _lastSavedPath))
     {
-      [[NSWorkspace sharedWorkspace] selectFile: _lastSavedPath
-                       inFileViewerRootedAtPath: @""];
+      [_status setStringValue:
+        NSLocalizedString(@"Workspace could not show the saved file.", nil)];
     }
 }
 
