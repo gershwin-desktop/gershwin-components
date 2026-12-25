@@ -16,6 +16,7 @@
 #import "SCPreferences.h"
 #import "SCPageListView.h"
 #import "SCSaver.h"
+#import "SCTwoSidedScan.h"
 #import "SCTextRecognizer.h"
 #import "SCSoftwareInstaller.h"
 #import "SCLanguageGuess.h"
@@ -90,6 +91,11 @@ SCPageSizes(void)
   NSPopUpButton *_modePopUp;
   NSSlider *_threshold;
   NSButton *_recognizeText;
+  NSButton *_twoSided;
+  /* Which two-sided checkbox the form currently has */
+  SCTwoSidedMethod _shownTwoSided;
+  /* Set from the first front side until the pages are in reading order */
+  SCTwoSidedScan *_sheets;
   /* Scanned pages waiting to be saved, in page order */
   NSMutableArray *_pages;
   SCPageListView *_pageList;
@@ -479,6 +485,7 @@ SCPageSizes(void)
 
   _pageSize = [self pageSizePopUp];
   _modePopUp = nil;
+  _shownTwoSided = SCTwoSidedNone;
   pageSizeAdded = (_pageSize == nil);
 
   /* Basic rows in the order of SCBasicOptionNames, not the driver's order */
@@ -520,6 +527,13 @@ SCPageSizes(void)
           [c setDelegate: self];
           [controls addObject: c];
           [basicRows addObject: [c row]];
+          if ([name isEqualToString: @SANE_NAME_SCAN_SOURCE]
+              && [self twoSidedMethod] != SCTwoSidedNone)
+            {
+              _shownTwoSided = [self twoSidedMethod];
+              _twoSided = [self twoSidedCheckbox];
+              [basicRows addObject: [SCFormRow rowWithLabel: @"" control: _twoSided]];
+            }
         }
     }
 
@@ -623,6 +637,12 @@ SCPageSizes(void)
 {
   /* E.g. the source: the feeder has no bed, and no preview */
   [self updateButtons];
+  if ([self twoSidedMethod] != _shownTwoSided
+      || (_shownTwoSided == SCTwoSidedDuplex
+          && ([_twoSided state] == NSOnState) != [self sourceIsDuplex]))
+    {
+      [self optionsDidChange: nil];
+    }
 }
 
 - (void) optionControlDidFail: (NSError *)error
@@ -946,6 +966,95 @@ SCPageSizes(void)
     }
 }
 
+- (NSString *) scanSource
+{
+  id source = [[_scanner optionNamed: @SANE_NAME_SCAN_SOURCE] value];
+
+  return [source isKindOfClass: [NSString class]] ? source : nil;
+}
+
+- (NSArray *) scanSources
+{
+  return [[_scanner optionNamed: @SANE_NAME_SCAN_SOURCE] listValues];
+}
+
+- (SCTwoSidedMethod) twoSidedMethod
+{
+  return [SCTwoSidedScan methodForSource: [self scanSource]
+                            amongSources: [self scanSources]];
+}
+
+- (BOOL) sourceIsDuplex
+{
+  NSString *source = [self scanSource];
+
+  return source != nil
+    && [SCTwoSidedScan duplexSourceAmong: @[source]] != nil;
+}
+
+- (BOOL) scansBothSidesByHand
+{
+  return [self twoSidedMethod] == SCTwoSidedSemiManual
+    && [[NSUserDefaults standardUserDefaults] boolForKey: SCTwoSidedKey];
+}
+
+- (NSButton *) twoSidedCheckbox
+{
+  NSButton *box = [[NSButton alloc] initWithFrame: NSMakeRect(0, 0, 100, 20)];
+  BOOL on;
+
+  [box setButtonType: NSSwitchButton];
+  if ([self twoSidedMethod] == SCTwoSidedDuplex)
+    {
+      [box setTitle: NSLocalizedString(@"Scan both sides (Duplex)", nil)];
+      [box setToolTip: NSLocalizedString(@"The scanner reads both sides of each page at once.", nil)];
+      on = [self sourceIsDuplex];
+      /* A feeder that only does duplex has nothing to switch back to */
+      [box setEnabled: !on
+        || [SCTwoSidedScan singleSidedSourceAmong: [self scanSources]] != nil];
+    }
+  else
+    {
+      [box setTitle: NSLocalizedString(@"Scan both sides (semi-manual)", nil)];
+      [box setToolTip: NSLocalizedString(@"For pages printed on both sides: the front sides are scanned "
+                      @"first, then you turn the stack over and the back sides are scanned. The pages are "
+                      @"put into the right order for you.", nil)];
+      on = [[NSUserDefaults standardUserDefaults] boolForKey: SCTwoSidedKey];
+    }
+  [box setState: on ? NSOnState : NSOffState];
+  [box setTarget: self];
+  [box setAction: @selector(twoSidedChanged:)];
+  return box;
+}
+
+- (void) twoSidedChanged: (id)sender
+{
+  BOOL on = ([_twoSided state] == NSOnState);
+
+  if (_shownTwoSided == SCTwoSidedDuplex)
+    {
+      NSString *source = on
+        ? [SCTwoSidedScan duplexSourceAmong: [self scanSources]]
+        : [SCTwoSidedScan singleSidedSourceAmong: [self scanSources]];
+      NSError *error = nil;
+
+      if (![_scanner setValue: source
+                    forOption: [_scanner optionNamed: @SANE_NAME_SCAN_SOURCE]
+                        error: &error])
+        {
+          [self showError: error];
+        }
+      [self updateButtons];
+      [self optionsDidChange: nil];
+      return;
+    }
+  [[NSUserDefaults standardUserDefaults] setBool: on forKey: SCTwoSidedKey];
+  if ([_pages count] == 0)
+    {
+      [self showPageCountStatus];
+    }
+}
+
 #pragma mark Device settings
 
 - (void) restoreDeviceSettings
@@ -1164,7 +1273,7 @@ SCPageSizes(void)
   /* A scan started at the printer's panel has the scanner meanwhile */
   idle = idle && ![_panel isBusy];
   [_previewButton setEnabled: idle && !feeder && [_scanner hasScanArea]];
-  [_scanButton setEnabled: idle];
+  [_scanButton setEnabled: idle && _sheets == nil];
   [_cancelButton setEnabled: !idle];
   if ([_pageList showsBed] == feeder)
     {
@@ -1172,8 +1281,8 @@ SCPageSizes(void)
       [self showPageAtIndex: [_pageList selectedIndex]];
       [self showPageCountStatus];
     }
-  [_saveButton setEnabled: [_pages count] > 0 && !_saving];
-  [_discardButton setEnabled: [_pages count] > 0 && !_saving];
+  [_saveButton setEnabled: [_pages count] > 0 && !_saving && _sheets == nil];
+  [_discardButton setEnabled: [_pages count] > 0 && !_saving && _sheets == nil];
   [_saveButton setTitle: [_pages count] > 1
     ? [NSString stringWithFormat: NSLocalizedString(@"Save %lu Pages", nil), (unsigned long)[_pages count]]
     : NSLocalizedString(@"Save", nil)];
@@ -1252,13 +1361,19 @@ SCPageSizes(void)
 
 - (void) scan: (id)sender
 {
-  NSArray *selections = [_preview selections];
-
-  if (_mode != SCScanModeIdle)
+  if (_mode != SCScanModeIdle || _sheets != nil)
     {
       return;
     }
   [self commitTypedValues];
+  _sheets = [self scansBothSidesByHand] ? [SCTwoSidedScan new] : nil;
+  [self startBatch];
+}
+
+- (void) startBatch
+{
+  NSArray *selections = [_preview selections];
+
   _pendingAreas = [NSMutableArray array];
   if (![_scanner hasScanArea])
     {
@@ -1299,6 +1414,11 @@ SCPageSizes(void)
       _mode = SCScanModeIdle;
       [self updateButtons];
       [self rebuildOptions];
+      if (_sheets != nil)
+        {
+          [self twoSidedPassDidEndCancelled: NO error: error];
+          return;
+        }
       [self showError: error];
       return;
     }
@@ -1408,12 +1528,29 @@ SCPageSizes(void)
       return;
     }
   /* Each page appears as soon as it is there, as it will be saved */
-  [_pages addObject: [self processedImage: image]];
+  SCImage *page = [self processedImage: image];
+
+  [_pages addObject: page];
+  [_sheets addPage: page];
   [_pageList setPages: _pages];
   [self showPageAtIndex: [_pages count]];
   [self updateButtons];
-  [_status setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Scanned page %lu.", nil),
-                                     (unsigned long)[_pages count]]];
+  if (_sheets == nil)
+    {
+      [_status setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Scanned page %lu.", nil),
+                                         (unsigned long)[_pages count]]];
+    }
+  else if ([_sheets pass] == SCTwoSidedPassFronts)
+    {
+      [_status setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Scanned front side %lu.", nil),
+                                         (unsigned long)[[_sheets fronts] count]]];
+    }
+  else
+    {
+      [_status setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Scanned back side %lu of %lu.", nil),
+                                         (unsigned long)[[_sheets backs] count],
+                                         (unsigned long)[[_sheets fronts] count]]];
+    }
 }
 
 - (void) scannerDidFinish: (SCScanner *)scanner cancelled: (BOOL)cancelled
@@ -1443,6 +1580,11 @@ SCPageSizes(void)
   [self updateButtons];
   /* Rebuilt rather than re-enabled, which would also enable options the driver locks */
   [self rebuildOptions];
+  if (mode == SCScanModeScan && _sheets != nil)
+    {
+      [self twoSidedPassDidEndCancelled: cancelled error: error];
+      return;
+    }
   if (cancelled)
     {
       [_status setStringValue: NSLocalizedString(@"Cancelled.", nil)];
@@ -1461,6 +1603,147 @@ SCPageSizes(void)
       return;
     }
   [self showPageCountStatus];
+}
+
+#pragma mark Two-sided scanning
+
+- (void) twoSidedPassDidEndCancelled: (BOOL)cancelled error: (NSError *)error
+{
+  BOOL fronts = ([_sheets pass] == SCTwoSidedPassFronts);
+  BOOL failed = cancelled || error != nil
+    || [(fronts ? [_sheets fronts] : [_sheets backs]) count] == 0;
+
+  if (fronts && failed)
+    {
+      /* The front sides so far stay as ordinary pages */
+      _sheets = nil;
+      [self updateButtons];
+      [_status setStringValue: cancelled ? NSLocalizedString(@"Cancelled.", nil) : @""];
+      if (error != nil)
+        {
+          [self showError: error];
+        }
+      return;
+    }
+  if (fronts)
+    {
+      [self askToTurnOverWithProblem: nil];
+    }
+  else if (failed)
+    {
+      /* Half a stack cannot be sorted: the back sides start over */
+      [self dropBackSides];
+      [self askToTurnOverWithProblem: cancelled ? NSLocalizedString(@"Scanning the back sides was cancelled.", nil)
+                                    : [error localizedDescription]];
+    }
+  else if ([_sheets collatedPages] == nil)
+    {
+      [self askAboutMismatch];
+    }
+  else
+    {
+      [self finishTwoSided];
+    }
+}
+
+- (void) dropBackSides
+{
+  NSArray *backs = [_sheets removeBacks];
+
+  for (SCImage *page in backs)
+    {
+      [_pages removeObjectIdenticalTo: page];
+    }
+  [SCTextRecognizer forgetImages: backs];
+  [_pageList setPages: _pages];
+  [self showPageAtIndex: [_pages count]];
+}
+
+- (void) askToTurnOverWithProblem: (NSString *)problem
+{
+  unsigned long sheets = (unsigned long)[[_sheets fronts] count];
+  NSString *steps = [NSString stringWithFormat: NSLocalizedString(
+    @"Front sides scanned: %lu\n\n"
+    @"1. Take all the pages out of the scanner.\n"
+    @"2. Turn the whole stack over like the page of a book. Do not sort the pages.\n"
+    @"3. Put the stack back into the document feeder, then choose Scan Back Sides.", nil), sheets];
+
+  if (problem != nil)
+    {
+      steps = [NSString stringWithFormat: @"%@\n\n%@", problem, steps];
+    }
+  [self askWithTitle: NSLocalizedString(@"Now turn the stack over", nil)
+             message: steps
+              button: NSLocalizedString(@"Scan Back Sides", nil)
+         otherButton: NSLocalizedString(@"Keep Fronts Only", nil)];
+}
+
+- (void) askAboutMismatch
+{
+  [self askWithTitle: NSLocalizedString(@"Front and back sides do not match", nil)
+             message: [NSString stringWithFormat: NSLocalizedString(
+                        @"Front sides: %lu, back sides: %lu. Two sheets may have gone through together.\n\n"
+                        @"Put the whole stack back into the document feeder the same way as before, "
+                        @"then choose Scan Back Sides.", nil),
+                        (unsigned long)[[_sheets fronts] count], (unsigned long)[[_sheets backs] count]]
+              button: NSLocalizedString(@"Scan Back Sides", nil)
+         otherButton: NSLocalizedString(@"Keep All Unsorted", nil)];
+}
+
+- (void) askWithTitle: (NSString *)title message: (NSString *)message
+               button: (NSString *)button otherButton: (NSString *)other
+{
+  NSAlert *alert = [NSAlert new];
+
+  [alert setMessageText: title];
+  [alert setInformativeText: message];
+  [alert addButtonWithTitle: button];
+  [alert addButtonWithTitle: other];
+  [self updateButtons];
+  [_status setStringValue: title];
+  NSBeep();
+  [alert beginSheetModalForWindow: [self window] modalDelegate: self
+                   didEndSelector: @selector(twoSidedSheetDidEnd:returnCode:contextInfo:)
+                      contextInfo: NULL];
+}
+
+- (void) twoSidedSheetDidEnd: (NSAlert *)alert returnCode: (NSInteger)code
+                 contextInfo: (void *)info
+{
+  [[alert window] orderOut: nil];
+  /* The next pass may bring up a sheet of its own, not from inside this one */
+  [self performSelector: (code == NSAlertFirstButtonReturn
+                         ? @selector(scanBackSides) : @selector(stopTwoSided))
+             withObject: nil afterDelay: 0];
+}
+
+- (void) scanBackSides
+{
+  [self dropBackSides];
+  [_sheets setPass: SCTwoSidedPassBacks];
+  [self startBatch];
+}
+
+- (void) stopTwoSided
+{
+  _sheets = nil;
+  [self updateButtons];
+  [self showPageCountStatus];
+}
+
+- (void) finishTwoSided
+{
+  NSArray *pages = [_sheets collatedPages];
+  NSRange batch = NSMakeRange([_pages count] - [pages count], [pages count]);
+
+  [_pages replaceObjectsInRange: batch withObjectsFromArray: pages];
+  _sheets = nil;
+  [_pageList setPages: _pages];
+  [self showPageAtIndex: batch.location + 1];
+  [self updateButtons];
+  [_status setStringValue: [NSString stringWithFormat:
+    NSLocalizedString(@"Both sides scanned: %lu pages in reading order. Choose Save.", nil),
+    (unsigned long)[pages count]]];
 }
 
 #pragma mark Scanning from the printer's panel
@@ -1528,7 +1811,7 @@ SCPageSizes(void)
   BOOL feeder = ![inputSource isEqualToString: @"Platen"];
   NSRect area = NSMakeRect(0, 0, 1, 1);
 
-  if (_mode != SCScanModeIdle || _saving)
+  if (_mode != SCScanModeIdle || _saving || _sheets != nil)
     {
       return nil;
     }
@@ -1607,6 +1890,12 @@ SCPageSizes(void)
   NSUInteger n = [_pages count];
 
   /* Both ways to start a scan are named, the one here and the printer's panel */
+  if (n == 0 && [self scansBothSidesByHand])
+    {
+      [_status setStringValue: NSLocalizedString(@"Put the pages into the document feeder, then choose Scan. "
+                               @"You will be asked to turn them over.", nil)];
+      return;
+    }
   if (n == 0 && [_scanner sourceFeedsMultiplePages])
     {
       [_status setStringValue: _panelHint
@@ -1776,7 +2065,7 @@ SCPageSizes(void)
 {
   NSInteger index = [_pageList selectedIndex];
 
-  if (index <= 0 || index > (NSInteger)[_pages count] || _saving)
+  if (index <= 0 || index > (NSInteger)[_pages count] || _saving || _sheets != nil)
     {
       return;
     }
@@ -1794,7 +2083,8 @@ SCPageSizes(void)
   NSInteger target = index + delta;
   SCImage *page;
 
-  if (index <= 0 || target <= 0 || target > (NSInteger)[_pages count] || _saving)
+  if (index <= 0 || target <= 0 || target > (NSInteger)[_pages count] || _saving
+      || _sheets != nil)
     {
       return;
     }
@@ -1820,7 +2110,7 @@ SCPageSizes(void)
   NSArray *pages = [_pages copy];
   SCFileFormat format = [SCPreferences fileFormat];
 
-  if ([pages count] == 0 || _saving)
+  if ([pages count] == 0 || _saving || _sheets != nil)
     {
       return;
     }
@@ -1850,7 +2140,7 @@ SCPageSizes(void)
 
 - (void) discardPages: (id)sender
 {
-  if ([_pages count] == 0 || _saving)
+  if ([_pages count] == 0 || _saving || _sheets != nil)
     {
       return;
     }
@@ -1879,6 +2169,8 @@ SCPageSizes(void)
       NSBeep();
       return NO;
     }
+  /* Closing gives up on the back sides; the pages can still be saved */
+  _sheets = nil;
   if ([_pages count] == 0)
     {
       return YES;
@@ -1944,16 +2236,17 @@ SCPageSizes(void)
     }
   if (a == @selector(deletePage:))
     {
-      return [_pageList selectedIndex] > 0 && !_saving;
+      return [_pageList selectedIndex] > 0 && !_saving && _sheets == nil;
     }
   if (a == @selector(movePageUp:))
     {
-      return [_pageList selectedIndex] > 1 && !_saving;
+      return [_pageList selectedIndex] > 1 && !_saving && _sheets == nil;
     }
   if (a == @selector(movePageDown:))
     {
       return [_pageList selectedIndex] > 0
-        && [_pageList selectedIndex] < (NSInteger)[_pages count] && !_saving;
+        && [_pageList selectedIndex] < (NSInteger)[_pages count] && !_saving
+        && _sheets == nil;
     }
   if (a == @selector(cancelScan:))
     {

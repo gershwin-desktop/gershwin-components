@@ -14,6 +14,7 @@ NSString * const SCFileFormatKey = @"FileFormat";
 NSString * const SCJPEGQualityKey = @"JPEGQuality";
 NSString * const SCPreviewResolutionKey = @"PreviewResolution";
 NSString * const SCInvertColorsKey = @"InvertColors";
+NSString * const SCTwoSidedKey = @"ScanBothSides";
 NSString * const SCThresholdKey = @"BlackAndWhiteThreshold";
 NSString * const SCRecognizeTextKey = @"RecognizeTextInPDFs";
 NSString * const SCDeclinedLanguagesKey = @"DeclinedTextRecognitionLanguages";
@@ -44,6 +45,7 @@ NSString * const SCLastDeviceKey = @"LastDevice";
     SCJPEGQualityKey: @0.9,
     SCPreviewResolutionKey: @100,
     SCInvertColorsKey: @NO,
+    SCTwoSidedKey: @NO,
     SCThresholdKey: @128,
     SCRecognizeTextKey: @NO,
     SCPanelScanningKey: @YES,

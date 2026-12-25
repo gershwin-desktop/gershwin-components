@@ -139,6 +139,17 @@ SCLabel(NSString *text, BOOL heading)
               f.origin.y = y;
             }
           f.size.width = controlWidth;
+          /* A checkbox title longer than the column would be cut off */
+          if ([[row label] length] == 0 && [control isKindOfClass: [NSButton class]])
+            {
+              CGFloat needed = [[(NSButton *)control cell] cellSize].width;
+
+              if (needed > controlWidth)
+                {
+                  f.origin.x = MAX(_margin, controlX + controlWidth - needed);
+                  f.size.width = controlX + controlWidth - f.origin.x;
+                }
+            }
           [control setFrame: f];
         }
       y += h + METRICS_SPACE_8;
