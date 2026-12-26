@@ -51,7 +51,7 @@ char *qstring_to_utf8(const void *qs, int as_menu_text)
 static NSTask *StartServer(NSString *name, NSString *record, NSString *delay)
 {
   NSString *path = [[[[NSFileManager defaultManager] currentDirectoryPath]
-    stringByAppendingPathComponent:@"../../obj/mock-filepanel-server"] stringByStandardizingPath];
+    stringByAppendingPathComponent:@"obj/mock-filepanel-server"] stringByStandardizingPath];
   NSMutableDictionary *env = [[[[NSProcessInfo processInfo] environment] mutableCopy] autorelease];
   NSTask *task = [[NSTask new] autorelease];
   env[@"GAD_FILEPANEL_SERVER_NAME"] = name;
