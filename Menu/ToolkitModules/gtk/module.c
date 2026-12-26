@@ -18,6 +18,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "chooser.h"
 #include "header.h"
 
 typedef unsigned long GType;
@@ -906,6 +907,8 @@ void gtk_module_init(int *argc, char ***argv)
 {
   (void)argc;
   (void)argv;
+  /* The file dialogs go to the desktop's panels even where the menu cannot. */
+  gad_chooser_init();
   if (!load_symbols())
     return;
 

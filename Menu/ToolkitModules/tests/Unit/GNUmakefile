@@ -1,6 +1,6 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_Gad t_QtStub t_MainSync t_EguiMenu t_HeaderMenus t_Poller t_JavaMenu t_JavaChooser t_TkMenu t_FilePanel
+TEST_TOOL_NAME = t_Gad t_QtStub t_MainSync t_EguiMenu t_HeaderMenus t_Poller t_JavaMenu t_JavaChooser t_TkMenu t_FilePanel t_GtkChooser
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../../core -I../../gtk
 
@@ -28,6 +28,9 @@ t_FilePanel_TOOL_LIBS += -lpthread -ldl
 
 t_JavaChooser_OBJC_FILES = t_JavaChooser.m
 t_JavaChooser_C_FILES = ../../java/chooserrules.c
+
+t_GtkChooser_OBJC_FILES = t_GtkChooser.m
+t_GtkChooser_C_FILES = ../../gtk/chooserrules.c
 
 t_QtStub_OBJC_FILES = t_QtStub.m
 t_QtStub_TOOL_LIBS += -ldl

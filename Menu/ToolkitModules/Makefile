@@ -55,13 +55,18 @@ $(OBJDIR)/core/bridge.o: core/bridge.m core/gad.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wno-deprecated-declarations -Icore -c $< -o $@
 
-$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(HEADER_OBJS) $(CORE_OBJS)
+# The file dialogs of GTK 2, 3 and 4 answered by the desktop's panels
+CHOOSER_OBJS := $(OBJDIR)/gtk/chooser.o $(OBJDIR)/gtk/chooserrules.o $(OBJDIR)/core/panelclient.o
+
+$(CHOOSER_OBJS) $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk4/gtk4.o: gtk/chooser.h core/panelclient.h
+
+$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(HEADER_OBJS) $(CHOOSER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
 # GTK 4 has no modules; GLib loads GIO modules from $GIO_EXTRA_MODULES instead.
 # Every GLib program loads the stub, only a GTK 4 program loads the core.
-$(GTK4_CORE): $(OBJDIR)/gtk4/gtk4.o $(HEADER_OBJS) $(POLLER_OBJS) $(CORE_OBJS)
+$(GTK4_CORE): $(OBJDIR)/gtk4/gtk4.o $(HEADER_OBJS) $(CHOOSER_OBJS) $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
@@ -190,6 +195,7 @@ test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/mock-filepanel-server $(OBJDIR)/e
 
 check: test
 	tests/smoke.sh
+	tests/filepanel.sh
 
 clean:
 	rm -rf $(OBJDIR)

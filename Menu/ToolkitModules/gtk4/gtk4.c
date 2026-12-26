@@ -19,6 +19,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "chooser.h"
 #include "header.h"
 
 #define TICK_MS 500
@@ -163,6 +164,8 @@ void gad_gtk4_start(void)
   if (p_gtk_get_major_version == NULL || p_gtk_get_major_version() != 4)
     return;
   TRACE("started\n");
+  /* The file dialogs go to the desktop's panels even where the menu cannot. */
+  gad_chooser_init();
 
   SYM(p_g_idle_add, "g_idle_add");
   SYM(p_g_timeout_add, "g_timeout_add");
