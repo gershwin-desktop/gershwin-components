@@ -226,9 +226,38 @@ static id Connect(NSTimeInterval timeout, NSConnection **connection)
     }
 }
 
+static void *ReachableThread(void *data)
+{
+  int *wait_ms = data;
+  GSRegisterCurrentThread();
+  @autoreleasepool
+    {
+      NSConnection *connection = nil;
+      *wait_ms = Connect(*wait_ms / 1000.0, &connection) != nil;
+    }
+  GSUnregisterCurrentThread();
+  return NULL;
+}
+
+int gad_panel_reachable(int wait_ms)
+{
+  /* On a thread of its own, as the panels: the caller may be the program's
+     main thread, which Foundation does not know and must not get to know, or
+     Foundation's clean-up fails when the program ends. */
+  pthread_t thread;
+  int answer = wait_ms;
+  if (pthread_create(&thread, NULL, ReachableThread, &answer) != 0)
+    {
+      return 0;
+    }
+  pthread_join(thread, NULL);
+  return answer;
+}
+
 static void *PanelThread(void *data)
 {
   PanelCall *call = data;
+  int go;
   GSRegisterCurrentThread();
   @autoreleasepool
     {
@@ -237,7 +266,7 @@ static void *PanelThread(void *data)
       /* Decided under the lock: a caller that gave up shows the toolkit's own
          dialog, so no panel may open after that. */
       pthread_mutex_lock(&call->lock);
-      int go = proxy != nil && !call->abandoned;
+      go = proxy != nil && !call->abandoned;
       call->state = go ? 1 : -1;
       pthread_cond_signal(&call->cond);
       pthread_mutex_unlock(&call->lock);
@@ -256,12 +285,18 @@ static void *PanelThread(void *data)
               NSLog(@"gad file panel: %@", e);
             }
           call->reply = ReplyFromDictionary(answer);
-          atomic_fetch_add(&call->refs, 1);
-          gIdleAdd(DeliverReply, call);
         }
     }
-  call_release(call);
   GSUnregisterCurrentThread();
+  /* Only once Foundation is done with this thread: the program may end as
+     soon as it has the answer, and Foundation's clean-up at exit fails while
+     a thread of it is still going away. */
+  if (go)
+    {
+      atomic_fetch_add(&call->refs, 1);
+      gIdleAdd(DeliverReply, call);
+    }
+  call_release(call);
   return NULL;
 }
 

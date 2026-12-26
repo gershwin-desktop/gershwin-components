@@ -57,6 +57,10 @@ void gad_panel_init(unsigned (*idle_add)(int (*)(void *), void *));
 int gad_panel_run(const GadPanelRequest *request, int wait_ms, char *request_id,
                   void (*done)(GadPanelReply *reply, void *ctx), void *ctx);
 
+/* 1 when the server answers within wait_ms, for a toolkit that has to decide
+   before it asks for a panel.  Any thread. */
+int gad_panel_reachable(int wait_ms);
+
 /* The program closed its dialog itself: the panel closes, done still runs. */
 void gad_panel_cancel(const char *request_id);
 
