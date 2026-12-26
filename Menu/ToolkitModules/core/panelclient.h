@@ -19,6 +19,8 @@ typedef struct GadPanelFilter
   char *name;      /* "Text files" */
   char **patterns; /* "*.txt", ... */
   int npatterns;
+  char **mime_types; /* "text/plain", ...; GTK filters often have only these */
+  int nmime_types;
 } GadPanelFilter;
 
 typedef struct GadPanelRequest

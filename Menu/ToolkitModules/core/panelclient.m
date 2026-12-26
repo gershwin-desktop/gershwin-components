@@ -138,8 +138,23 @@ static NSDictionary *DictionaryForRequest(const GadPanelRequest *r, NSString *re
                   [patterns addObject:pattern];
                 }
             }
-          [filters addObject:@{ @"Name" : String(r->filters[i].name) ?: @"",
-                                @"Patterns" : patterns }];
+          NSMutableDictionary *filter = [NSMutableDictionary
+            dictionaryWithObjectsAndKeys:String(r->filters[i].name) ?: @"", @"Name", patterns,
+                                         @"Patterns", nil];
+          if (r->filters[i].nmime_types > 0)
+            {
+              NSMutableArray *types = [NSMutableArray array];
+              for (int m = 0; m < r->filters[i].nmime_types; m++)
+                {
+                  NSString *type = String(r->filters[i].mime_types[m]);
+                  if (type != nil)
+                    {
+                      [types addObject:type];
+                    }
+                }
+              filter[@"MIMETypes"] = types;
+            }
+          [filters addObject:filter];
         }
       d[@"Filters"] = filters;
       if (r->current_filter >= 0 && r->current_filter < r->nfilters)

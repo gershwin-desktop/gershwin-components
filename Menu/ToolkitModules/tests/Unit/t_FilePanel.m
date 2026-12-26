@@ -105,7 +105,8 @@ int main(void)
 {
   NSAutoreleasePool *pool = [NSAutoreleasePool new];
   char *patterns[] = { "*.txt", "*.text" };
-  GadPanelFilter filters[] = { { "Text", patterns, 2 }, { "All", patterns, 0 } };
+  char *types[] = { "text/plain" };
+  GadPanelFilter filters[] = { { "Text", patterns, 2, types, 1 }, { "All", patterns, 0 } };
   GadPanelRequest r;
   char requestID[32] = "";
   int started;
@@ -144,6 +145,9 @@ int main(void)
   started = gad_panel_run(&r, 200, requestID, got_reply, NULL);
   PASS(!started, "without a server the module shows the toolkit's dialog");
   PASS(Now() - start < 1.0, "and learns so within about the wait it gave");
+  start = Now();
+  PASS(!gad_panel_reachable(200), "a server that is not there is not reachable");
+  PASS(Now() - start < 1.0, "which a module learns within about the wait it gave");
   END_SET("no server")
 
   NSString *record = [NSTemporaryDirectory()
@@ -152,6 +156,8 @@ int main(void)
   NSTask *server = StartServer(name, record, @"0.2");
 
   START_SET("a panel")
+  PASS(gad_panel_reachable(2000), "a server that is there is reachable");
+  PASS([NSDictionary dictionaryWithContentsOfFile:record] == nil, "and asking opens no panel");
   started = gad_panel_run(&r, 2000, requestID, got_reply, NULL);
   PASS(started, "the server answers");
   PASS(WaitForReply(5), "the answer comes back");
@@ -167,7 +173,9 @@ int main(void)
   PASS_EQUAL(q[@"ParentWindow"], @0x200007, "the parent window");
   PASS_EQUAL(q[@"CurrentFilter"], @1, "the current filter");
   PASS_EQUAL(q[@"PID"], @((int)getpid()), "the process");
-  PASS_EQUAL(q[@"Filters"], (@[ @{ @"Name" : @"Text", @"Patterns" : @[ @"*.txt", @"*.text" ] },
+  PASS_EQUAL(q[@"Filters"], (@[ @{ @"Name" : @"Text",
+                                   @"Patterns" : @[ @"*.txt", @"*.text" ],
+                                   @"MIMETypes" : @[ @"text/plain" ] },
                                 @{ @"Name" : @"All", @"Patterns" : @[] } ]),
              "the filters");
   PASS(q[@"File"] == nil, "no file to preselect");
