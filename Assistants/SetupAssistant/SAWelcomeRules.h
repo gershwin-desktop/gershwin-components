@@ -67,6 +67,11 @@ NSString *SAAccountDisplayName(NSDictionary *users, NSString *name);
  * without a password, which is the state of a new system, and only once. */
 BOOL SAWelcomeNeededAtLogin(NSDictionary *users, NSString *name, BOOL markerExists);
 
+/* Seconds after the welcome music starts at which the greeting gives way
+ * to the next page, so the page turns as the music fades out; 0 when the
+ * music is too short to wait for. */
+NSTimeInterval SAWelcomeAdvanceDelay(NSTimeInterval musicDuration);
+
 typedef NS_ENUM(NSInteger, SAPasswordState) {
     SAPasswordSkipped,      /* both fields empty: the step is skipped */
     SAPasswordIncomplete,   /* typed once, not yet verified */

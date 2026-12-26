@@ -244,6 +244,12 @@ int main(void)
       "one that cannot start says so");
   END_SET("running a program in the session")
 
+  START_SET("leaving the greeting with the music")
+    PASS(SAWelcomeAdvanceDelay(13.5) == 10.5, "three seconds before the music ends");
+    PASS(SAWelcomeAdvanceDelay(3.0) == 0.0, "music of three seconds leaves no time to wait for");
+    PASS(SAWelcomeAdvanceDelay(0.0) == 0.0, "no music, no timed advance");
+  END_SET("leaving the greeting with the music")
+
   [arp release];
   return 0;
 }

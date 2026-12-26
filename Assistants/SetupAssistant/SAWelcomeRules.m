@@ -71,6 +71,11 @@ BOOL SAWelcomeNeededAtLogin(NSDictionary *users, NSString *name, BOOL markerExis
     return !markerExists && SAAccountHasNoPassword(users, name);
 }
 
+NSTimeInterval SAWelcomeAdvanceDelay(NSTimeInterval musicDuration)
+{
+    return MAX(musicDuration - 3.0, 0.0);
+}
+
 SAPasswordState SAPasswordStateFor(NSString *password, NSString *verify)
 {
     NSUInteger typed = [password length];
