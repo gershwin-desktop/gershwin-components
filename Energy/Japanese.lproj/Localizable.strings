@@ -64,6 +64,9 @@
 /* ./CPUGovernorBackend.m:113 */
 "Manual" = "\U624B\U52D5";
 
+/* ./EnergyController.m, -applyAllSettings */
+"The setting could not be changed. You may not have permission." = "\U8A2D\U5B9A\U3092\U5909\U66F4\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\U30A2\U30AF\U30BB\U30B9\U6A29\U304C\U306A\U3044\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002";
+
 /* ./EnergyPane.m:26 */
 "xset not found - power management requires X11" = "xset\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093\U3002\U96FB\U6E90\U7BA1\U7406\U306B\U306FX11\U304C\U5FC5\U8981\U3067\U3059";
 

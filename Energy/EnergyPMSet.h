@@ -41,6 +41,21 @@
  * password. */
 + (BOOL)setMinutes:(int)minutes forSetting:(NSString *)name;
 
+/* `pmset -g cap`: the names of the settings this machine supports.  powerd
+ * accepts and ignores the others, so a pane must not offer them. */
++ (NSSet<NSString *> *)capabilitiesFromOutput:(NSString *)output;
++ (BOOL)supportsSetting:(NSString *)name;
+
+/* A 0/1 setting such as womp or autorestart.  Setting one the machine does
+ * not support fails. */
++ (BOOL)readFlagForSetting:(NSString *)name;
++ (BOOL)setFlag:(BOOL)on forSetting:(NSString *)name;
+
+/* disksleep is a timer, which the pane offers as on or off.  Switching it
+ * on keeps a delay that is already set. */
++ (BOOL)diskSleepEnabled;
++ (BOOL)setDiskSleepEnabled:(BOOL)enable;
+
 /* Whether the root domain's IOSleepSupported in `ioreg -l -n
  * IOPMrootDomain` output is Yes.  arm64 machines and virtual machines
  * without S3 say No; there pmset sleepnow fails and nothing sleeps. */

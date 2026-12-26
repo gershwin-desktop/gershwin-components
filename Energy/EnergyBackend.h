@@ -64,11 +64,13 @@
                                                         currentEnd:(int)currentEnd
                                                       currentStart:(int)currentStart;
 
+/* Whether there is a backlight to set; an external monitor has none. */
++ (BOOL)brightnessAvailable;
 + (int)readBrightnessPercent;
 + (BOOL)setBrightnessPercent:(int)pct;
 
 /* xset, which is in /usr/bin on Linux but /usr/local/bin (ports and
- * packages) on the BSDs; nil where X11's tools are not installed. */
+ * packages) on the BSDs and /usr/X11/bin on NextBSD; nil where X11's tools are not installed. */
 + (NSString *)xsetPath;
 
 /* The blanking delays the pane offers, in seconds, in menu order; 0 means
@@ -84,6 +86,12 @@
  * afterwards. */
 + (BOOL)setScreenBlankSeconds:(int)seconds;
 
+/* Where powerd runs, these three are its disksleep, womp and autorestart
+ * settings, kept system-wide.  The Available methods say whether the
+ * machine can do it at all. */
++ (BOOL)hddSleepAvailable;
++ (BOOL)wakeNetworkAvailable;
++ (BOOL)powerFailAvailable;
 + (BOOL)readHddSleep;
 + (BOOL)setHddSleep:(BOOL)enable;
 + (BOOL)readWakeNetwork;

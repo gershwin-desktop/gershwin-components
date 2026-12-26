@@ -64,6 +64,9 @@
 /* ./CPUGovernorBackend.m:113 */
 "Manual" = "Manual";
 
+/* ./EnergyController.m, -applyAllSettings */
+"The setting could not be changed. You may not have permission." = "The setting could not be changed. You may not have permission.";
+
 /* ./EnergyPane.m:26 */
 "xset not found - power management requires X11" = "xset not found - power management requires X11";
 

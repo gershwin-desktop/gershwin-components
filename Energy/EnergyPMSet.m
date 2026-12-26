@@ -9,6 +9,8 @@
 static NSString *const kPMSetPath = @"/usr/bin/pmset";
 static NSString *const kIORegPath = @"/usr/sbin/ioreg";
 static NSString *const kSudoPath = @"/usr/bin/sudo";
+/* powerd's own default. */
+static const int kDefaultDiskSleepMinutes = 10;
 
 @implementation EnergyPMSet
 
@@ -253,6 +255,58 @@ static NSString *const kSudoPath = @"/usr/bin/sudo";
         return NO;
     }
     return [self readMinutesForSetting:name] == minutes;
+}
+
+#pragma mark - Capabilities
+
++ (NSSet<NSString *> *)capabilitiesFromOutput:(NSString *)output
+{
+    NSMutableSet *names = [NSMutableSet set];
+    for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
+        /* The heading ("Capabilities for AC Power:") is not indented. */
+        if (![line hasPrefix:@" "]) {
+            continue;
+        }
+        NSString *name = [line stringByTrimmingCharactersInSet:
+                             [NSCharacterSet whitespaceCharacterSet]];
+        if ([name length] > 0) {
+            [names addObject:name];
+        }
+    }
+    return names;
+}
+
++ (BOOL)supportsSetting:(NSString *)name
+{
+    NSString *output = [self outputOf:kPMSetPath arguments:@[@"-g", @"cap"]];
+    return [[self capabilitiesFromOutput:output] containsObject:name];
+}
+
++ (BOOL)readFlagForSetting:(NSString *)name
+{
+    return [self readMinutesForSetting:name] > 0;
+}
+
++ (BOOL)setFlag:(BOOL)on forSetting:(NSString *)name
+{
+    if (![self supportsSetting:name]) {
+        NSLog(@"EnergyPMSet: this machine does not support %@", name);
+        return NO;
+    }
+    return [self setMinutes:(on ? 1 : 0) forSetting:name];
+}
+
++ (BOOL)diskSleepEnabled
+{
+    return [self readMinutesForSetting:@"disksleep"] > 0;
+}
+
++ (BOOL)setDiskSleepEnabled:(BOOL)enable
+{
+    if ([self diskSleepEnabled] == enable) {
+        return YES;
+    }
+    return [self setMinutes:(enable ? kDefaultDiskSleepMinutes : 0) forSetting:@"disksleep"];
 }
 
 #pragma mark - Sleep

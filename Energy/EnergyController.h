@@ -21,9 +21,11 @@
     NSTextField *chargeLimitLabel;
     // CPU
     NSPopUpButton *governorPopUp;
+    NSTextField *governorTitleLabel;
 
     // Display
     NSSlider *brightnessSlider;
+    NSTextField *brightnessTitleLabel;
     NSTextField *brightnessLabel;
     NSPopUpButton *blankPopUp;
 
@@ -43,6 +45,7 @@
     BOOL wakeNetworkState;
     BOOL powerFailState;
     BOOL chargeLimitAvailable;
+    BOOL brightnessAvailable;
 }
 
 - (NSView *)createMainView;

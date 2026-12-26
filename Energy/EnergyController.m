@@ -131,7 +131,9 @@ static const int kDefaultChargeLimit = 80;
     [chargeLimitTitleLabel release];
     [chargeLimitLabel release];
     [governorPopUp release];
+    [governorTitleLabel release];
     [brightnessSlider release];
+    [brightnessTitleLabel release];
     [brightnessLabel release];
     [blankPopUp release];
     [preventSleepCheckbox release];
@@ -237,12 +239,13 @@ static const int kDefaultChargeLimit = 80;
 
         by -= rowGap + rowH;
         governorPopUp = [[NSPopUpButton alloc] initWithFrame:NSZeroRect];
-        [[self addPopUpRowWithLabel:PPLocalizedString(@"Processor Performance:")
-                             popup:governorPopUp
-                             toBox:powerBox
-                                 y:by
-                             width:boxW
-                            labelW:labelW] release];
+        governorTitleLabel =
+            [self addPopUpRowWithLabel:PPLocalizedString(@"Processor Performance:")
+                                 popup:governorPopUp
+                                 toBox:powerBox
+                                     y:by
+                                 width:boxW
+                                labelW:labelW];
     }
     y -= powerBoxH + boxGap;
 
@@ -254,13 +257,14 @@ static const int kDefaultChargeLimit = 80;
         CGFloat by = displayBoxH - boxTitleInset - METRICS_SPACE_16 - rowH;
         brightnessSlider = [[NSSlider alloc] initWithFrame:NSZeroRect];
         brightnessLabel = [[NSTextField alloc] initWithFrame:NSZeroRect];
-        [[self addSliderRowWithLabel:PPLocalizedString(@"Brightness:")
-                             slider:brightnessSlider
-                              value:brightnessLabel
-                              toBox:displayBox
-                                  y:by
-                              width:boxW
-                             labelW:labelW] release];
+        brightnessTitleLabel =
+            [self addSliderRowWithLabel:PPLocalizedString(@"Brightness:")
+                                 slider:brightnessSlider
+                                  value:brightnessLabel
+                                  toBox:displayBox
+                                      y:by
+                                  width:boxW
+                                 labelW:labelW];
         [brightnessSlider setMinValue:1];
         [brightnessSlider setMaxValue:100];
         [brightnessSlider setFloatValue:100];
@@ -401,6 +405,8 @@ static const int kDefaultChargeLimit = 80;
 {
     [checkbox setFrame:NSMakeRect(METRICS_SPACE_16, y, w - 2 * METRICS_SPACE_16, 18)];
     [checkbox setAutoresizingMask:NSViewWidthSizable];
+    [checkbox setTarget:self];
+    [checkbox setAction:@selector(settingChanged:)];
     [box addSubview:checkbox];
 }
 
@@ -534,11 +540,25 @@ static const int kDefaultChargeLimit = 80;
     [self applyAllSettings];
 }
 
+/* powerd reports what it has in force, so its writes are waited for and
+   checked; the tools used elsewhere give no answer worth waiting for. */
+- (BOOL)performWrite:(BOOL (^)(void))write
+{
+    if ([EnergyPMSet isAvailable]) {
+        return write();
+    }
+    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
+        write();
+    });
+    return YES;
+}
+
 - (void)applyAllSettings
 {
     if (isRefreshing) {
         return;
     }
+    BOOL powerdRefused = NO;
     // -- CPU Governor --
     NSString *gov = [[governorPopUp selectedItem] representedObject];
     if (gov != nil && ![gov isEqualToString:[self readGovernor]]) {
@@ -561,15 +581,24 @@ static const int kDefaultChargeLimit = 80;
     // -- Brightness --
     int brightness = (int)[brightnessSlider intValue];
     [brightnessLabel setStringValue:[NSString stringWithFormat:@"%d%%", brightness]];
-    dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-        [EnergyBackend setBrightnessPercent:brightness];
-    });
+    if (brightnessAvailable) {
+        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
+            [EnergyBackend setBrightnessPercent:brightness];
+        });
+    }
 
     // -- Screen blank --
     NSInteger blankIndex = [blankPopUp indexOfSelectedItem];
     if (blankIndex >= 0) {
-        [EnergyBackend setScreenBlankSeconds:
-            [[[EnergyBackend screenBlankChoices] objectAtIndex:blankIndex] intValue]];
+        /* A delay set elsewhere may lie between two choices; it must not be
+           rounded to one because some other control was used. */
+        if (blankIndex != (NSInteger)[EnergyBackend screenBlankChoiceIndexForSeconds:
+                                         [EnergyBackend currentScreenBlankSeconds]]
+            && ![EnergyBackend setScreenBlankSeconds:
+                   [[[EnergyBackend screenBlankChoices] objectAtIndex:blankIndex] intValue]]
+            && [EnergyPMSet isAvailable]) {
+            powerdRefused = YES;
+        }
         /* With powerd an unprevented system sleeps when the display does,
            so its sleep timer moves along with the display's. */
         if ([EnergyPMSet isAvailable] && [preventSleepCheckbox isEnabled]
@@ -581,7 +610,9 @@ static const int kDefaultChargeLimit = 80;
     // -- Prevent sleep --
     BOOL newPrevent = ([preventSleepCheckbox state] == NSControlStateValueOn);
     if (newPrevent != preventSleepState) {
-        [self writePreventSleep:newPrevent];
+        if (![self writePreventSleep:newPrevent]) {
+            powerdRefused = YES;
+        }
         preventSleepState = newPrevent;
     }
 
@@ -589,27 +620,33 @@ static const int kDefaultChargeLimit = 80;
     BOOL newHdd = ([hddSleepCheckbox state] == NSControlStateValueOn);
     if (newHdd != hddSleepState) {
         hddSleepState = newHdd;
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-            [EnergyBackend setHddSleep:newHdd];
-        });
+        if (![self performWrite:^BOOL { return [EnergyBackend setHddSleep:newHdd]; }]) {
+            powerdRefused = YES;
+        }
     }
 
     // -- Wake for network --
     BOOL newWake = ([wakeNetworkCheckbox state] == NSControlStateValueOn);
     if (newWake != wakeNetworkState) {
         wakeNetworkState = newWake;
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-            [EnergyBackend setWakeNetwork:newWake];
-        });
+        if (![self performWrite:^BOOL { return [EnergyBackend setWakeNetwork:newWake]; }]) {
+            powerdRefused = YES;
+        }
     }
 
     // -- Power failure restart --
     BOOL newPower = ([powerFailCheckbox state] == NSControlStateValueOn);
     if (newPower != powerFailState) {
         powerFailState = newPower;
-        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_LOW, 0), ^{
-            [EnergyBackend setPowerFail:newPower];
-        });
+        if (![self performWrite:^BOOL { return [EnergyBackend setPowerFail:newPower]; }]) {
+            powerdRefused = YES;
+        }
+    }
+
+    /* Show what is in force, not what was asked for, so a canceled password
+       does not leave a control claiming otherwise. */
+    if (powerdRefused) {
+        [self refreshFromSystem];
     }
 
     // -- Persist --
@@ -620,7 +657,9 @@ static const int kDefaultChargeLimit = 80;
        effect needs no comment; the controls already show it. */
     [self updateStatus:chargeLimitFailed
         ? PPLocalizedString(@"The battery charge limit could not be changed. You may not have permission.")
-        : nil];
+        : (powerdRefused
+           ? PPLocalizedString(@"The setting could not be changed. You may not have permission.")
+           : nil)];
 }
 
 - (void)refreshFromSystem
@@ -633,6 +672,8 @@ static const int kDefaultChargeLimit = 80;
     // -- CPU Governor --
     [governorPopUp removeAllItems];
     NSArray *govs = [self availableGovernors];
+    [governorPopUp setEnabled:[govs count] > 0];
+    [governorTitleLabel setEnabled:[govs count] > 0];
     for (NSString *gov in govs) {
         if ([gov length] > 0) {
             [governorPopUp addItemWithTitle:[CPUGovernorBackend titleForGovernor:gov]];
@@ -648,7 +689,11 @@ static const int kDefaultChargeLimit = 80;
     }
 
     // -- Brightness --
-    int pct = [EnergyBackend readBrightnessPercent];
+    brightnessAvailable = [EnergyBackend brightnessAvailable];
+    [brightnessSlider setEnabled:brightnessAvailable];
+    [brightnessTitleLabel setEnabled:brightnessAvailable];
+    [brightnessLabel setEnabled:brightnessAvailable];
+    int pct = brightnessAvailable ? [EnergyBackend readBrightnessPercent] : 100;
     [brightnessSlider setIntValue:pct];
     [brightnessLabel setStringValue:[NSString stringWithFormat:@"%d%%", pct]];
 
@@ -663,12 +708,18 @@ static const int kDefaultChargeLimit = 80;
        sleeps, so there is nothing to prevent. */
     [preventSleepCheckbox setEnabled:![EnergyPMSet isAvailable]
                                      || [EnergyPMSet systemSleepSupported]];
-    hddSleepState = NO;
-    wakeNetworkState = NO;
-    powerFailState = NO;
-    [hddSleepCheckbox setState:NSControlStateValueOff];
-    [wakeNetworkCheckbox setState:NSControlStateValueOff];
-    [powerFailCheckbox setState:NSControlStateValueOff];
+    /* powerd keeps its settings itself, system-wide; what it has in force
+       is what the pane shows, not a per-user copy. */
+    BOOL systemKeepsSettings = [EnergyPMSet isAvailable];
+    hddSleepState = systemKeepsSettings && [EnergyBackend readHddSleep];
+    wakeNetworkState = systemKeepsSettings && [EnergyBackend readWakeNetwork];
+    powerFailState = systemKeepsSettings && [EnergyBackend readPowerFail];
+    [hddSleepCheckbox setState:hddSleepState ? NSControlStateValueOn : NSControlStateValueOff];
+    [wakeNetworkCheckbox setState:wakeNetworkState ? NSControlStateValueOn : NSControlStateValueOff];
+    [powerFailCheckbox setState:powerFailState ? NSControlStateValueOn : NSControlStateValueOff];
+    [hddSleepCheckbox setEnabled:[EnergyBackend hddSleepAvailable]];
+    [wakeNetworkCheckbox setEnabled:[EnergyBackend wakeNetworkAvailable]];
+    [powerFailCheckbox setEnabled:[EnergyBackend powerFailAvailable]];
 
     // -- Override with persisted user defaults --
     NSNumber *savedChargeLimit = nil;
@@ -681,20 +732,17 @@ static const int kDefaultChargeLimit = 80;
             savedChargeLimit = [persisted objectForKey:@"chargeLimit"];
 
             val = [persisted objectForKey:@"brightness"];
-            if (val) {
+            if (val && brightnessAvailable) {
                 [brightnessSlider setIntValue:[val intValue]];
                 [brightnessLabel setStringValue:[NSString stringWithFormat:@"%d%%", [val intValue]]];
             }
-            /* powerd keeps both timers itself, system-wide; what it has
-               in force is what the pane shows, not a per-user copy. */
-            BOOL systemKeepsTimers = [EnergyPMSet isAvailable];
             val = [persisted objectForKey:@"screenBlank"];
-            if (val && !systemKeepsTimers) {
+            if (val && !systemKeepsSettings) {
                 [blankPopUp selectItemAtIndex:[val intValue]];
             }
 
             val = [persisted objectForKey:@"preventSleep"];
-            if (val && !systemKeepsTimers) {
+            if (val && !systemKeepsSettings) {
                 BOOL on = [val boolValue];
                 if (on != preventSleepState) {
                     preventSleepState = on;
@@ -703,17 +751,17 @@ static const int kDefaultChargeLimit = 80;
                 [preventSleepCheckbox setState:on ? NSControlStateValueOn : NSControlStateValueOff];
             }
             val = [persisted objectForKey:@"hddSleep"];
-            if (val) {
+            if (val && !systemKeepsSettings) {
                 hddSleepState = [val boolValue];
                 [hddSleepCheckbox setState:hddSleepState ? NSControlStateValueOn : NSControlStateValueOff];
             }
             val = [persisted objectForKey:@"wakeNetwork"];
-            if (val) {
+            if (val && !systemKeepsSettings) {
                 wakeNetworkState = [val boolValue];
                 [wakeNetworkCheckbox setState:wakeNetworkState ? NSControlStateValueOn : NSControlStateValueOff];
             }
             val = [persisted objectForKey:@"powerFail"];
-            if (val) {
+            if (val && !systemKeepsSettings) {
                 powerFailState = [val boolValue];
                 [powerFailCheckbox setState:powerFailState ? NSControlStateValueOn : NSControlStateValueOff];
             }
@@ -779,7 +827,9 @@ static const int kDefaultChargeLimit = 80;
     if (governor != nil) {
         [domain setObject:governor forKey:@"governor"];
     }
-    [domain setObject:[NSNumber numberWithInt:[brightnessSlider intValue]] forKey:@"brightness"];
+    if (brightnessAvailable) {
+        [domain setObject:[NSNumber numberWithInt:[brightnessSlider intValue]] forKey:@"brightness"];
+    }
     [domain setObject:[NSNumber numberWithInt:[blankPopUp indexOfSelectedItem]] forKey:@"screenBlank"];
     [domain setObject:[NSNumber numberWithBool:([preventSleepCheckbox state] == NSControlStateValueOn)] forKey:@"preventSleep"];
     [domain setObject:[NSNumber numberWithBool:([hddSleepCheckbox state] == NSControlStateValueOn)] forKey:@"hddSleep"];
