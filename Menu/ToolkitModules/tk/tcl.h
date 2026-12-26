@@ -37,10 +37,13 @@ typedef struct GadTclEvent
   F(void *, Alloc, (size_t)) \
   F(void, BackgroundException, (void *interp, int code)) \
   F(void, CallWhenDeleted, (void *interp, void (*)(void *, void *), void *)) \
+  F(void *, CreateObjCommand, (void *interp, const char *name, \
+                               int (*)(void *, void *, int, void *const *), void *, void (*)(void *))) \
   F(void *, CreateTimerHandler, (int ms, void (*)(void *), void *)) \
   F(void, DbDecrRefCount, (void *obj, const char *file, int line)) \
   F(void, DbIncrRefCount, (void *obj, const char *file, int line)) \
   F(void, DeleteTimerHandler, (void *token)) \
+  F(int, DoOneEvent, (int flags)) \
   F(int, EvalEx, (void *interp, const char *script, ptrdiff_t length, int flags)) \
   F(int, EvalObjv, (void *interp, ptrdiff_t count, void *const *words, int flags)) \
   F(int, GetCommandInfo, (void *interp, const char *name, GadTclCmdInfo *info)) \
@@ -52,6 +55,7 @@ typedef struct GadTclEvent
   F(void, Release, (void *data)) \
   F(int, RestoreInterpState, (void *interp, void *state)) \
   F(void *, SaveInterpState, (void *interp, int status)) \
+  F(void, SetObjResult, (void *interp, void *obj)) \
   F(void, ThreadAlert, (void *thread)) \
   F(void, ThreadQueueEvent, (void *thread, GadTclEvent *event, int position)) \
   F(int, TraceVar2, (void *interp, const char *name, const char *index, int flags, \

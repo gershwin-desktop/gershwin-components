@@ -86,6 +86,17 @@ No D-Bus and no portal is involved.
   on; the chosen paths and filter come back. `exec()` and the non-modal `open()` both work,
   and a dialog the program closes itself closes the panel (`cancelFilePanel:`). Qt adds the
   default suffix itself. `GAD_NO_FILE_PANELS` set leaves Qt's dialogs alone.
+- Tk 8.6 and 9 (`tk/filedialog.c`): Tk defines `tk_getOpenFile`, `tk_getSaveFile` and
+  `tk_chooseDirectory` in `tk.tcl` only when no command of that name exists, so the preload
+  makes the three as commands of its own when Tk arrives, before `tk.tcl` runs. Each checks
+  its options as Tk does (same errors), and passes on `-title`, `-parent` (its X11 window),
+  `-initialdir`, `-initialfile`, `-filetypes` (merged by name, extensions as patterns),
+  `-typevariable` (the current filter, both ways), `-multiple` and `-confirmoverwrite`;
+  `-defaultextension` is added to a saved name without one, and `-mustexist` needs nothing
+  (the panel chooses existing folders only). The command waits in Tk's event loop, so the
+  program keeps drawing, but input to its windows is held back as under a modal dialog.
+  Without a server the commands run Tk's own dialog with the same arguments,
+  `tk_strictMotif` included. Python's tkinter.filedialog uses the same commands.
 
 ## Header bars
 
@@ -263,11 +274,13 @@ modifier, so all of its keys are shown that way.
                   # stand-in for the programs (tests/egui-app.m), and a Swing program
                   # (tests/SwingApp.java) when a JDK is installed; GAD_JAVAS names
                   # more java commands to run it with,
-                  # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed
+                  # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed;
+                  # file panels: Qt (above) and Tk (tests/tk-filedialog.tcl and .py)
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched, and
 `GAD_FILEPANEL_SERVER_NAME` the file panel server, which `make check` replaces with
-`tests/mock-filepanel-server.m` for the Qt file dialogs (`tests/qt-filedialog-app.py`).
+`tests/mock-filepanel-server.m` for the file dialogs (`MOCK_PANEL_REPLY` gives a list of
+answers for programs that ask more than once).
 `XVFB_ARGS` passes other options to `xvfb-run` (default `-a`).
 
 ## Known limitations

@@ -117,11 +117,12 @@ $(JAVA_PRELOAD): java/preload.c core/preload.c core/preload.h
 	mkdir -p $(dir $@)
 	$(CC) $(PRELOAD_FLAGS) -o $@ java/preload.c core/preload.c $(DL_LIBS) -lpthread
 
-$(OBJDIR)/tk/%.o: tk/%.c tk/menu.h tk/tcl.h core/gad.h
+$(OBJDIR)/tk/%.o: tk/%.c tk/menu.h tk/tcl.h core/gad.h core/panelclient.h
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
 
-$(TK_CORE): $(OBJDIR)/tk/tk.o $(OBJDIR)/tk/menu.o $(POLLER_OBJS) $(CORE_OBJS)
+$(TK_CORE): $(OBJDIR)/tk/tk.o $(OBJDIR)/tk/menu.o $(OBJDIR)/tk/filedialog.o $(OBJDIR)/core/panelclient.o \
+		$(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread
 

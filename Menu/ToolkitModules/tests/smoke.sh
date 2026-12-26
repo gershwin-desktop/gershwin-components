@@ -38,6 +38,19 @@ run() { # name script activate-path [script argument]
   check "$1" "$OUT/$2.server" "UPDATE window="
 }
 
+# name command: the command runs with the preload next to a mock file panel server
+panels() {
+  export GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.GadTest$$$1
+  xvfb-run -a bash -c '
+    "$0"/obj/mock-filepanel-server > "$1/$2.server" 2>&1 &
+    SERVER=$!
+    sleep 1
+    LD_PRELOAD=${GAD_PRELOAD:-} timeout 60 $3 > "$1/$2.app" 2>&1
+    kill $SERVER
+  ' "$ROOT" "$OUT" "$1" "$2"
+  check "$1" "$OUT/$1.server" "FIELDS"
+}
+
 run gtk3 gtk3-app 0,0
 S=$OUT/gtk3-app.server
 check gtk3 $S "keyEquivalent = o; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = Open"
@@ -252,6 +265,46 @@ EOF
   check tk$t $OUT/tk$t.app "BAR HEIGHT 1"
   check tk$t $OUT/tk$t.app "ACTIVATED Open"
 done
+
+# Tk's file dialogs answered by the desktop's panels (tests/mock-filepanel-server.m),
+# and Tk's own dialog when there is no desktop
+export MOCK_PANEL_REPLY='({Result=OK;Paths=("/tmp/a.txt");CurrentFilter=2;},{Result=OK;Paths=("/etc/hostname","/etc/passwd");},{Result=OK;Paths=("/tmp/report");},{Result=OK;Paths=("/usr/share");},{Result=Cancel;})'
+for t in 8.6 9.0 inter; do
+  if [ $t = inter ]; then
+    python3 -c "import tkinter" 2>/dev/null || continue
+    command="python3 $ROOT/tests/tk-filedialog.py"
+  else
+    command -v wish$t > /dev/null || continue
+    command="wish$t $ROOT/tests/tk-filedialog.tcl"
+  fi
+  panels tkpanel$t "$command"
+  S=$OUT/tkpanel$t.server
+  A=$OUT/tkpanel$t.app
+  if [ $t = inter ]; then
+    check tkpanel$t $A "open RESULT '/tmp/a.txt'"
+    check tkpanel$t $A "multiple RESULT ('/etc/hostname', '/etc/passwd')"
+    check tkpanel$t $A "save RESULT '/tmp/report.txt'"
+    check tkpanel$t $A "folder RESULT '/usr/share'"
+    continue
+  fi
+  check tkpanel$t $S "Filters=({Name = \"Text Files\"; Patterns = (\"\*.md\", \"\*.text\", \"\*.txt\"); }, {Name = Images; Patterns = (\"\*.gif\", \"\*.png\"); }"
+  check tkpanel$t $S "Folder=/tmp Mode=Open PID=[0-9]* ParentWindow=[1-9][0-9]* RequestID=[0-9-]* Title=Open Text"
+  check tkpanel$t $S "AllowsMultiple=1 .*File=/etc/hostname Folder=/etc Mode=Open"
+  check tkpanel$t $S "ConfirmOverwrite=0 .*Mode=Save Name=report .*Title=Save Report"
+  check tkpanel$t $S "Folder=/usr Mode=ChooseFolder"
+  check tkpanel$t $A "TICK"
+  check tkpanel$t $A "open RESULT /tmp/a.txt"
+  check tkpanel$t $A "TYPE All Files"
+  check tkpanel$t $A "multiple RESULT {/etc/hostname /etc/passwd}"
+  check tkpanel$t $A "save RESULT /tmp/report.txt"
+  check tkpanel$t $A "folder RESULT /usr/share"
+  check tkpanel$t $A "bad ERROR bad option \"-nosuchoption\": must be -defaultextension, -filetypes"
+  check tkpanel$t $A "cancelled RESULT {}"
+  GAD_TEST_OWN_DIALOG=1 GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.None$$ \
+    xvfb-run -a bash -c "LD_PRELOAD=$GAD_PRELOAD $command" > "$OUT/tkown$t.app" 2>&1
+  check tkown$t $OUT/tkown$t.app "OWN DIALOG 1"
+done
+unset MOCK_PANEL_REPLY
 unset GAD_PRELOAD
 
 # Qt file dialogs go to a mock file panel service; without one Qt shows its own.
