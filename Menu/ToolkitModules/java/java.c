@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
+#include "chooser.h"
 #include "menu.h"
 #include "vm.h"
 #include "xwindows.h"
@@ -753,6 +754,10 @@ void gad_java_start(const char *vm)
   gTaskClass = vm_task_class(env, run_task);
   gTaskFn = gTaskClass ? vm_field(env, gTaskClass, "fn", "J") : NULL;
   gTaskData = gTaskFn ? vm_field(env, gTaskClass, "data", "J") : NULL;
+  if (gTaskData != NULL && getenv("GAD_NO_FILE_PANELS") == NULL)
+    {
+      gad_java_choosers_start(env, idle_add);
+    }
   if (gTaskData == NULL || !look_up(env))
     {
       fprintf(stderr, "java-appmenu-do: this Java is not known, its menus stay in the window\n");

@@ -84,7 +84,7 @@ $(OBJDIR)/core/xwindows.o: core/xwindows.c core/xwindows.h
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
 
-$(OBJDIR)/java/%.o: java/%.c java/menu.h java/vm.h core/gad.h core/xwindows.h
+$(OBJDIR)/java/%.o: java/%.c java/menu.h java/vm.h java/chooser.h core/gad.h core/xwindows.h core/panelclient.h
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
 
@@ -95,6 +95,7 @@ $(OBJDIR)/java/bridge.o: core/bridge.m core/gad.h
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra -DGADBridge=GADJavaBridge -Icore -c $< -o $@
 
 $(JAVA_CORE): $(OBJDIR)/java/java.o $(OBJDIR)/java/menu.o $(OBJDIR)/java/vm.o $(OBJDIR)/java/bridge.o \
+		$(OBJDIR)/java/filechooser.o $(OBJDIR)/java/chooserrules.o $(OBJDIR)/core/panelclient.o \
 		$(OBJDIR)/core/xwindows.o $(POLLER_OBJS) $(filter-out %/bridge.o,$(CORE_OBJS))
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread

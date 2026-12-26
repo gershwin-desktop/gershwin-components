@@ -97,6 +97,18 @@ No D-Bus and no portal is involved.
   program keeps drawing, but input to its windows is held back as under a modal dialog.
   Without a server the commands run Tk's own dialog with the same arguments,
   `tk_strictMotif` included. Python's tkinter.filedialog uses the same commands.
+- Swing (`java/filechooser.c`): `JFileChooser.showOpenDialog`, `showSaveDialog`,
+  `showDialog` and the dialogs of programs that call `createDialog` themselves. A listener
+  for hierarchy events (one class made in memory, as for the menus) sees the chooser being
+  put into its dialog before the dialog is shown; the panel is asked for then, and the dialog
+  is shown undecorated with a shape of one pixel, so nothing flashes, while the program waits
+  in `show()` as usual. The answer is set on the chooser (`setSelectedFile(s)`,
+  `setFileFilter`) and approved or cancelled, so subclasses that check `approveSelection` work;
+  when one refuses, the panel is shown again. Passed on: title, approve button text, open,
+  save, folder (`DIRECTORIES_ONLY`), files and folders, multiple selection, the current
+  folder and file, the accept-all filter and `FileNameExtensionFilter` filters with the
+  current one; other `FileFilter`s are code of the program and are left out. The panel asks
+  before it replaces a file, which `JFileChooser` does not.
 
 ## Header bars
 
@@ -275,7 +287,8 @@ modifier, so all of its keys are shown that way.
                   # (tests/SwingApp.java) when a JDK is installed; GAD_JAVAS names
                   # more java commands to run it with,
                   # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed;
-                  # file panels: Qt (above) and Tk (tests/tk-filedialog.tcl and .py)
+                  # file panels: Qt (above), Tk (tests/tk-filedialog.tcl and .py) and
+                  # Swing (tests/FileChooserApp.java)
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched, and
 `GAD_FILEPANEL_SERVER_NAME` the file panel server, which `make check` replaces with

@@ -193,7 +193,7 @@ JAVAS="$(command -v java) ${GAD_JAVAS:-}"
 if command -v javac > /dev/null; then
   export GAD_PRELOAD=$OUT/lib/libgad-java.so
   mkdir "$OUT/classes"
-  javac -Xlint:-options --release 8 -d "$OUT/classes" tests/SwingApp.java || fail=1
+  javac -Xlint:-options --release 8 -d "$OUT/classes" tests/SwingApp.java tests/FileChooserApp.java || fail=1
   number=0
   for java in $JAVAS; do
     number=$((number + 1))
@@ -227,6 +227,29 @@ if command -v javac > /dev/null; then
     LD_PRELOAD=$GAD_PRELOAD DISPLAY=:none "$java" -version > "$OUT/with" 2>&1
     "$java" -version > "$OUT/without" 2>&1
     cmp "$OUT/with" "$OUT/without" || { echo "FAIL [java$number]: a command says something else"; fail=1; }
+    # JFileChooser answered by the desktop's panels, and Swing's dialog without them
+    printf '#!/bin/bash\n"%s/obj/client-list" & LIST=$!\n"%s" -cp "%s/classes" FileChooserApp 3000 "$1"\nkill $LIST\n' \
+      "$ROOT" "$java" "$OUT" > "$OUT/choosers"
+    chmod +x "$OUT/choosers"
+    MOCK_PANEL_REPLY='({Result=OK;Paths=("/tmp/a.png");CurrentFilter=2;},{Result=OK;Paths=("/etc/hostname","/etc/passwd");},{Result=OK;Paths=("/tmp/out.txt");},{Result=OK;Paths=("/usr/share");},{Result=OK;Paths=("/etc/one");},{Result=OK;Paths=("/etc/two");},{Result=Cancel;})' \
+      panels javapanel$number "$OUT/choosers"
+    S=$OUT/javapanel$number.server
+    A=$OUT/javapanel$number.app
+    check javapanel$number $S "CurrentFilter=1 Filters=({Name = \"All Files\"; Patterns = (\"\\*\"); }, {Name = \"Text Files\"; Patterns = (\"\\*.txt\", \"\\*.text\"); }, {Name = Images; Patterns = (\"\\*.png\", \"\\*.gif\"); }) Folder=/tmp Mode=Open PID=[0-9]* ParentWindow=[1-9][0-9]* RequestID=[0-9-]* Title=Open Text"
+    check javapanel$number $S "AllowsMultiple=1 .*File=/etc/hostname .*Folder=/etc Mode=Open"
+    check javapanel$number $S "ConfirmOverwrite=1 .*Folder=/tmp Mode=Save Name=report.txt"
+    check javapanel$number $S "Folder=/usr Mode=ChooseFolder .*Prompt=Choose"
+    check javapanel$number $A "open RESULT 0 /tmp/a.png FILES \[\] FILTER Images"
+    check javapanel$number $A "multiple RESULT 0 /etc/hostname FILES \[/etc/hostname, /etc/passwd\]"
+    check javapanel$number $A "save RESULT 0 /tmp/out.txt"
+    check javapanel$number $A "folder RESULT 0 /usr/share"
+    check javapanel$number $A "APPROVE /etc/one"
+    check javapanel$number $A "picky RESULT 0 /etc/two"
+    check javapanel$number $A "cancelled RESULT 1 null"
+    check javapanel$number $A "TICKS true"
+    GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.None$$ \
+      xvfb-run -a bash -c "LD_PRELOAD=$GAD_PRELOAD $OUT/choosers own" > "$OUT/javaown$number.app" 2>&1
+    check javaown$number $OUT/javaown$number.app "OWN DIALOG decorated true shaped false"
   done
   unset GAD_PRELOAD
 else

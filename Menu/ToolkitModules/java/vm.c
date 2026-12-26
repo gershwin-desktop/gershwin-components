@@ -21,8 +21,9 @@ enum
   CallBooleanMethodA = 39, CallCharMethodA = 45, CallIntMethodA = 51, CallLongMethodA = 54,
   CallVoidMethodA = 63, GetFieldID = 94, GetObjectField = 95, GetLongField = 101,
   SetLongField = 110, GetStaticMethodID = 113, CallStaticObjectMethodA = 116,
-  CallStaticVoidMethodA = 143, GetStringLength = 164, GetArrayLength = 171,
-  GetObjectArrayElement = 173, RegisterNatives = 215, GetStringRegion = 220
+  CallStaticVoidMethodA = 143, NewString = 163, GetStringLength = 164, GetArrayLength = 171,
+  NewObjectArray = 172, GetObjectArrayElement = 173, SetObjectArrayElement = 174, RegisterNatives = 215,
+  GetStringRegion = 220
 };
 /* The same for the invocation interface (chapter 5). */
 enum { GetEnv = 6, AttachCurrentThreadAsDaemon = 7 };
@@ -138,6 +139,59 @@ JavaRef vm_task_class(JavaEnv env, void (*run)(JavaEnv env, JavaRef self))
 
   local = CALL(env, DefineClass, JavaRef, const char *, JavaRef, const void *, int32_t)(
       env, names[0], NULL, file.bytes, (int32_t)file.length);
+  if (local == NULL
+      || CALL(env, RegisterNatives, int32_t, JavaRef, const void *, int32_t)(env, local, &native, 1) != 0)
+    {
+      return NULL;
+    }
+  cls = vm_retain(env, local);
+  vm_forget(env, local);
+  return cls;
+}
+
+/* The same for
+     final class <name> implements <interface> { public native void <method>; }
+   which Java calls with the events it reports to a listener. */
+JavaRef vm_listener_class(JavaEnv env, const char *name, const char *interface, const char *method,
+                          const char *signature, void (*fn)(JavaEnv env, JavaRef self, JavaRef argument))
+{
+  enum { This = 2, Super = 4, Interface = 6, Method, Signature, Constants };
+  enum { Public = 0x0001, Final = 0x0010, SuperFlag = 0x0020, Native = 0x0100 };
+  const char *const names[] = { name, "java/lang/Object", interface };
+  struct { const char *name; const char *signature; void *function; } native = { method, signature, (void *)fn };
+  ClassFile file = { .length = 0 };
+  JavaRef local, cls;
+
+  if (strlen(name) + strlen(interface) + strlen(method) + strlen(signature) > sizeof file.bytes - 128)
+    {
+      return NULL;
+    }
+  put(&file, 0xcafebabe, 4);
+  put(&file, CLASS_FILE_1_8, 4);
+  put(&file, Constants, 2);
+  for (int i = 0; i < 3; i++)
+    {
+      put_text(&file, names[i]);
+      put(&file, 7, 1);
+      put(&file, (unsigned)(2 * i + 1), 2);
+    }
+  put_text(&file, method);
+  put_text(&file, signature);
+  put(&file, Final | SuperFlag, 2);
+  put(&file, This, 2);
+  put(&file, Super, 2);
+  put(&file, 1, 2);
+  put(&file, Interface, 2);
+  put(&file, 0, 2); /* no fields */
+  put(&file, 1, 2);
+  put(&file, Public | Native, 2);
+  put(&file, Method, 2);
+  put(&file, Signature, 2);
+  put(&file, 0, 2);
+  put(&file, 0, 2);
+
+  local = CALL(env, DefineClass, JavaRef, const char *, JavaRef, const void *, int32_t)(
+      env, name, NULL, file.bytes, (int32_t)file.length);
   if (local == NULL
       || CALL(env, RegisterNatives, int32_t, JavaRef, const void *, int32_t)(env, local, &native, 1) != 0)
     {
@@ -288,6 +342,21 @@ int vm_count(JavaEnv env, JavaRef array)
 JavaRef vm_element(JavaEnv env, JavaRef array, int index)
 {
   return CALL(env, GetObjectArrayElement, JavaRef, JavaRef, int32_t)(env, array, index);
+}
+
+JavaRef vm_new_array(JavaEnv env, JavaRef cls, int count)
+{
+  return CALL(env, NewObjectArray, JavaRef, int32_t, JavaRef, JavaRef)(env, count, cls, NULL);
+}
+
+void vm_set_element(JavaEnv env, JavaRef array, int index, JavaRef value)
+{
+  CALL(env, SetObjectArrayElement, void, JavaRef, int32_t, JavaRef)(env, array, index, value);
+}
+
+JavaRef vm_string(JavaEnv env, const uint16_t *characters, size_t length)
+{
+  return CALL(env, NewString, JavaRef, const uint16_t *, int32_t)(env, characters, (int32_t)length);
 }
 
 uint16_t *vm_characters(JavaEnv env, JavaRef string, size_t *length)
