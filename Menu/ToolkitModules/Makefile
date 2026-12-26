@@ -69,6 +69,11 @@ $(GTK4_STUB): gtk4/gio-stub.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIC -shared -o $@ $< $(DL_LIBS)
 
+# The file panel client, Foundation only like the bridge.
+$(OBJDIR)/core/panelclient.o: core/panelclient.m core/panelclient.h core/filepanel.h
+	mkdir -p $(dir $@)
+	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra -Icore -c $< -o $@
+
 $(QT_CORE): $(OBJDIR)/qt/qt.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
@@ -142,6 +147,10 @@ $(OBJDIR)/mock-menu-server: tests/mock-menu-server.m
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -o $@ $< $(GS_LIBS)
 
+$(OBJDIR)/mock-filepanel-server: tests/mock-filepanel-server.m core/filepanel.h
+	mkdir -p $(dir $@)
+	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -o $@ $< $(GS_LIBS)
+
 $(OBJDIR)/egui-app: tests/egui-app.m
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc $(XCB_CFLAGS) -o $@ $< $(GS_LIBS) $(XCB_LIBS)
@@ -159,7 +168,7 @@ $(OBJDIR)/client-list: tests/client-list.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 $(XCB_CFLAGS) -o $@ $< $(XCB_LIBS)
 
-test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/egui-app $(OBJDIR)/client-list
+test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/mock-filepanel-server $(OBJDIR)/egui-app $(OBJDIR)/client-list
 	$(MAKE) -C tests/Unit
 	cd tests/Unit && for t in obj/t_*; do [ -x $$t ] && [ -f $$t ] && ./$$t 2>&1; done | tee obj/unit.log | grep -E "Failed|Uncaught" ; \
 	  ! grep -qE "Failed|Uncaught" obj/unit.log
