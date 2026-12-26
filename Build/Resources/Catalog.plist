@@ -196,6 +196,18 @@
 	</dict>
 	<dict>
 		<key>Name</key>
+		<string>Japanese Input</string>
+		<key>GitURL</key>
+		<string>https://github.com/wainohito/gershwin-japanese-input</string>
+		<key>Description</key>
+		<string>Type Japanese in GNUstep applications, with conversion by Mozc</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/wainohito/gershwin-japanese-input/main/prefpane/JapaneseInput.png</string>
+	</dict>
+	<dict>
+		<key>Name</key>
 		<string>Mail</string>
 		<key>GitURL</key>
 		<string>https://github.com/onflapp/gs-mail</string>
