@@ -24,6 +24,7 @@
 
 #define _GNU_SOURCE
 #include <dlfcn.h>
+#include <elf.h>
 #include <link.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -31,6 +32,15 @@
 #include <time.h>
 #include "panelclient.h"
 #include "qt-private.h"
+
+/* glibc and FreeBSD name the ELF types of the running word size, OpenBSD does not. */
+#ifndef ElfW
+#if UINTPTR_MAX == 0xffffffffffffffffu
+#define ElfW(type) Elf64_##type
+#else
+#define ElfW(type) Elf32_##type
+#endif
+#endif
 
 #define SERVER_WAIT_MS 200
 #define DECLINE_SECONDS 2.0
@@ -646,16 +656,135 @@ static void *helper_new(void)
 
 /* ---- the virtual tables ---- */
 
+/* The size of a symbol as the dynamic symbol table of its object states it.
+   Read from the table itself: dladdr1, which would tell it, is glibc's own. */
+typedef struct
+{
+  uintptr_t address;
+  const char *name;
+  size_t size;
+} SymbolQuery;
+
+/* glibc makes the addresses of the dynamic section absolute, the BSDs leave
+   them relative to where the object was loaded. */
+static uintptr_t dynamic_address(const struct dl_phdr_info *info, uintptr_t address)
+{
+  return address < info->dlpi_addr ? info->dlpi_addr + address : address;
+}
+
+/* The number of entries in the dynamic symbol table, from either hash table
+   (an object has at least one of them). */
+static size_t symbol_count(const uint32_t *hash, const uint32_t *gnu_hash)
+{
+  const uint32_t *buckets, *chain;
+  uint32_t nbuckets, first, last = 0;
+  if (hash != NULL)
+    {
+      return hash[1];
+    }
+  if (gnu_hash == NULL)
+    {
+      return 0;
+    }
+  nbuckets = gnu_hash[0];
+  first = gnu_hash[1];
+  buckets = (const uint32_t *)((const ElfW(Addr) *)(gnu_hash + 4) + gnu_hash[2]);
+  chain = buckets + nbuckets;
+  for (uint32_t i = 0; i < nbuckets; i++)
+    {
+      if (buckets[i] > last)
+        {
+          last = buckets[i];
+        }
+    }
+  if (last < first)
+    {
+      return first;
+    }
+  /* The chain of the highest bucket ends at the last symbol. */
+  while ((chain[last - first] & 1) == 0)
+    {
+      last++;
+    }
+  return (size_t)last + 1;
+}
+
+static int find_symbol_size(struct dl_phdr_info *info, size_t size, void *data)
+{
+  SymbolQuery *query = data;
+  const ElfW(Dyn) *dynamic = NULL;
+  const ElfW(Sym) *symbols = NULL;
+  const uint32_t *hash = NULL, *gnu_hash = NULL;
+  const char *names = NULL;
+  size_t count;
+  int inside = 0;
+  (void)size;
+  for (int i = 0; i < info->dlpi_phnum; i++)
+    {
+      const ElfW(Phdr) *header = &info->dlpi_phdr[i];
+      uintptr_t start = info->dlpi_addr + header->p_vaddr;
+      if (header->p_type == PT_LOAD && query->address >= start
+          && query->address < start + header->p_memsz)
+        {
+          inside = 1;
+        }
+      if (header->p_type == PT_DYNAMIC)
+        {
+          dynamic = (const ElfW(Dyn) *)start;
+        }
+    }
+  if (!inside)
+    {
+      return 0;
+    }
+  for (const ElfW(Dyn) *d = dynamic; d != NULL && d->d_tag != DT_NULL; d++)
+    {
+      switch (d->d_tag)
+        {
+        case DT_SYMTAB:
+          symbols = (const ElfW(Sym) *)dynamic_address(info, d->d_un.d_ptr);
+          break;
+        case DT_STRTAB:
+          names = (const char *)dynamic_address(info, d->d_un.d_ptr);
+          break;
+        case DT_HASH:
+          hash = (const uint32_t *)dynamic_address(info, d->d_un.d_ptr);
+          break;
+        case DT_GNU_HASH:
+          gnu_hash = (const uint32_t *)dynamic_address(info, d->d_un.d_ptr);
+          break;
+        default:
+          break;
+        }
+    }
+  count = symbols != NULL && names != NULL ? symbol_count(hash, gnu_hash) : 0;
+  for (size_t i = 0; i < count; i++)
+    {
+      if (symbols[i].st_shndx != SHN_UNDEF
+          && info->dlpi_addr + symbols[i].st_value == query->address
+          && strcmp(names + symbols[i].st_name, query->name) == 0)
+        {
+          query->size = symbols[i].st_size;
+          break;
+        }
+    }
+  /* The object that holds the address is the only one to look at. */
+  return 1;
+}
+
 /* Entries of a virtual table, with the two words before its address point, as
    the dynamic symbol table states its size; 0 when it does not. */
 static long vtable_entries(void **table)
 {
   Dl_info info;
-  const ElfW(Sym) *entry = NULL;
-  if (!dladdr1(table, &info, (void **)&entry, RTLD_DL_SYMENT) || entry == NULL
-      || info.dli_saddr != (void *)table)
-    return 0;
-  return (long)(entry->st_size / sizeof(void *));
+  SymbolQuery query = { (uintptr_t)table, NULL, 0 };
+  if (!dladdr(table, &info) || info.dli_saddr != (void *)table || info.dli_sname == NULL)
+    {
+      return 0;
+    }
+  query.name = info.dli_sname;
+  dl_iterate_phdr(find_symbol_size, &query);
+  return (long)(query.size / sizeof(void *));
 }
 
 static int make_helper_table(void)
