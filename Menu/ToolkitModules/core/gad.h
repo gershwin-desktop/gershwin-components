@@ -103,6 +103,8 @@ void gad_poller_start(const GadToolkit *toolkit,
                       unsigned interval_ms);
 
 /* bridge.m - callable from the GTK main thread */
+/* Sets up Foundation in a program that does not know it; idempotent. */
+void gad_foundation_init(void);
 void gad_bridge_start(void);
 int gad_bridge_connected(void);
 void gad_bridge_push(unsigned long xid, const GadNode *root);

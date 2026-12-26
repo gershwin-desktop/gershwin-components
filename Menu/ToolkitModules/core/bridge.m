@@ -339,17 +339,27 @@ static NSArray *StatesForMenu(const GadNode *root)
 
 extern char **environ;
 
-void gad_bridge_start(void)
+void gad_foundation_init(void)
 {
 #if !defined(__linux__)
   /* Foundation learns the arguments and the environment of a program from the
      C runtime on Linux only.  Everywhere else the program that loads this code
-     does not know Foundation, so it is told here; the arguments themselves are
-     of no use to the bridge. */
+     does not know Foundation, so it is told here, once for the menu and the
+     file panels; the arguments themselves are of no use to either. */
+  static atomic_int done;
   static char *argv[2];
+  if (atomic_exchange(&done, 1))
+    {
+      return;
+    }
   argv[0] = (char *)getprogname();
   GSInitializeProcess(1, argv, environ);
 #endif
+}
+
+void gad_bridge_start(void)
+{
+  gad_foundation_init();
   GADBridge *bridge = [GADBridge shared];
   gThread = [[NSThread alloc] initWithTarget:bridge selector:@selector(run) object:nil];
   [gThread setName:@"gtk-appmenu-do"];
