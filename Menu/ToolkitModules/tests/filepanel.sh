@@ -181,6 +181,16 @@ if [ -x "$OUT/chooser-app-3.0" ]; then
   check $n $OUT/$n.app "FILE $D/a.txt"
 fi
 
+# Chromium and Electron take GTK_MODULES out of their environment; the GIO
+# module starts the file dialogs then.
+if [ -x "$OUT/chooser-app-3.0" ]; then
+  n=gtk3-giomodule
+  run $n "$(ok "$D/a.txt")" env -u GTK_MODULES "$OUT/chooser-app-3.0" open "$D"
+  check $n $OUT/$n.server "Title = \"Open Test\""
+  check $n $OUT/$n.app "FILE $D/a.txt"
+  absent $n $OUT/$n.app "DIALOG MAPPED"
+fi
+
 # AWT's FileDialog: the JVM opens GTK 3 with RTLD_LOCAL.
 if command -v javac >/dev/null && javac -d "$OUT" tests/AwtFileDialogApp.java 2>"$OUT/build-awt.log"; then
   n=awt-open

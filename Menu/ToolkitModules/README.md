@@ -132,7 +132,10 @@ No D-Bus and no portal is involved.
   GTK's question whether to replace a file is answered with Replace, as the panel asked it
   already. A dialog the program closes or destroys itself closes the panel. A
   `GtkFileSelection` does not say whether it opens or saves: a proposed name, or a title that
-  speaks of saving (`gtk/chooserrules.c`), means Save. The JVM opens GTK 3 with `RTLD_LOCAL` for AWT's `FileDialog`; the module then finds
+  speaks of saving (`gtk/chooserrules.c`), means Save. Chromium and Electron take
+  `GTK_MODULES` out of their environment before GTK starts; there the GIO module
+  (`gtk4/gio-stub.c`, which GLib loads in every GTK program) loads the GTK module for its file
+  dialogs. The JVM opens GTK 3 with `RTLD_LOCAL` for AWT's `FileDialog`; the module then finds
   GTK through that library's handle.
 
 `GAD_NO_FILE_PANELS` set leaves the dialogs of every toolkit alone.
@@ -150,7 +153,7 @@ How other toolkits reach the panels, none of them through a portal:
 | Tauri | rfd built with its GTK 3 backend | through the GTK module |
 | wxWidgets | `wxFileDialog` is a GTK dialog | through the GTK module |
 | Flutter | file_selector uses `GtkFileChooserNative`, a GTK dialog without a portal | through the GTK module |
-| Electron, Chromium | the GTK dialog when no portal answers | through the GTK module |
+| Electron, Chromium | the GTK dialog when no portal answers | through the GIO module and the GTK module, checked with Chromium 156 (GTK 3 and `--gtk-version=4`) |
 | FLTK | `Fl_Native_File_Chooser` loads GTK when it can, else zenity or its own | through the GTK module |
 | SDL 3 | portal through libdbus opened by SDL, then zenity | not covered |
 | Motif | its own file selection box | not covered |
@@ -336,8 +339,8 @@ modifier, so all of its keys are shown that way.
                   # Swing (tests/FileChooserApp.java) and rfd (tests/rfd-app.c)
     tests/filepanel.sh  # (part of make check) the file dialogs of GTK 2 and 3
                   # (tests/chooser-app.c, built when the development files are there),
-                  # GTK 4 (tests/gtk4-chooser-app.py) and AWT (tests/AwtFileDialogApp.java);
-                  # GAD_TEST_DISPLAY=:N runs it
+                  # GTK 4 (tests/gtk4-chooser-app.py), AWT (tests/AwtFileDialogApp.java)
+                  # and a GTK 3 program without GTK_MODULES; GAD_TEST_DISPLAY=:N runs it
                   # on an Xvfb on that display instead of under xvfb-run
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched, and
