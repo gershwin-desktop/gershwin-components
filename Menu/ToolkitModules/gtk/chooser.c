@@ -1531,7 +1531,7 @@ static void override(GType type, const char *signal, void (*handler)(void *))
 int gad_chooser_init(void)
 {
   static int started;
-  unsigned (*major)(void);
+  unsigned (*majorVersion)(void);
   if (started)
     {
       return 1;
@@ -1544,8 +1544,8 @@ int gad_chooser_init(void)
       return 0;
     }
   find_gtk();
-  *(void **)&major = dlsym(gGtk, "gtk_get_major_version");
-  gMajor = major ? (int)major() : 2;
+  *(void **)&majorVersion = dlsym(gGtk, "gtk_get_major_version");
+  gMajor = majorVersion ? (int)majorVersion() : 2;
   if (!load_symbols())
     {
       return 0;
