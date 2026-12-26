@@ -104,15 +104,20 @@ $(OBJDIR)/egui/%.o: egui/%.m egui/menu.h core/gad.h core/xwindows.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra $(XCB_CFLAGS) -Icore -c $< -o $@
 
-$(EGUI_CORE): $(OBJDIR)/egui/egui.o $(OBJDIR)/egui/menu.o $(OBJDIR)/core/xwindows.o $(POLLER_OBJS) $(CORE_OBJS)
+$(OBJDIR)/egui/portal.o: egui/portal.c core/gad.h core/panelclient.h
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC -Icore -c $< -o $@
+
+$(EGUI_CORE): $(OBJDIR)/egui/egui.o $(OBJDIR)/egui/menu.o $(OBJDIR)/egui/portal.o $(OBJDIR)/core/panelclient.o \
+		$(OBJDIR)/core/xwindows.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread
 
 # Every program loads these, so they export no symbol that could take the place
 # of one of the program's own.
-$(EGUI_PRELOAD): egui/preload.c core/preload.c core/preload.h
+$(EGUI_PRELOAD): egui/preload.c egui/dialogs.c core/preload.c core/preload.h
 	mkdir -p $(dir $@)
-	$(CC) $(PRELOAD_FLAGS) -o $@ egui/preload.c core/preload.c $(DL_LIBS) -lpthread
+	$(CC) $(PRELOAD_FLAGS) -o $@ egui/preload.c egui/dialogs.c core/preload.c $(DL_LIBS) -lpthread
 
 $(JAVA_PRELOAD): java/preload.c core/preload.c core/preload.h
 	mkdir -p $(dir $@)
@@ -172,7 +177,13 @@ $(OBJDIR)/client-list: tests/client-list.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 $(XCB_CFLAGS) -o $@ $< $(XCB_LIBS)
 
-test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/mock-filepanel-server $(OBJDIR)/egui-app $(OBJDIR)/client-list
+# Linked as Rust programs are, with the table of the C library's functions read-only.
+$(OBJDIR)/rfd/photocraft: tests/rfd-app.c
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIE -pie -Wl,-z,relro,-z,now -o $@ $< $(DL_LIBS)
+
+test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/mock-filepanel-server $(OBJDIR)/egui-app $(OBJDIR)/client-list \
+		$(OBJDIR)/rfd/photocraft
 	$(MAKE) -C tests/Unit
 	cd tests/Unit && for t in obj/t_*; do [ -x $$t ] && [ -f $$t ] && ./$$t 2>&1; done | tee obj/unit.log | grep -E "Failed|Uncaught" ; \
 	  ! grep -qE "Failed|Uncaught" obj/unit.log

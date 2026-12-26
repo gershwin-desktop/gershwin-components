@@ -109,6 +109,35 @@ No D-Bus and no portal is involved.
   folder and file, the accept-all filter and `FileNameExtensionFilter` filters with the
   current one; other `FileFilter`s are code of the program and are left out. The panel asks
   before it replaces a file, which `JFileChooser` does not.
+- egui programs (`egui/dialogs.c`, `egui/portal.c`): they use rfd, which on Linux and the
+  BSDs asks the FileChooser portal over D-Bus, through libdbus that it opens with `dlopen()`
+  when the first dialog is shown, and runs zenity when that fails. In the programs the egui
+  preload knows, `dlopen()` and `dlsym()` of the program itself (their entries in its global
+  offset table) are replaced: libdbus then gives the egui core, whose `gad_dbus_*` functions
+  answer the few calls rfd makes, the panel taking the place of the portal and the bus.
+  Title, accept label, open, save, folder, multiple selection, filters (patterns), folder,
+  name and file to start with and the parent window are passed on; the chosen paths come back
+  as rfd expects them. Without a server rfd gets the real libdbus. Only x86-64 and AArch64.
+
+`GAD_NO_FILE_PANELS` set leaves the dialogs of every toolkit alone.
+
+How other toolkits reach the panels, none of them through a portal:
+
+| Toolkit | Way to the panels | State |
+| --- | --- | --- |
+| Qt 5, Qt 6 | `qt/filedialog.c`, platform theme helper | done |
+| GTK 3, GTK 4 | GTK module | done separately |
+| Tk 8.6, 9, tkinter | `tk/filedialog.c`, Tcl commands | done |
+| Swing `JFileChooser` | `java/filechooser.c`, hierarchy listener | done |
+| AWT `FileDialog` | its X11 peer runs a GTK 3 dialog in the process | through the GTK module, not checked |
+| egui (rfd) | `egui/dialogs.c`, libdbus replaced in the program | done |
+| Tauri | rfd built with its GTK 3 backend | through the GTK module |
+| wxWidgets | `wxFileDialog` is a GTK dialog | through the GTK module |
+| Flutter | file_selector uses `GtkFileChooserNative`, a GTK dialog without a portal | through the GTK module |
+| Electron, Chromium | the GTK dialog when no portal answers | through the GTK module |
+| FLTK | `Fl_Native_File_Chooser` loads GTK when it can, else zenity or its own | through the GTK module |
+| SDL 3 | portal through libdbus opened by SDL, then zenity | not covered |
+| Motif | its own file selection box | not covered |
 
 ## Header bars
 
@@ -287,8 +316,8 @@ modifier, so all of its keys are shown that way.
                   # (tests/SwingApp.java) when a JDK is installed; GAD_JAVAS names
                   # more java commands to run it with,
                   # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed;
-                  # file panels: Qt (above), Tk (tests/tk-filedialog.tcl and .py) and
-                  # Swing (tests/FileChooserApp.java)
+                  # file panels: Qt (above), Tk (tests/tk-filedialog.tcl and .py),
+                  # Swing (tests/FileChooserApp.java) and rfd (tests/rfd-app.c)
 
 `GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched, and
 `GAD_FILEPANEL_SERVER_NAME` the file panel server, which `make check` replaces with

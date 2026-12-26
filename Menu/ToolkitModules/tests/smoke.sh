@@ -186,6 +186,22 @@ check eguilogin $OUT/gridcraft.app "TOKEN FILE GONE"
 unset XDG_RUNTIME_DIR
 DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
 check eguiother $OUT/othercraft.app "NO SERVER"
+# rfd's file dialogs (tests/rfd-app.c) answered by the desktop's panels, and
+# given the real libdbus when there is no desktop
+MOCK_PANEL_REPLY='({Result=OK;Paths=("/tmp/a b.png");},{Result=OK;Paths=("/tmp/picture.png");},{Result=Cancel;})' \
+  panels eguipanel "$ROOT/obj/rfd/photocraft"
+S=$OUT/eguipanel.server
+A=$OUT/eguipanel.app
+check eguipanel $S "CurrentFilter=0 Filters=({Name = Pictures; Patterns = (\"\\*.png\"); }) Folder=/tmp Mode=Open PID=[0-9]* ParentWindow=44040196 RequestID=[0-9-]* Title=Open Picture"
+check eguipanel $S "ConfirmOverwrite=1 .*Folder=/tmp Mode=Save Name=picture.png"
+check eguipanel $A "open HANDLE matches"
+check eguipanel $A "open RESULT file:///tmp/a%20b.png"
+check eguipanel $A "save RESULT file:///tmp/picture.png"
+check eguipanel $A "cancelled RESULT CANCEL"
+GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.None$$ \
+  xvfb-run -a bash -c "LD_PRELOAD=$GAD_PRELOAD $ROOT/obj/rfd/photocraft" > "$OUT/eguiown.app" 2>&1
+absent eguiown $OUT/eguiown.app "RESULT file:"
+absent eguiown $OUT/eguiown.app "Uncaught"
 unset GAD_PRELOAD XDG_CACHE_HOME
 
 # Java: a Swing program, with the default java and those named in GAD_JAVAS
