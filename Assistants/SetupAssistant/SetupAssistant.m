@@ -128,6 +128,49 @@ static int SAApplyMain(void)
 @implementation SetupAssistantAppDelegate
 {
     BOOL _done;
+    NSSound *_welcomeMusic;
+}
+
+- (void)applicationDidFinishLaunching:(NSNotification *)notification
+{
+    /* The window is seen for a moment before the music sets in. */
+    [NSTimer scheduledTimerWithTimeInterval:2.0
+                                     target:self
+                                   selector:@selector(playWelcomeMusic:)
+                                   userInfo:nil
+                                    repeats:NO];
+}
+
+/* The greeting turns to the next page by itself as the music ends. A
+ * computer without the music file or sound output keeps the greeting
+ * until Continue is clicked. */
+- (void)playWelcomeMusic:(NSTimer *)timer
+{
+    NSString *support = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
+                                                             NSSystemDomainMask, YES) firstObject];
+    NSString *path = [support stringByAppendingPathComponent:@"SetupAssistant/Welcome.opus"];
+    _welcomeMusic = [[NSSound alloc] initWithContentsOfFile:path byReference:YES];
+    if (![_welcomeMusic play]) {
+        NSLog(@"Setup Assistant cannot play %@", path);
+        return;
+    }
+    NSTimeInterval delay = SAWelcomeAdvanceDelay([_welcomeMusic duration]);
+    if (delay > 0.0) {
+        /* Default mode only: the page must not turn under the quit alert. */
+        [NSTimer scheduledTimerWithTimeInterval:delay
+                                         target:self
+                                       selector:@selector(leaveGreeting:)
+                                       userInfo:nil
+                                        repeats:NO];
+    }
+}
+
+/* Whoever already clicked Continue is not moved on a second time. */
+- (void)leaveGreeting:(NSTimer *)timer
+{
+    if ([self.assistant currentStepIndex] == 0) {
+        [self.assistant continueFromCurrentStep];
+    }
 }
 
 /* Seen once is enough: the session does not start it again, whether the

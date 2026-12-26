@@ -310,8 +310,6 @@ NSString *const SAKeyboardDomain = @"KeyboardPreferences";
 static const NSTimeInterval kSAGreetingShown = 2.4;
 static const NSTimeInterval kSAGreetingFade = 0.8;
 static const CGFloat kSAGreetingFontSize = 56.0;
-/* The greeting sits this far above the middle, clear of the hint below. */
-static const CGFloat kSAGreetingRaise = 24.0;
 
 - (instancetype)initWithFrame:(NSRect)frame
 {
@@ -359,7 +357,7 @@ static const CGFloat kSAGreetingRaise = 24.0;
     CGFloat height = ceil([@"Welcome" sizeWithAttributes:@{NSFontAttributeName: font}].height);
     NSRect bounds = [self bounds];
     NSRect band = NSMakeRect(NSMinX(bounds),
-                             floor(NSMidY(bounds) - height / 2.0 + kSAGreetingRaise),
+                             floor(NSMidY(bounds) - height / 2.0),
                              NSWidth(bounds), height);
     /* Antialiased edges and accents can reach a little past the line box. */
     return NSInsetRect(band, 0.0, -4.0);
@@ -377,7 +375,7 @@ static const CGFloat kSAGreetingRaise = 24.0;
     NSSize size = [text sizeWithAttributes:attributes];
     NSRect bounds = [self bounds];
     NSPoint at = NSMakePoint(floor(NSMidX(bounds) - size.width / 2.0),
-                             floor(NSMidY(bounds) - size.height / 2.0 + kSAGreetingRaise));
+                             floor(NSMidY(bounds) - size.height / 2.0));
     [text drawAtPoint:at withAttributes:attributes];
 }
 
@@ -415,13 +413,7 @@ static const CGFloat kSAGreetingRaise = 24.0;
 
 - (NSView *)makeViewWithFrame:(NSRect)frame
 {
-    SAGreetingView *view = [[SAGreetingView alloc] initWithFrame:frame];
-    NSTextField *hint = SALabel(NSLocalizedString(@"Click Continue to set up your computer.", @""),
-                                [NSFont systemFontOfSize:13.0]);
-    [hint setAlignment:NSCenterTextAlignment];
-    [hint setTextColor:[NSColor colorWithCalibratedWhite:0.35 alpha:1.0]];
-    SAAddText(view, hint, kSAMargin, NSMidY([view bounds]) - 36.0, NSWidth(frame) - 2 * kSAMargin);
-    return view;
+    return [[SAGreetingView alloc] initWithFrame:frame];
 }
 
 @end
