@@ -131,6 +131,11 @@ static BOOL CPUGovBackendWriteSysfs(NSString *path, NSString *value)
     NSString *raw = CPUGovBackendReadFile(@"/sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors");
     return [self parseAvailableGovernorsFromSysfsList:raw];
 #elif defined(__FreeBSD__) || defined(__NetBSD__)
+    /* A machine without a cpufreq driver (a virtual machine, a Raspberry Pi
+     * on NextBSD) has no speed to choose. */
+    if ([[self currentGovernor] length] == 0) {
+        return @[];
+    }
     /* cpufreq reports raw frequencies, not named governors; offer the same
      * fixed policy set the Energy pane already shows for these. */
     return @[@"Auto", @"Maximum", @"Minimum"];

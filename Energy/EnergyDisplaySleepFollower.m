@@ -110,8 +110,10 @@ static EnergyDisplaySleepFollower *sharedFollower = nil;
 
     /* DPMS stays enabled, since forcing a level needs it, but with no
        timeouts of its own: a second timer would blank the screen at X's
-       default ten minutes whatever displaysleep the user chose. */
-    if (![self runXset:@[@"dpms", @"0", @"0", @"0"]] || ![self runXset:@[@"+dpms"]]) {
+       default ten minutes whatever displaysleep the user chose.  The
+       screen saver built into X is such a timer too, apart from DPMS. */
+    if (![self runXset:@[@"s", @"0", @"0"]]
+        || ![self runXset:@[@"dpms", @"0", @"0", @"0"]] || ![self runXset:@[@"+dpms"]]) {
         return NO;
     }
 

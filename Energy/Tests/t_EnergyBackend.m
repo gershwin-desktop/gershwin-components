@@ -93,6 +93,16 @@ int main(void)
     const int low = [EnergyBackend minimumChargeLimitPercent];
     const int high = [EnergyBackend maximumChargeLimitPercent];
 
+    START_SET("xset")
+        /* NextBSD's X server package brings its tools in a directory of its
+           own; missing it there disables the whole pane. */
+        NSFileManager *fm = [NSFileManager defaultManager];
+        if (![fm isExecutableFileAtPath:@"/usr/X11/bin/xset"]) {
+            SKIP("no /usr/X11 on this system")
+        }
+        PASS([EnergyBackend xsetPath] != nil, "xset in /usr/X11/bin is found");
+    END_SET("xset")
+
     START_SET("the slider's range leaves room for a start threshold")
     {
         PASS(low == 50, "the lowest level offered is 50, clear of the empty-reserve range");

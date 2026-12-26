@@ -279,6 +279,10 @@ static PointerDeviceKind KindForSetting(NSDictionary *values, NSString *setting,
     if (![self scalar:@"hddSleep" in:values into:&v]) {
         return NO;
     }
+    /* powerd keeps this one too, see -applyScreenBlank:. */
+    if ([EnergyPMSet isAvailable]) {
+        return YES;
+    }
     if ([EnergyBackend readHddSleep] == [v boolValue]) {
         return YES;
     }
@@ -290,6 +294,9 @@ static PointerDeviceKind KindForSetting(NSDictionary *values, NSString *setting,
     id v;
     if (![self scalar:@"wakeNetwork" in:values into:&v]) {
         return NO;
+    }
+    if ([EnergyPMSet isAvailable]) {
+        return YES;
     }
     if ([EnergyBackend readWakeNetwork] == [v boolValue]) {
         return YES;

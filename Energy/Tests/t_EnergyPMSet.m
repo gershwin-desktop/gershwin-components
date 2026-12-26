@@ -107,6 +107,22 @@ int main(void)
         PASS_EQUAL([s objectForKey:@"displaysleep"], @"0", "0 is never, kept");
     END_SET("pmset -g")
 
+    START_SET("pmset -g cap")
+        /* As printed on the Pi 500, which offers neither womp nor
+           autorestart. */
+        NSSet *caps = [EnergyPMSet capabilitiesFromOutput:
+            @"Capabilities for AC Power:\n"
+            @" displaysleep\n"
+            @" disksleep\n"
+            @" sleep\n"
+            @" ttyskeepawake\n"];
+        PASS([caps count] == 4, "the heading is not a capability");
+        PASS([caps containsObject:@"disksleep"], "disksleep is supported");
+        PASS(![caps containsObject:@"womp"], "womp is not");
+        PASS([[EnergyPMSet capabilitiesFromOutput:@""] count] == 0,
+             "no output supports nothing");
+    END_SET("pmset -g cap")
+
     START_SET("IOSleepSupported")
         PASS(![EnergyPMSet sleepSupportedFromIORegOutput:
                  @"+-o IOPMrootDomain  <class IOPMrootDomain>\n"

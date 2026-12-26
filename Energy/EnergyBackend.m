@@ -289,6 +289,23 @@ static const int kChargeResumeGap = 5;
     return ok;
 }
 
++ (BOOL)brightnessAvailable
+{
+#if defined(__linux__)
+    return [[self readFile:@"/sys/class/backlight/intel_backlight/max_brightness"] intValue] > 0;
+#elif defined(__FreeBSD__) || defined(__NetBSD__) || defined(__OpenBSD__)
+#if defined(__OpenBSD__)
+    if ([[self runCommand:@"/usr/sbin/wsconsctl" args:@[@"brightness"]] length] > 0) {
+        return YES;
+    }
+#endif
+    /* xbacklight prints a level only when an output has a backlight. */
+    return [[self runCommand:@"/usr/local/bin/xbacklight" args:@[@"-get"]] length] > 0;
+#else
+    return NO;
+#endif
+}
+
 + (int)readBrightnessPercent
 {
 #if defined(__linux__)
@@ -354,8 +371,39 @@ static const int kChargeResumeGap = 5;
 #endif
 }
 
+/* Without powerd only the Linux tools behind the setters below exist. */
++ (BOOL)hasSetting:(NSString *)pmsetName
+{
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet supportsSetting:pmsetName];
+    }
+#if defined(__linux__)
+    return YES;
+#else
+    return NO;
+#endif
+}
+
++ (BOOL)hddSleepAvailable
+{
+    return [self hasSetting:@"disksleep"];
+}
+
++ (BOOL)wakeNetworkAvailable
+{
+    return [self hasSetting:@"womp"];
+}
+
++ (BOOL)powerFailAvailable
+{
+    return [self hasSetting:@"autorestart"];
+}
+
 + (BOOL)readHddSleep
 {
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet diskSleepEnabled];
+    }
 #if defined(__linux__)
     NSArray *disks = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:@"/sys/block" error:NULL];
     for (NSString *d in disks) {
@@ -380,6 +428,9 @@ static const int kChargeResumeGap = 5;
 
 + (BOOL)setHddSleep:(BOOL)enable
 {
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet setDiskSleepEnabled:enable];
+    }
 #if defined(__linux__)
     NSArray *disks = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:@"/sys/block" error:NULL];
     for (NSString *d in disks) {
@@ -400,6 +451,9 @@ static const int kChargeResumeGap = 5;
 
 + (BOOL)readWakeNetwork
 {
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet readFlagForSetting:@"womp"];
+    }
 #if defined(__linux__)
     NSArray *interfaces = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:@"/sys/class/net" error:NULL];
     for (NSString *iface in interfaces) {
@@ -417,6 +471,9 @@ static const int kChargeResumeGap = 5;
 
 + (BOOL)setWakeNetwork:(BOOL)enable
 {
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet setFlag:enable forSetting:@"womp"];
+    }
 #if defined(__linux__)
     NSArray *interfaces = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:@"/sys/class/net" error:NULL];
     for (NSString *iface in interfaces) {
@@ -434,6 +491,9 @@ static const int kChargeResumeGap = 5;
 
 + (BOOL)readPowerFail
 {
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet readFlagForSetting:@"autorestart"];
+    }
 #if defined(__linux__)
     NSString *wakealarm = [self readFile:@"/sys/class/rtc/rtc0/wakealarm"];
     return ([wakealarm length] > 0 && ![wakealarm isEqualToString:@"0"]);
@@ -444,6 +504,9 @@ static const int kChargeResumeGap = 5;
 
 + (BOOL)setPowerFail:(BOOL)enable
 {
+    if ([EnergyPMSet isAvailable]) {
+        return [EnergyPMSet setFlag:enable forSetting:@"autorestart"];
+    }
 #if defined(__linux__)
     if (enable) {
         time_t now = time(NULL);
@@ -463,7 +526,8 @@ static const int kChargeResumeGap = 5;
 + (NSString *)xsetPath
 {
     NSFileManager *fm = [NSFileManager defaultManager];
-    for (NSString *path in @[@"/usr/bin/xset", @"/usr/local/bin/xset", @"/usr/X11R6/bin/xset"]) {
+    for (NSString *path in @[@"/usr/bin/xset", @"/usr/local/bin/xset", @"/usr/X11R6/bin/xset",
+                             @"/usr/X11/bin/xset"]) {
         if ([fm isExecutableFileAtPath:path]) {
             return path;
         }
