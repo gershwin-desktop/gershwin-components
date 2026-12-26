@@ -8,7 +8,11 @@
  * ($GAD_FILEPANEL_SERVER_NAME), prints every request, waits MOCK_PANEL_DELAY
  * seconds (default 0.5) as a user would, and answers with the paths in
  * MOCK_PANEL_PATHS (separated by ':'), or Cancel when there are none.
- * MOCK_PANEL_FILTER is the index of the filter it reports as chosen.  A
+ * MOCK_PANEL_FILTER is the index of the filter it reports as chosen.
+ * MOCK_PANEL_REPLY, a property list of one answer or of a list of them, one
+ * for each request in turn, takes the place of both for programs that ask
+ * more than once.  Each request is also printed on one line of its own,
+ * FIELDS and key=value sorted by key, for tests that match with grep.  A
  * cancelFilePanel: ends the wait at once and is printed.  With
  * MOCK_PANEL_RECORD set, the last request is also written there as a property
  * list, and the id of a cancelled one to that path with ".cancel" added. */
@@ -20,6 +24,7 @@
 @interface MockPanels : NSObject <GWFilePanelServer>
 {
   NSMutableSet *cancelled;
+  NSUInteger answered;
 }
 @end
 
@@ -39,6 +44,12 @@
   NSDictionary *env = [[NSProcessInfo processInfo] environment];
   NSString *requestID = [request objectForKey:@"RequestID"];
   printf("REQUEST %s\n", [[request description] UTF8String]);
+  printf("FIELDS");
+  for (NSString *key in [[request allKeys] sortedArrayUsingSelector:@selector(compare:)])
+    {
+      printf(" %s=%s", [key UTF8String], [[[request objectForKey:key] description] UTF8String]);
+    }
+  printf("\n");
   fflush(stdout);
   if (env[@"MOCK_PANEL_RECORD"])
     {
@@ -51,6 +62,24 @@
     {
       [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
                                beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.05]];
+    }
+  id reply = env[@"MOCK_PANEL_REPLY"] ? [env[@"MOCK_PANEL_REPLY"] propertyList] : nil;
+  if ([reply isKindOfClass:[NSArray class]])
+    {
+      reply = answered < [reply count] ? [reply objectAtIndex:answered] : [reply lastObject];
+    }
+  answered++;
+  if ([reply isKindOfClass:[NSDictionary class]] && ![cancelled containsObject:requestID])
+    {
+      NSMutableDictionary *typed = [reply mutableCopy];
+      /* A property list in text has no numbers. */
+      if (reply[@"CurrentFilter"] != nil)
+        {
+          typed[@"CurrentFilter"] = @([reply[@"CurrentFilter"] intValue]);
+        }
+      printf("ANSWER %s\n", [[typed description] UTF8String]);
+      fflush(stdout);
+      return typed;
     }
   NSString *paths = env[@"MOCK_PANEL_PATHS"];
   if ([cancelled containsObject:requestID] || [paths length] == 0)
