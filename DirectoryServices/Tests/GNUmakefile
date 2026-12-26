@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_OBJ_DIR=./obj
 
-TEST_TOOL_NAME =  t_DSUserCheck
+TEST_TOOL_NAME =  t_DSUserCheck t_DSUserRecords
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
@@ -22,6 +22,7 @@ ADDITIONAL_OBJCCFLAGS += -Wno-deprecated
 
 
 t_DSUserCheck_OBJC_FILES=t_DSUserCheck.m
+t_DSUserRecords_OBJC_FILES=t_DSUserRecords.m
 
 -include GNUmakefile.preamble
 -include make-check.mak

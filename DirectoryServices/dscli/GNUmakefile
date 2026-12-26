@@ -14,6 +14,7 @@ TOOL_NAME = dscli
 dscli_OBJC_FILES = \
 	main.m \
 	DSUserCheck.m \
+	DSUserRecords.m \
 	DSPlatform.m \
 	DSPlatformFreeBSD.m \
 	DSPlatformLinux.m
