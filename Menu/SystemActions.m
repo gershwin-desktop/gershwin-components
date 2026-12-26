@@ -7,6 +7,7 @@
 #import "SystemActions.h"
 #import "EnergyPMSet.h"
 #import "RunningApplicationList.h"
+#import "MenuWorkspaceApplication.h"
 
 #import <AppKit/AppKit.h>
 #import <dispatch/dispatch.h>
@@ -126,13 +127,14 @@ static NSString *SystemActionsExecutable(NSArray *paths)
 
 /* Log out.  The current session is supervised by gershwin-session, so this
  * logs the user out by asking that supervisor to end the session (SIGTERM).
- * The supervisor then terminates all supervised apps (Workspace, Menu,
- * WindowManager) and exits, making the display manager return to the login
- * screen on every supported operating system.
+ * The supervisor then terminates all supervised apps (the workspace
+ * application, Menu, WindowManager) and exits, making the display manager
+ * return to the login screen on every supported operating system.
  *
  * When Menu did not start under a session supervisor (e.g. a development
- * run), we fall back to terminating Workspace, which used to be the session
- * root before the supervisor existed. */
+ * run), we fall back to terminating the workspace application (Workspace,
+ * or the one the user picked, see MenuWorkspaceApplication.h), which used
+ * to be the session root before the supervisor existed. */
 + (NSArray *)logoutCommand
 {
     const char *sessionPidC = getenv("GERSHWIN_SESSION_PID");
@@ -142,9 +144,14 @@ static NSString *SystemActionsExecutable(NSArray *paths)
             return @[kill, @"-TERM", [NSString stringWithUTF8String:sessionPidC]];
         }
     }
-    /* Fallback: terminate Workspace directly, ending the session. */
+    /* Fallback: terminate the workspace application directly, ending the
+       session. */
     NSString *killall = SystemActionsExecutable(@[@"/usr/bin/killall", @"/bin/killall"]);
-    if (killall) return @[killall, @"-9", @"Workspace"];
+    if (killall) {
+        return @[killall, @"-9",
+                 MenuWorkspaceApplicationName([[NSProcessInfo processInfo] environment],
+                                              [NSUserDefaults standardUserDefaults])];
+    }
     return nil;
 }
 

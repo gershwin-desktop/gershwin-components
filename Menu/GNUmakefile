@@ -88,6 +88,7 @@ Menu_OBJC_FILES = \
 	RoundedCornersView.m \
 	ActionSearch.m \
 	SystemActions.m \
+	MenuWorkspaceApplication.m \
 	RunningApplicationList.m \
 	ProcessHogMonitor.m \
 	../Processes/ProcessSampler.m \
@@ -159,6 +160,7 @@ Menu_HEADER_FILES = \
 	RoundedCornersView.h \
 	ActionSearch.h \
 	SystemActions.h \
+	MenuWorkspaceApplication.h \
 	RunningApplicationList.h \
 	ProcessHogMonitor.h \
 	ForceQuitPanel.h \
