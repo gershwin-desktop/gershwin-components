@@ -7,14 +7,45 @@
 /* The file panel client (core/panelclient.m) against the stand-in server
  * (tests/mock-filepanel-server.m): what a module fills in reaches the server under the keys
  * of core/filepanel.h, the answer comes back, a cancel gets through, and
- * without a server the module learns so within the wait it gave. */
+ * without a server the module learns so within the wait it gave.  The Qt
+ * side's reading of name filters is checked on its own. */
 
+#define _GNU_SOURCE
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #include <stdatomic.h>
 #include <time.h>
 #include "panelclient.h"
 #import "filepanel.h"
+
+/* What qt/filedialog.c takes from qt/qt.c; the parts tested here use none. */
+int gQt6;
+int gDebug;
+void (*p_arrayDeallocate)(void *data, long size, long align);
+void (*p_listDispose)(void *data);
+void (*p_fromUtf8Qt5)(void *ret, const char *data, int size);
+void (*p_fromUtf8Qt6)(void *ret, long size, const char *data);
+void *sym(const char *name)
+{
+  (void)name;
+  return NULL;
+}
+int ref_release(int *ref)
+{
+  (void)ref;
+  return 0;
+}
+void qstring_free(void *qs)
+{
+  (void)qs;
+}
+char *qstring_to_utf8(const void *qs, int as_menu_text)
+{
+  (void)qs;
+  (void)as_menu_text;
+  return NULL;
+}
+#include "../../qt/filedialog.c"
 
 /* The stand-in for Workspace, in a process of its own as the real one is. */
 static NSTask *StartServer(NSString *name, NSString *record, NSString *delay)
@@ -82,6 +113,20 @@ int main(void)
                              (int)getpid()];
   setenv("GAD_FILEPANEL_SERVER_NAME", [name UTF8String], 1);
   gad_panel_init(run_now);
+
+  START_SET("name filters")
+  GadPanelFilter f;
+  parse_filter("Text files (*.txt *.text)", &f);
+  PASS(strcmp(f.name, "Text files") == 0 && f.npatterns == 2 && strcmp(f.patterns[0], "*.txt") == 0
+         && strcmp(f.patterns[1], "*.text") == 0,
+       "a filter with a name gives the name and its patterns");
+  parse_filter("Odd (1) (*.x)", &f);
+  PASS(strcmp(f.name, "Odd (1)") == 0 && f.npatterns == 1 && strcmp(f.patterns[0], "*.x") == 0,
+       "the patterns are in the last parentheses");
+  parse_filter("*.c *.h", &f);
+  PASS(strcmp(f.name, "*.c *.h") == 0 && f.npatterns == 2 && strcmp(f.patterns[1], "*.h") == 0,
+       "a filter without a name is its own name and patterns");
+  END_SET("name filters")
 
   memset(&r, 0, sizeof r);
   r.mode = GAD_PANEL_SAVE;

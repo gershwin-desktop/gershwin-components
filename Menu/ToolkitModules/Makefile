@@ -69,12 +69,14 @@ $(GTK4_STUB): gtk4/gio-stub.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIC -shared -o $@ $< $(DL_LIBS)
 
+$(OBJDIR)/qt/qt.o $(OBJDIR)/qt/filedialog.o: qt/qt-private.h core/panelclient.h
+
 # The file panel client, Foundation only like the bridge.
 $(OBJDIR)/core/panelclient.o: core/panelclient.m core/panelclient.h core/filepanel.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra -Icore -c $< -o $@
 
-$(QT_CORE): $(OBJDIR)/qt/qt.o $(POLLER_OBJS) $(CORE_OBJS)
+$(QT_CORE): $(OBJDIR)/qt/qt.o $(OBJDIR)/qt/filedialog.o $(OBJDIR)/core/panelclient.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 

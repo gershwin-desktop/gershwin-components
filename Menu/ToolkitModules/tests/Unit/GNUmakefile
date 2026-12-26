@@ -24,7 +24,7 @@ t_TkMenu_OBJC_FILES = t_TkMenu.m
 
 t_FilePanel_OBJC_FILES = t_FilePanel.m ../../core/panelclient.m
 ../../core/panelclient.m_FILE_FLAGS = -fobjc-arc
-t_FilePanel_TOOL_LIBS += -lpthread
+t_FilePanel_TOOL_LIBS += -lpthread -ldl
 
 t_QtStub_OBJC_FILES = t_QtStub.m
 t_QtStub_TOOL_LIBS += -ldl

@@ -15,6 +15,9 @@ export GIO_EXTRA_MODULES=$OUT/gio/modules
 export QT_PLUGIN_PATH=$OUT QT_QPA_PLATFORMTHEME=gad
 export GNUSTEP_USER_ROOT=$OUT/gs
 
+# xvfb-run picks the first free display from 99 down; XVFB_ARGS="-a -n 88" starts elsewhere.
+XVFB_ARGS=${XVFB_ARGS:--a}
+
 fail=0
 check() { # name file pattern
   grep -q -- "$3" "$2" || { echo "FAIL [$1]: missing $3"; fail=1; }
@@ -25,7 +28,7 @@ absent() { # name file pattern
 
 run() { # name script activate-path [script argument]
   export GAD_MENU_SERVER_NAME=io.github.gershwin-desktop.MenuServer.GadTest$$$1
-  xvfb-run -a bash -c '
+  xvfb-run $XVFB_ARGS bash -c '
     MOCK_ACTIVATE_PATH=$3 "$0"/obj/mock-menu-server > "$1/$2.server" 2>&1 &
     SERVER=$!
     sleep 1
@@ -250,6 +253,63 @@ EOF
   check tk$t $OUT/tk$t.app "ACTIVATED Open"
 done
 unset GAD_PRELOAD
+
+# Qt file dialogs go to a mock file panel service; without one Qt shows its own.
+panel() { # name qt-version case paths [filter [delay]]
+  export GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.GadTest$$$1
+  export MOCK_PANEL_PATHS=$4 MOCK_PANEL_FILTER=${5:-} MOCK_PANEL_DELAY=${6:-0.5}
+  mkdir -p "$OUT/start"
+  xvfb-run $XVFB_ARGS bash -c '
+    if [ "$3" != fallback ]; then "$0"/obj/mock-filepanel-server > "$1/$4.server" 2>&1 & SERVER=$!; sleep 1; fi
+    python3 "$0"/tests/qt-filedialog-app.py $2 $3 "$1/start" 10 > "$1/$4.app" 2>&1
+    [ -n "${SERVER:-}" ] && kill $SERVER
+  ' "$ROOT" "$OUT" "$2" "$3" "$1"
+  unset GAD_FILEPANEL_SERVER_NAME MOCK_PANEL_PATHS MOCK_PANEL_FILTER MOCK_PANEL_DELAY
+}
+for q in 5 6; do
+  if python3 -c "import PyQt$q.QtWidgets" 2>/dev/null; then
+    P=qtpanel$q
+    panel ${P}open $q open /tmp/b.png 1
+    S=$OUT/${P}open.server
+    check ${P}open $S "Mode = Open;"
+    check ${P}open $S "Title = \"Pick One\";"
+    check ${P}open $S "Folder = \"$OUT/start\";"
+    check ${P}open $S "CurrentFilter = 1;"
+    check ${P}open $S "{Name = \"Text files\"; Patterns = (\"\*.txt\", \"\*.text\"); }, {Name = Images; Patterns = (\"\*.png\", \"\*.jpg\"); }"
+    check ${P}open $S "AllowsMultiple = 0;"
+    check ${P}open $OUT/${P}open.app "^RESULT /tmp/b.png Images (\*.png \*.jpg)"
+    absent ${P}open $OUT/${P}open.app "did not answer"
+    panel ${P}multi $q multi /tmp/c.txt:/tmp/d.txt
+    check ${P}multi $OUT/${P}multi.server "AllowsMultiple = 1;"
+    check ${P}multi $OUT/${P}multi.app "^RESULT 2 /tmp/c.txt /tmp/d.txt"
+    panel ${P}save $q save /tmp/e.txt 0
+    S=$OUT/${P}save.server
+    check ${P}save $S "Mode = Save;"
+    check ${P}save $S "Name = \"report.txt\";"
+    check ${P}save $S "ConfirmOverwrite = 1;"
+    check ${P}save $S "ParentWindow = [1-9]"
+    check ${P}save $OUT/${P}save.app "^RESULT /tmp/e.txt Text files"
+    panel ${P}folder $q folder /tmp
+    check ${P}folder $OUT/${P}folder.server "Mode = ChooseFolder;"
+    check ${P}folder $OUT/${P}folder.app "^RESULT /tmp$"
+    panel ${P}nonmodal $q nonmodal /tmp/f.csv
+    S=$OUT/${P}nonmodal.server
+    check ${P}nonmodal $S "Prompt = Export;"
+    check ${P}nonmodal $S "ConfirmOverwrite = 0;"
+    check ${P}nonmodal $OUT/${P}nonmodal.app "OPEN RETURNED"
+    check ${P}nonmodal $OUT/${P}nonmodal.app "^RESULT /tmp/f.csv"
+    panel ${P}cancel $q cancel ""
+    check ${P}cancel $OUT/${P}cancel.server "ANSWER Cancel"
+    check ${P}cancel $OUT/${P}cancel.app "^RESULT *$"
+    panel ${P}close $q close "" "" 8
+    check ${P}close $OUT/${P}close.server "CANCEL "
+    check ${P}close $OUT/${P}close.app "RESULT rejected"
+    panel ${P}early $q early /tmp/g.txt
+    check ${P}early $OUT/${P}early.app "^RESULT /tmp/g.txt"
+    panel ${P}fallback $q fallback ""
+    check ${P}fallback $OUT/${P}fallback.app "QT DIALOG SHOWN"
+  fi
+done
 
 [ -n "${GAD_KEEP:-}" ] && cp $OUT/gtk3-app.app $GAD_KEEP
 [ $fail = 0 ] && echo "PASS" || { tail -n 20 $OUT/*.server $OUT/*.app; }

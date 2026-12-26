@@ -21,6 +21,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "gad.h"
+#include "qt-private.h"
 
 #define TICK_MS 500
 #define MAX_DEPTH 16
@@ -32,9 +33,8 @@ enum { ATTRIBUTE_DONT_USE_NATIVE_MENU_BAR = 6 };
 /* QAction::ActionEvent: Trigger is 0, Hover 1 */
 enum { ACTION_TRIGGER = 0 };
 
-static int gQt6;
-static int gDebug;
-#define TRACE(...) do { if (gDebug) fprintf(stderr, "qt-appmenu-do: " __VA_ARGS__); } while (0)
+int gQt6;
+int gDebug;
 
 /* GLib, found in the process */
 static unsigned (*p_g_idle_add)(int (*)(void *), void *);
@@ -62,14 +62,14 @@ static void (*p_widgetShow)(void *);
 static void *(*p_widgetWindow)(const void *);
 static uintptr_t (*p_widgetWinId)(const void *);
 static int (*p_widgetIsVisibleTo)(const void *, const void *);
-static void (*p_arrayDeallocate)(void *data, long size, long align);
-static void (*p_listDispose)(void *data);
+void (*p_arrayDeallocate)(void *data, long size, long align);
+void (*p_listDispose)(void *data);
 static const char *(*p_qVersion)(void);
 static void (*p_findChildrenNamed)(const void *parent, const void *name, const void *meta, void *list, int options);
 static void (*p_findChildrenAny)(const void *parent, const void *meta, void *list, int options);
 static void *gQListNull; /* the empty QList<T> of Qt 5 points here */
-static void (*p_fromUtf8Qt5)(void *ret, const char *data, int size);
-static void (*p_fromUtf8Qt6)(void *ret, long size, const char *data);
+void (*p_fromUtf8Qt5)(void *ret, const char *data, int size);
+void (*p_fromUtf8Qt6)(void *ret, long size, const char *data);
 static const void *gWidgetMeta;
 static const void *gMainWindowMeta;
 static const void *gMenuBarMeta;
@@ -84,7 +84,7 @@ static int gProbe, gRefresh, gDynamic;
 
 /* ---- value types ---- */
 
-static int ref_release(int *ref)
+int ref_release(int *ref)
 {
   /* -1 marks static data that is never freed */
   if (*ref == -1)
@@ -111,7 +111,7 @@ static const uint16_t *qstring_chars(const void *qs, long *len)
   return (const uint16_t *)((const char *)d + *(const long *)((const char *)d + 16));
 }
 
-static void qstring_free(void *qs)
+void qstring_free(void *qs)
 {
   void *d = *(void **)qs;
   if (d && ref_release((int *)d))
@@ -120,7 +120,7 @@ static void qstring_free(void *qs)
 }
 
 /* UTF-8 copy of a QString, mnemonic markers and the shortcut hint removed when asked */
-static char *qstring_to_utf8(const void *qs, int as_menu_text)
+char *qstring_to_utf8(const void *qs, int as_menu_text)
 {
   long n;
   const uint16_t *c = qstring_chars(qs, &n);
@@ -454,7 +454,7 @@ static const GadToolkit gQtToolkit = {
 /* A program normally links the Qt libraries itself, which puts them in the
    global scope.  Programs that load them privately (language bindings) do not;
    the libraries are then looked up by name, but only if already loaded. */
-static void *sym(const char *name)
+void *sym(const char *name)
 {
   static const char *const libs[] = {
     "libQt6Widgets.so.6", "libQt6Gui.so.6", "libQt6Core.so.6", "libglib-2.0.so.0",
@@ -575,6 +575,7 @@ void gad_qt_start(void)
       fprintf(stderr, "qt-appmenu-do: Qt %s does not have the QString layout the module reads, switched off\n", version);
       return;
     }
+  gad_qt_dialogs_start(p_g_idle_add);
   gad_poller_start(&gQtToolkit, p_g_idle_add, p_g_timeout_add, TICK_MS);
   TRACE("running\n");
 }

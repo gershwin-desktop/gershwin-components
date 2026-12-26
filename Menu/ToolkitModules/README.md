@@ -60,6 +60,33 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java a
 - `egui/`: PhotoCraft, VectorCraft, WordCraft and GridCraft, as released. See below.
 - `tk/`: programs with a Tk menu bar (IDLE, git gui, gitk), as released. See below.
 
+## File dialogs
+
+The file dialogs of other toolkits become the desktop's own open and save panels. The
+modules ask Workspace over Distributed Objects, server name
+`io.github.gershwin-desktop.FilePanelServer`, protocol `core/filepanel.h` (an identical copy
+of `rewrite/Platform/GWFilePanelProtocol.h` in gershwin-workspace; keep the two the same).
+`core/panelclient.m` is the plain-C client: it fills the request from a `GadPanelRequest`,
+calls `runFilePanel:` on a thread of its own per panel (a panel stays open as long as the
+user likes), and runs the answer on the toolkit's main loop. A server that does not answer
+within 200 ms leaves the toolkit's own dialog to show, so nothing changes without Workspace.
+No D-Bus and no portal is involved.
+
+- Qt 5 and 6 (`qt/filedialog.c`): Qt asks its platform theme for a native file dialog helper
+  before it shows a `QFileDialog`, the static `getOpenFileName` and friends included. The
+  module keeps the theme Qt picked and gives that object a copy of its virtual table in which
+  `usePlatformNativeDialog` and `createPlatformDialogHelper` answer for file dialogs; the rest
+  stays with the theme. It does so from a `qAddPreRoutine` routine, which Qt runs once the
+  application object and its theme exist, before the program can show a dialog. The helper is
+  a `QPlatformFileDialogHelper` made with the constructor of the loaded Qt and a copy of its
+  virtual table with the pure entries filled in; the entries are checked against those Qt
+  implements, and a Qt whose table looks different keeps its own dialogs. Title, accept label,
+  open, save, folder and multiple selection, name filters and the selected one, the folder
+  and file to start with, overwrite confirmation and the parent window (X11 only) are passed
+  on; the chosen paths and filter come back. `exec()` and the non-modal `open()` both work,
+  and a dialog the program closes itself closes the panel (`cancelFilePanel:`). Qt adds the
+  default suffix itself. `GAD_NO_FILE_PANELS` set leaves Qt's dialogs alone.
+
 ## Header bars
 
 GNOME programs have no menu bar but menu buttons in a header bar. In a window without a menu
@@ -238,7 +265,10 @@ modifier, so all of its keys are shown that way.
                   # more java commands to run it with,
                   # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed
 
-`GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched.
+`GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched, and
+`GAD_FILEPANEL_SERVER_NAME` the file panel server, which `make check` replaces with
+`tests/mock-filepanel-server.m` for the Qt file dialogs (`tests/qt-filedialog-app.py`).
+`XVFB_ARGS` passes other options to `xvfb-run` (default `-a`).
 
 ## Known limitations
 
@@ -263,6 +293,10 @@ modifier, so all of its keys are shown that way.
   through the meta-object system, whose calling convention differs between Qt 5 and 6). The Qt libraries must run on a GLib main loop, which is the default on Linux.
   The `QString`, `QList` and vtable layouts are those of Qt 5.15 and Qt 6.8 and were
   checked on 6.11. The module tests them on known values (a string made with `QString::fromUtf8`, the virtual table of the first window) and switches itself off with a message instead of reading a Qt that differs; a Qt 6 older than 6.2 or newer than 6.40 has no matching plugin file.
+- Qt file dialogs: QtWidgets programs only (the module starts in programs that have them);
+  the helper reads the Qt 5.15 and 6.8 layouts and checks them like the menu code does.
+  When Workspace is not running, a theme with dialogs of its own (`gtk3`, `kde`) still gives
+  way to Qt's widget dialog, not to its own.
 - On NextBSD and the other BSDs Foundation is told the process arguments by the module,
   since only Linux's C runtime hands them over.
 - egui: the menu bar inside the window stays. The programs draw it whenever they have no
