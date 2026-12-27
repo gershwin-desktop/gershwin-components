@@ -29,7 +29,8 @@ SHARED_FILES = \
 	$(OLD)/MenuDesktopEntryNames.m \
 	$(OLD)/MenuPushGate.m \
 	$(OLD)/MenuProcessLiveness.m \
-	$(OLD)/MenuItemsFolder.m
+	$(OLD)/MenuItemsFolder.m \
+	$(OLD)/MenuBarCover.m
 
 MenuNext_OBJC_FILES = \
 	Sources/main.m \

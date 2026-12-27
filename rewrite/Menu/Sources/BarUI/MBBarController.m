@@ -9,6 +9,7 @@
 #import "MBBarMenuView.h"
 #import "MBBarSplit.h"
 #import "MBLifecycle.h"
+#import "MenuBarCover.h"
 #import "MenuBarGeometry.h"
 #import "PrimaryMonitor.h"
 #import <GNUstepGUI/GSTheme.h>
@@ -48,6 +49,8 @@ static const CGFloat MBBarEdgeMargin = 8.0;
     MBBarMenuView *_menuView;
     NSView<MBBarTrailingView> *_trailingView;
     CGFloat _trailingWidth;
+    /* Out of the way while another program's menu bar lies over this one. */
+    MenuBarCover *_cover;
 }
 
 - (NSMenu *)shownMenu
@@ -289,6 +292,10 @@ static CGFloat MBGlobalScale(void)
     /* The toolkit sets the window type from the level when it maps the
        window; the bar's own properties are put back. */
     [self applyWindowProperties];
+    __unsafe_unretained MBBarController *controller = self;
+    _cover = [[MenuBarCover alloc] initWithHandler:^(BOOL covered) {
+        [controller setCovered:covered];
+    }];
 
     /* A run loop timer, never the main dispatch queue, which does not
        drain before the run loop runs on FreeBSD (Q087). */
@@ -300,6 +307,19 @@ static CGFloat MBGlobalScale(void)
        (Q435). */
     for (NSString *mode in MBRunLoopModes()) {
         [[NSRunLoop currentRunLoop] addTimer:_slideTimer forMode:mode];
+    }
+}
+
+- (void)setCovered:(BOOL)covered
+{
+    if (covered) {
+        [self closeDropdown];
+        [_window orderOut:nil];
+    } else {
+        /* The screen may have changed while the bar was away; layoutBar
+           also puts the window properties back after mapping. */
+        [_window orderFront:nil];
+        [self layoutBar];
     }
 }
 
