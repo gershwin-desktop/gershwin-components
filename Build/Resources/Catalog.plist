@@ -1727,5 +1727,15 @@
 		<key>IconURL</key>
 		<string>https://raw.githubusercontent.com/gcasa/Yoomp/main/Resources/Yoomp.png</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Blue</string>
+		<key>GitURL</key>
+		<string>https://github.com/gershwin-desktop/gershwin-blue</string>
+		<key>Description</key>
+		<string>Run programs for earlier PowerPC and 68k desktop systems beside native ones</string>
+		<key>Category</key>
+		<string>System</string>
+	</dict>
 </array>
 </plist>
