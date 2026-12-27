@@ -6,6 +6,7 @@
 
 
 #import "MenuController.h"
+#import "MenuBarCover.h"
 #import "MenuBarItemsDrawing.h"
 #import "MenuRunLoopModes.h"
 #import "MenuBarView.h"
@@ -153,6 +154,8 @@
 
 @interface MenuController () <MenuExtraManagerDelegate>
 {
+    /* Out of the way while another program's menu bar lies over this one. */
+    MenuBarCover *_cover;
     MediaKeyController *_mediaKeyController;
     MediaHub *_mediaHub;
     NSThread *_powerKeyThread;
@@ -898,6 +901,20 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     [self applyMenuBarDockAndStrutProperties];
 }
 
+- (void)setMenuBarCovered:(BOOL)covered
+{
+    if (covered) {
+        [self.menuBar orderOut:nil];
+    } else {
+        [self.menuBar orderFront:nil];
+        /* The screen may have changed while the bar was away.  Later, as at
+           launch: struts are only set once the window is mapped. */
+        [self performSelector:@selector(repositionMenuBarAfterScreenChange)
+                   withObject:nil
+                   afterDelay:0.2];
+    }
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
 {
     MENU_PROFILE_BEGIN(applicationDidFinishLaunching);
@@ -905,6 +922,10 @@ static NSTimeInterval MenuControllerTimevalToSeconds(struct timeval value)
     NSDebugLLog(@"gwcomp", @"MenuController: Application did finish launching");
     
     [self.menuBar orderFront:self];
+    __unsafe_unretained MenuController *controller = self;
+    _cover = [[MenuBarCover alloc] initWithHandler:^(BOOL covered) {
+        [controller setMenuBarCovered:covered];
+    }];
     [self setupWindowMonitoring];
     
     NSDebugLLog(@"gwcomp", @"MenuController: Application setup complete");

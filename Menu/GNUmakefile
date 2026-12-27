@@ -80,6 +80,7 @@ Menu_OBJC_FILES = \
 	MenuXErrorTrap.m \
 	MenuKeycodes.m \
 	MenuInspector.m \
+	MenuBarCover.m \
 	MenuBarLayout.m \
 	MenuBarGeometry.m \
 	PrimaryMonitor.m \
@@ -120,6 +121,7 @@ Menu_HEADER_FILES = \
 	MenuRunLoopModes.h \
 	MenuApplication.h \
 	MenuController.h \
+	MenuBarCover.h \
 	MenuProfiler.h \
 	MenuBarView.h \
 	CustomMenuPanel.h \
