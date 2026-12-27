@@ -16,32 +16,16 @@
 #import <string.h>
 #import <unistd.h>
 #import <errno.h>
-#import <dlfcn.h>
+#import "RDPLibrary.h"
 
-// When FreeRDP is available we build the real RDP backend; otherwise the
-// methods that depend on it become no-ops and isFreeRDPAvailable reports NO,
-// so the app still builds and VNC keeps working.
-#ifdef HAVE_FREERDP
-
-// FreeRDP includes
-#include <freerdp/freerdp.h>
-#include <freerdp/constants.h>
-#include <freerdp/gdi/gdi.h>
-#include <freerdp/client/cmdline.h>
-#include <freerdp/channels/channels.h>
-#include <winpr/wlog.h>
-
-// Custom context structure
+// FreeRDP allocates this in place of its own context, which comes first
 typedef struct {
-    rdpContext context;
+    RDPLibContext context;
     RDPClient *client;
 } RDPCustomContext;
 
-// Suppress deprecation warnings for FreeRDP 3 settings that are still functional
-#pragma GCC diagnostic push
-#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-
-#endif /* HAVE_FREERDP */
+// Set before the first connection starts
+static const RDPLibFunctions *rdpLibrary = NULL;
 
 @implementation RDPClient
 
@@ -85,6 +69,8 @@ typedef struct {
 
 - (void)dealloc
 {
+    // Nobody can be told any more: that would retain us again
+    _delegate = nil;
     [self disconnect];
     [_hostname release];
     [_username release];
@@ -93,82 +79,28 @@ typedef struct {
     [super dealloc];
 }
 
-#pragma mark - Class Methods
-
-+ (BOOL)isFreeRDPAvailable
-{
-    // Try to load libfreerdp
-    void *handle = dlopen("libfreerdp2.so", RTLD_LAZY);
-    if (!handle) {
-        handle = dlopen("libfreerdp3.so", RTLD_LAZY);
-    }
-    if (!handle) {
-        handle = dlopen("/usr/local/lib/libfreerdp2.so", RTLD_LAZY);
-    }
-    if (!handle) {
-        handle = dlopen("/usr/lib/libfreerdp2.so", RTLD_LAZY);
-    }
-    if (!handle) {
-        handle = dlopen("/usr/lib/x86_64-linux-gnu/libfreerdp2.so", RTLD_LAZY);
-    }
-    
-    if (handle) {
-        dlclose(handle);
-        return YES;
-    }
-    
-    NSDebugLLog(@"gwcomp", @"RDPClient: libfreerdp not found. Install freerdp2 package.");
-    return NO;
-}
-
 #pragma mark - FreeRDP Callbacks
 
-#ifdef HAVE_FREERDP
-
-static BOOL rdp_pre_connect(freerdp *instance)
-{
-    RDPCustomContext *customContext = (RDPCustomContext *)instance->context;
-    (void)customContext; // Unused but kept for consistency
-    
-    NSDebugLLog(@"gwcomp", @"RDPClient: Pre-connect callback");
-    
-    rdpSettings *settings = instance->context->settings;
-    
-    // Set up GDI
-    settings->ColorDepth = 32;
-    settings->SoftwareGdi = TRUE;
-    
-    // Request reasonable initial desktop size
-    if (settings->DesktopWidth == 0) {
-        settings->DesktopWidth = 1024;
-    }
-    if (settings->DesktopHeight == 0) {
-        settings->DesktopHeight = 768;
-    }
-    
-    return TRUE;
-}
-
-static BOOL rdp_post_connect(freerdp *instance)
+static RDPLibBool rdp_post_connect(RDPLibInstance *instance)
 {
     RDPCustomContext *customContext = (RDPCustomContext *)instance->context;
     RDPClient *client = customContext->client;
     
     NSDebugLLog(@"gwcomp", @"RDPClient: Post-connect callback");
     
-    rdpGdi *gdi = instance->context->gdi;
-    if (!gdi) {
-        if (!gdi_init(instance, PIXEL_FORMAT_BGRA32)) {
+    RDPLibGraphics *graphics = instance->context->graphics;
+    if (!graphics) {
+        if (!rdpLibrary->initGraphics(instance, RDPLibPixelFormatBGRA32)) {
             NSDebugLLog(@"gwcomp", @"RDPClient: Failed to initialize GDI");
-            return FALSE;
+            return NO;
         }
-        gdi = instance->context->gdi;
+        graphics = instance->context->graphics;
     }
     
-    client->_width = gdi->width;
-    client->_height = gdi->height;
+    client->_width = graphics->width;
+    client->_height = graphics->height;
     client->_depth = 32;
-    client->_framebufferSize = NSMakeSize(gdi->width, gdi->height);
+    client->_framebufferSize = NSMakeSize(graphics->width, graphics->height);
     
     // Allocate framebuffer
     size_t bufferSize = client->_width * client->_height * 4;
@@ -179,60 +111,60 @@ static BOOL rdp_post_connect(freerdp *instance)
     
     if (!client->_framebuffer) {
         NSDebugLLog(@"gwcomp", @"RDPClient: Failed to allocate framebuffer");
-        return FALSE;
+        return NO;
     }
     
     NSDebugLLog(@"gwcomp", @"RDPClient: Connected with resolution %ldx%ld", (long)client->_width, (long)client->_height);
     
-    return TRUE;
+    return YES;
 }
 
-static void rdp_post_disconnect(freerdp *instance)
+static void rdp_post_disconnect(RDPLibInstance *instance)
 {
     RDPCustomContext *customContext = (RDPCustomContext *)instance->context;
     (void)customContext; // Unused but kept for consistency
     
     NSDebugLLog(@"gwcomp", @"RDPClient: Post-disconnect callback");
     
-    if (instance->context->gdi) {
-        gdi_free(instance);
+    if (instance->context->graphics) {
+        rdpLibrary->freeGraphics(instance);
     }
 }
 
-static BOOL rdp_begin_paint(rdpContext *context)
+static RDPLibBool rdp_begin_paint(RDPLibContext *context)
 {
-    rdpGdi *gdi = context->gdi;
-    if (gdi) {
-        gdi->primary->hdc->hwnd->invalid->null = TRUE;
+    RDPLibRegion *invalid = RDPLibraryInvalidRegion(rdpLibrary, context->graphics);
+    if (invalid != NULL) {
+        invalid->null = YES;
     }
-    return TRUE;
+    return YES;
 }
 
-static BOOL rdp_end_paint(rdpContext *context)
+static RDPLibBool rdp_end_paint(RDPLibContext *context)
 {
     RDPCustomContext *customContext = (RDPCustomContext *)context;
     RDPClient *client = customContext->client;
     
-    rdpGdi *gdi = context->gdi;
-    if (!gdi || !gdi->primary || !gdi->primary->hdc || !gdi->primary->hdc->hwnd) {
-        return TRUE;
-    }
-    
-    HGDI_RGN invalid = gdi->primary->hdc->hwnd->invalid;
-    if (invalid->null) {
-        return TRUE;
+    RDPLibGraphics *graphics = context->graphics;
+    RDPLibRegion *invalid = RDPLibraryInvalidRegion(rdpLibrary, graphics);
+    if (invalid == NULL || invalid->null) {
+        return YES;
     }
     
     // Copy updated region to our framebuffer
-    if (client->_framebuffer && gdi->primary_buffer) {
+    if (client->_framebuffer && graphics->primaryBuffer) {
         int x = invalid->x;
         int y = invalid->y;
         int w = invalid->w;
         int h = invalid->h;
         
         // Clamp to valid region
-        if (x < 0) x = 0;
-        if (y < 0) y = 0;
+        if (x < 0) {
+            x = 0;
+        }
+        if (y < 0) {
+            y = 0;
+        }
         if (x + w > client->_width) w = client->_width - x;
         if (y + h > client->_height) h = client->_height - y;
         
@@ -241,7 +173,7 @@ static BOOL rdp_end_paint(rdpContext *context)
             int stride = client->_width * bytesPerPixel;
             
             for (int row = 0; row < h; row++) {
-                unsigned char *src = gdi->primary_buffer + ((y + row) * stride) + (x * bytesPerPixel);
+                unsigned char *src = graphics->primaryBuffer + ((y + row) * (size_t)graphics->stride) + (x * bytesPerPixel);
                 unsigned char *dst = client->_framebuffer + ((y + row) * stride) + (x * bytesPerPixel);
                 memcpy(dst, src, w * bytesPerPixel);
             }
@@ -256,31 +188,51 @@ static BOOL rdp_end_paint(rdpContext *context)
         }
     }
     
-    return TRUE;
+    return YES;
 }
 
-static BOOL rdp_authenticate(freerdp *instance, char **username, char **password, char **domain)
+static void rdp_replace_string(char **string, NSString *value)
+{
+    free(*string);
+    *string = value != nil ? strdup([value UTF8String]) : NULL;
+}
+
+// FreeRDP calls this when the computer wants a login and we gave none, or not
+// all of it
+static RDPLibBool rdp_authenticate(RDPLibInstance *instance, char **username, char **password, char **domain)
 {
     RDPCustomContext *customContext = (RDPCustomContext *)instance->context;
     RDPClient *client = customContext->client;
     
-    NSDebugLLog(@"gwcomp", @"RDPClient: Authentication callback");
-    
-    // Return credentials if available
-    if (client->_username && [client->_username length] > 0) {
-        *username = strdup([client->_username UTF8String]);
+    [client performSelectorOnMainThread:@selector(askForLogin) withObject:nil waitUntilDone:YES];
+    if (!client->_hasLogin) {
+        // FreeRDP 3 would go on without a login
+        RDPLibraryAbortConnection(rdpLibrary, instance->context);
+        return NO;
     }
-    if (client->_password && [client->_password length] > 0) {
-        *password = strdup([client->_password UTF8String]);
-    }
-    if (client->_domain && [client->_domain length] > 0) {
-        *domain = strdup([client->_domain UTF8String]);
-    }
-    
-    return TRUE;
+    rdp_replace_string(username, client->_username);
+    rdp_replace_string(password, client->_password);
+    rdp_replace_string(domain, client->_domain);
+    return YES;
 }
 
-#endif /* HAVE_FREERDP */
+- (void)askForLogin
+{
+    _hasLogin = !_shouldStop
+        && [_delegate respondsToSelector:@selector(rdpClientNeedsLogin:)]
+        && [_delegate rdpClientNeedsLogin:self];
+}
+
+- (void)setLoginUsername:(NSString *)username password:(NSString *)password
+{
+    NSRange backslash = [username rangeOfString:@"\\"];
+    if (backslash.location != NSNotFound) {
+        [self setDomain:[username substringToIndex:backslash.location]];
+        username = [username substringFromIndex:NSMaxRange(backslash)];
+    }
+    [self setUsername:username];
+    [self setPassword:password];
+}
 
 #pragma mark - Connection Management
 
@@ -304,9 +256,11 @@ static BOOL rdp_authenticate(freerdp *instance, char **username, char **password
         return NO;
     }
     
-    if (![RDPClient isFreeRDPAvailable]) {
+    NSError *error = nil;
+    rdpLibrary = RDPLibraryLoad(&error);
+    if (rdpLibrary == NULL) {
         if (_delegate && [_delegate respondsToSelector:@selector(rdpClient:didReceiveError:)]) {
-            [_delegate rdpClient:self didReceiveError:@"FreeRDP library not available"];
+            [_delegate rdpClient:self didReceiveError:[error localizedDescription]];
         }
         return NO;
     }
@@ -340,20 +294,11 @@ static BOOL rdp_authenticate(freerdp *instance, char **username, char **password
     _shouldStop = YES;
     _connecting = NO;
     
-    // Close RDP connection
-    if (_rdpContext) {
-#ifdef HAVE_FREERDP
-        RDPCustomContext *customContext = (RDPCustomContext *)_rdpContext;
-        freerdp *instance = customContext->context.instance;
-        
-        if (instance) {
-            freerdp_disconnect(instance);
-            freerdp_context_free(instance);
-            freerdp_free(instance);
+    // The connection thread uses the connection, so only it may free it
+    @synchronized (self) {
+        if (_rdpContext) {
+            RDPLibraryAbortConnection(rdpLibrary, (RDPLibContext *)_rdpContext);
         }
-#endif /* HAVE_FREERDP */
-        
-        _rdpContext = NULL;
     }
     
     // Wait for connection thread to finish
@@ -363,11 +308,13 @@ static BOOL rdp_authenticate(freerdp *instance, char **username, char **password
             [NSThread sleepForTimeInterval:0.1];
         }
     }
+    // A thread still busy connecting keeps us alive and may yet write to the
+    // framebuffer; -dealloc frees it then
+    BOOL finished = _connectionThread == nil || [_connectionThread isFinished];
     [_connectionThread release];
     _connectionThread = nil;
     
-    // Free framebuffer
-    if (_framebuffer) {
+    if (finished && _framebuffer) {
         free(_framebuffer);
         _framebuffer = NULL;
     }
@@ -388,8 +335,6 @@ static BOOL rdp_authenticate(freerdp *instance, char **username, char **password
 
 #pragma mark - Connection Thread
 
-#ifdef HAVE_FREERDP
-
 - (void)connectionThreadMain:(id)object
 {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
@@ -397,16 +342,16 @@ static BOOL rdp_authenticate(freerdp *instance, char **username, char **password
     NSDebugLLog(@"gwcomp", @"RDPClient: Starting connection to %@:%ld", _hostname, (long)_port);
     
     // Enable FreeRDP verbose logging
-    wLog* root = WLog_GetRoot();
+    void *root = rdpLibrary->getRootLog();
     if (root) {
-        WLog_SetLogLevel(root, WLOG_TRACE);
+        rdpLibrary->setLogLevel(root, RDPLibLogLevelTrace);
         NSDebugLLog(@"gwcomp", @"RDPClient: FreeRDP verbose logging enabled (TRACE level)");
     } else {
         NSDebugLLog(@"gwcomp", @"RDPClient: WARNING - Could not get wLog root for verbose logging");
     }
     
     // Create FreeRDP instance
-    freerdp *instance = freerdp_new();
+    RDPLibInstance *instance = rdpLibrary->newInstance();
     if (!instance) {
         NSDebugLLog(@"gwcomp", @"RDPClient: Failed to create FreeRDP instance");
         [self notifyConnectionResult:NO error:@"Failed to create RDP client"];
@@ -414,59 +359,66 @@ static BOOL rdp_authenticate(freerdp *instance, char **username, char **password
     }
     
     // Allocate custom context
-    instance->ContextSize = sizeof(RDPCustomContext);
+    instance->contextSize = sizeof(RDPCustomContext);
     
-    if (!freerdp_context_new(instance)) {
+    if (!rdpLibrary->newContext(instance)) {
         NSDebugLLog(@"gwcomp", @"RDPClient: Failed to create RDP context");
-        freerdp_free(instance);
+        rdpLibrary->freeInstance(instance);
         [self notifyConnectionResult:NO error:@"Failed to create RDP context"];
         goto cleanup;
     }
     
     RDPCustomContext *customContext = (RDPCustomContext *)instance->context;
     customContext->client = self;
-    _rdpContext = customContext;
+    @synchronized (self) {
+        _rdpContext = customContext;
+    }
     
     // Set callbacks
-    instance->PreConnect = rdp_pre_connect;
-    instance->PostConnect = rdp_post_connect;
-    instance->PostDisconnect = rdp_post_disconnect;
-    instance->Authenticate = rdp_authenticate;
+    instance->postConnect = rdp_post_connect;
+    instance->postDisconnect = rdp_post_disconnect;
+    instance->authenticate = rdp_authenticate;
     
     // Set paint callbacks
-    instance->context->update->BeginPaint = rdp_begin_paint;
-    instance->context->update->EndPaint = rdp_end_paint;
+    instance->context->update->beginPaint = rdp_begin_paint;
+    instance->context->update->endPaint = rdp_end_paint;
     
     // Configure settings
-    rdpSettings *settings = instance->context->settings;
+    void *settings = instance->context->settings;
+    BOOL configured = rdpLibrary->setString(settings, rdpLibrary->keys.serverHostname, [_hostname UTF8String])
+        && rdpLibrary->setUInt32(settings, rdpLibrary->keys.serverPort, (uint32_t)_port)
+        && rdpLibrary->setUInt32(settings, rdpLibrary->keys.desktopWidth, 1024)
+        && rdpLibrary->setUInt32(settings, rdpLibrary->keys.desktopHeight, 768)
+        && rdpLibrary->setUInt32(settings, rdpLibrary->keys.colorDepth, 32)
+        && rdpLibrary->setBool(settings, rdpLibrary->keys.softwareGraphics, YES)
+        && rdpLibrary->setBool(settings, rdpLibrary->keys.ignoreCertificate, YES);
     
-    settings->ServerHostname = strdup([_hostname UTF8String]);
-    settings->ServerPort = (UINT32)_port;
-    
-    if (_username && [_username length] > 0) {
-        settings->Username = strdup([_username UTF8String]);
+    if (configured && [_username length] > 0) {
+        configured = rdpLibrary->setString(settings, rdpLibrary->keys.username, [_username UTF8String]);
     }
-    if (_password && [_password length] > 0) {
-        settings->Password = strdup([_password UTF8String]);
+    if (configured && [_password length] > 0) {
+        configured = rdpLibrary->setString(settings, rdpLibrary->keys.password, [_password UTF8String]);
     }
-    if (_domain && [_domain length] > 0) {
-        settings->Domain = strdup([_domain UTF8String]);
+    if (configured && [_domain length] > 0) {
+        configured = rdpLibrary->setString(settings, rdpLibrary->keys.domain, [_domain UTF8String]);
+    }
+    if (!configured) {
+        [self notifyConnectionResult:NO error:@"The RDP library did not accept the connection settings."];
+        goto cleanup;
     }
     
-    // Connection settings
-    settings->DesktopWidth = 1024;
-    settings->DesktopHeight = 768;
-    settings->ColorDepth = 32;
-    settings->SoftwareGdi = TRUE;
-    settings->IgnoreCertificate = TRUE;
-    
-    NSDebugLLog(@"gwcomp", @"RDPClient: Attempting to connect to %s:%u", settings->ServerHostname, settings->ServerPort);
+    NSDebugLLog(@"gwcomp", @"RDPClient: Attempting to connect to %@:%ld", _hostname, (long)_port);
     
     // Connect
-    if (!freerdp_connect(instance)) {
-        UINT32 error = freerdp_get_last_error(instance->context);
+    if (!rdpLibrary->connect(instance)) {
+        uint32_t error = rdpLibrary->getLastError(instance->context);
         NSDebugLLog(@"gwcomp", @"RDPClient: Connection failed with error: 0x%08X", error);
-        [self notifyConnectionResult:NO error:[NSString stringWithFormat:@"RDP connection failed (error: 0x%08X)", error]];
+        BOOL refused = error == RDPLibErrorAuthenticationFailed
+            || error == RDPLibErrorLogonFailure
+            || error == RDPLibErrorWrongPassword;
+        [self notifyConnectionResult:NO error:refused
+            ? @"The user name or password was not accepted."
+            : [NSString stringWithFormat:@"RDP connection failed (error: 0x%08X)", error]];
         goto cleanup;
     }
     
@@ -478,9 +430,8 @@ static BOOL rdp_authenticate(freerdp *instance, char **username, char **password
     
     // Main event loop
     while (!_shouldStop && _connected) {
-        DWORD status = freerdp_check_fds(instance);
-        if (!status) {
-            if (freerdp_shall_disconnect(instance)) {
+        if (!rdpLibrary->checkDescriptors(instance)) {
+            if (rdpLibrary->shallDisconnect(instance->context)) {
                 NSDebugLLog(@"gwcomp", @"RDPClient: Server disconnected");
                 break;
             }
@@ -492,42 +443,32 @@ static BOOL rdp_authenticate(freerdp *instance, char **username, char **password
 cleanup:
     NSDebugLLog(@"gwcomp", @"RDPClient: Connection thread ending");
     
-    if (_rdpContext) {
-        RDPCustomContext *customContext = (RDPCustomContext *)_rdpContext;
-        freerdp *instance = customContext->context.instance;
-        
-        if (instance) {
-            if (_connected) {
-                freerdp_disconnect(instance);
-            }
-            freerdp_context_free(instance);
-            freerdp_free(instance);
-        }
-        
+    BOOL wasConnected = _connected;
+    RDPCustomContext *endedContext;
+    @synchronized (self) {
+        endedContext = (RDPCustomContext *)_rdpContext;
         _rdpContext = NULL;
+    }
+    if (endedContext) {
+        RDPLibInstance *endedInstance = endedContext->context.instance;
+        
+        if (wasConnected) {
+            rdpLibrary->disconnect(endedInstance);
+        }
+        rdpLibrary->freeContext(endedInstance);
+        rdpLibrary->freeInstance(endedInstance);
     }
     
     _connected = NO;
     _connecting = NO;
     
-    if (!_shouldStop) {
+    // One that never came up was reported when it failed
+    if (!_shouldStop && wasConnected) {
         [self notifyConnectionResult:NO error:@"Connection lost"];
     }
     
     [pool release];
 }
-
-#else /* !HAVE_FREERDP */
-
-// RDP backend unavailable at build time: the connect methods already refuse to
-// start a connection, so this thread body just reports the failure.
-- (void)connectionThreadMain:(id)object
-{
-    (void)object;
-    [self notifyConnectionResult:NO error:@"FreeRDP support was not built in"];
-}
-
-#endif /* HAVE_FREERDP */
 
 - (void)notifyConnectionResult:(BOOL)success error:(NSString *)error
 {
@@ -544,134 +485,122 @@ cleanup:
 
 #pragma mark - Input Handling
 
-#ifdef HAVE_FREERDP
-
 - (void)sendKeyboardEvent:(NSUInteger)key pressed:(BOOL)pressed
 {
-    if (!_connected || !_rdpContext) {
-        return;
-    }
-    
-    RDPCustomContext *customContext = (RDPCustomContext *)_rdpContext;
-    freerdp *instance = customContext->context.instance;
-    
-    if (instance && instance->context->input) {
-        // key is a scancode of RDPKeys: the code and its extended bit.
-        UINT16 flags = pressed ? KBD_FLAGS_DOWN : KBD_FLAGS_RELEASE;
-        if (RDPScancodeIsExtended((uint32_t)key)) {
-            flags |= KBD_FLAGS_EXTENDED;
+    @synchronized (self) {
+        if (!_connected || !_rdpContext) {
+            return;
         }
-        freerdp_input_send_keyboard_event(instance->context->input, flags,
-                                          RDPScancodeCode((uint32_t)key));
+    
+        RDPCustomContext *customContext = (RDPCustomContext *)_rdpContext;
+        RDPLibInstance *instance = customContext->context.instance;
+    
+        if (instance && instance->context->input) {
+            // key is a scancode of RDPKeys: the code and its extended bit.
+            uint16_t flags = pressed ? RDPLibKeyDown : RDPLibKeyRelease;
+            if (RDPScancodeIsExtended((uint32_t)key)) {
+                flags |= RDPLibKeyExtended;
+            }
+            rdpLibrary->sendKeyboardEvent(instance->context->input, flags,
+                                              RDPScancodeCode((uint32_t)key));
+        }
     }
 }
 
 - (void)sendMouseEvent:(NSPoint)position buttons:(NSUInteger)buttonMask
 {
-    if (!_connected || !_rdpContext) {
-        return;
-    }
+    @synchronized (self) {
+        if (!_connected || !_rdpContext) {
+            return;
+        }
     
-    RDPCustomContext *customContext = (RDPCustomContext *)_rdpContext;
-    freerdp *instance = customContext->context.instance;
+        RDPCustomContext *customContext = (RDPCustomContext *)_rdpContext;
+        RDPLibInstance *instance = customContext->context.instance;
     
-    if (instance && instance->context->input) {
-        // Convert position to RDP coordinates (flip Y axis)
-        int x = (int)position.x;
-        int y = (int)(_height - position.y);
+        if (instance && instance->context->input) {
+            // Convert position to RDP coordinates (flip Y axis)
+            int x = (int)position.x;
+            int y = (int)(_height - position.y);
         
-        // Clamp to valid range
-        if (x < 0) x = 0;
-        if (y < 0) y = 0;
-        if (x >= _width) x = _width - 1;
-        if (y >= _height) y = _height - 1;
+            // Clamp to valid range
+            if (x < 0) {
+                x = 0;
+            }
+            if (y < 0) {
+                y = 0;
+            }
+            if (x >= _width) {
+                x = _width - 1;
+            }
+            if (y >= _height) {
+                y = _height - 1;
+            }
         
-        UINT16 flags = PTR_FLAGS_MOVE;
+            uint16_t flags = RDPLibPointerMove;
         
-        if (buttonMask & 1) flags |= PTR_FLAGS_BUTTON1;
-        if (buttonMask & 2) flags |= PTR_FLAGS_BUTTON2;
-        if (buttonMask & 4) flags |= PTR_FLAGS_BUTTON3;
+            if (buttonMask & 1) {
+                flags |= RDPLibPointerButton1;
+            }
+            if (buttonMask & 2) {
+                flags |= RDPLibPointerButton2;
+            }
+            if (buttonMask & 4) {
+                flags |= RDPLibPointerButton3;
+            }
         
-        freerdp_input_send_mouse_event(instance->context->input, flags, x, y);
+            rdpLibrary->sendMouseEvent(instance->context->input, flags, x, y);
+        }
     }
 }
-
-#else /* !HAVE_FREERDP */
-
-- (void)sendKeyboardEvent:(NSUInteger)key pressed:(BOOL)pressed
-{
-    (void)key;
-    (void)pressed;
-    if (!_connected || !_rdpContext) {
-        return;
-    }
-}
-
-- (void)sendMouseEvent:(NSPoint)position buttons:(NSUInteger)buttonMask
-{
-    (void)position;
-    (void)buttonMask;
-    if (!_connected || !_rdpContext) {
-        return;
-    }
-}
-
-#endif /* HAVE_FREERDP */
 
 - (void)sendMouseMoveEvent:(NSPoint)position
 {
     [self sendMouseEvent:position buttons:0];
 }
 
-#ifdef HAVE_FREERDP
-
 - (void)sendMouseButtonEvent:(NSUInteger)button pressed:(BOOL)pressed position:(NSPoint)position
 {
-    if (!_connected || !_rdpContext) {
-        return;
-    }
-    
-    RDPCustomContext *customContext = (RDPCustomContext *)_rdpContext;
-    freerdp *instance = customContext->context.instance;
-    
-    if (instance && instance->context->input) {
-        int x = (int)position.x;
-        int y = (int)(_height - position.y);
-        
-        if (x < 0) x = 0;
-        if (y < 0) y = 0;
-        if (x >= _width) x = _width - 1;
-        if (y >= _height) y = _height - 1;
-        
-        UINT16 flags = 0;
-        
-        switch (button) {
-            case 1: flags = PTR_FLAGS_BUTTON1; break;
-            case 2: flags = PTR_FLAGS_BUTTON2; break;
-            case 3: flags = PTR_FLAGS_BUTTON3; break;
+    @synchronized (self) {
+        if (!_connected || !_rdpContext) {
+            return;
         }
+    
+        RDPCustomContext *customContext = (RDPCustomContext *)_rdpContext;
+        RDPLibInstance *instance = customContext->context.instance;
+    
+        if (instance && instance->context->input) {
+            int x = (int)position.x;
+            int y = (int)(_height - position.y);
         
-        if (pressed) {
-            flags |= PTR_FLAGS_DOWN;
+            if (x < 0) {
+                x = 0;
+            }
+            if (y < 0) {
+                y = 0;
+            }
+            if (x >= _width) {
+                x = _width - 1;
+            }
+            if (y >= _height) {
+                y = _height - 1;
+            }
+        
+            uint16_t flags = 0;
+        
+            switch (button) {
+                case 1: flags = RDPLibPointerButton1; break;
+                case 2: flags = RDPLibPointerButton2; break;
+                case 3: flags = RDPLibPointerButton3; break;
+            }
+        
+            if (pressed) {
+                flags |= RDPLibPointerDown;
+            }
+        
+            rdpLibrary->sendMouseEvent(instance->context->input, flags, x, y);
         }
-        
-        freerdp_input_send_mouse_event(instance->context->input, flags, x, y);
     }
 }
-
-#else /* !HAVE_FREERDP */
-
-- (void)sendMouseButtonEvent:(NSUInteger)button pressed:(BOOL)pressed position:(NSPoint)position
-{
-    (void)button;
-    (void)pressed;
-    (void)position;
-    if (!_connected || !_rdpContext) {
-        return;
-    }
-}
-
-#endif /* HAVE_FREERDP */
 
 #pragma mark - Framebuffer Access
 
@@ -780,9 +709,5 @@ cleanup:
         }
     }
 }
-
-#ifdef HAVE_FREERDP
-#pragma GCC diagnostic pop
-#endif
 
 @end

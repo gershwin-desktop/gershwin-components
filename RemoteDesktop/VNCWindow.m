@@ -10,6 +10,7 @@
 //
 
 #import "VNCWindow.h"
+#import "RDLoginPanel.h"
 #import "VNCKeys.h"
 #import <unistd.h>
 
@@ -549,231 +550,22 @@
 
 - (NSString *)vncClientNeedsPassword:(VNCClient *)client
 {
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Prompting for password");
-    
-    // Match Workspace credentials dialog geometry exactly
-    // Panel: 400x200, centered
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 400, 200)
-                                                styleMask:(NSTitledWindowMask | NSClosableWindowMask)
-                                                  backing:NSBackingStoreBuffered
-                                                    defer:NO];
-    [panel setTitle:@"VNC Password Required"];
-    [panel center];
-    
-    NSView *contentView = [panel contentView];
-    
-    // Main label: NSMakeRect(20, 140, 360, 40)
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 140, 360, 40)];
-    [label setStringValue:[NSString stringWithFormat:@"Enter password for %@:", [client hostname]]];
-    [label setBezeled:NO];
-    [label setDrawsBackground:NO];
-    [label setEditable:NO];
-    [label setSelectable:NO];
-    [contentView addSubview:label];
-    [label release];
-    
-    // Password label: NSMakeRect(20, 75, 100, 17)
-    NSTextField *passwordLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 75, 100, 17)];
-    [passwordLabel setStringValue:@"Password:"];
-    [passwordLabel setBezeled:NO];
-    [passwordLabel setDrawsBackground:NO];
-    [passwordLabel setEditable:NO];
-    [passwordLabel setSelectable:NO];
-    [passwordLabel setAlignment:NSRightTextAlignment];
-    [contentView addSubview:passwordLabel];
-    [passwordLabel release];
-    
-    // Password field: NSMakeRect(130, 73, 250, 24)
-    NSSecureTextField *passwordField = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(130, 73, 250, 24)];
-    [[panel contentView] addSubview:passwordField];
-    
-    // Connect button: NSMakeRect(290, 20, 90, 24)
-    NSButton *connectButton = [[NSButton alloc] initWithFrame:NSMakeRect(290, 20, 90, 24)];
-    [connectButton setTitle:@"Connect"];
-    [connectButton setTarget:NSApp];
-    [connectButton setAction:@selector(stopModal)];
-    [connectButton setKeyEquivalent:@"\r"];
-    [contentView addSubview:connectButton];
-    [connectButton release];
-    
-    // Cancel button: NSMakeRect(190, 20, 90, 24)
-    NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(190, 20, 90, 24)];
-    [cancelButton setTitle:@"Cancel"];
-    [cancelButton setTarget:NSApp];
-    [cancelButton setAction:@selector(abortModal)];
-    [cancelButton setKeyEquivalent:@"\e"];
-    [contentView addSubview:cancelButton];
-    [cancelButton release];
-    
-    // Set up key view loop for Tab to work
-    [passwordField setNextKeyView:connectButton];
-    [connectButton setNextKeyView:cancelButton];
-    [cancelButton setNextKeyView:passwordField];
-    
-    [panel setInitialFirstResponder:passwordField];
-    [panel makeFirstResponder:passwordField];
-    
-    NSString *result = nil;
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Showing modal password dialog...");
-    NSInteger response = [NSApp runModalForWindow:panel];
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Modal password dialog returned with response: %ld", (long)response);
-    
-    if (response == NSRunStoppedResponse) {
-        result = [[passwordField stringValue] retain];
-        NSDebugLLog(@"gwcomp", @"VNCWindow: Password provided (length: %lu)", (unsigned long)[result length]);
-    } else {
-        NSDebugLLog(@"gwcomp", @"VNCWindow: Password dialog cancelled");
-    }
-    
-    [passwordField release];
-    
-    // Cancel any pending Eau theme timer callbacks on button cells before closing
-    NSArray *subviews = [[panel contentView] subviews];
-    for (NSView *view in subviews) {
-        if ([view isKindOfClass:[NSButton class]]) {
-            NSButton *button = (NSButton *)view;
-            [NSObject cancelPreviousPerformRequestsWithTarget:[button cell]];
-        }
-    }
-    
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Closing password panel...");
-    [panel orderOut:nil];
+    RDLoginPanel *panel = [[RDLoginPanel alloc] initWithProtocol:@"VNC"
+                                                        hostname:[client hostname]
+                                                        username:nil];
+    NSDictionary *login = [panel runLogin];
     [panel release];
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Password panel released");
-    
-    // Small delay to ensure modal state is fully cleaned up
-    usleep(100000); // 100ms
-    
-    return [result autorelease];
+    return [login objectForKey:RDLoginPassword];
 }
 
 - (NSDictionary *)vncClientNeedsCredentials:(VNCClient *)client
 {
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Prompting for credentials");
-    
-    // Match Workspace credentials dialog geometry exactly
-    // Panel: 400x200, centered
-    NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 400, 200)
-                                                styleMask:(NSTitledWindowMask | NSClosableWindowMask)
-                                                  backing:NSBackingStoreBuffered
-                                                    defer:NO];
-    [panel setTitle:@"VNC Credentials Required"];
-    [panel center];
-    
-    NSView *contentView = [panel contentView];
-    
-    // Main label: NSMakeRect(20, 140, 360, 40)
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 140, 360, 40)];
-    [label setStringValue:[NSString stringWithFormat:@"Enter credentials for %@:", [client hostname]]];
-    [label setBezeled:NO];
-    [label setDrawsBackground:NO];
-    [label setEditable:NO];
-    [label setSelectable:NO];
-    [contentView addSubview:label];
-    [label release];
-    
-    // Username label: NSMakeRect(20, 110, 100, 17)
-    NSTextField *usernameLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 110, 100, 17)];
-    [usernameLabel setStringValue:@"Username:"];
-    [usernameLabel setBezeled:NO];
-    [usernameLabel setDrawsBackground:NO];
-    [usernameLabel setEditable:NO];
-    [usernameLabel setSelectable:NO];
-    [usernameLabel setAlignment:NSRightTextAlignment];
-    [contentView addSubview:usernameLabel];
-    [usernameLabel release];
-    
-    // Username field: NSMakeRect(130, 108, 250, 24)
-    NSTextField *usernameField = [[NSTextField alloc] initWithFrame:NSMakeRect(130, 108, 250, 24)];
-    [usernameField setStringValue:NSUserName()];
-    [[panel contentView] addSubview:usernameField];
-    
-    // Password label: NSMakeRect(20, 75, 100, 17)
-    NSTextField *passwordLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 75, 100, 17)];
-    [passwordLabel setStringValue:@"Password:"];
-    [passwordLabel setBezeled:NO];
-    [passwordLabel setDrawsBackground:NO];
-    [passwordLabel setEditable:NO];
-    [passwordLabel setSelectable:NO];
-    [passwordLabel setAlignment:NSRightTextAlignment];
-    [[panel contentView] addSubview:passwordLabel];
-    [passwordLabel release];
-    
-    // Password field: NSMakeRect(130, 73, 250, 24)
-    NSSecureTextField *passwordField = [[NSSecureTextField alloc] initWithFrame:NSMakeRect(130, 73, 250, 24)];
-    [[panel contentView] addSubview:passwordField];
-    
-    // Connect button: NSMakeRect(290, 20, 90, 24)
-    NSButton *connectButton = [[NSButton alloc] initWithFrame:NSMakeRect(290, 20, 90, 24)];
-    [connectButton setTitle:@"Connect"];
-    [connectButton setTarget:NSApp];
-    [connectButton setAction:@selector(stopModal)];
-    [connectButton setKeyEquivalent:@"\r"];
-    [contentView addSubview:connectButton];
-    [connectButton release];
-    
-    // Cancel button: NSMakeRect(190, 20, 90, 24)
-    NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(190, 20, 90, 24)];
-    [cancelButton setTitle:@"Cancel"];
-    [cancelButton setTarget:NSApp];
-    [cancelButton setAction:@selector(abortModal)];
-    [cancelButton setKeyEquivalent:@"\e"];
-    [contentView addSubview:cancelButton];
-    [cancelButton release];
-    
-    // Set up key view loop for Tab to work
-    [usernameField setNextKeyView:passwordField];
-    [passwordField setNextKeyView:connectButton];
-    [connectButton setNextKeyView:cancelButton];
-    [cancelButton setNextKeyView:usernameField];
-    
-    [panel setInitialFirstResponder:usernameField];
-    [panel makeFirstResponder:usernameField];
-    
-    NSDictionary *result = nil;
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Showing modal credentials dialog...");
-    NSInteger response = [NSApp runModalForWindow:panel];
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Modal credentials dialog returned with response: %ld", (long)response);
-    
-    if (response == NSRunStoppedResponse) {
-        NSString *enteredUsername = [usernameField stringValue];
-        NSString *enteredPassword = [passwordField stringValue];
-        
-        NSDebugLLog(@"gwcomp", @"VNCWindow: User entered credentials - username: '%@' (length: %lu), password: %@ (length: %lu)",
-              enteredUsername ? enteredUsername : @"(nil)", 
-              (unsigned long)[enteredUsername length],
-              enteredPassword && [enteredPassword length] > 0 ? @"<provided>" : @"<empty>",
-              (unsigned long)[enteredPassword length]);
-        
-        result = [NSDictionary dictionaryWithObjectsAndKeys:
-                  enteredUsername, @"username",
-                  enteredPassword, @"password",
-                  nil];
-    } else {
-        NSDebugLLog(@"gwcomp", @"VNCWindow: User cancelled credential dialog");
-    }
-    
-    [usernameField release];
-    [passwordField release];
-    
-    // Cancel any pending Eau theme timer callbacks on button cells before closing
-    NSArray *subviews = [[panel contentView] subviews];
-    for (NSView *view in subviews) {
-        if ([view isKindOfClass:[NSButton class]]) {
-            NSButton *button = (NSButton *)view;
-            [NSObject cancelPreviousPerformRequestsWithTarget:[button cell]];
-        }
-    }
-    
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Closing credentials panel...");
-    [panel orderOut:nil];
+    RDLoginPanel *panel = [[RDLoginPanel alloc] initWithProtocol:@"VNC"
+                                                        hostname:[client hostname]
+                                                        username:NSUserName()];
+    NSDictionary *login = [panel runLogin];
     [panel release];
-    NSDebugLLog(@"gwcomp", @"VNCWindow: Credentials panel released");
-    
-    // Small delay to ensure modal state is fully cleaned up
-    usleep(100000); // 100ms
-    
-    return result;
+    return login;
 }
 
 @end

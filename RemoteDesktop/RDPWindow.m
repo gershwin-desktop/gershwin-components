@@ -10,6 +10,7 @@
 //
 
 #import "RDPWindow.h"
+#import "RDLoginPanel.h"
 #import "RDPKeys.h"
 
 @implementation RDPWindow
@@ -50,6 +51,7 @@
         _username = [username copy];
         _password = [password copy];
         _domain = [domain copy];
+        _heldKeys = [[NSMutableIndexSet alloc] init];
         _connected = NO;
         _framebufferSize = NSZeroSize;
         _currentImage = nil;
@@ -57,6 +59,7 @@
         
         [self setTitle:[NSString stringWithFormat:@"RDP: %@:%ld", hostname, (long)port]];
         [self setMinSize:NSMakeSize(320, 240)];
+        [self setReleasedWhenClosed:NO];
         [self setDelegate:self];
         
         [self setupRDPClient];
@@ -256,9 +259,6 @@
 {
     if (scancode == 0) {
         return;
-    }
-    if (_heldKeys == nil) {
-        _heldKeys = [[NSMutableIndexSet alloc] init];
     }
     if (pressed) {
         [_heldKeys addIndex:scancode];
@@ -469,7 +469,10 @@
     
     if (success) {
         _connected = YES;
+        [self makeKeyAndOrderFront:nil];
         [self updateDisplay];
+    } else if (_loginCanceled) {
+        [self close];
     } else {
         NSAlert *alert = [[NSAlert alloc] init];
         [alert setMessageText:@"Could not connect to the computer."];
@@ -477,6 +480,23 @@
         [alert runModal];
         [alert release];
     }
+}
+
+- (BOOL)rdpClientNeedsLogin:(RDPClient *)client
+{
+    NSString *username = [[client username] length] > 0 ? [client username] : NSUserName();
+    RDLoginPanel *panel = [[RDLoginPanel alloc] initWithProtocol:@"RDP"
+                                                        hostname:_hostname
+                                                        username:username];
+    NSDictionary *login = [panel runLogin];
+    [panel release];
+    
+    _loginCanceled = login == nil;
+    if (login != nil) {
+        [client setLoginUsername:[login objectForKey:RDLoginUsername]
+                        password:[login objectForKey:RDLoginPassword]];
+    }
+    return !_loginCanceled;
 }
 
 - (void)rdpClient:(RDPClient *)client didDisconnect:(NSString *)reason

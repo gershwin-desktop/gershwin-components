@@ -13,6 +13,16 @@
 #import <AppKit/AppKit.h>
 #import "RemoteDesktop.h"
 #import "AppearanceMetrics.h"
+#import "VNCLibrary.h"
+#import "RDPLibrary.h"
+
+/* The class methods of the OnDemand bundle used here. Every GUI app loads
+ * that bundle at run time and the class is looked up by name, so the build
+ * does not depend on its header. */
+@protocol RemoteDesktopOnDemand
++ (NSArray *)missingPackagesFromPlistAtPath:(NSString *)plistPath;
++ (BOOL)installPackagesFromPlistAtPath:(NSString *)plistPath title:(NSString *)title;
+@end
 
 /* The window opens wide enough for the nearby computers and what sits
  * beside them.  METRICS_WIN_MIN_WIDTH is no starting width: it is only a
@@ -463,6 +473,61 @@ static const CGFloat kWindowWidth = 800.0;
     }
 }
 
+#pragma mark - Protocol Libraries
+
+- (BOOL)loadLibraryForType:(RemoteServiceType)type error:(NSError **)error
+{
+    return type == RemoteServiceTypeVNC ? VNCLibraryLoad(error) != NULL
+                                        : RDPLibraryLoad(error) != NULL;
+}
+
+/* YES once the library for connections of this type is loaded. Offers to
+ * install a missing one the way every other app installs what it needs. */
+- (BOOL)prepareLibraryForType:(RemoteServiceType)type
+{
+    NSString *name = type == RemoteServiceTypeVNC ? @"VNC" : @"RDP";
+    NSError *error = nil;
+
+    if ([self loadLibraryForType:type error:&error]) {
+        return YES;
+    }
+
+    if ([error code] == RDLibraryNotInstalledError) {
+        NSString *plist = [[NSBundle mainBundle]
+            pathForResource:[@"Dependencies-" stringByAppendingString:name] ofType:@"plist"];
+        Class<RemoteDesktopOnDemand> onDemand =
+            (Class<RemoteDesktopOnDemand>)NSClassFromString(@"OnDemand");
+        if (plist != nil && onDemand != Nil
+            && [[onDemand missingPackagesFromPlistAtPath:plist] count] > 0) {
+            if (![onDemand installPackagesFromPlistAtPath:plist
+                      title:[NSString stringWithFormat:@"%@ connections", name]]) {
+                // Declined, or OnDemand already said what went wrong
+                return NO;
+            }
+            if ([self loadLibraryForType:type error:&error]) {
+                return YES;
+            }
+        }
+    }
+
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:[NSString stringWithFormat:
+        @"Remote Desktop cannot open %@ connections.", name]];
+    [alert setInformativeText:[error localizedDescription]];
+    [alert runModal];
+    [alert release];
+    return NO;
+}
+
+/* A connection asked for on the command line opens no other window, so
+ * nothing would be left to use or to close. */
+- (void)quitIfStartedForOneConnection
+{
+    if (_cliMode) {
+        [NSApp terminate:nil];
+    }
+}
+
 #pragma mark - Connection Management
 
 - (void)connectToService:(RemoteService *)service
@@ -496,6 +561,11 @@ static const CGFloat kWindowWidth = 800.0;
 {
     NSDebugLLog(@"gwcomp", @"RemoteDesktop: Opening VNC connection to %@:%ld%@", hostname, (long)port, headless ? @" [headless]" : @"");
 
+    if (![self prepareLibraryForType:RemoteServiceTypeVNC]) {
+        [self quitIfStartedForOneConnection];
+        return;
+    }
+
     NSRect contentRect = NSMakeRect(0, 0, 800, 600);
     VNCWindow *vncWindow = [[VNCWindow alloc] initWithContentRect:contentRect 
                                                          hostname:hostname 
@@ -527,12 +597,8 @@ static const CGFloat kWindowWidth = 800.0;
 {
     NSDebugLLog(@"gwcomp", @"RemoteDesktop: Opening RDP connection to %@:%ld", hostname, (long)port);
     
-    if (![RDPClient isFreeRDPAvailable]) {
-        NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:@"Remote Desktop cannot open RDP connections."];
-        [alert setInformativeText:@"The FreeRDP library is missing. Install the freerdp2 package, then try again."];
-        [alert runModal];
-        [alert release];
+    if (![self prepareLibraryForType:RemoteServiceTypeRDP]) {
+        [self quitIfStartedForOneConnection];
         return;
     }
     
@@ -546,6 +612,7 @@ static const CGFloat kWindowWidth = 800.0;
     if (serviceName) {
         [rdpWindow setTitle:serviceName];
     }
+    [rdpWindow center];
     // Note: Window will be shown after successful connection via rdpClient:didConnect:
     [rdpWindow connectToRDP];
     

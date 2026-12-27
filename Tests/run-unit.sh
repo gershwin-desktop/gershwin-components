@@ -99,7 +99,7 @@ Preview/Tests x
 Printers/Tests
 Processes/Tests/Unit
 Profiler/Tests/Unit
-RemoteDesktop/Tests/Unit
+RemoteDesktop/Tests/Unit x
 Scanner/Tests/Core x
 Screenshot/Tests/Unit
 SettingsApply/Tests

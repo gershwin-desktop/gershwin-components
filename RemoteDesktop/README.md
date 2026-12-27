@@ -16,21 +16,19 @@ A GNUstep application that provides remote desktop connectivity to VNC and RDP s
 ### Build Dependencies
 
 - GNUstep Make and Base/GUI frameworks
-- libvncclient (from libvncserver package) - for VNC support
-- FreeRDP 2 or 3 - for RDP support
 - Avahi (libavahi-compat-libdnssd-dev) - for network service discovery
 
-### Installing Dependencies
+### At Run Time
 
-On Debian/Ubuntu:
-```bash
-sudo apt install libvncserver-dev freerdp2-dev libavahi-compat-libdnssd-dev
-```
+The libraries for the two protocols are loaded when a connection needs them,
+so the application builds and starts without them and offers to install the
+one that is missing (`Dependencies-VNC.plist`, `Dependencies-RDP.plist`):
 
-On FreeBSD:
-```bash
-sudo pkg install libvncserver freerdp avahi
-```
+- libvncclient (ABI version 1, from libvncserver) - for VNC connections
+- FreeRDP 3 or 2 - for RDP connections
+
+`VNCLibraryTypes.h` and `RDPLibraryTypes.h` declare what is used of them;
+`Tests/Unit` compares these with the real headers where they are installed.
 
 ## Building
 
@@ -75,8 +73,10 @@ Use the right panel to manually connect to a remote host:
 The application consists of several components:
 
 - **RemoteDesktop**: Main application controller with service discovery and UI
+- **RDLibrary/VNCLibrary/RDPLibrary**: Loading of libvncclient and FreeRDP at run time
 - **VNCClient/VNCWindow**: VNC protocol implementation using libvncclient
 - **RDPClient/RDPWindow**: RDP protocol implementation using FreeRDP
+- **RDLoginPanel**: Asks for a password, or a user name and a password, for both protocols
 - **RemoteService**: Model class for discovered network services
 
 ## Protocol Notes

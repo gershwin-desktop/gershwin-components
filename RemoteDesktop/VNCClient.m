@@ -16,8 +16,7 @@
 #import <unistd.h>
 #import <errno.h>
 
-// libvncclient includes
-#include <rfb/rfbclient.h>
+#import "VNCLibrary.h"
 
 // Forward declare VNCClient for the helper class
 @class VNCClient;
@@ -106,6 +105,9 @@
 #pragma mark - Global variable for error callback context
 static VNCClient *g_currentVNCClient = nil;
 
+// Set before the first connection starts
+static const VNCLibFunctions *vncLibrary = NULL;
+
 #pragma mark - VNCClient Implementation
 
 @implementation VNCClient
@@ -149,6 +151,8 @@ static VNCClient *g_currentVNCClient = nil;
 
 - (void)dealloc
 {
+    // Nobody can be told any more: that would retain us again
+    _delegate = nil;
     [self disconnect];
     [_hostname release];
     [_username release];
@@ -159,9 +163,9 @@ static VNCClient *g_currentVNCClient = nil;
 #pragma mark - libvncclient Callbacks
 
 // Callback for password authentication
-static char *VNCGetPassword(rfbClient *client)
+static char *VNCGetPassword(VNCLibClient *client)
 {
-    VNCClient *vncClient = (VNCClient *)rfbClientGetClientData(client, NULL);
+    VNCClient *vncClient = (VNCClient *)vncLibrary->getClientData(client, NULL);
     if (!vncClient) {
         return NULL;
     }
@@ -201,14 +205,14 @@ static char *VNCGetPassword(rfbClient *client)
 }
 
 // Callback for credential authentication (username + password)
-static rfbCredential *VNCGetCredential(rfbClient *client, int credentialType)
+static VNCLibCredential *VNCGetCredential(VNCLibClient *client, int credentialType)
 {
-    VNCClient *vncClient = (VNCClient *)rfbClientGetClientData(client, NULL);
+    VNCClient *vncClient = (VNCClient *)vncLibrary->getClientData(client, NULL);
     if (!vncClient) {
         return NULL;
     }
     
-    if (credentialType == rfbCredentialTypeUser) {
+    if (credentialType == VNCLibCredentialTypeUser) {
         NSDebugLLog(@"gwcomp", @"VNCClient: Server requires username/password credentials");
         
         // Check if we already have credentials - retain them to ensure they stay valid
@@ -270,7 +274,7 @@ static rfbCredential *VNCGetCredential(rfbClient *client, int credentialType)
         const char *usernameC = [username UTF8String];
         const char *passwordC = [password UTF8String];
         
-        rfbCredential *cred = (rfbCredential *)malloc(sizeof(rfbCredential));
+        VNCLibCredential *cred = (VNCLibCredential *)malloc(sizeof(VNCLibCredential));
         if (!cred) {
             NSDebugLLog(@"gwcomp", @"VNCClient: ERROR - Failed to allocate credential struct");
             [username release];
@@ -279,23 +283,27 @@ static rfbCredential *VNCGetCredential(rfbClient *client, int credentialType)
         }
         
         // strdup creates permanent copies that libvncclient can use
-        cred->userCredential.username = strdup(usernameC);
-        cred->userCredential.password = strdup(passwordC);
+        cred->user.username = strdup(usernameC);
+        cred->user.password = strdup(passwordC);
         
         // Release our retained copies - we're done with them
         [username release];
         [password release];
         
-        if (!cred->userCredential.username || !cred->userCredential.password) {
+        if (!cred->user.username || !cred->user.password) {
             NSDebugLLog(@"gwcomp", @"VNCClient: ERROR - Failed to duplicate credential strings");
-            if (cred->userCredential.username) free(cred->userCredential.username);
-            if (cred->userCredential.password) free(cred->userCredential.password);
+            if (cred->user.username) {
+                free(cred->user.username);
+            }
+            if (cred->user.password) {
+                free(cred->user.password);
+            }
             free(cred);
             return NULL;
         }
         
         NSDebugLLog(@"gwcomp", @"VNCGetCredential: Returning credential struct (username ptr: %p, password ptr: %p)",
-              cred->userCredential.username, cred->userCredential.password);
+              cred->user.username, cred->user.password);
         return cred;
     }
     
@@ -304,11 +312,11 @@ static rfbCredential *VNCGetCredential(rfbClient *client, int credentialType)
 }
 
 // Callback for framebuffer size changes
-static rfbBool VNCMallocFrameBuffer(rfbClient *client)
+static VNCLibBool VNCMallocFrameBuffer(VNCLibClient *client)
 {
-    VNCClient *vncClient = (VNCClient *)rfbClientGetClientData(client, NULL);
+    VNCClient *vncClient = (VNCClient *)vncLibrary->getClientData(client, NULL);
     if (!vncClient) {
-        return FALSE;
+        return NO;
     }
     
     NSDebugLLog(@"gwcomp", @"VNCClient: Framebuffer size: %dx%d, depth: %d, bpp: %d",
@@ -333,7 +341,7 @@ static rfbBool VNCMallocFrameBuffer(rfbClient *client)
     vncClient->_framebuffer = (unsigned char *)malloc(bufferSize);
     if (!vncClient->_framebuffer) {
         NSDebugLLog(@"gwcomp", @"VNCClient: Failed to allocate framebuffer of size %zu", bufferSize);
-        return FALSE;
+        return NO;
     }
     
     client->frameBuffer = vncClient->_framebuffer;
@@ -349,13 +357,13 @@ static rfbBool VNCMallocFrameBuffer(rfbClient *client)
                                  waitUntilDone:NO];
     }
     
-    return TRUE;
+    return YES;
 }
 
 // Callback for framebuffer updates
-static void VNCGotFrameBufferUpdate(rfbClient *client, int x, int y, int w, int h)
+static void VNCGotFrameBufferUpdate(VNCLibClient *client, int x, int y, int w, int h)
 {
-    VNCClient *vncClient = (VNCClient *)rfbClientGetClientData(client, NULL);
+    VNCClient *vncClient = (VNCClient *)vncLibrary->getClientData(client, NULL);
     if (!vncClient) {
         return;
     }
@@ -433,6 +441,13 @@ static void VNCErr(const char *format, ...)
         return NO;
     }
     
+    NSError *error = nil;
+    vncLibrary = VNCLibraryLoad(&error);
+    if (vncLibrary == NULL) {
+        [self notifyError:[error localizedDescription]];
+        return NO;
+    }
+    
     [_hostname release];
     _hostname = [hostname copy];
     _port = port;
@@ -458,12 +473,8 @@ static void VNCErr(const char *format, ...)
     _shouldStop = YES;
     _connecting = NO;
     
-    // Close VNC connection
-    if (_rfbClient) {
-        rfbClient *client = (rfbClient *)_rfbClient;
-        rfbClientCleanup(client);
-        _rfbClient = NULL;
-    }
+    // The connection thread sees _shouldStop and frees the connection, which
+    // it may be using right now
     
     // Wait for connection thread to finish
     if (_connectionThread && ![_connectionThread isFinished]) {
@@ -472,11 +483,13 @@ static void VNCErr(const char *format, ...)
             [NSThread sleepForTimeInterval:0.1];
         }
     }
+    // A thread still busy connecting keeps us alive and may yet write to the
+    // framebuffer; -dealloc frees it then
+    BOOL finished = _connectionThread == nil || [_connectionThread isFinished];
     [_connectionThread release];
     _connectionThread = nil;
     
-    // Free framebuffer
-    if (_framebuffer) {
+    if (finished && _framebuffer) {
         free(_framebuffer);
         _framebuffer = NULL;
     }
@@ -504,11 +517,11 @@ static void VNCErr(const char *format, ...)
     NSDebugLLog(@"gwcomp", @"VNCClient: Starting connection to %@:%ld", _hostname, (long)_port);
     
     // Initialize libvncclient logging
-    rfbClientLog = VNCLog;
-    rfbClientErr = VNCErr;
+    *vncLibrary->log = VNCLog;
+    *vncLibrary->errorLog = VNCErr;
     
     // Enable verbose libvncclient logging
-    rfbEnableClientLogging = TRUE;
+    *vncLibrary->loggingEnabled = YES;
     
     NSDebugLLog(@"gwcomp", @"VNCClient: libvncclient verbose logging enabled");
     
@@ -518,7 +531,7 @@ static void VNCErr(const char *format, ...)
     // Note: rfbInitClient() frees the client on failure, so we cannot retry
     // with the same client object. We create a fresh client for each attempt.
     
-    rfbClient *client = NULL;
+    VNCLibClient *client = NULL;
     int connectResult = 0;
     
     for (int attempt = 0; attempt < 3; attempt++) {
@@ -531,24 +544,24 @@ static void VNCErr(const char *format, ...)
         NSDebugLLog(@"gwcomp", @"VNCClient: Connection attempt %d/3", attempt + 1);
         
         // Create a fresh client for each attempt
-        client = rfbGetClient(8, 3, 4);
+        client = vncLibrary->getClient(8, 3, 4);
         if (!client) {
             NSDebugLLog(@"gwcomp", @"VNCClient: Failed to create RFB client");
             continue;
         }
         
         // Set up client data and callbacks
-        rfbClientSetClientData(client, NULL, self);
-        client->GetPassword = VNCGetPassword;
-        client->GetCredential = VNCGetCredential;
-        client->MallocFrameBuffer = VNCMallocFrameBuffer;
-        client->GotFrameBufferUpdate = VNCGotFrameBufferUpdate;
+        vncLibrary->setClientData(client, NULL, self);
+        client->getPassword = VNCGetPassword;
+        client->getCredential = VNCGetCredential;
+        client->mallocFrameBuffer = VNCMallocFrameBuffer;
+        client->gotFrameBufferUpdate = VNCGotFrameBufferUpdate;
         
         // Configure client settings
-        client->canHandleNewFBSize = TRUE;
+        client->canHandleNewFBSize = YES;
         client->format.depth = 24;
         client->format.bitsPerPixel = 32;
-        client->format.trueColour = TRUE;
+        client->format.trueColor = YES;
         // Set proper RGB shifts for 32-bit ARGB format
         client->format.redShift = 16;
         client->format.greenShift = 8;
@@ -565,7 +578,7 @@ static void VNCErr(const char *format, ...)
         
         // rfbInitClient returns 0 on failure AND frees the client!
         // So after a failed call, client is invalid
-        connectResult = rfbInitClient(client, NULL, NULL);
+        connectResult = vncLibrary->initClient(client, NULL, NULL);
         
         if (connectResult) {
             NSDebugLLog(@"gwcomp", @"VNCClient: Connection successful on attempt %d", attempt + 1);
@@ -611,7 +624,7 @@ static void VNCErr(const char *format, ...)
         goto cleanup;
     }
     
-    client = (rfbClient *)_rfbClient;
+    client = (VNCLibClient *)_rfbClient;
     
     NSDebugLLog(@"gwcomp", @"VNCClient: Successfully connected to %@:%ld", _hostname, (long)_port);
     _connected = YES;
@@ -626,8 +639,8 @@ static void VNCErr(const char *format, ...)
     
     while (!_shouldStop && _connected) {
         FD_ZERO(&readfds);
-        FD_SET(client->sock, &readfds);
-        maxFd = client->sock + 1;
+        FD_SET(client->socket, &readfds);
+        maxFd = client->socket + 1;
         
         timeout.tv_sec = 0;
         timeout.tv_usec = 100000; // 100ms timeout
@@ -642,9 +655,9 @@ static void VNCErr(const char *format, ...)
             break;
         }
         
-        if (result > 0 && FD_ISSET(client->sock, &readfds)) {
-            int msgResult = HandleRFBServerMessage(client);
-            if (msgResult == FALSE) {
+        if (result > 0 && FD_ISSET(client->socket, &readfds)) {
+            int msgResult = vncLibrary->handleServerMessage(client);
+            if (!msgResult) {
                 NSDebugLLog(@"gwcomp", @"VNCClient: HandleRFBServerMessage failed");
                 break;
             }
@@ -662,13 +675,15 @@ cleanup:
     }
     
     if (_rfbClient) {
-        rfbClient *client = (rfbClient *)_rfbClient;
+        VNCLibClient *client = (VNCLibClient *)_rfbClient;
         if (client->serverHost) {
             free(client->serverHost);
             client->serverHost = NULL;
         }
-        rfbClientCleanup(client);
-        _rfbClient = NULL;
+        @synchronized (self) {
+            _rfbClient = NULL;
+        }
+        vncLibrary->cleanup(client);
     }
     
     _connected = NO;
@@ -698,33 +713,45 @@ cleanup:
 
 - (void)sendKeyboardEvent:(NSUInteger)key pressed:(BOOL)pressed
 {
-    if (!_connected || !_rfbClient) {
-        return;
-    }
+    @synchronized (self) {
+        if (!_connected || !_rfbClient) {
+            return;
+        }
     
-    rfbClient *client = (rfbClient *)_rfbClient;
-    SendKeyEvent(client, (uint32_t)key, pressed ? TRUE : FALSE);
+        VNCLibClient *client = (VNCLibClient *)_rfbClient;
+        vncLibrary->sendKeyEvent(client, (uint32_t)key, pressed ? YES : NO);
+    }
 }
 
 - (void)sendMouseEvent:(NSPoint)position buttons:(NSUInteger)buttonMask
 {
-    if (!_connected || !_rfbClient) {
-        return;
+    @synchronized (self) {
+        if (!_connected || !_rfbClient) {
+            return;
+        }
+    
+        VNCLibClient *client = (VNCLibClient *)_rfbClient;
+    
+        // Convert position to VNC coordinates (flip Y axis)
+        int x = (int)position.x;
+        int y = (int)(_height - position.y);
+    
+        // Clamp to framebuffer bounds
+        if (x < 0) {
+            x = 0;
+        }
+        if (y < 0) {
+            y = 0;
+        }
+        if (x >= _width) {
+            x = _width - 1;
+        }
+        if (y >= _height) {
+            y = _height - 1;
+        }
+    
+        vncLibrary->sendPointerEvent(client, x, y, (int)buttonMask);
     }
-    
-    rfbClient *client = (rfbClient *)_rfbClient;
-    
-    // Convert position to VNC coordinates (flip Y axis)
-    int x = (int)position.x;
-    int y = (int)(_height - position.y);
-    
-    // Clamp to framebuffer bounds
-    if (x < 0) x = 0;
-    if (y < 0) y = 0;
-    if (x >= _width) x = _width - 1;
-    if (y >= _height) y = _height - 1;
-    
-    SendPointerEvent(client, x, y, (int)buttonMask);
 }
 
 - (void)sendMouseMoveEvent:(NSPoint)position
@@ -734,19 +761,21 @@ cleanup:
 
 - (void)sendMouseButtonEvent:(NSUInteger)button pressed:(BOOL)pressed position:(NSPoint)position
 {
-    if (!_connected || !_rfbClient) {
-        return;
+    @synchronized (self) {
+        if (!_connected || !_rfbClient) {
+            return;
+        }
+    
+        static NSUInteger currentButtonMask = 0;
+    
+        if (pressed) {
+            currentButtonMask |= (1 << (button - 1));
+        } else {
+            currentButtonMask &= ~(1 << (button - 1));
+        }
+    
+        [self sendMouseEvent:position buttons:currentButtonMask];
     }
-    
-    static NSUInteger currentButtonMask = 0;
-    
-    if (pressed) {
-        currentButtonMask |= (1 << (button - 1));
-    } else {
-        currentButtonMask &= ~(1 << (button - 1));
-    }
-    
-    [self sendMouseEvent:position buttons:currentButtonMask];
 }
 
 #pragma mark - Framebuffer Access
@@ -827,17 +856,19 @@ cleanup:
 
 - (void)requestFramebufferUpdate:(NSRect)rect incremental:(BOOL)incremental
 {
-    if (!_connected || !_rfbClient) {
-        return;
-    }
+    @synchronized (self) {
+        if (!_connected || !_rfbClient) {
+            return;
+        }
     
-    rfbClient *client = (rfbClient *)_rfbClient;
-    SendFramebufferUpdateRequest(client, 
-                                (int)rect.origin.x, 
-                                (int)rect.origin.y,
-                                (int)rect.size.width, 
-                                (int)rect.size.height,
-                                incremental ? TRUE : FALSE);
+        VNCLibClient *client = (VNCLibClient *)_rfbClient;
+        vncLibrary->sendFramebufferUpdateRequest(client, 
+                                    (int)rect.origin.x, 
+                                    (int)rect.origin.y,
+                                    (int)rect.size.width, 
+                                    (int)rect.size.height,
+                                    incremental ? YES : NO);
+    }
 }
 
 - (void)requestFullFramebufferUpdate

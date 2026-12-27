@@ -20,6 +20,9 @@
 - (void)rdpClient:(RDPClient *)client didDisconnect:(NSString *)reason;
 - (void)rdpClient:(RDPClient *)client didReceiveError:(NSString *)error;
 - (void)rdpClient:(RDPClient *)client framebufferDidUpdate:(NSRect)rect;
+// Give the client its login with -setLoginUsername:password:, or return NO to
+// give up connecting.
+- (BOOL)rdpClientNeedsLogin:(RDPClient *)client;
 @end
 
 @interface RDPClient : NSObject
@@ -43,6 +46,7 @@
     // Threading
     NSThread *_connectionThread;
     BOOL _shouldStop;
+    BOOL _hasLogin;     // what the delegate last answered
     
     // Delegate
     id<RDPClientDelegate> _delegate;
@@ -69,6 +73,9 @@
                domain:(NSString *)domain;
 - (void)disconnect;
 
+// The user name may begin with a domain and a backslash.
+- (void)setLoginUsername:(NSString *)username password:(NSString *)password;
+
 // Input handling
 // key is a PC scancode as RDPScancodeForKeycode gives it (RDPKeys.h).
 - (void)sendKeyboardEvent:(NSUInteger)key pressed:(BOOL)pressed;
@@ -79,8 +86,5 @@
 // Framebuffer access
 - (NSData *)framebufferData;
 - (NSImage *)framebufferImage;
-
-// Utility
-+ (BOOL)isFreeRDPAvailable;
 
 @end

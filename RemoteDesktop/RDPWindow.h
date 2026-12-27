@@ -39,6 +39,7 @@
     NSTrackingArea *_trackingArea;
     NSMutableIndexSet *_heldKeys;   // scancodes pressed and not yet released
     BOOL _mouseInside;
+    BOOL _loginCanceled;
     
     id<RDPWindowDelegate> _rdpDelegate;
 }

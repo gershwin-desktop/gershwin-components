@@ -442,8 +442,16 @@ to the SYSTEM domain unless noted.
   headless.
 - `RemoteDesktop/Tests/Unit/`: `t_VNCKeys` (the keysym the VNC viewer sends
   for each key, checked against `X11/keysym.h`) and `t_RDPKeys` (the PC
-  scancode the RDP viewer sends for each X keycode, extended keys too):
-  `gmake`, then run `./obj/t_*`, headless.
+  scancode the RDP viewer sends for each X keycode, extended keys too),
+  `t_VNCLibrary` and `t_RDPLibrary` (loading libvncclient and FreeRDP at run
+  time, and our declarations of them against the real headers where these
+  are installed), headless, and `t_ConnectionWindow` (shown once connected,
+  not freed by closing, losing the keyboard) and `t_LoginPanel` (asking for
+  user name and password, shared by both protocols; set `DISPLAY` to a
+  private Xvfb for these two): `gmake`, then run `./obj/t_*`. Remote Desktop
+  links neither library and needs no headers of theirs: what it uses is
+  declared in `VNCLibraryTypes.h` and `RDPLibraryTypes.h`, and it offers to
+  install a missing one when a connection needs it.
 - `Appearance/Tests/`: `t_FontSmoothing` (the Subpixel Rendering tab's
   reading and writing of `back-art-subpixel-text` and `GSFontHinting`,
   the defaults libs-back's cairo font options come from) and
