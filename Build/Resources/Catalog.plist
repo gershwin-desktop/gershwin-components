@@ -1737,5 +1737,19 @@
 		<key>Category</key>
 		<string>System</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Interim</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/Interim.app</string>
+		<key>Description</key>
+		<string>Use the Xerox Alto, the first computer with a desktop and a mouse, and its original programs</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/Interim.app/dev/Icons/Interim.png</string>
+		<key>Submodules</key>
+		<true/>
+	</dict>
 </array>
 </plist>
