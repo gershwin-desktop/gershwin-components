@@ -1751,5 +1751,19 @@
 		<key>Submodules</key>
 		<true/>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Dictate</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/Dictate</string>
+		<key>Description</key>
+		<string>Speak, and your words appear as text, recognized right on your computer in 92 languages</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/Dictate/main/Screenshots/Icon.png</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/Dictate/main/Screenshots/Dictate.png</string>
+	</dict>
 </array>
 </plist>
