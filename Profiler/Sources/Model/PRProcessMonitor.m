@@ -23,10 +23,14 @@
 #include <sys/proc.h>
 #define PR_BSD_PROCESS_LIST 1
 #elif defined(__NetBSD__)
-#include <sys/sysctl.h>
 #include <sys/param.h>
+#include <sys/sysctl.h>
 #include <sys/proc.h>
-#include <sys/user.h>
+/* NetBSD: the call and the field names OpenBSD has, under the names
+   KERN_PROC2 and struct kinfo_proc2. */
+#undef KERN_PROC
+#define KERN_PROC KERN_PROC2
+#define kinfo_proc kinfo_proc2
 #define PR_BSD_PROCESS_LIST 1
 #endif
 
@@ -200,7 +204,7 @@
 - (PRProcessInfo *)infoFromKernelProcess:(struct kinfo_proc *)process
 {
     PRProcessInfo *info = [[PRProcessInfo alloc] init];
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
     [info setPid:process->p_pid];
     [info setName:[NSString stringWithUTF8String:process->p_comm]];
     [info setCommand:[NSString stringWithUTF8String:process->p_comm]];
@@ -227,7 +231,7 @@
 - (NSArray *)processes
 {
     NSMutableArray *result = [NSMutableArray array];
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
     int mib[6] = { CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0,
                    sizeof(struct kinfo_proc), 0 };
     size_t mibSize = 6;
@@ -240,7 +244,7 @@
     if (sysctl(mib, mibSize, NULL, &size, NULL, 0) != 0)
         return result;
 
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
     mib[5] = (int)(size / sizeof(struct kinfo_proc));
 #endif
 
@@ -263,7 +267,7 @@
 
 - (PRProcessInfo *)processWithIdentifier:(pid_t)pid
 {
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
     int mib[6] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, pid,
                    sizeof(struct kinfo_proc), 1 };
     size_t mibSize = 6;

@@ -19,6 +19,12 @@
 #include <sys/param.h>
 #include <sys/mount.h>
 #include <sys/ucred.h>
+#if defined(__NetBSD__)
+/* NetBSD replaced statfs with statvfs: getmntinfo() fills struct statvfs,
+ * which has the same f_mntonname, f_mntfromname and f_fstypename. */
+#include <sys/statvfs.h>
+#define statfs statvfs
+#endif
 #endif
 
 /* File systems that hold no files of the user: the kernel's views of
