@@ -61,7 +61,7 @@ Bottler/Tests/Menus
 Bottler/Tests/TaskWindows x
 Bottler/Tests/Unit
 Build/Tests x
-Color/Tests/Unit
+Color/Tests/Unit x
 Console/Tests/Unit
 CrashReporter/Tests
 DirectoryServices/Tests

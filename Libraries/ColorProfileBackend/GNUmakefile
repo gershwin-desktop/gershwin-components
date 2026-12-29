@@ -27,6 +27,16 @@ libColorProfileBackend_HEADER_FILES_INSTALL_DIR = ColorProfileBackend
 libColorProfileBackend_FRAMEWORKS_DEPEND_UPON = Foundation
 libColorProfileBackend_LIBRARIES_DEPEND_UPON += -lXrandr -lX11
 
+# lcms2 reads a profile's calibration curves.  Without it the library still
+# builds, for gershwin-apply-settings, and loads no profiles; the Color pane
+# is not built then either.
+ifeq ($(shell pkg-config --exists lcms2 2>/dev/null && echo yes),yes)
+libColorProfileBackend_LIBRARIES_DEPEND_UPON += $(shell pkg-config --libs lcms2)
+libColorProfileBackend_OBJCFLAGS += $(shell pkg-config --cflags lcms2)
+else
+libColorProfileBackend_OBJCFLAGS += -DCPB_WITHOUT_LCMS2
+endif
+
 libColorProfileBackend_OBJCFLAGS += -Wall -Wextra -Werror
 
 include $(GNUSTEP_MAKEFILES)/library.make

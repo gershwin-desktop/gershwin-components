@@ -3,14 +3,15 @@
 # SPDX-License-Identifier: BSD-2-Clause
 
 #
-# Headless unit tests for what the Color pane reads from an ICC profile and
-# keeps per display.  The profiles are made by the test with lcms2, so no
-# installed profiles and no X server are needed.  Build with "gmake", then
-# run ./obj/t_ProfileParser.
+# Unit tests for what the Color pane reads from an ICC profile and keeps per
+# display (t_ProfileParser), and the gamma ramps it loads (t_ProfileApplier;
+# with DISPLAY set to a private Xvfb it also checks the display's gamma
+# table).  The profiles are made by the test with lcms2, so no installed
+# profiles are needed.  Build with "gmake", then run ./obj/t_*.
 #
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_ProfileParser
+TEST_TOOL_NAME = t_ProfileParser t_ProfileApplier
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_INCLUDE_DIRS += -I../..
@@ -21,9 +22,12 @@ ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-import
 ifeq ($(shell pkg-config --exists lcms2 2>/dev/null && echo yes),yes)
 t_ProfileParser_OBJC_FILES = t_ProfileParser.m ../../ProfileParser.m ../../DisplayManager.m
 t_ProfileParser_TOOL_LIBS += $(shell pkg-config --libs lcms2) -lXrandr -lX11
+t_ProfileApplier_OBJC_FILES = t_ProfileApplier.m ../../ProfileApplier.m
+t_ProfileApplier_TOOL_LIBS += $(shell pkg-config --libs lcms2) -lXrandr -lX11 -lm
 ADDITIONAL_OBJCFLAGS += $(shell pkg-config --cflags lcms2)
 else
 t_ProfileParser_OBJC_FILES = t_ProfileParser.m
+t_ProfileApplier_OBJC_FILES = t_ProfileApplier.m
 ADDITIONAL_CPPFLAGS += -DCOLOR_TESTS_WITHOUT_LCMS2
 endif
 

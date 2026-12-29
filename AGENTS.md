@@ -401,8 +401,11 @@ to the SYSTEM domain unless noted.
   `./obj/t_*`, headless.
 - `Color/Tests/Unit/`: `t_ProfileParser` (what the pane shows of an ICC
   profile, made by the test with lcms2, names in any language, and the
-  profile kept per display): `gmake`, then `./obj/t_ProfileParser`,
-  headless; without lcms2 it only says SKIP.
+  profile kept per display) and `t_ProfileApplier` (the gamma ramps read
+  from a profile's calibration curves; with `DISPLAY` set to a private
+  Xvfb also that they reach the display's gamma table and Revert
+  straightens it): `gmake`, then run `./obj/t_*`; without lcms2 they only
+  say SKIP. Profiles are loaded with lcms2 and XRandR, never with xcalib.
 - `MenuPrefPane/Tests/Unit/`: `t_MenuExtrasList` (the installed status
   items, the Menu Bar Items, and their order, which are ticked by their
   `StatusItem Visible` keys, only the one key changed in Menu's domain,
