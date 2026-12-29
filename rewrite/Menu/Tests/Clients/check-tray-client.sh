@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# The freedesktop tray in MenuNext (PLAN "Status items" part 5), end to
+# The freedesktop tray in Menu (PLAN "Status items" part 5), end to
 # end: tray-client's item shows at the bar's right end, a left click opens
 # its menu (DBusMenu) and a chosen item reaches the program, a right click
 # opens it too and the middle button activates the item secondarily; an
@@ -12,9 +12,9 @@
 # context menu by the right and scrolled by the wheel; each item leaves
 # the bar when its program ends.  Menu runs with the
 # stand-in's items as the only status items shown, so the item is the
-# rightmost.  MENU_BINARY (default the installed MenuNext), CHECK_DISPLAY.
+# rightmost.  MENU_BINARY (default the installed Menu), CHECK_DISPLAY.
 
-MENU_BINARY=${MENU_BINARY:-/System/Library/CoreServices/Applications/MenuNext.app/MenuNext}
+MENU_BINARY=${MENU_BINARY:-/System/Library/CoreServices/Applications/Menu.app/Menu}
 export MENU_BINARY
 . "$(dirname "$0")/check-common.sh"
 client=$here/obj/tray-client

@@ -141,7 +141,7 @@ int main(int argc, char **argv)
     PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV,
          "SEGV from outside: the process ends by the signal");
     PASS(Has(text, @"Installing crash handlers (log="), "the start is logged");
-    PASS(Has(text, @"=== MenuNext fatal signal ===\nsignal=11 code="), "the signal is named");
+    PASS(Has(text, @"=== Menu fatal signal ===\nsignal=11 code="), "the signal is named");
     PASS(Has(text, @"=== End fatal signal report ==="), "the report is complete");
     PASS(Has(text, @"t_CrashHandler"), "with a backtrace");
 
@@ -168,7 +168,7 @@ int main(int argc, char **argv)
     log = [dir stringByAppendingPathComponent:@"exception.log"];
     status = Run(self, "exception", log);
     text = Read(log);
-    PASS(Has(text, @"=== MenuNext uncaught exception ===")
+    PASS(Has(text, @"=== Menu uncaught exception ===")
          && Has(text, @"reason=a test of the crash log"),
          "an uncaught exception is logged with its reason");
     PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT && Has(text, @"signal=6"),

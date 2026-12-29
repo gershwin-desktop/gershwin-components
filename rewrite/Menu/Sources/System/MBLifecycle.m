@@ -50,7 +50,7 @@ void MBLifecycleIgnoreSignals(void)
 static void MBQuitTookTooLong(int sig)
 {
     (void)sig;
-    static const char message[] = "MenuNext: the quit took longer than 3 s; ending now\n";
+    static const char message[] = "Menu: the quit took longer than 3 s; ending now\n";
     (void)write(STDERR_FILENO, message, sizeof(message) - 1);
     _exit(1);
 }
@@ -130,13 +130,13 @@ BOOL MBLifecycleCatchTermination(NSArray *modes, void (^quit)(int signal))
 void MBLifecycleWatch(MBXThread *xThread)
 {
     MBLifecycleCatchTermination(MBRunLoopModes(), ^(int signal) {
-        NSLog(@"MenuNext: quitting on signal %d", signal);
+        NSLog(@"Menu: quitting on signal %d", signal);
         [NSApp terminate:nil];
     });
     __weak MBXThread *weakThread = xThread;
     void (^taken)(void) = ^{
         [weakThread postToMain:^{
-            NSLog(@"MenuNext: another Menu took over this display; quitting");
+            NSLog(@"Menu: another Menu took over this display; quitting");
             MBLifecycleBoundQuit();
             [NSApp terminate:nil];
         }];

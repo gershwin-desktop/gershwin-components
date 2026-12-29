@@ -44,7 +44,7 @@ extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
         @try {
             block();
         } @catch (NSException *e) {
-            NSLog(@"MenuNext: DO thread block raised %@: %@", [e name], [e reason]);
+            NSLog(@"Menu: DO thread block raised %@: %@", [e name], [e reason]);
         }
     }
 }
@@ -74,7 +74,7 @@ extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
         _observers = [NSMutableDictionary dictionary];
         _thread = [[NSThread alloc] initWithTarget:self selector:@selector(threadMain:)
                                             object:nil];
-        [_thread setName:@"MenuNext DO"];
+        [_thread setName:@"Menu DO"];
         [_thread start];
         /* performSelector:onThread: needs the thread's run loop: a block
            given before it runs would be lost. */
@@ -205,7 +205,7 @@ extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
     if (!ok) {
         served.attempt++;
         next = MIN(MBNameCheckPeriod, pow(2.0, served.attempt));
-        NSLog(@"MenuNext: cannot register %@; trying again in %.0f s", served.name, next);
+        NSLog(@"Menu: cannot register %@; trying again in %.0f s", served.name, next);
     } else {
         served.attempt = 0;
     }

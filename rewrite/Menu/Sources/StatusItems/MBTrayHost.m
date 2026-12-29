@@ -144,7 +144,7 @@ static NSString *const MBWatcherXML =
 {
     _ownsWatcher = owned;
     if (owned) {
-        NSLog(@"MenuNext: serving the status notifier watcher");
+        NSLog(@"Menu: serving the status notifier watcher");
         /* Items of a watcher that went stay; they need not register
            again. */
         for (NSString *key in _order) {
@@ -155,7 +155,7 @@ static NSString *const MBWatcherXML =
         [self emit:@"StatusNotifierHostRegistered" key:nil];
         return;
     }
-    NSLog(@"MenuNext: another program serves the status notifier watcher; showing its items");
+    NSLog(@"Menu: another program serves the status notifier watcher; showing its items");
     [_bus call:MBWatcherName path:MBWatcherPath interface:MBWatcherName
         method:@"RegisterStatusNotifierHost" signature:@"s" arguments:@[ _hostName ] reply:nil];
     __weak MBTrayHost *weakSelf = self;

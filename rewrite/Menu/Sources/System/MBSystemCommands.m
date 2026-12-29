@@ -163,7 +163,7 @@ static NSString *ActionTitle(NSString *action)
         if ([host confirmWithTitle:ActionTitle(action) message:message]) {
             [self beginPowerAction:action];
         } else {
-            NSLog(@"MenuNext: %@ cancelled", action);
+            NSLog(@"Menu: %@ cancelled", action);
         }
     }];
 }
@@ -190,7 +190,7 @@ static NSString *ActionTitle(NSString *action)
         [self confirm:MBPowerActionShutDown];
         break;
     case MenuPowerKeyShutDown:
-        NSLog(@"MenuNext: the power key was held, shutting down");
+        NSLog(@"Menu: the power key was held, shutting down");
         [self beginPowerAction:MBPowerActionShutDown];
         break;
     }
@@ -227,7 +227,7 @@ static NSString *ActionTitle(NSString *action)
     if (failure != nil) {
         [self.host reportFailure:failure];
     } else {
-        NSLog(@"MenuNext: %@ cancelled, programs still running", action);
+        NSLog(@"Menu: %@ cancelled, programs still running", action);
     }
 }
 
@@ -302,7 +302,7 @@ static NSString *ActionTitle(NSString *action)
     for (NSDictionary *application in applications) {
         pid_t pid = (pid_t)[application[@"pid"] intValue];
         if (pid > 0) {
-            NSLog(@"MenuNext: killing %@ (pid %d)", application[@"name"], (int)pid);
+            NSLog(@"Menu: killing %@ (pid %d)", application[@"name"], (int)pid);
             [self.host sendSignal:SIGTERM toProcess:pid];
         }
     }
@@ -323,11 +323,11 @@ static NSString *ActionTitle(NSString *action)
     }
     NSArray *command = MBPowerCommand(action, self.host);
     if (command == nil) {
-        NSLog(@"MenuNext: no command for %@ on this system", action);
+        NSLog(@"Menu: no command for %@ on this system", action);
         [self abandon:action failure:failure];
         return;
     }
-    NSLog(@"MenuNext: running %@", [command componentsJoinedByString:@" "]);
+    NSLog(@"Menu: running %@", [command componentsJoinedByString:@" "]);
     [self.host runCommand:command finished:^(BOOL ok) {
         if (!ok) {
             [self abandon:action failure:failure];

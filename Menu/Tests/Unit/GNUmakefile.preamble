@@ -4,5 +4,3 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 ADDITIONAL_OBJCFLAGS += -fobjc-runtime=gnustep-2.0 -Wno-unused-parameter
 
 
-# The shortcut parser resolves X11 keysym names, so it links against Xlib.
-t_ShortcutParsing_TOOL_LIBS += -lgnustep-gui -lX11

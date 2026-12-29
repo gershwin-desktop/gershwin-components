@@ -134,7 +134,7 @@ BOOL MBTakeOverDisplay(void)
 {
     Display *display = XOpenDisplay(NULL);
     if (display == NULL) {
-        NSLog(@"MenuNext: cannot open the display %s", getenv("DISPLAY") ?: "(DISPLAY unset)");
+        NSLog(@"Menu: cannot open the display %s", getenv("DISPLAY") ?: "(DISPLAY unset)");
         return NO;
     }
     Atom selection = MBSelection(display);
@@ -145,10 +145,10 @@ BOOL MBTakeOverDisplay(void)
         return MBTakeoverExecutableOfProcess(pid);
     });
     if (victim > 0) {
-        NSLog(@"MenuNext: ending the Menu of this display (pid %d)", (int)victim);
+        NSLog(@"Menu: ending the Menu of this display (pid %d)", (int)victim);
         kill(victim, SIGTERM);
         if (!MBWaitGone(victim, program, 5.0)) {
-            NSLog(@"MenuNext: pid %d did not end within 5 s; killing it", (int)victim);
+            NSLog(@"Menu: pid %d did not end within 5 s; killing it", (int)victim);
             kill(victim, SIGKILL);
             MBWaitGone(victim, program, 1.0);
         }

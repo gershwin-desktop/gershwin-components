@@ -577,7 +577,7 @@ static void MBReleaseBlock(void *data)
     dbus_error_init(&error);
     DBusConnection *connection = dbus_bus_get_private(DBUS_BUS_SESSION, &error);
     if (connection == NULL) {
-        NSLog(@"MenuNext: no session bus (%s); programs' D-Bus menus are not shown",
+        NSLog(@"Menu: no session bus (%s); programs' D-Bus menus are not shown",
               error.message ? error.message : "unknown");
         dbus_error_free(&error);
         return nil;
@@ -634,7 +634,7 @@ static void MBReleaseBlock(void *data)
         return;
     }
     _lost = YES;
-    NSLog(@"MenuNext: the session bus went away");
+    NSLog(@"Menu: the session bus went away");
     if (self.disconnected != nil) {
         self.disconnected();
     }
@@ -859,7 +859,7 @@ static NSString *MBRuleString(NSDictionary *rule)
             method:@"AddMatch" signature:@"s" arguments:@[ text ]
              reply:^(MBDBusMessage *reply, NSString *error) {
                  if (error != nil) {
-                     NSLog(@"MenuNext: the bus refused the signal rule %@: %@", text, error);
+                     NSLog(@"Menu: the bus refused the signal rule %@: %@", text, error);
                  }
              }];
     }

@@ -1,6 +1,6 @@
 {
-    ApplicationName = MenuNext;
-    ApplicationDescription = "The desktop menu bar (rewrite under test)";
+    ApplicationName = Menu;
+    ApplicationDescription = "The desktop menu bar";
     CFBundleIdentifier = "io.github.gershwin-desktop.Menu";
     LSUIElement = YES;
     GSSuppressAppIcon = YES;

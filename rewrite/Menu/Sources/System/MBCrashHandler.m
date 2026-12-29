@@ -80,7 +80,7 @@ static void MBFatalSignal(int sig, siginfo_t *info, void *context)
         _exit(128 + sig);
     }
     gCrashing = 1;
-    MBWrite("\n=== MenuNext fatal signal ===\n");
+    MBWrite("\n=== Menu fatal signal ===\n");
     MBWriteNumber("signal=", (unsigned long)sig);
     if (info != NULL) {
         MBWriteNumber(" code=", (unsigned long)(unsigned int)info->si_code);
@@ -102,7 +102,7 @@ static void MBFatalSignal(int sig, siginfo_t *info, void *context)
 
 static void MBUncaughtException(NSException *exception)
 {
-    MBLogLine(@"=== MenuNext uncaught exception ===");
+    MBLogLine(@"=== Menu uncaught exception ===");
     MBLogLine([NSString stringWithFormat:@"name=%@", [exception name]]);
     MBLogLine([NSString stringWithFormat:@"reason=%@", [exception reason]]);
     NSArray *stack = [exception callStackSymbols];

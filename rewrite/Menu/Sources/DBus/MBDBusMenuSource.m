@@ -124,8 +124,8 @@ static NSString *const MBRegistrarXML =
 - (void)registrarOwned:(BOOL)owned
 {
     if (owned != _ownsRegistrar) {
-        NSLog(owned ? @"MenuNext: serving the global menu registrar"
-                    : @"MenuNext: another program serves the global menu registrar");
+        NSLog(owned ? @"Menu: serving the global menu registrar"
+                    : @"Menu: another program serves the global menu registrar");
     }
     _ownsRegistrar = owned;
 }
@@ -578,7 +578,7 @@ static NSString *const MBRegistrarXML =
         arguments:@[ itemId, @"clicked", @"", @(timestamp) ]
         reply:^(MBDBusMessage *reply, NSString *error) {
             if (error != nil) {
-                NSLog(@"MenuNext: \"%@\" did not reach its program (%@)", item.title, error);
+                NSLog(@"Menu: \"%@\" did not reach its program (%@)", item.title, error);
             }
         }];
 }

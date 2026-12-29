@@ -210,7 +210,7 @@ static CGFloat MBGlobalScale(void)
     NSSize rootSize;
     if (!PrimaryMonitorQuery(dpy, &xRect, &rootSize)) {
         [NSException raise:NSInternalInconsistencyException
-                    format:@"MenuNext: no X display to place the bar on"];
+                    format:@"Menu: no X display to place the bar on"];
     }
     CGFloat global = MBGlobalScale();
     CGFloat scale = MenuBarScaleForMonitor(MenuBarMonitorDPI(dpy, xRect), global,

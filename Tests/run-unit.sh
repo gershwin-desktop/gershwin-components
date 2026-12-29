@@ -86,7 +86,7 @@ LoginWindow/Tests
 MIDI/Tests
 Mail/Tests/Unit x
 MarkdownTextConverter/Tests x
-Menu/Tests/Unit x build=Menu
+Menu/Tests/Unit x
 Menu/ToolkitModules/tests/Unit
 MenuPrefPane/Tests/Unit
 Mouse/Tests

@@ -577,6 +577,12 @@ to `Menu-legacy/` for one release (still buildable, not installed), and
 after that release it is removed. The A/B suite stays, pointed at the
 installed Menu, as its regression suite.
 
+Done differently on `rewrite`: the old application was removed outright
+(no `Menu-legacy/`), and the rewrite stayed in `rewrite/Menu`, built and
+installed as `Menu.app` with the executable `Menu`. `Menu/` keeps only the
+parts the two shared, the toolkit modules, the status item icons and the
+tests of these, so dev's fixes to them still merge.
+
 ---
 
 ## A/B setup

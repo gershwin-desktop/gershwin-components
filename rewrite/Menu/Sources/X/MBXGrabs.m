@@ -289,7 +289,7 @@ static MBModifierMap ReadModifierMap(Display *display)
     }
     int status = XGrabKeyboard(_display, _root, False, GrabModeAsync, GrabModeAsync, CurrentTime);
     if (status != GrabSuccess) {
-        NSDebugLLog(@"MenuNext", @"MenuNext: keyboard grab refused (%d)", status);
+        NSDebugLLog(@"Menu", @"Menu: keyboard grab refused (%d)", status);
         return;
     }
     _keyboardGrabbed = YES;

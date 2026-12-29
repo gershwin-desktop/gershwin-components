@@ -4,7 +4,7 @@
 #
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# The status items of other programs in MenuNext (PLAN "Status items"
+# The status items of other programs in Menu (PLAN "Status items"
 # part 4), end to end: status-client loads StatusItems.bundle (given as
 # the GSAppKitUserBundles default on its command line only, never saved),
 # its items show at the bar's right end, a click reaches its action, a
@@ -13,9 +13,9 @@
 # is killed, and a program that outlives Menu shows its item again when
 # Menu is back.  Menu runs with only the stand-in's items among the status
 # items, so the item is the rightmost.  MENU_BINARY (default the installed
-# MenuNext), STATUS_BUNDLE (default the installed bundle), CHECK_DISPLAY.
+# Menu), STATUS_BUNDLE (default the installed bundle), CHECK_DISPLAY.
 
-MENU_BINARY=${MENU_BINARY:-/System/Library/CoreServices/Applications/MenuNext.app/MenuNext}
+MENU_BINARY=${MENU_BINARY:-/System/Library/CoreServices/Applications/Menu.app/Menu}
 export MENU_BINARY
 . "$(dirname "$0")/check-common.sh"
 client=$here/obj/status-client

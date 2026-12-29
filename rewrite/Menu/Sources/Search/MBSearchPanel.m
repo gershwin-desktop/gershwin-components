@@ -593,7 +593,7 @@ BOOL MBSearchLaunch(NSArray *argv)
     @try {
         return [NSTask launchedTaskWithLaunchPath:@"/bin/sh" arguments:arguments] != nil;
     } @catch (NSException *exception) {
-        NSLog(@"MenuNext: %@ did not start: %@", argv[0], [exception reason]);
+        NSLog(@"Menu: %@ did not start: %@", argv[0], [exception reason]);
         return NO;
     }
 }

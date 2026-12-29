@@ -110,7 +110,7 @@ static NSString *const MBPMSetPath = @"/usr/bin/pmset";
     @try {
         [task launch];
     } @catch (NSException *e) {
-        NSLog(@"MenuNext: could not run %@: %@", command[0], [e reason]);
+        NSLog(@"Menu: could not run %@: %@", command[0], [e reason]);
         finish(NO);
         return;
     }
@@ -151,12 +151,12 @@ static NSString *const MBPMSetPath = @"/usr/bin/pmset";
             @try {
                 id proxy = [[doThread connectionTo:name died:nil] rootProxy];
                 if (proxy != nil) {
-                    NSLog(@"MenuNext: asking %@ to quit", name);
+                    NSLog(@"Menu: asking %@ to quit", name);
                     [asked addObject:application];
                     [proxy terminate:nil];
                 }
             } @catch (NSException *e) {
-                NSLog(@"MenuNext: could not ask %@ to quit: %@", name, [e reason]);
+                NSLog(@"Menu: could not ask %@ to quit: %@", name, [e reason]);
             }
             [doThread dropConnectionTo:name];
         }
@@ -215,7 +215,7 @@ static NSString *const MBPMSetPath = @"/usr/bin/pmset";
 {
     NSString *sudo = AboutSudoPath();
     if (sudo == nil) {
-        NSLog(@"MenuNext: no sudo, cannot sleep");
+        NSLog(@"Menu: no sudo, cannot sleep");
         return;
     }
     if (getenv("SUDO_ASKPASS") == NULL) {
@@ -226,7 +226,7 @@ static NSString *const MBPMSetPath = @"/usr/bin/pmset";
     }
     [self runCommand:@[ sudo, @"-A", MBPMSetPath, @"sleepnow" ] finished:^(BOOL ok) {
         if (!ok) {
-            NSLog(@"MenuNext: pmset sleepnow did not put the system to sleep");
+            NSLog(@"Menu: pmset sleepnow did not put the system to sleep");
         }
     }];
 }

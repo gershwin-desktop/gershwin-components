@@ -4,16 +4,16 @@
 #
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# The X system tray (XEmbed) in MenuNext with a real Wine program: Wine
+# The X system tray (XEmbed) in Menu with a real Wine program: Wine
 # offers its notification area icons only that way.  wine-tray.c, built
 # here with winegcc, docks its icon at the left end of the status items; a
 # left click reaches the program, a right click opens Wine's own menu and
 # the item chosen reaches it, and Quit takes the icon off the bar.  Menu
 # runs with the icon as the only status item shown, so it is the
 # rightmost.  Skips (exit 0) without wine and winegcc.  MENU_BINARY
-# (default the installed MenuNext), CHECK_DISPLAY.
+# (default the installed Menu), CHECK_DISPLAY.
 
-MENU_BINARY=${MENU_BINARY:-/System/Library/CoreServices/Applications/MenuNext.app/MenuNext}
+MENU_BINARY=${MENU_BINARY:-/System/Library/CoreServices/Applications/Menu.app/Menu}
 export MENU_BINARY
 for tool in wine winegcc; do
   if ! command -v "$tool" > /dev/null 2>&1; then

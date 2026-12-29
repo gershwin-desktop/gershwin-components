@@ -184,7 +184,7 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
        MenuNext in order (S10). */
     MBLifecycleWatch(self.xThread);
     if (![self.xThread start]) {
-        NSLog(@"MenuNext: no X connection of its own; the bar follows no window");
+        NSLog(@"Menu: no X connection of its own; the bar follows no window");
     } else {
         /* The first menus follow the bar at once: the X thread's first
            focus report is handled now, not after the rest of the start
@@ -429,7 +429,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
 - (void)grabsRefusedShortcuts:(NSArray *)shortcuts
 {
     for (MBShortcut *shortcut in shortcuts) {
-        NSLog(@"MenuNext: another program holds the shortcut of \"%@\"; it does nothing",
+        NSLog(@"Menu: another program holds the shortcut of \"%@\"; it does nothing",
               shortcut.node.title);
     }
 }
@@ -686,7 +686,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
     } else if ([MBSystemCommands performCommand:token[@"command"]]) {
         /* About, Force Quit, Sleep and the power commands (S8). */
     } else {
-        NSLog(@"MenuNext: \"%@\" is not available yet", node.title);
+        NSLog(@"Menu: \"%@\" is not available yet", node.title);
     }
 }
 
@@ -730,7 +730,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
             }
         } @catch (NSException *exception) {
             [thread dropConnectionTo:@"Workspace"];
-            NSLog(@"MenuNext: the Workspace did not open %@: %@", path, [exception reason]);
+            NSLog(@"Menu: the Workspace did not open %@: %@", path, [exception reason]);
         }
         if (!asked) {
             dispatch_async(dispatch_get_main_queue(), ^{
@@ -816,7 +816,7 @@ int main(int argc, const char *argv[])
     MBLifecycleIgnoreSignals();
     /* The X thread has a connection of its own next to the backend's. */
     if (!XInitThreads()) {
-        fprintf(stderr, "MenuNext: no X11 thread support\n");
+        fprintf(stderr, "Menu: no X11 thread support\n");
         return 1;
     }
     /* One Menu per display: the one there ends before this one puts up

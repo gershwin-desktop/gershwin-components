@@ -27,6 +27,12 @@ SUBDIRS := $(sort $(shell for d in *; do \
 	( [ -f "$${d}/GNUmakefile" ] || [ -f "$${d}/Makefile" ] || [ -f "$${d}/Makefile.in" ] || [ -x "$${d}/configure" ] || [ -f "$${d}/configure" ] ) && echo "$${d}"; \
 	done))
 
+# Menu is built from the rewrite; Menu/ keeps only the parts the two
+# shared (and the toolkit modules, which rewrite/Menu builds and installs).
+ifneq ($(wildcard rewrite/Menu/GNUmakefile),)
+SUBDIRS += rewrite/Menu
+endif
+
 # There is no Wine for OpenBSD.
 ifeq ($(shell uname -s),OpenBSD)
 SUBDIRS := $(filter-out Bottler,$(SUBDIRS))
@@ -43,7 +49,7 @@ all: build
 # Build, DisplayConfig and Scanner link the PackageManager framework and thus
 # have the same constraint.
 ifneq ($(filter Libraries,$(SUBDIRS)),)
-LIBRARY_CONSUMERS := $(filter AppGarden Bluetooth Bottler Menu MIDI Network Sound Whisper Build Energy Mouse Keyboard Color SettingsApply networkmidid DisplayConfig Scanner,$(SUBDIRS))
+LIBRARY_CONSUMERS := $(filter AppGarden Bluetooth Bottler rewrite/Menu MIDI Network Sound Whisper Build Energy Mouse Keyboard Color SettingsApply networkmidid DisplayConfig Scanner,$(SUBDIRS))
 else
 LIBRARY_CONSUMERS :=
 endif
@@ -51,7 +57,7 @@ endif
 NON_CONSUMERS := $(filter-out $(LIBRARY_CONSUMERS),$(SUBDIRS))
 
 # Build: compile Libraries and everything that does not need them.
-# Consumers (Menu, Network, Sound) are built during "gmake install" after
+# Consumers (rewrite/Menu, Network, Sound) are built during "gmake install" after
 # Libraries have been placed in /System.
 build: $(NON_CONSUMERS)
 	@echo "Build completed for all components."
@@ -119,8 +125,8 @@ install:
 		echo "Installing PackageManager framework..."; \
 		$(MAKE) -C PackageManager install; \
 	fi
-	@# svgconvert renders the icons of Menu during its build, and Phase 2
-	@# goes in ASCII order, which puts Menu before svgconvert.
+	@# svgconvert renders the icons of Menu's status items during their
+	@# build, so it is installed before Phase 2.
 	@if [ -d "svgconvert" ] && [ -f "svgconvert/GNUmakefile" ]; then \
 		echo "Installing svgconvert..."; \
 		$(MAKE) -C svgconvert install; \

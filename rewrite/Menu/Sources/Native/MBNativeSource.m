@@ -478,13 +478,13 @@ static unsigned long WindowOf(id windowId)
         }
         NSConnection *connection = [source connectionTo:client];
         if (connection == nil) {
-            NSLog(@"MenuNext: dropping %@: %@ cannot be reached", what, client);
+            NSLog(@"Menu: dropping %@: %@ cannot be reached", what, client);
             return;
         }
         @try {
             body([source proxyOf:client connection:connection]);
         } @catch (NSException *e) {
-            NSLog(@"MenuNext: dropping %@ for %@: %@ %@", what, client, [e name], [e reason]);
+            NSLog(@"Menu: dropping %@ for %@: %@ %@", what, client, [e name], [e reason]);
             if ([[e name] isEqualToString:NSInvalidArgumentException]
                 && [what isEqualToString:@"the submenu refresh"]) {
                 /* Only a client that does not know the method is left
@@ -513,7 +513,7 @@ static unsigned long WindowOf(id windowId)
     NSArray *path = token[@"path"];
     NSNumber *window = token[@"window"];
     if (path == nil || window == nil || client == nil) {
-        NSLog(@"MenuNext: dropping \"%@\": it names no program", item.title);
+        NSLog(@"Menu: dropping \"%@\": it names no program", item.title);
         return;
     }
     NSString *what = [NSString stringWithFormat:@"\"%@\" (window %@, path %@)", item.title,

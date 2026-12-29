@@ -309,7 +309,7 @@ static const NSTimeInterval MBGMenuBurst = 0.02;
     MBGMenuWindow *entry = _windows[@(window)];
     NSDictionary *token = [item.token isKindOfClass:[NSDictionary class]] ? item.token : nil;
     if (entry == nil || token[@"action"] == nil) {
-        NSLog(@"MenuNext: \"%@\" is not a menu item of the program any more", item.title);
+        NSLog(@"Menu: \"%@\" is not a menu item of the program any more", item.title);
         return;
     }
     NSArray *parameters = token[@"target"] == nil ? @[]
@@ -319,7 +319,7 @@ static const NSTimeInterval MBGMenuBurst = 0.02;
         signature:@"sava{sv}" arguments:@[ token[@"action"], parameters, @{} ]
         reply:^(MBDBusMessage *reply, NSString *error) {
             if (error != nil) {
-                NSLog(@"MenuNext: the program did not run \"%@\": %@", title, error);
+                NSLog(@"Menu: the program did not run \"%@\": %@", title, error);
             }
         }];
 }

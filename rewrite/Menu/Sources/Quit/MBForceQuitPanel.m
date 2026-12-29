@@ -404,7 +404,7 @@ static NSTextField *Label(NSRect frame, NSString *text, NSFont *font)
     }
     /* SIGKILL cannot be caught or ignored: the program does not answer a
        normal quit. */
-    NSLog(@"MenuNext: force quitting %@ (pid %d)", name, (int)pid);
+    NSLog(@"Menu: force quitting %@ (pid %d)", name, (int)pid);
     int error = 0;
     if (self.killProcess != nil) {
         error = self.killProcess(pid);

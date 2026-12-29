@@ -1,8 +1,13 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 
+# The tests of what stays here although Menu itself is built from
+# rewrite/Menu: the parts it shares with the rewrite, and code of other
+# components (Energy, Network, Sound, Processes) and of the rewrite's
+# status items that these tests have covered since before the rewrite.
+
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_ShortcutReregistration t_CPUGovernorBackend t_WorldClockList t_WLANMenuListPolicy t_DBusMenuLayout t_MenuContentsMatch t_LidCloseOnce t_MenuBarLayout t_MPRISMediaController t_MediaHub t_MenuUtilsWindows t_MenuFocusReturn t_MenuTrackingKeyboard t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_MenuInstanceTakeover t_MenuXErrorTrap t_MenuWindowWatchdog t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_ShortcutParsing t_GTKActionTarget t_MenuQuitPolicy t_MenuInfoSubmenu t_MenuApplicationActivation t_MenuTransientOwner t_MenuBarStateMachine t_MenuDBusWakeups t_ActionSearchFocus t_MenuProtocolManager t_MenuWindowMemory t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_MenuItemsFolder t_AboutComputerInfo t_AboutComputerPanel t_BluetoothMenuState t_MenuBarBackground t_MenuBarItemsDrawing t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuDOWorker t_DBusMenuItemState t_CrashHandler t_MenuTerminationSignals t_MenuKeycodes t_MediaKeyTransport t_DBusSubmenuAboutToShow t_StatusItemsBar t_MenuClientPort t_MenuClientReach
+TEST_TOOL_NAME = t_CPUGovernorBackend t_WorldClockList t_WLANMenuListPolicy t_LidCloseOnce t_MenuBarLayout t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_GTKActionTarget t_MenuQuitPolicy t_MenuApplicationActivation t_ActionSearchFocus t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_AboutComputerInfo t_BluetoothMenuState t_RAMUsage t_MenuInspector t_MenuProcessLiveness
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -13,8 +18,6 @@ ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
 
 # The system the tools are built on, for what only some systems link.
 LIDBACKEND_UNAME_S := $(shell uname -s)
-
-t_ShortcutReregistration_OBJC_FILES = t_ShortcutReregistration.m
 
 # Per-file flags are keyed by the path exactly as listed, or they are
 # silently ignored.
@@ -49,9 +52,6 @@ t_WLANMenuListPolicy_TOOL_LIBS += -lgnustep-gui
 # explicit -release calls.
 $(SI)/WLAN/WLANMenuListPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-# DBusMenuLayout is Foundation-only and ARC in Menu; the test scripts its
-# one D-Bus call, so nothing else of Menu is linked.
-t_DBusMenuLayout_OBJC_FILES = t_DBusMenuLayout.m ../../DBusMenuLayout.m
 # Where a GTK menu item is carried out, Foundation only.
 t_GTKActionTarget_OBJC_FILES = t_GTKActionTarget.m ../../GTKActionTarget.m
 ../../GTKActionTarget.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
@@ -59,30 +59,7 @@ t_GTKActionTarget_OBJC_FILES = t_GTKActionTarget.m ../../GTKActionTarget.m
 t_MenuQuitPolicy_OBJC_FILES = t_MenuQuitPolicy.m ../../MenuQuitPolicy.m
 t_MenuQuitPolicy_TOOL_LIBS += -lgnustep-gui
 t_MenuProcessLiveness_OBJC_FILES = t_MenuProcessLiveness.m ../../MenuProcessLiveness.m
-t_MenuDOWorker_OBJC_FILES = t_MenuDOWorker.m ../../MenuDOWorker.m
-t_MenuClientPort_OBJC_FILES = t_MenuClientPort.m ../../GNUStepMenuActionHandler.m ../../MenuDOWorker.m
-t_MenuClientPort_TOOL_LIBS += -lgnustep-gui
-# Crash reports, from copies of the tool that crash.
-t_CrashHandler_OBJC_FILES = t_CrashHandler.m ../../CrashHandler.m
-../../CrashHandler.m_FILE_FLAGS += $(ARCFLAGS)
-# backtrace() is in libexecinfo on the BSDs, in libc on Linux.
-ifneq ($(filter FreeBSD NextBSD OpenBSD,$(shell uname -s)),)
-t_CrashHandler_TOOL_LIBS += -L/usr/local/lib -lexecinfo
-endif
-# TERM and INT while Menu starts.
-t_MenuTerminationSignals_OBJC_FILES = t_MenuTerminationSignals.m ../../MenuTerminationSignals.m
-../../MenuTerminationSignals.m_FILE_FLAGS += $(ARCFLAGS)
-../../MenuDOWorker.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-../../GNUStepMenuActionHandler.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 ../../MenuQuitPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-
-t_MenuClientReach_OBJC_FILES = t_MenuClientReach.m ../../GNUStepMenuActionHandler.m ../../MenuDOWorker.m
-../../GNUStepMenuActionHandler.m_FILE_FLAGS += $(ARCFLAGS)
-t_MenuClientReach_TOOL_LIBS += -lgnustep-gui
-
-t_MenuInfoSubmenu_OBJC_FILES = t_MenuInfoSubmenu.m ../../MenuInfoSubmenu.m ../../MenuQuitPolicy.m
-t_MenuInfoSubmenu_TOOL_LIBS += -lgnustep-gui
-../../MenuInfoSubmenu.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 t_MenuApplicationActivation_OBJC_FILES = t_MenuApplicationActivation.m ../../MenuApplicationActivation.m
 t_MenuApplicationActivation_TOOL_LIBS += -lX11
@@ -92,13 +69,6 @@ t_MenuInspector_OBJC_FILES = t_MenuInspector.m ../../MenuInspector.m
 t_MenuInspector_TOOL_LIBS += -lgnustep-gui
 ../../MenuInspector.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-t_MenuBarStateMachine_OBJC_FILES = t_MenuBarStateMachine.m ../../MenuBarStateMachine.m
-../../MenuBarStateMachine.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-
-t_MenuTransientOwner_OBJC_FILES = t_MenuTransientOwner.m ../../MenuTransientOwner.m
-t_MenuTransientOwner_TOOL_LIBS += -lX11
-../../MenuTransientOwner.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-
 t_MenuDesktopEntryNames_OBJC_FILES = t_MenuDesktopEntryNames.m ../../MenuDesktopEntryNames.m ../../MenuQuitPolicy.m
 t_MenuDesktopEntryNames_TOOL_LIBS += -lgnustep-gui
 ../../MenuDesktopEntryNames.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
@@ -107,14 +77,6 @@ t_MenuDesktopEntryNames_TOOL_LIBS += -lgnustep-gui
 t_AboutComputerInfo_OBJC_FILES = t_AboutComputerInfo.m ../../AboutComputerInfo.m
 t_AboutComputerInfo_TOOL_LIBS += -lX11
 ../../AboutComputerInfo.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-
-# About This Computer as Menu shows it.  Needs a display: skips without
-# $DISPLAY, run under xvfb-run.
-t_AboutComputerPanel_OBJC_FILES = t_AboutComputerPanel.m ../../AboutComputerPanel.m \
-	../../AboutComputerInfo.m ../../MenuCloseKey.m
-t_AboutComputerPanel_TOOL_LIBS += -lgnustep-gui -lX11
-../../AboutComputerPanel.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-../../MenuCloseKey.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 # What the Bluetooth status item shows for a reading of the stack, and how it
 # reads it.  The device model comes from the Bluetooth pane's sources (MRC,
@@ -127,45 +89,6 @@ t_BluetoothMenuState_OBJCFLAGS += -I$(SI)/Bluetooth -I../../../Bluetooth
 t_BluetoothMenuState_TOOL_LIBS += -ldispatch
 $(SI)/Bluetooth/BluetoothMenuState.m_FILE_FLAGS += $(ARCFLAGS)
 $(SI)/Bluetooth/BluetoothMenuRefresher.m_FILE_FLAGS += $(ARCFLAGS)
-
-# Reading the Menu Items folder of the system menu.
-t_MenuItemsFolder_OBJC_FILES = t_MenuItemsFolder.m ../../MenuItemsFolder.m
-../../MenuItemsFolder.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-
-# The parser of the shortcuts GTK and D-Bus menus give, which includes it.
-t_ShortcutParsing_OBJC_FILES = t_ShortcutParsing.m
-t_ShortcutParsing_TOOL_LIBS += -lgnustep-gui -lX11
-# The parser asks gettext for GTK's key names; the BSDs keep it in libintl.
-ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
-t_ShortcutParsing_TOOL_LIBS += -L/usr/local/lib -lintl
-endif
-# The menu item DBusMenuParser makes from a D-Bus menu layout item; the
-# classes that would talk to the program are stand-ins in the test.
-t_DBusMenuItemState_OBJC_FILES = t_DBusMenuItemState.m ../../DBusMenuParser.m \
-	../../DBusMenuLayout.m ../../DBusMenuShortcutParser.m
-t_DBusMenuItemState_TOOL_LIBS += -lgnustep-gui -lX11
-ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
-t_DBusMenuItemState_TOOL_LIBS += -L/usr/local/lib -lintl
-endif
-../../DBusMenuParser.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-../../DBusMenuShortcutParser.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-# A program's submenus opened and closed in real menus (DISPLAY), with the
-# swizzle that tells their delegates; the program is a stand-in in the test.
-t_DBusSubmenuAboutToShow_OBJC_FILES = t_DBusSubmenuAboutToShow.m ../../DBusSubmenuManager.m \
-	../../DBusMenuParser.m ../../DBusMenuLayout.m ../../DBusMenuShortcutParser.m \
-	../../DBusMenuActionHandler.m ../../MenuQuitPolicy.m ../../MenuOpeningSwizzle.m \
-	../../MenuShortcutItems.m
-t_DBusSubmenuAboutToShow_TOOL_LIBS += -lgnustep-gui -lX11
-ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
-t_DBusSubmenuAboutToShow_TOOL_LIBS += -L/usr/local/lib -lintl
-endif
-../../DBusMenuActionHandler.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-../../MenuOpeningSwizzle.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-../../MenuShortcutItems.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-../../DBusSubmenuManager.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-t_MenuContentsMatch_OBJC_FILES = t_MenuContentsMatch.m ../../MenuContentsMatch.m
-t_MenuContentsMatch_TOOL_LIBS += -lgnustep-gui
-../../DBusMenuLayout.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
 # EnergyLidCloseOnceArmer is Foundation-only and ships ARC (Libraries/
 # EnergyBackend builds it that way); Testing.h is not ARC-safe, so link the
@@ -190,88 +113,9 @@ t_MenuBarGeometry_OBJC_FILES = t_MenuBarGeometry.m ../../MenuBarGeometry.m \
 	../../PrimaryMonitor.m
 t_MenuBarGeometry_TOOL_LIBS += -lXrandr -lX11
 
-# The media hub.  MPRISMediaController is the D-Bus half and is tested
-# against a dbus-daemon and a real (fake) MPRIS2 player that
-# t_MPRISMediaController.m starts for itself; t_MediaHub is the merge of the
-# bus players with the native player over Distributed Objects, driven
-# against a player standing in for Player.  Both link the controller's
-# source rather than a library, so neither needs anything installed.
-# MediaRemote is where the interface the hub serves, and the one the native
-# player serves, are declared; libdispatch comes with the hub's poll queue,
-# and libdbus with the controller.
-t_MPRISMediaController_OBJC_FILES = t_MPRISMediaController.m ../../MPRISMediaController.m
-../../MPRISMediaController.m_FILE_FLAGS += $(ARCFLAGS)
-t_MPRISMediaController_OBJCFLAGS += -I../../../MediaRemote
-t_MPRISMediaController_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
-t_MPRISMediaController_TOOL_LIBS += -ldbus-1
-
-t_MediaHub_OBJC_FILES = t_MediaHub.m ../../MediaHub.m ../../MPRISMediaController.m
-../../MediaHub.m_FILE_FLAGS += $(ARCFLAGS)
-../../MPRISMediaController.m_FILE_FLAGS += $(ARCFLAGS)
-t_MediaHub_OBJCFLAGS += -I../../../MediaRemote
-t_MediaHub_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
-# MediaHub serves its connection in the menu tracking modes, which AppKit defines.
-t_MediaHub_TOOL_LIBS += -ldbus-1 -ldispatch -lgnustep-gui
-
-# The play, pause, stop, next and previous keys.  MediaKeyController steers
-# the media hub, so the hub and its bus half are linked as for t_MediaHub;
-# the sound and backlight factories are stand-ins in the test.
-t_MediaKeyTransport_OBJC_FILES = t_MediaKeyTransport.m ../../MediaKeyController.m ../../MediaHub.m ../../MPRISMediaController.m
-../../MediaKeyController.m_FILE_FLAGS += $(ARCFLAGS)
-t_MediaKeyTransport_OBJCFLAGS += -I../../../MediaRemote -I../../../Sound -I../../../Network
-t_MediaKeyTransport_OBJCFLAGS += $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
-t_MediaKeyTransport_TOOL_LIBS += -ldbus-1 -ldispatch -lgnustep-gui -lX11
-# Off Linux the controller also makes the network backend (BSDBackend),
-# which the NetworkBackend library has.
-ifneq ($(filter FreeBSD NextBSD OpenBSD,$(LIDBACKEND_UNAME_S)),)
-t_MediaKeyTransport_TOOL_LIBS += -lNetworkBackend
-endif
-
-# The window scans in MenuUtils.m are ARC in Menu; the test tool itself stays
-# non-ARC.  Needs an X display to do anything (it says so when there is none).
-t_MenuUtilsWindows_OBJC_FILES = t_MenuUtilsWindows.m ../../MenuUtils.m ../../MenuProcessLiveness.m
-../../MenuUtils.m_FILE_FLAGS += $(ARCFLAGS)
-t_MenuUtilsWindows_TOOL_LIBS += -lX11 -ldispatch
-
-# Which window gets the keyboard back after the search box; MenuUtils.m
-# carries its ARC flags from t_MenuUtilsWindows above.
-t_MenuFocusReturn_OBJC_FILES = t_MenuFocusReturn.m ../../MenuFocusReturn.m ../../MenuUtils.m ../../MenuProcessLiveness.m
-../../MenuFocusReturn.m_FILE_FLAGS += $(ARCFLAGS)
-t_MenuFocusReturn_TOOL_LIBS += -lX11 -ldispatch
-
-# How Menu paces its looks at the D-Bus socket.
-t_MenuDBusWakeups_OBJC_FILES = t_MenuDBusWakeups.m ../../MenuDBusWakeups.m
-../../MenuDBusWakeups.m_FILE_FLAGS += $(ARCFLAGS)
-
 # When the search box closes because the focus went elsewhere.
 t_ActionSearchFocus_OBJC_FILES = t_ActionSearchFocus.m ../../ActionSearchFocus.m
 ../../ActionSearchFocus.m_FILE_FLAGS += $(ARCFLAGS)
-
-# The search box: the query it reports while the user types; needs DISPLAY
-# (the desktop theme's search field, as in Menu).
-TEST_TOOL_NAME += t_ActionSearchBox
-t_ActionSearchBox_OBJC_FILES = t_ActionSearchBox.m ../../ActionSearchBox.m
-../../ActionSearchBox.m_FILE_FLAGS += $(ARCFLAGS)
-t_ActionSearchBox_TOOL_LIBS += -lgnustep-gui -lX11
-
-# What the search lists for a query and how the list is laid out; headless.
-TEST_TOOL_NAME += t_ActionSearchRules
-t_ActionSearchRules_OBJC_FILES = t_ActionSearchRules.m ../../ActionSearchRules.m
-../../ActionSearchRules.m_FILE_FLAGS += $(ARCFLAGS)
-
-# Starting programs from the bar and its search; headless.
-TEST_TOOL_NAME += t_MenuLaunch
-t_MenuLaunch_OBJC_FILES = t_MenuLaunch.m ../../MenuLaunch.m
-../../MenuLaunch.m_FILE_FLAGS += $(ARCFLAGS)
-
-# The menu bar's widget reaches every menu protocol handler.
-t_MenuProtocolManager_OBJC_FILES = t_MenuProtocolManager.m ../../MenuProtocolManager.m ../../MenuInspector.m
-../../MenuProtocolManager.m_FILE_FLAGS += $(ARCFLAGS)
-t_MenuProtocolManager_TOOL_LIBS += -ldispatch -lgnustep-gui
-
-# Windows Menu does not ask for menus again for a while.
-t_MenuWindowMemory_OBJC_FILES = t_MenuWindowMemory.m ../../MenuWindowMemory.m
-../../MenuWindowMemory.m_FILE_FLAGS += $(ARCFLAGS)
 
 # How often pushed menus are applied.
 t_MenuPushGate_OBJC_FILES = t_MenuPushGate.m ../../MenuPushGate.m ../../MenuProcessLiveness.m
@@ -281,12 +125,6 @@ t_MenuPushGate_TOOL_LIBS += -ldispatch
 # The power key: a short press asks, holding it shuts down.
 t_MenuPowerKey_OBJC_FILES = t_MenuPowerKey.m ../../MenuPowerKey.m
 ../../MenuPowerKey.m_FILE_FLAGS += $(ARCFLAGS)
-
-# Which keys reach an open menu; the class beside it, which needs a display,
-# is linked but not used, so this runs headless.
-t_MenuTrackingKeyboard_OBJC_FILES = t_MenuTrackingKeyboard.m ../../MenuTrackingKeyboard.m
-../../MenuTrackingKeyboard.m_FILE_FLAGS += $(ARCFLAGS)
-t_MenuTrackingKeyboard_TOOL_LIBS += -lX11 -ldispatch -lgnustep-gui
 
 # CaptivePortalDetector.m is plain (non-ARC) Objective-C over libcurl; link the
 # source rather than the library so the test needs nothing installed.
@@ -343,24 +181,6 @@ t_ALSABackendJack_C_FILES = ../../../Sound/SoundBalance.c
 t_ALSABackendJack_OBJCFLAGS += -I../../..
 t_ALSABackendJack_TOOL_LIBS += -lgnustep-gui -ldispatch $(JACKSUPPORT_LIBS)
 
-t_MenuInstanceTakeover_OBJC_FILES = t_MenuInstanceTakeover.m ../../MenuInstanceTakeover.m \
-	../../MenuXErrorTrap.m
-../../MenuInstanceTakeover.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-t_MenuInstanceTakeover_TOOL_LIBS += -lX11
-
-# Needs an X display to do anything (it says so when there is none).
-t_MenuXErrorTrap_OBJC_FILES = t_MenuXErrorTrap.m ../../MenuXErrorTrap.m
-../../MenuXErrorTrap.m_FILE_FLAGS += $(ARCFLAGS)
-t_MenuXErrorTrap_TOOL_LIBS += -lX11
-
-# Which keycodes a media key is grabbed on.  Needs an X display (it says
-# so when there is none).
-t_MenuKeycodes_OBJC_FILES = t_MenuKeycodes.m ../../MenuKeycodes.m
-../../MenuKeycodes.m_FILE_FLAGS += $(ARCFLAGS)
-t_MenuKeycodes_TOOL_LIBS += -lX11
-
-t_MenuWindowWatchdog_OBJC_FILES = t_MenuWindowWatchdog.m ../../MenuWindowWatchdog.m
-
 # The hog finder reads ProcessInfo records from the Processes application's
 # shared sampler sources.  The units are ARC; the test tool is not.  Flags are
 # keyed by the path exactly as listed.
@@ -402,43 +222,8 @@ t_NotificationShape_OBJCFLAGS += -I$(SI)/Notifications
 t_NotificationShape_TOOL_LIBS += -lgnustep-gui -lX11
 $(SI)/Notifications/NotificationShape.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 
-# The bar's background repaints whole whatever asks.  Needs a display:
-# skips without $DISPLAY, run under xvfb-run.
-t_MenuBarBackground_OBJC_FILES = t_MenuBarBackground.m ../../CustomMenuPanel.m
-t_MenuBarBackground_TOOL_LIBS += -lgnustep-gui
-../../CustomMenuPanel.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-
-# The bar's titles and clock draw only their items, no background of their
-# own.  Needs a display: skips without $DISPLAY.
-t_MenuBarItemsDrawing_OBJC_FILES = t_MenuBarItemsDrawing.m ../../MenuBarItemsDrawing.m
-t_MenuBarItemsDrawing_TOOL_LIBS += -lgnustep-gui
-../../MenuBarItemsDrawing.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
-
 # RAMUsedKB is a header-only C function, so the test needs nothing else.
 t_RAMUsage_OBJC_FILES = t_RAMUsage.m
 t_RAMUsage_OBJCFLAGS += -I$(SI)/RAM
-
-# The status items on the old Menu's bar: MenuStatusItemsBar with the host
-# MenuNext shows them with (compiled from the rewrite, as Menu does) over
-# libStatusBar, the library built in this tree when there is one.  Needs a
-# display: skips without $DISPLAY.
-REWRITE = ../../../rewrite/Menu/Sources
-STATUSBAR = $(CURDIR)/../../../Libraries/StatusBar
-t_StatusItemsBar_OBJC_FILES = t_StatusItemsBar.m ../../MenuStatusItemsBar.m \
-	$(REWRITE)/StatusItems/MBStatusItemsHost.m $(REWRITE)/StatusItems/MBStatusItemsLayout.m \
-	$(REWRITE)/BarUI/MBBarMenuView.m $(REWRITE)/BarUI/MBMenuIcon.m $(REWRITE)/Model/MBMenuNode.m \
-	../../MenuBarLayout.m ../../MenuBarGeometry.m ../../PrimaryMonitor.m
-t_StatusItemsBar_INCLUDE_DIRS += -I$(REWRITE)/StatusItems -I$(REWRITE)/BarUI -I$(REWRITE)/Model \
-	-I$(STATUSBAR)
-t_StatusItemsBar_LIB_DIRS += -L$(STATUSBAR)/obj
-t_StatusItemsBar_TOOL_LIBS += -lStatusBar -lgnustep-gui -lXrandr -lX11
-# -L here too: gnustep-make puts the domains' folders ahead of the tool's.
-t_StatusItemsBar_LDFLAGS += -L$(STATUSBAR)/obj -Wl,-rpath,$(STATUSBAR)/obj
-../../MenuStatusItemsBar.m_FILE_FLAGS += $(ARCFLAGS)
-$(REWRITE)/StatusItems/MBStatusItemsHost.m_FILE_FLAGS += $(ARCFLAGS)
-$(REWRITE)/StatusItems/MBStatusItemsLayout.m_FILE_FLAGS += $(ARCFLAGS)
-$(REWRITE)/BarUI/MBBarMenuView.m_FILE_FLAGS += $(ARCFLAGS)
-$(REWRITE)/BarUI/MBMenuIcon.m_FILE_FLAGS += $(ARCFLAGS)
-$(REWRITE)/Model/MBMenuNode.m_FILE_FLAGS += $(ARCFLAGS)
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

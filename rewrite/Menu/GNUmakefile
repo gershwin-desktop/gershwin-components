@@ -1,9 +1,10 @@
 # Copyright (c) 2026 Simon Peter
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# MenuNext.app, the rewrite of Menu (PLAN.md), installed next to Menu.app.
-# The pure, tested parts both Menus share stay in ../../Menu until the
-# switch (phase 7) and are compiled from there, so there is one copy.
+# Menu.app, the desktop's menu bar, built from the rewrite (PLAN.md).  The
+# old Menu is gone from this branch; the pure, tested parts it shared with
+# the rewrite stay in ../../Menu, with the toolkit modules, and are
+# compiled from there, so dev's fixes to them still merge here.
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 ifeq ($(GNUSTEP_MAKEFILES),)
@@ -16,9 +17,9 @@ endif
 export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 
-APP_NAME = MenuNext
+APP_NAME = Menu
 VERSION = 0.1
-MenuNext_INSTALL_DIR = /System/Library/CoreServices/Applications
+Menu_INSTALL_DIR = /System/Library/CoreServices/Applications
 
 OLD = ../../Menu
 SHARED_FILES = \
@@ -32,7 +33,7 @@ SHARED_FILES = \
 	$(OLD)/MenuItemsFolder.m \
 	$(OLD)/MenuBarCover.m
 
-MenuNext_OBJC_FILES = \
+Menu_OBJC_FILES = \
 	Sources/main.m \
 	Sources/Model/MBMenuNode.m \
 	Sources/Model/MBNormalizeMenu.m \
@@ -67,7 +68,7 @@ ADDITIONAL_GUI_LIBS += -lXrandr -lX11 -ldispatch
 # Quit panel reads the process table with the Processes application's
 # sampler, which spells ARC as GS_WITH_ARC; Sleep asks libEnergyBackend.
 PROC = ../../Processes
-MenuNext_OBJC_FILES += \
+Menu_OBJC_FILES += \
 	Sources/System/MBSystemCommands.m \
 	Sources/System/MBSystemHost.m \
 	Sources/System/MBAboutPanel.m \
@@ -92,7 +93,7 @@ ADDITIONAL_GUI_LIBS += -lEnergyBackend
 # D-Bus and the DBusMenu source (S5): libdbus as the old Menu links it on
 # every system; the shortcut parser reads GTK's catalogs with dgettext,
 # which the BSDs keep in libintl.
-MenuNext_OBJC_FILES += \
+Menu_OBJC_FILES += \
 	Sources/DBus/MBDBus.m \
 	Sources/DBus/MBDBusShortcut.m \
 	Sources/DBus/MBDBusMenuLayout.m \
@@ -118,7 +119,7 @@ endif
 
 # Takeover, crash handler, start and exit (S10).  The BSDs keep
 # backtrace() in libexecinfo.
-MenuNext_OBJC_FILES += \
+Menu_OBJC_FILES += \
 	Sources/System/MBLifecycle.m \
 	Sources/System/MBTakeover.m \
 	Sources/System/MBCrashHandler.m
@@ -128,7 +129,7 @@ endif
 
 # The search (S7); the focus rule of its box and the windowless program
 # brought forward are shared with the old Menu.
-MenuNext_OBJC_FILES += \
+Menu_OBJC_FILES += \
 	Sources/Search/MBSearchIndex.m \
 	Sources/Search/MBSearchPanel.m \
 	$(OLD)/ActionSearchFocus.m \
@@ -143,7 +144,7 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/Search
 # Menu links.  The executable exports its symbols, so the old Menu's media
 # status item finds MediaHub in it.
 BACKLIGHT = ../../Libraries/BacklightBackend
-MenuNext_OBJC_FILES += \
+Menu_OBJC_FILES += \
 	Sources/Media/MBMediaKeys.m \
 	Sources/Media/MBMPRIS.m \
 	Sources/Media/MBMediaHub.m
@@ -151,7 +152,7 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/Media -I../../MediaRemote \
 	-I/System/Library/Headers/SoundBackend -I/System/Library/Headers/NetworkBackend
 ADDITIONAL_LIB_DIRS += $(if $(wildcard $(BACKLIGHT)/obj/libBacklightBackend.so),-L$(BACKLIGHT)/obj)
 ADDITIONAL_GUI_LIBS += -lSoundBackend -lNetworkBackend -lBacklightBackend
-MenuNext_LDFLAGS += -Wl,--export-dynamic
+Menu_LDFLAGS += -Wl,--export-dynamic
 
 # Status items (S11): the host of libStatusBar's items, which links the
 # library built in this tree when there is one.  The overflow rule is
@@ -159,7 +160,7 @@ MenuNext_LDFLAGS += -Wl,--export-dynamic
 # built here and installed under a temporary name and renamed into place,
 # as a running Menu has the installed copy mapped (Q436).
 STATUSBAR = ../../Libraries/StatusBar
-MenuNext_OBJC_FILES += \
+Menu_OBJC_FILES += \
 	Sources/StatusItems/MBStatusItemsLayout.m \
 	Sources/StatusItems/MBStatusItemsHost.m \
 	Sources/StatusItems/MBTrayModel.m \
@@ -181,10 +182,34 @@ STATUS_ITEMS_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/StatusItems
 
 include $(GNUSTEP_MAKEFILES)/application.make
 
+# The toolkit modules (GTK, Qt, Java, Tk, egui) hand other programs'
+# menus to Menu; they are plain make, so MAKEFLAGS= gives them a clean
+# slate.  A system without a toolkit's headers builds the rest.
+TOOLKIT_MODULES = ../../Menu/ToolkitModules
+
 after-all::
 	@for d in $(STATUS_ITEMS); do $(MAKE) -C StatusItems/$$d MAKEFLAGS= all || exit 1; done
+	@(cd $(TOOLKIT_MODULES) && MAKEFLAGS= $(MAKE) all) || echo "  (toolkit modules skipped - see the errors above)"
+
+# A running Menu has the installed executable mapped, and gnustep-make's
+# copy would rewrite it in place, which crashes it (Q436).  The installed
+# application is renamed out of the way first, so the running one keeps
+# its files until it restarts.  MenuNext.app, the name the rewrite had
+# while it was tested beside the old Menu, goes too, and so do the old
+# Menu's menu extras, which nothing loads any more.
+INSTALLED_APP = $(DESTDIR)$(Menu_INSTALL_DIR)/Menu.app
+OLD_MENU_EXTRAS = Clock Battery CPU RAM WLAN Sound Brightness BuildMonitor \
+	Keyboard Bluetooth Media Notifications
+
+before-install::
+	@rm -rf "$(INSTALLED_APP).old"
+	@if [ -e "$(INSTALLED_APP)" ]; then mv "$(INSTALLED_APP)" "$(INSTALLED_APP).old"; fi
 
 after-install::
+	@rm -rf "$(INSTALLED_APP).old" "$(DESTDIR)$(Menu_INSTALL_DIR)/MenuNext.app"
+	@for d in $(OLD_MENU_EXTRAS); do rm -rf "$(DESTDIR)/System/Library/MenuExtras/$$d.gsmenuextra"; done
+	@rmdir "$(DESTDIR)/System/Library/MenuExtras" 2>/dev/null || true
+	@(cd $(TOOLKIT_MODULES) && MAKEFLAGS= $(MAKE) all && MAKEFLAGS= $(MAKE) install DESTDIR=$(DESTDIR)) || exit 1
 	@mkdir -p "$(DESTDIR)$(STATUS_ITEMS_DIR)"
 	@for d in $(STATUS_ITEMS); do \
 		t="$(DESTDIR)$(STATUS_ITEMS_DIR)/$$d.bundle"; \
@@ -195,9 +220,10 @@ after-install::
 
 after-clean::
 	@for d in $(STATUS_ITEMS); do $(MAKE) -C StatusItems/$$d MAKEFLAGS= clean; done
+	@(cd $(TOOLKIT_MODULES) && MAKEFLAGS= $(MAKE) clean) || true
 
 # The objects of sources outside this directory land beside it, under their
-# relative paths (obj/MenuNext.obj/../../Menu is ./Menu; the status items'
+# relative paths (obj/Menu.obj/../../Menu is ./Menu; the status items'
 # and Tests/Unit's go there too), where gnustep-make's clean does not look,
 # so a clean build would reuse them.  Such a directory goes only while it
 # holds nothing but objects and their dependency files.
