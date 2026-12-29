@@ -96,7 +96,7 @@ extern NSString *const KeyboardBackendCommandKeyboardOption;
 
 /* Shows the keyboard status item again, in Menu's saved settings, when at
  * least two layouts are chosen for the menu and it was saved as hidden (as
- * the old menu extra was while there was one layout), and tells a running
+ * earlier versions saved it while there was one layout), and tells a running
  * Menu.  With fewer the item takes no room by itself. */
 + (void)syncKeyboardMenuExtraWithMenuLayouts;
 

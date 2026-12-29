@@ -90,7 +90,7 @@ int main(void)
   PASS_EQUAL([[items objectAtIndex: 0] objectForKey: @"priority"], @100,
              "an item without priority gets 100");
   PASS(![Values(items, @"identifier") containsObject: @"org.example.old"],
-       "an old menu extra bundle is not listed");
+       "a leftover menu extra bundle is not listed");
   PASS([[MenuControllerPrefPane itemsInDirectories: @[missing]] count] == 0,
        "a missing directory holds no items");
   END_SET("the installed status items")
@@ -112,7 +112,7 @@ int main(void)
   PASS([[map objectForKey: @"org.example.weather"] isEqual: @NO], "a saved NO as text counts too");
   PASS([[map objectForKey: @"Keyboard"] isEqual: @YES], "a saved value that is no choice shows the item");
   PASS([[map objectForKey: @"org.example.battery"] isEqual: @YES],
-       "the old menu extras' list no longer hides anything");
+       "a saved GSMenuExtraEnabled list hides nothing");
   PASS([map count] == [items count], "only installed items are in the map");
   END_SET("which items are shown")
 

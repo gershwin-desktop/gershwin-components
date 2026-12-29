@@ -10,7 +10,7 @@
  */
 #import <Foundation/Foundation.h>
 #import "Testing.h"
-#import "../../MenuBarLayout.h"
+#import "MenuBarLayout.h"
 
 /* Numbers below (in points) are read off the evidence screenshot at
  * GSScaleFactor 2.0 on a 1600-device-pixel-wide screen
@@ -55,9 +55,9 @@ int main(void)
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
 
     /* --- Evidence case: GSScaleFactor 2.0, 1600 device px wide screen ---
-     * bar width in points = 1600 / 2.0 = 800; the existing code reserves an
-     * 8pt margin between the extras and the screen edge (MenuController.m,
-     * "- 8" in every extras/widget frame calculation). Titles total 653pt,
+     * bar width in points = 1600 / 2.0 = 800; the bar reserves an 8pt
+     * margin between the extras and the screen edge (MBBarEdgeMargin in
+     * MBBarController.m). Titles total 653pt,
      * extras total 343pt: 653 + 343 = 996 does not fit in 792pt, which is
      * exactly the reported bug (titles pushed off by the extras). Once
      * enough extras collapse behind one 28pt overflow item, every title

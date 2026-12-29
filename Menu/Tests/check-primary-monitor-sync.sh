@@ -5,7 +5,8 @@
 # SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-or-later
 #
 # Fails when the copy of PrimaryMonitor.[hm] (and its test) in
-# gershwin-workspace differs from the one here.  The two repositories share
+# gershwin-workspace differs from Menu's (Sources/Common/PrimaryMonitor.[hm]
+# and Tests/Unit/t_PrimaryMonitor.m).  The two repositories share
 # no library, and the menu bar, the desktop icons and the Dock must pick the
 # same monitor, so the files are kept identical by hand.
 #
@@ -18,14 +19,13 @@ ws=${1:?usage: $0 <gershwin-workspace checkout>}
 
 rc=0
 for f in PrimaryMonitor.h PrimaryMonitor.m; do
-  cmp -s "$here/$f" "$ws/Workspace/Desktop/$f" || { echo "differs: $f"; rc=1; }
+  cmp -s "$here/Sources/Common/$f" "$ws/Workspace/Desktop/$f" || { echo "differs: $f"; rc=1; }
 done
 
 # The tests differ only in the include path and the line naming the other
 # repository.
 norm() {
   sed -e 's#"\.\./\.\./Workspace/Desktop/PrimaryMonitor\.h"#"PrimaryMonitor.h"#' \
-      -e 's#"\.\./\.\./PrimaryMonitor\.h"#"PrimaryMonitor.h"#' \
       -e '/The same cases run in gershwin-/d' "$1"
 }
 norm "$here/Tests/Unit/t_PrimaryMonitor.m" > "${TMPDIR:-/tmp}/pm_gc.$$"

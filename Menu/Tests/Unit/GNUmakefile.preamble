@@ -1,6 +1,0 @@
-GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
-
-# Testing.h releases its own objects, so the tests are built without ARC.
-ADDITIONAL_OBJCFLAGS += -fobjc-runtime=gnustep-2.0 -Wno-unused-parameter
-
-

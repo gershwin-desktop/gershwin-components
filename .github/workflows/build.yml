@@ -132,12 +132,12 @@ jobs:
         working-directory: gershwin-developer
         run: make components
 
-      - name: Build the Menu rewrite's test tools
-        # The A/B runner's tools and the stand-in programs of the rewrite,
-        # zero warnings; see gershwin-components/rewrite/Menu/Tests/ci-build.sh.
+      - name: Build Menu's test tools
+        # Menu, its A/B and performance tools and the stand-in programs,
+        # zero warnings; see gershwin-components/Menu/Tests/ci-build.sh.
         run: |
-          if [ -f gershwin-components/rewrite/Menu/Tests/ci-build.sh ]; then
-            sh gershwin-components/rewrite/Menu/Tests/ci-build.sh
+          if [ -f gershwin-components/Menu/Tests/ci-build.sh ]; then
+            sh gershwin-components/Menu/Tests/ci-build.sh
           fi
 
       - name: Multi-monitor tests (Xorg dummy driver)
@@ -233,12 +233,12 @@ jobs:
         working-directory: gershwin-developer
         run: make components
 
-      - name: Build the Menu rewrite's test tools
-        # The A/B runner's tools and the stand-in programs of the rewrite,
-        # zero warnings; see gershwin-components/rewrite/Menu/Tests/ci-build.sh.
+      - name: Build Menu's test tools
+        # Menu, its A/B and performance tools and the stand-in programs,
+        # zero warnings; see gershwin-components/Menu/Tests/ci-build.sh.
         run: |
-          if [ -f gershwin-components/rewrite/Menu/Tests/ci-build.sh ]; then
-            sh gershwin-components/rewrite/Menu/Tests/ci-build.sh
+          if [ -f gershwin-components/Menu/Tests/ci-build.sh ]; then
+            sh gershwin-components/Menu/Tests/ci-build.sh
           fi
 
       - name: Multi-monitor tests (Xorg dummy driver)

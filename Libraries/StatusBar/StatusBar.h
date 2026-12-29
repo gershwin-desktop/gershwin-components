@@ -5,7 +5,7 @@
  */
 
 /* The current members of the documented status bar interface that the
- * toolkit's headers leave out (STATUS-ITEMS.md in rewrite/Menu describes
+ * toolkit's headers leave out (STATUS-ITEMS.md in Menu describes
  * the interface and the choices made where its documentation is silent).
  * A program imports this next to AppKit and uses NSStatusBar, NSStatusItem
  * and NSStatusBarButton as documented; libStatusBar gives them behavior. */

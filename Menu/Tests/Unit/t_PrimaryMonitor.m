@@ -10,7 +10,7 @@
  */
 #import <Foundation/Foundation.h>
 #import "Testing.h"
-#import "../../PrimaryMonitor.h"
+#import "PrimaryMonitor.h"
 
 static NSString * const kSuiteName = @"PrimaryMonitor rule and struts";
 

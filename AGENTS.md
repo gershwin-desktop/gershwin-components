@@ -13,7 +13,7 @@ to the SYSTEM domain unless noted.
 - Build one component: `cd <dir> && gmake`
 - Install all: `sudo gmake install` — installs `Libraries` and the
   `PackageManager` framework first, then builds the **library consumers**
-  (`AppGarden Bluetooth Bottler Build rewrite/Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
+  (`AppGarden Bluetooth Bottler Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
   `gmake` alone skips because they link the shared libs. So a changed
   component only compiles during `install` if it links a backend from
   `Libraries/` or the `PackageManager` framework.
@@ -22,7 +22,7 @@ to the SYSTEM domain unless noted.
 - Clean: `gmake clean`. Root-owned build artifacts (`obj/`, `.app`, `Build`)
   must be `sudo rm -rf` before a clean rebuild.
 - Never install to LOCAL; after installing verify nothing of ours landed in
-  `/Local`. Menu must go to SYSTEM (`rewrite/Menu/GNUmakefile` hardcodes
+  `/Local`. Menu must go to SYSTEM (`Menu/GNUmakefile` hardcodes
   `Menu_INSTALL_DIR=/System/Library/CoreServices/Applications`).
   The apps and libraries Build compiles from its catalog are the exception:
   Build installs them system-wide into LOCAL (`/Local`), passing
@@ -31,14 +31,16 @@ to the SYSTEM domain unless noted.
 ## Repository layout
 
 - Flat: each top-level dir is a component (app, pref pane, bundle, or tool).
-- Menu.app is built from `rewrite/Menu` (on the `rewrite` branch; the
-  top-level makefile adds it to the components). `Menu/` holds no
-  application any more, only what the old Menu shared with it and dev
-  still changes: the pure sources `rewrite/Menu/GNUmakefile` compiles from
-  there (`OLD = ../../Menu`), the toolkit modules, the status item icons
-  (`Resources/Icons`), `Tools/tiffpages` and the tests of these
-  (`Menu/Tests/Unit`). Merging dev, a conflict on a file deleted here is
-  resolved by deleting it; what dev changes in the shared files merges.
+- `Menu/` is Menu.app, the desktop's menu bar: `ARCHITECTURE.md` describes
+  its parts, `PROTOCOLS.md` the ways programs hand it their menus,
+  `STATUS-ITEMS.md` the status items and `QUIRKS.md` the special cases the
+  source comments cite by id (Q001...). `Sources/` holds the application,
+  `Sources/Common` the files other components compile or link too
+  (`GNUStepMenuIPC.h` for Bottler and the toolkit modules, the backlight
+  backends for `Libraries/BacklightBackend`, `PrimaryMonitor` kept the same
+  as gershwin-workspace's copy), `StatusItems/` the status item bundles,
+  `ToolkitModules/` the modules below, `Resources/Icons` the status item
+  icons and `Tools/tiffpages` the helper that renders them.
 - `Libraries/` holds shared backends (`SoundBackend`, `NetworkBackend`) that
   `Menu`, `Network`, `Sound`, `Whisper` link against.
 - `Libraries/BluetoothBackend/` packages the Bluetooth pane's backends
@@ -184,7 +186,7 @@ to the SYSTEM domain unless noted.
 - Cross-platform blocks fall back on `UNAME_S` (Linux/FreeBSD/NextBSD/OpenBSD).
   Keep every platform's branch working; CI builds FreeBSD, Arch, Debian, OpenBSD.
 - Menu icons: edit the `.svg` sources in `Menu/Resources/Icons` (named in
-  `ICONS` of each status item's GNUmakefile in `rewrite/Menu/StatusItems`).
+  `ICONS` of each status item's GNUmakefile in `Menu/StatusItems`).
   The build renders each into a two-page TIFF (18 px at 72 dpi, 36 px at
   144 dpi) in the item's `obj/Icons` with `svgconvert` and the build-time
   helper `Menu/Tools/tiffpages` (`StatusItems/Shared/Shared.make`); no
@@ -458,12 +460,15 @@ to the SYSTEM domain unless noted.
   `BootEnvironments/Tests/` (`t_BEBectlList`, reading `bectl list -H`):
   `gmake`, then run `./obj/t_*`, headless.
 - `Menu/Tests/Unit/`: ObjectTesting tools with a hand-written `GNUmakefile`
-  for the shared sources, the status items' models and code of Energy,
-  Network and Sound: `gmake`, then run each `./obj/t_*` (the GUI ones with
-  `DISPLAY` set to a private Xvfb). Never run `gnustep-tests` there, nor in
-  `rewrite/Menu/Tests/Unit` (Menu's own tests, same way): it overwrites
-  that `GNUmakefile` with a generated one, and most tools then fail to
-  build.
+  for Menu, its status items and what they use of Energy, Network and
+  Sound: `gmake -j1`, then run each `./obj/t_*` (the GUI ones with
+  `DISPLAY` set to a private Xvfb). Never run `gnustep-tests` there: it
+  overwrites that `GNUmakefile` with a generated one, and most tools then
+  fail to build. `Menu/Tests/ci-build.sh` builds Menu and all its test
+  tools as CI does and fails on any warning; `Menu/Tests/AB` runs
+  scenarios against an installed Menu in a private session
+  (`sh ab.sh run`), `Menu/Tests/Perf` measures one (`perf.sh`) against
+  `baseline.json`.
 - `Tests/run-unit.sh` runs every listed unit suite (`SUITES` in the
   script) the way CI does after `make components`: tracked makefiles with
   GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb

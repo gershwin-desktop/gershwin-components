@@ -8,7 +8,7 @@
 #import "BTMenuStream.h"
 #import "BTMenuWindow.h"
 #import "BTWindowProcess.h"
-#import "../../Menu/GNUStepMenuIPC.h"
+#import "../../Menu/Sources/Common/GNUStepMenuIPC.h"
 
 static NSString * const menuServerName = @"io.github.gershwin-desktop.MenuServer";
 static NSString * const menuClientPrefix = @"io.github.gershwin-desktop.MenuClient.";

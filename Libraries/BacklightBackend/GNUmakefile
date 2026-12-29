@@ -4,9 +4,8 @@
 # libBacklightBackend: the display backlight of each system (sysfs, the
 # FreeBSD backlight device, wscons), for Menu's brightness keys and the
 # Brightness status item.  One library rather than a copy in each, as a
-# class may be loaded only once into a process.  The sources stay in
-# Menu/ until the rewrite replaces it; the old Menu still compiles them
-# itself.
+# class may be loaded only once into a process.  The sources live in
+# Menu/Sources/Common.
 
 # sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
 ifeq ($(GNUSTEP_MAKEFILES),)
@@ -25,18 +24,18 @@ VERSION = 1.0
 
 # Named without their directory and found through vpath, so every object
 # stays inside obj/.
-vpath %.m ../../Menu
+vpath %.m ../../Menu/Sources/Common
 libBacklightBackend_OBJC_FILES = \
 	BacklightBackend.m \
 	SysfsBacklightBackend.m \
 	FreeBSDBacklightBackend.m \
 	WsconsBacklightBackend.m
 
-libBacklightBackend_HEADER_FILES_DIR = ../../Menu
+libBacklightBackend_HEADER_FILES_DIR = ../../Menu/Sources/Common
 libBacklightBackend_HEADER_FILES = BacklightBackend.h
 libBacklightBackend_HEADER_FILES_INSTALL_DIR = BacklightBackend
 libBacklightBackend_FRAMEWORKS_DEPEND_UPON = Foundation
-libBacklightBackend_INCLUDE_DIRS += -I../../Menu
+libBacklightBackend_INCLUDE_DIRS += -I../../Menu/Sources/Common
 libBacklightBackend_OBJCFLAGS += -Wall -Wextra -Werror -fobjc-arc -fobjc-arc-exceptions
 
 include $(GNUSTEP_MAKEFILES)/library.make

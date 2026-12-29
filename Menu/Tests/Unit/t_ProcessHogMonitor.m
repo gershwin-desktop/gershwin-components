@@ -11,8 +11,8 @@
  */
 #import <Foundation/Foundation.h>
 #import "Testing.h"
-#import "../../ProcessHogMonitor.h"
-#import "../../../Processes/ProcessInfo.h"
+#import "ProcessHogMonitor.h"
+#import "ProcessInfo.h"
 
 enum { kTicksPerSecond = 100, kOwnPid = 500, kTotalKB = 1000000 };
 

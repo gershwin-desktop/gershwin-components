@@ -239,7 +239,7 @@ int main(void)
 
     /* The program that dies and Menu that restarts need two processes (in
        one, the connection's root is the object itself): check-status-client.sh
-       in rewrite/Menu/Tests/Clients runs them. */
+       in Menu/Tests/Clients runs them. */
     START_SET("Menu stopping")
     alpha = [programBar statusItemWithLength:NSVariableStatusItemLength];
     [alpha setAutosaveName:@"alpha"];

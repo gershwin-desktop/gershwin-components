@@ -86,7 +86,7 @@ LoginWindow/Tests
 MIDI/Tests
 Mail/Tests/Unit x
 MarkdownTextConverter/Tests x
-Menu/Tests/Unit x
+Menu/Tests/Unit x build=Menu
 Menu/ToolkitModules/tests/Unit
 MenuPrefPane/Tests/Unit
 Mouse/Tests
@@ -99,7 +99,6 @@ Preview/Tests x
 Printers/Tests
 Processes/Tests/Unit
 Profiler/Tests/Unit
-rewrite/Menu/Tests/Unit x build=rewrite/Menu
 RemoteDesktop/Tests/Unit
 Scanner/Tests/Core x
 Screenshot/Tests/Unit

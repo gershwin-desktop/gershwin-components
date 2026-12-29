@@ -160,9 +160,9 @@ int main(void)
         dbus_message_unref(answer);
     }
 
-    /* The old thread looked at its connection five times a second, so a
-       signal sent from the main thread waited up to 200 ms; five in a row
-       all getting out quickly does not happen by chance. */
+    /* A thread that looked at its connection only five times a second
+       would hold a signal sent from the main thread up to 200 ms; five in
+       a row all getting out quickly does not happen by chance. */
     double slowest = 0;
     BOOL allArrived = YES;
     for (int i = 0; i < 5; i++) {
