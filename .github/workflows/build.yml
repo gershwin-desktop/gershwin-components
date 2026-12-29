@@ -8,7 +8,7 @@ name: Build Gershwin Components
 
 on:
   push:
-    branches: [main, dev, dev-polish, rewrite]
+    branches: [main, dev, dev-polish]
   pull_request:
   workflow_dispatch:
 
@@ -29,7 +29,7 @@ env:
   # not setting it at all -- those builds behave exactly as they did before.
   # dev-polish collects polish work that is to land on dev, so it is built
   # against the dev stack as well.
-  BRANCH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev' || github.base_ref == 'dev' || github.ref_name == 'dev-polish' || github.head_ref == 'dev-polish' || github.ref_name == 'rewrite' || github.head_ref == 'rewrite') && 'dev' || '' }}
+  BRANCH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev' || github.base_ref == 'dev' || github.ref_name == 'dev-polish' || github.head_ref == 'dev-polish') && 'dev' || '' }}
 
   # gershwin-systempreferences is NOT skipped: it provides the PreferencePanes
   # framework that several component prefPanes (Display, Network, Sound, ...)
