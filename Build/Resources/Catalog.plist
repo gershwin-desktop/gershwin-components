@@ -1765,5 +1765,215 @@
 		<key>ScreenshotURL</key>
 		<string>https://raw.githubusercontent.com/probonopd/Dictate/main/Screenshots/Dictate.png</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>BadBlocks</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Check a disk for bad blocks and watch the progress</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/BadBlocks/BadBlocks.tiff</string>
+		<key>MakefilePath</key>
+		<string>BadBlocks/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>BunchLetters</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Write letters and documents page by page, with styles, pictures and common file formats</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/BunchLetters/BunchLetters.tiff</string>
+		<key>MakefilePath</key>
+		<string>BunchLetters/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>DiskCommander</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Manage disks, partitions, RAID and logical volumes, and check disk surfaces</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/DiskCommander/DiskCommander.tiff</string>
+		<key>MakefilePath</key>
+		<string>DiskCommander/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>DotStep</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Write graph descriptions in the DOT language and see the diagram while you type</string>
+		<key>Category</key>
+		<string>Development</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/DotStep/DotStep.tiff</string>
+		<key>MakefilePath</key>
+		<string>DotStep/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>EthTool</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>See and change the settings of network cards</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/EthTool/EthTool.tiff</string>
+		<key>MakefilePath</key>
+		<string>EthTool/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>FileSystemTools</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Convert a file system to another type without copying the files elsewhere</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/FileSystemTools/FileSystemTools.tiff</string>
+		<key>MakefilePath</key>
+		<string>FileSystemTools/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>FNT</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Search, preview, install and remove free fonts</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/FNT/FNT.tiff</string>
+		<key>MakefilePath</key>
+		<string>FNT/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>GMTMap</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Design maps, preview them and export them as PDF, PNG or EPS</string>
+		<key>Category</key>
+		<string>Science</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/GMTMap/GMTMap.tiff</string>
+		<key>MakefilePath</key>
+		<string>GMTMap/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>GnuPlotter</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Plot data and functions with a live preview</string>
+		<key>Category</key>
+		<string>Science</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/GnuPlotter/GnuPlotter.tiff</string>
+		<key>MakefilePath</key>
+		<string>GnuPlotter/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>MemTester</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Test the memory of the computer for faults</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/MemTester/MemTester.tiff</string>
+		<key>MakefilePath</key>
+		<string>MemTester/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>OpenBabel</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Convert, filter and draw files of chemical structures</string>
+		<key>Category</key>
+		<string>Science</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/OpenBabel/OpenBabel.tiff</string>
+		<key>MakefilePath</key>
+		<string>OpenBabel/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>OSInstaller</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Install Debian onto the hard disk of a UEFI PC</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/OSInstaller/OSInstaller.tiff</string>
+		<key>MakefilePath</key>
+		<string>OSInstaller/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Painter</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Paint pixel art and pictures, with layers, palettes and many image formats</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/Painter/Painter.tiff</string>
+		<key>MakefilePath</key>
+		<string>Painter/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Resound</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Record, play and edit sounds</string>
+		<key>Category</key>
+		<string>AudioVideo</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/Resound/Resound.tiff</string>
+		<key>MakefilePath</key>
+		<string>Resound/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>ScanStep</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Scan pages, clean them up and recognize the text on them</string>
+		<key>Category</key>
+		<string>Graphics</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/ScanStep/ScanStep.tiff</string>
+		<key>MakefilePath</key>
+		<string>ScanStep/GNUmakefile</string>
+	</dict>
 </array>
 </plist>
