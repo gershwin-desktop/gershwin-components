@@ -34,34 +34,41 @@ NSString *MBWorkspaceServiceName(id setting)
     return setting;
 }
 
+/* Each request has a connection of its own on a receive port of its own,
+   closed when it is done: a request that timed out leaves nothing behind
+   that a later one could be handed, and the connections other code in Menu
+   keeps to the same name are never touched. */
 MBWorkspaceOpenResult MBWorkspaceAsk(NSString *name, id target, NSTimeInterval timeout)
 {
-    NSConnection *connection = nil;
+    NSPort *sendPort = [[NSPortNameServer systemDefaultPortNameServer] portForName:name onHost:@""];
+    if (sendPort == nil) {
+        return MBWorkspaceNotRunning;
+    }
+    NSConnection *connection = [[NSConnection alloc] initWithReceivePort:[NSPort port]
+                                                                sendPort:sendPort];
+    MBWorkspaceOpenResult result;
     @try {
-        connection = [NSConnection connectionWithRegisteredName:name host:@""];
-        if (connection == nil) {
-            return MBWorkspaceNotRunning;
-        }
         [connection setRequestTimeout:timeout];
         [connection setReplyTimeout:timeout];
         id proxy = [connection rootProxy];
         if (proxy == nil) {
-            return MBWorkspaceNotRunning;
-        }
-        [proxy setProtocolForProxy:@protocol(MBWorkspaceOpening)];
-        BOOL opened;
-        if ([target isKindOfClass:[NSURL class]]) {
-            opened = [(id<MBWorkspaceOpening>)proxy application:nil openURL:target];
+            result = MBWorkspaceNotRunning;
         } else {
-            opened = [(id<MBWorkspaceOpening>)proxy application:nil openFile:target];
+            [proxy setProtocolForProxy:@protocol(MBWorkspaceOpening)];
+            BOOL opened;
+            if ([target isKindOfClass:[NSURL class]]) {
+                opened = [(id<MBWorkspaceOpening>)proxy application:nil openURL:target];
+            } else {
+                opened = [(id<MBWorkspaceOpening>)proxy application:nil openFile:target];
+            }
+            result = opened ? MBWorkspaceOpened : MBWorkspaceRefused;
         }
-        return opened ? MBWorkspaceOpened : MBWorkspaceRefused;
     } @catch (NSException *exception) {
         NSLog(@"Menu: %@ did not open %@: %@", name, target, [exception reason]);
-        /* A connection that timed out is not reused for the next request. */
-        [connection invalidate];
-        return MBWorkspaceNoAnswer;
+        result = MBWorkspaceNoAnswer;
     }
+    [connection invalidate];
+    return result;
 }
 
 NSString *MBWorkspaceTargetText(id target)

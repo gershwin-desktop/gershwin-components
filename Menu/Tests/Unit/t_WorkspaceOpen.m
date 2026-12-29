@@ -118,11 +118,13 @@ int main(void)
              == MBWorkspaceNoAnswer,
          "one it raises on has no answer");
     NSDate *start = [NSDate date];
-    PASS(MBWorkspaceAsk(name, @"/tmp/slow", 1) == MBWorkspaceNoAnswer,
-         "a workspace slower than the timeout has not answered");
-    PASS(-[start timeIntervalSinceNow] < 2.5, "and is not waited for longer");
-    PASS(MBWorkspaceAsk(name, @"/tmp", 5) == MBWorkspaceOpened,
-         "after a timeout the next request is answered");
+    MBWorkspaceOpenResult slow = MBWorkspaceAsk(name, @"/tmp/slow", 1);
+    NSTimeInterval waited = -[start timeIntervalSinceNow];
+    PASS(slow == MBWorkspaceNoAnswer, "a workspace slower than the timeout has not answered (%d)",
+         (int)slow);
+    PASS(waited < 2.5, "and is not waited for longer (%.1f s)", waited);
+    MBWorkspaceOpenResult next = MBWorkspaceAsk(name, @"/tmp", 5);
+    PASS(next == MBWorkspaceOpened, "after a timeout the next request is answered (%d)", (int)next);
     PASS(MBWorkspaceAsk(@"t_WorkspaceOpen-nobody", @"/tmp", 5) == MBWorkspaceNotRunning,
          "a name nobody serves is not running");
     END_SET("what the workspace is sent")
