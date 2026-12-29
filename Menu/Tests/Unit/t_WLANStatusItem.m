@@ -83,7 +83,7 @@
 }
 @end
 
-/* The portal probe's answer, and the Workspace that is asked to open the
+/* The portal probe's answer, and Menu's opener that is asked to open the
    login page: both stand in, so nothing touches a network or a browser. */
 static BOOL portalFound = NO;
 static NSString *portalURL = nil;
@@ -96,21 +96,14 @@ static void Probe(id self, SEL selector, void (^completion)(BOOL, NSString *))
     completion(portalFound, portalURL);
 }
 
-@interface FakeWorkspace : NSObject
-@end
-@implementation FakeWorkspace
-- (BOOL)application:(NSApplication *)application openURL:(NSURL *)url
+/* What Menu exports for the status items to open pages with
+   (MBWorkspaceOpen.h); the bundle finds this one in the tool. */
+void MBWorkspaceOpenURL(NSURL *url) __attribute__((visibility("default")));
+void MBWorkspaceOpenURL(NSURL *url)
 {
     @synchronized (openedURLs) {
         [openedURLs addObject:[url absoluteString]];
     }
-    return YES;
-}
-@end
-
-static id WorkspaceProxy(id self, SEL selector, NSString *name, NSString *host)
-{
-    return [[FakeWorkspace new] autorelease];
 }
 
 static NSUInteger Opened(void)
@@ -314,8 +307,6 @@ int main(void)
             NSSelectorFromString(@"checkForCaptivePortalWithCompletion:")), (IMP)(void (*)(void))Probe);
         method_setImplementation(class_getClassMethod(detector,
             NSSelectorFromString(@"checkForCaptivePortalForceWithCompletion:")), (IMP)(void (*)(void))Probe);
-        method_setImplementation(class_getClassMethod([NSConnection class],
-            @selector(rootProxyForConnectionWithRegisteredName:host:)), (IMP)WorkspaceProxy);
         [(id)wlan setNoInternetCheck:NO];
         backend.available = YES;
         backend.enabled = YES;
@@ -328,7 +319,7 @@ int main(void)
         Refreshed(wlan, backend, @"wlan-good");
         PASS(Wait(^BOOL { return Opened() == 1; }, 5)
              && [openedURLs containsObject:@"http://portal.example.net/login"],
-             "a later refresh asks again and the Workspace opens the page");
+             "a later refresh asks again and the page is opened");
         Refreshed(wlan, backend, @"wlan-good");
         Wait(^BOOL { return NO; }, 0.3);
         PASS(Opened() == 1, "the page is opened once per network");

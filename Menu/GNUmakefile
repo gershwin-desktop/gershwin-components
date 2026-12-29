@@ -69,6 +69,7 @@ PROC = ../Processes
 Menu_OBJC_FILES += \
 	Sources/System/MBSystemCommands.m \
 	Sources/System/MBSystemHost.m \
+	Sources/System/MBWorkspaceOpen.m \
 	Sources/System/MBAboutPanel.m \
 	Sources/System/MBPowerKeyDevice.m \
 	Sources/Quit/MBForceQuitPanel.m \

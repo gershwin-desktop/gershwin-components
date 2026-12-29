@@ -109,6 +109,13 @@ t_SystemCommands_OBJC_FILES = t_SystemCommands.m $(SRC)/System/MBSystemCommands.
 $(SRC)/System/MBSystemCommands.m_FILE_FLAGS += $(ARCFLAGS)
 $(COMMON)/MenuPowerKey.m_FILE_FLAGS += $(ARCFLAGS)
 
+# Folders and pages opened through the workspace application, against a
+# stand-in service under a name of the test's own.
+TEST_TOOL_NAME += t_WorkspaceOpen
+t_WorkspaceOpen_OBJC_FILES = t_WorkspaceOpen.m $(SRC)/System/MBWorkspaceOpen.m
+$(SRC)/System/MBWorkspaceOpen.m_FILE_FLAGS += $(ARCFLAGS)
+t_WorkspaceOpen_TOOL_LIBS += -lgnustep-gui -ldispatch
+
 t_PowerKeyDevice_OBJC_FILES = t_PowerKeyDevice.m $(SRC)/System/MBPowerKeyDevice.m
 $(SRC)/System/MBPowerKeyDevice.m_FILE_FLAGS += $(ARCFLAGS)
 
