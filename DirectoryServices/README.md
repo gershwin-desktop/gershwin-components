@@ -148,7 +148,7 @@ All clients must run `dscli leave` before a server can be demoted.
 dscli user list                     # List all users
 dscli user show <username>          # Show user details
 dscli user add <username> [options] # Add a new user
-dscli user delete <username>        # Delete a user
+dscli user delete <username> [--remove-home] # Delete a user (and its home)
 dscli user passwd <username>        # Set user password
 dscli user edit <username> [options] # Modify user attributes
 ```
@@ -165,6 +165,7 @@ Options for `user add` and `user edit`:
 Options for `user passwd`:
 ```
 --no-prompt           Read password from stdin (for scripts)
+--clear               Remove the password and set noPassword (log in without one)
 ```
 
 Example scripted password change:
@@ -343,6 +344,8 @@ The directory structure is created even if sudo is not yet installed, so sudo wi
 | realName | no | GECOS field |
 | shell | no | Login shell (default: /usr/sbin/nologin) |
 | passwordHash | yes* | SHA-512 hash (*for login) |
+| hasPassword | no | true when the record has a hash; dscli keeps it in step on every save |
+| noPassword | no | true: log in without a password |
 
 Home directory is derived automatically: `/Local/Users/<username>` on server, `/Network/Users/<username>` on client.
 

@@ -403,6 +403,28 @@ test_membership(void)
 	dsdb_unlock();
 }
 
+/* OpenBSD names its system groups with a leading underscore. */
+static void
+test_openbsd_groups(void)
+{
+	char path[400];
+	gid_t gids[16];
+	int cnt, i, have = 0;
+
+	snprintf(path, sizeof(path), "%s/group.openbsd", root);
+	write_file(root, "group.openbsd", "wheel:*:0:root\n_saned:*:1500:\n");
+	dsdb_lock();
+	CHECK(dsdb_refresh_users() == DSDB_OK);
+	CHECK(dsdb_refresh_groups() == DSDB_OK);
+	CHECK(dsdb_membership("guest", 1002, gids, 16, &cnt, path) == 0);
+	for (i = 0; i < cnt && i < 16; i++)
+		if (gids[i] == 1500)
+			have++;
+	CHECK(have == 1);
+	dsdb_unlock();
+	remove_file(root, "group.openbsd");
+}
+
 static void
 test_admin_groups(void)
 {
@@ -554,6 +576,7 @@ main(void)
 	test_groups();
 	test_membership();
 	test_admin_groups();
+	test_openbsd_groups();
 	test_cache_and_switching();
 
 	remove_file(local, DS_USERS_PLIST);
