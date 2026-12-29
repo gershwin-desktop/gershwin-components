@@ -93,36 +93,89 @@ NSString *AboutUsableSerial(NSString *serial)
     return Trimmed(serial);
 }
 
+/* The vendor prefixes of device tree compatible strings, for boards and
+ * chips alike. */
 static NSString *VendorForCompatiblePrefix(NSString *prefix)
 {
     NSDictionary *map = @{
+        @"allwinner": @"Allwinner",
+        @"amlogic": @"Amlogic",
+        @"beagle": @"BeagleBoard.org",
         @"brcm": @"Broadcom",
+        @"firefly": @"Firefly",
+        @"friendlyarm": @"FriendlyARM",
+        @"friendlyelec": @"FriendlyELEC",
+        @"hardkernel": @"Hardkernel",
+        @"khadas": @"Khadas",
+        @"libretech": @"Libre Computer",
+        @"olimex": @"Olimex",
+        @"pine64": @"Pine64",
         @"qcom": @"Qualcomm",
+        @"radxa": @"Radxa",
+        @"raspberrypi": @"Raspberry Pi",
         @"rockchip": @"Rockchip",
-        @"amlogic": @"Amlogic"
+        @"sinovoip": @"Banana Pi (SinoVoip)",
+        @"solidrun": @"SolidRun",
+        @"xunlong": @"Orange Pi (Xunlong)"
     };
     return map[[prefix lowercaseString]];
 }
 
+/* "vendor,model" entries of a compatible list: NUL separated in Linux's
+ * device tree files, space separated from a BSD's sysctl. */
+static NSArray *CompatibleEntries(NSString *compatible)
+{
+    NSString *text = [compatible stringByReplacingOccurrencesOfString:@"\0" withString:@" "];
+    return [text componentsSeparatedByCharactersInSet:
+        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+}
+
+NSString *AboutVendorFromCompatible(NSString *compatible)
+{
+    for (NSString *entry in CompatibleEntries(compatible)) {
+        if ([entry length] == 0) {
+            continue;
+        }
+        /* The first entry is the board itself; later ones name the chip,
+         * whose maker did not make the board. */
+        NSRange comma = [entry rangeOfString:@","];
+        if (comma.location == NSNotFound || comma.location == 0) {
+            return nil;
+        }
+        NSString *prefix = [entry substringToIndex:comma.location];
+        return VendorForCompatiblePrefix(prefix) ?: prefix;
+    }
+    return nil;
+}
+
+NSString *AboutModelWithoutVendor(NSString *model, NSString *vendor)
+{
+    if ([vendor length] == 0) {
+        return model;
+    }
+    NSString *lead = [vendor stringByAppendingString:@" "];
+    if ([model length] <= [lead length]
+        || [model compare:lead options:NSCaseInsensitiveSearch
+                    range:NSMakeRange(0, [lead length])] != NSOrderedSame) {
+        return model;
+    }
+    return Trimmed([model substringFromIndex:[lead length]]);
+}
+
 NSString *AboutProcessorFromCompatible(NSString *compatible)
 {
-    if ([compatible length] == 0) {
-        return nil;
-    }
     /* The entries run from the board to the chip; the chip is the first
      * one whose maker makes chips. */
-    NSCharacterSet *split = [NSCharacterSet characterSetWithCharactersInString:@", \t\n\0"];
-    NSString *text = [compatible stringByReplacingOccurrencesOfString:@"\0" withString:@" "];
-    for (NSString *entry in [text componentsSeparatedByCharactersInSet:
-             [NSCharacterSet whitespaceAndNewlineCharacterSet]]) {
+    NSSet *chipMakers = [NSSet setWithObjects:@"Amlogic", @"Broadcom", @"Qualcomm",
+                                              @"Rockchip", nil];
+    for (NSString *entry in CompatibleEntries(compatible)) {
         NSRange comma = [entry rangeOfString:@","];
         if (comma.location == NSNotFound) {
             continue;
         }
         NSString *vendor = VendorForCompatiblePrefix([entry substringToIndex:comma.location]);
-        NSString *chip = [[entry substringFromIndex:NSMaxRange(comma)]
-            stringByTrimmingCharactersInSet:split];
-        if (vendor && [chip length] > 0) {
+        NSString *chip = Trimmed([entry substringFromIndex:NSMaxRange(comma)]);
+        if ([chipMakers containsObject:vendor] && [chip length] > 0) {
             return [NSString stringWithFormat:@"%@ %@", vendor, [chip uppercaseString]];
         }
     }
@@ -506,14 +559,15 @@ NSDictionary *AboutComputerCurrentInfo(void)
     NSString *soc = nil;
     NSString *core = nil;
     NSString *memory = nil;
+    NSString *compatible = nil;
     NSUInteger cores = [[NSProcessInfo processInfo] processorCount];
 #ifdef __linux__
     NSString *cpuinfo = FileText(@"/proc/cpuinfo");
     if (!IsX86(machine)
         && [[NSFileManager defaultManager] fileExistsAtPath:@"/sys/firmware/devicetree/base"]) {
         product = Trimmed(FileText(@"/sys/firmware/devicetree/base/model"));
-        soc = AboutProcessorFromCompatible(
-            FileText(@"/sys/firmware/devicetree/base/compatible"));
+        compatible = FileText(@"/sys/firmware/devicetree/base/compatible");
+        soc = AboutProcessorFromCompatible(compatible);
         core = AboutCoreFromCPUPart(CPUInfoValue(cpuinfo, @"CPU implementer"),
                                     CPUInfoValue(cpuinfo, @"CPU part"));
         serial = AboutUsableSerial(FileText(@"/sys/firmware/devicetree/base/serial-number"));
@@ -538,8 +592,8 @@ NSDictionary *AboutComputerCurrentInfo(void)
     if (fdtModel) {
         /* FreeBSD and NextBSD on a device tree: hw.model is the core there. */
         product = fdtModel;
-        soc = AboutProcessorFromCompatible(
-            RunTool(@"sysctl", @[@"-n", @"hw.fdt.compatible"]));
+        compatible = RunTool(@"sysctl", @[@"-n", @"hw.fdt.compatible"]);
+        soc = AboutProcessorFromCompatible(compatible);
         core = AboutCoreFromModel(RunTool(@"sysctl", @[@"-n", @"hw.model"]));
         serial = AboutUsableSerial(RunTool(@"sysctl", @[@"-n", @"hw.fdt.serial-number"]));
     } else {
@@ -557,6 +611,15 @@ NSDictionary *AboutComputerCurrentInfo(void)
         processor = RunTool(@"sysctl", @[@"-n", @"hw.model"]);
     }
 #endif
+    /* Device trees have no maker field.  Raspberry Pi keeps its own rule
+     * below, whose model names begin with the maker's name. */
+    if (![product hasPrefix:@"Raspberry Pi"]) {
+        NSString *boardVendor = AboutVendorFromCompatible(compatible);
+        if (boardVendor) {
+            manufacturer = boardVendor;
+            product = AboutModelWithoutVendor(product, boardVendor);
+        }
+    }
     /* Some firmware puts the marketing name into the version field. */
     if (productVersion == nil) {
         productVersion = product;
