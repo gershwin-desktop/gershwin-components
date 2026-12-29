@@ -5,21 +5,13 @@
  */
 
 #import "MBDBusShortcut.h"
+#import "MBMessageCatalog.h"
 #import <AppKit/NSEvent.h>
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
 #include <ctype.h>
-#include <locale.h>
+#include <stdlib.h>
 
-/* GTK's catalogs are gettext catalogs. A system without libintl, such as
-   NextBSD, has no GTK catalogs to read, so key names pass through as they
-   are. */
-#if __has_include(<libintl.h>)
-#include <libintl.h>
-#define MB_HAVE_LIBINTL 1
-#endif
-
-#ifdef MB_HAVE_LIBINTL
 /* The English names GTK renders accelerator labels from; each is
    translated in GTK's catalogs with the "keyboard label" context. */
 static const char *const MBGTKKeyLabels[] = {
@@ -29,45 +21,78 @@ static const char *const MBGTKKeyLabels[] = {
     "KP_Left", "KP_Up", "KP_Right", "KP_Down", "KP_Page_Up", "KP_Page_Down", "KP_End",
     "KP_Begin", "KP_Insert", "KP_Delete"
 };
-#endif
 
-NSString *MBDBusUntranslatedKeyName(NSString *name)
+/* Where GTK's catalogs are installed: by the system's packages, by the
+   ports and packages of the BSDs, and by pkgsrc. */
+static NSArray *MBGTKCatalogDirectories(void)
 {
-#ifndef MB_HAVE_LIBINTL
-    return name;
-#else
-    static NSDictionary *names;
-    static NSString *locale;
-    /* GNUstep leaves the C locale at "C", where GTK's catalog would answer
-       in English while the program speaks the user's language. */
-    const char *current = setlocale(LC_MESSAGES, NULL);
-    if (current == NULL || strcmp(current, "C") == 0 || strcmp(current, "POSIX") == 0) {
-        current = setlocale(LC_MESSAGES, "");
-    }
-    NSString *now = [NSString stringWithUTF8String:current ? current : ""];
-    if (names == nil || ![locale isEqualToString:now]) {
-        NSMutableDictionary *map = [NSMutableDictionary dictionary];
-        for (size_t i = 0; i < sizeof(MBGTKKeyLabels) / sizeof(MBGTKKeyLabels[0]); i++) {
-            char msgid[64];
-            /* gettext spells a message context as "context\004msgid". */
-            snprintf(msgid, sizeof(msgid), "keyboard label%c%s", 4, MBGTKKeyLabels[i]);
-            for (const char *const *domain = (const char *const[]){ "gtk40", "gtk30", "gtk20", NULL };
-                 *domain != NULL; domain++) {
-                const char *translated = dgettext(*domain, msgid);
-                if (translated != NULL && strcmp(translated, msgid) != 0) {
-                    NSString *key = [[NSString stringWithUTF8String:translated] lowercaseString];
-                    if ([key length] > 0 && map[key] == nil) {
-                        map[key] = [NSString stringWithUTF8String:MBGTKKeyLabels[i]];
+    return @[ @"/usr/share/locale", @"/usr/local/share/locale", @"/usr/pkg/share/locale" ];
+}
+
+NSDictionary *MBGTKKeyLabelTranslations(NSArray *languages, NSArray *directories)
+{
+    /* gettext spells a message context as "context\004msgid". */
+    NSString *context = @"keyboard label\004";
+    NSMutableDictionary *catalogs = [NSMutableDictionary dictionary];
+    NSMutableDictionary *map = [NSMutableDictionary dictionary];
+    for (size_t i = 0; i < sizeof(MBGTKKeyLabels) / sizeof(MBGTKKeyLabels[0]); i++) {
+        NSString *english = [NSString stringWithUTF8String:MBGTKKeyLabels[i]];
+        NSString *translated = nil;
+        /* As dgettext looks: the first language with a catalog that has
+           the label, the newest GTK first. */
+        for (NSString *language in languages) {
+            for (NSString *domain in @[ @"gtk40", @"gtk30", @"gtk20" ]) {
+                for (NSString *directory in directories) {
+                    NSString *path = MBMessageCatalogPath(directory, language, domain);
+                    NSDictionary *entries = catalogs[path];
+                    if (entries == nil) {
+                        NSData *data = [NSData dataWithContentsOfFile:path];
+                        entries = (data != nil ? MBMessageCatalogEntries(data, context) : nil)
+                                      ?: @{};
+                        catalogs[path] = entries;
                     }
+                    translated = entries[english];
+                    if (translated != nil) {
+                        break;
+                    }
+                }
+                if (translated != nil) {
                     break;
                 }
             }
+            if (translated != nil) {
+                break;
+            }
         }
-        names = [map copy];
-        locale = now;
+        NSString *key = [translated lowercaseString];
+        if ([key length] > 0 && ![key isEqualToString:[english lowercaseString]] && map[key] == nil) {
+            map[key] = english;
+        }
     }
-    return names[[name lowercaseString]] ?: name;
-#endif
+    return map;
+}
+
+NSString *MBDBusUntranslatedKeyName(NSString *name)
+{
+    static NSDictionary *names;
+    static NSArray *languages;
+    /* Read as gettext reads them, each time: NSProcessInfo keeps the
+       environment the process started with. */
+    NSMutableDictionary *environment = [NSMutableDictionary dictionary];
+    for (NSString *variable in @[ @"LANGUAGE", @"LC_ALL", @"LC_MESSAGES", @"LANG" ]) {
+        const char *value = getenv([variable UTF8String]);
+        if (value != NULL) {
+            environment[variable] = [NSString stringWithUTF8String:value] ?: @"";
+        }
+    }
+    NSArray *now = MBMessageCatalogLanguages(environment);
+    @synchronized ([NSProcessInfo class]) {
+        if (names == nil || ![languages isEqualToArray:now]) {
+            names = MBGTKKeyLabelTranslations(now, MBGTKCatalogDirectories());
+            languages = now;
+        }
+        return names[[name lowercaseString]] ?: name;
+    }
 }
 
 /* The modifier a name stands for (with or without _L/_R), 0 for none. */

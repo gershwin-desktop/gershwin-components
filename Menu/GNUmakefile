@@ -90,12 +90,13 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/Quit -I$(PROC) -I../Energy \
 	-I/System/Library/Headers/EnergyBackend
 ADDITIONAL_GUI_LIBS += -lEnergyBackend
 
-# D-Bus and the DBusMenu source: libdbus on every system; the shortcut parser reads GTK's catalogs with dgettext,
-# which the BSDs keep in libintl. NextBSD has no libintl; without libintl.h,
-# MBDBusShortcut.m leaves key names as they are.
+# D-Bus and the DBusMenu source: libdbus on every system.  The shortcut
+# parser reads GTK's message catalogs itself (MBMessageCatalog.m), so no
+# system needs libintl, which NextBSD does not have.
 Menu_OBJC_FILES += \
 	Sources/DBus/MBDBus.m \
 	Sources/DBus/MBDBusShortcut.m \
+	Sources/DBus/MBMessageCatalog.m \
 	Sources/DBus/MBDBusMenuLayout.m \
 	Sources/DBus/MBDBusRegistry.m \
 	Sources/DBus/MBDBusMenuSource.m \
@@ -107,20 +108,6 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/DBus
 ADDITIONAL_CPPFLAGS += $(DBUS_CFLAGS)
 ADDITIONAL_GUI_LIBS += -ldbus-1
 UNAME_S := $(shell uname -s)
-ifeq ($(UNAME_S),FreeBSD)
-ADDITIONAL_GUI_LIBS += -lintl
-endif
-ifeq ($(UNAME_S),NextBSD)
-ifneq ($(wildcard /usr/include/libintl.h /usr/local/include/libintl.h),)
-ADDITIONAL_GUI_LIBS += -lintl
-endif
-endif
-ifeq ($(UNAME_S),NetBSD)
-ADDITIONAL_GUI_LIBS += -lintl
-endif
-ifeq ($(UNAME_S),OpenBSD)
-ADDITIONAL_GUI_LIBS += -L/usr/local/lib -lintl
-endif
 
 # Takeover, crash handler, start and exit.  The BSDs keep
 # backtrace() in libexecinfo.

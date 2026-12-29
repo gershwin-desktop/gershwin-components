@@ -28,5 +28,10 @@ BOOL MBDBusShortcutFromString(NSString *text, NSString **key, NSUInteger *modifi
 NSString *MBDBusKeyEquivalent(NSString *name);
 
 /* The English name of a key label GTK translated (keyboard label context
-   of GTK's own message catalogs); the name itself when it is none. */
+   of GTK's own message catalogs, in the languages of the environment, as
+   the GTK program finds them); the name itself when it is none. */
 NSString *MBDBusUntranslatedKeyName(NSString *name);
+
+/* The labels GTK's catalogs below directories translate, for languages
+   (best first): the translation in lower case to the English name. */
+NSDictionary *MBGTKKeyLabelTranslations(NSArray *languages, NSArray *directories);

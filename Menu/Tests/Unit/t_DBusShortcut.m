@@ -12,7 +12,9 @@
 #import <AppKit/AppKit.h>
 #import "Testing.h"
 #import "MBDBusShortcut.h"
+#import "MBMessageCatalog.h"
 #include <X11/keysym.h>
+#include <unistd.h>
 
 static NSString *Key;
 static NSUInteger Mods;
@@ -22,6 +24,42 @@ static BOOL FromProperty(id shortcut)
     Key = nil;
     Mods = 0;
     return MBDBusShortcutFromProperty(shortcut, &Key, &Mods);
+}
+
+/* A GNU message catalog of entries (id to translation), in the byte
+   order big says; a NUL in an id or translation stays, as in a plural
+   entry. */
+static NSData *Catalog(NSArray *entries, BOOL big)
+{
+    NSUInteger count = [entries count];
+    NSMutableData *head = [NSMutableData data];
+    NSMutableData *strings = [NSMutableData data];
+    NSUInteger tables = 28, start = tables + count * 16;
+    NSMutableData *originals = [NSMutableData data], *translations = [NSMutableData data];
+    void (^word)(NSMutableData *, uint32_t) = ^(NSMutableData *data, uint32_t value) {
+        uint32_t stored = big ? NSSwapHostIntToBig(value) : NSSwapHostIntToLittle(value);
+        [data appendBytes:&stored length:4];
+    };
+    for (int side = 0; side < 2; side++) {
+        for (NSArray *entry in entries) {
+            NSData *text = [entry[side] dataUsingEncoding:NSUTF8StringEncoding];
+            word(side == 0 ? originals : translations, (uint32_t)[text length]);
+            word(side == 0 ? originals : translations, (uint32_t)(start + [strings length]));
+            [strings appendData:text];
+            [strings appendBytes:"" length:1];
+        }
+    }
+    word(head, 0x950412de);
+    word(head, 0);
+    word(head, (uint32_t)count);
+    word(head, (uint32_t)tables);
+    word(head, (uint32_t)(tables + count * 8));
+    word(head, 0);
+    word(head, 0);
+    [head appendData:originals];
+    [head appendData:translations];
+    [head appendData:strings];
+    return head;
 }
 
 static BOOL FromString(NSString *text)
@@ -106,19 +144,85 @@ int main(void)
         PASS(MBDBusKeyEquivalent(@"") == nil && MBDBusKeyEquivalent(nil) == nil, "nothing");
     END_SET("key names")
 
+    NSArray *entries = @[ @[ @"keyboard label\004Ctrl", @"Strg" ],
+                          @[ @"keyboard label\004Shift", @"Umschalt" ],
+                          @[ @"Open", @"\u00d6ffnen" ],
+                          @[ @"keyboard label\004Delete", @"Entf" ],
+                          @[ @"%d file\000%d files", @"%d Datei\000%d Dateien" ] ];
+    START_SET("message catalogs")
+        for (int big = 0; big < 2; big++) {
+            NSDictionary *read = MBMessageCatalogEntries(Catalog(entries, big), @"keyboard label\004");
+            PASS_EQUAL(read, (@{ @"Ctrl": @"Strg", @"Shift": @"Umschalt", @"Delete": @"Entf" }),
+                       "the entries of one context, written %s", big ? "big-endian" : "little-endian");
+        }
+        NSDictionary *all = MBMessageCatalogEntries(Catalog(entries, NO), nil);
+        PASS_EQUAL(all[@"Open"], @"\u00d6ffnen", "an entry in UTF-8");
+        PASS_EQUAL(all[@"%d file"], @"%d Datei", "a plural entry gives its singular");
+        NSData *whole = Catalog(entries, NO);
+        PASS(MBMessageCatalogEntries([whole subdataWithRange:NSMakeRange(0, [whole length] - 20)], nil) == nil,
+             "a cut catalog is refused");
+        PASS(MBMessageCatalogEntries([@"no catalog at all here" dataUsingEncoding:NSUTF8StringEncoding], nil) == nil,
+             "a file that is no catalog is refused");
+        PASS(MBMessageCatalogEntries([NSData data], nil) == nil, "and an empty one");
+    END_SET("message catalogs")
+
+    START_SET("the languages looked up")
+        PASS_EQUAL(MBMessageCatalogLanguages(@{ @"LANG": @"de_DE.UTF-8" }),
+                   (@[ @"de_DE.UTF-8", @"de_DE", @"de" ]), "a locale and its shorter names");
+        PASS_EQUAL(MBMessageCatalogLanguages(@{ @"LANG": @"en_US.UTF-8", @"LC_MESSAGES": @"fr_FR" }),
+                   (@[ @"fr_FR", @"fr" ]), "LC_MESSAGES before LANG");
+        PASS_EQUAL(MBMessageCatalogLanguages(@{ @"LC_ALL": @"sv_SE", @"LC_MESSAGES": @"fr_FR" }),
+                   (@[ @"sv_SE", @"sv" ]), "LC_ALL before both");
+        PASS_EQUAL(MBMessageCatalogLanguages(@{ @"LANG": @"de_AT.UTF-8", @"LANGUAGE": @"nl:de" }),
+                   (@[ @"nl", @"de", @"de_AT.UTF-8", @"de_AT" ]), "the LANGUAGE list first");
+        PASS_EQUAL(MBMessageCatalogLanguages(@{ @"LANG": @"C", @"LANGUAGE": @"de" }), @[],
+                   "LANGUAGE does not count in the C locale");
+        PASS_EQUAL(MBMessageCatalogLanguages(@{}), @[], "no locale, no language");
+        PASS_EQUAL(MBMessageCatalogLanguages(@{ @"LANG": @"ca_ES.UTF-8@valencia" }),
+                   (@[ @"ca_ES.UTF-8@valencia", @"ca_ES@valencia", @"ca@valencia", @"ca_ES", @"ca" ]),
+                   "a modifier is kept as long as it can be");
+    END_SET("the languages looked up")
+
     START_SET("translated GTK labels")
-        /* Whatever the system's catalogs hold: an English name is its own
-           name, and a label GTK translated comes back as the English
-           one. */
+        NSString *root = [NSTemporaryDirectory() stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"t_DBusShortcut-%d", (int)getpid()]];
+        NSString *local = [root stringByAppendingPathComponent:@"local"];
+        NSString *system = [root stringByAppendingPathComponent:@"system"];
+        NSFileManager *files = [NSFileManager defaultManager];
+        void (^install)(NSString *, NSString *, NSString *, NSArray *) =
+            ^(NSString *directory, NSString *language, NSString *domain, NSArray *items) {
+                NSString *path = MBMessageCatalogPath(directory, language, domain);
+                [files createDirectoryAtPath:[path stringByDeletingLastPathComponent]
+                 withIntermediateDirectories:YES attributes:nil error:NULL];
+                [Catalog(items, NO) writeToFile:path atomically:NO];
+            };
+        install(local, @"de", @"gtk30", entries);
+        install(system, @"de", @"gtk40", @[ @[ @"keyboard label\004Ctrl", @"Strg" ] ]);
+        install(system, @"fr", @"gtk30", @[ @[ @"keyboard label\004Ctrl", @"Ctrl" ],
+                                            @[ @"keyboard label\004Delete", @"Suppr" ] ]);
+        NSArray *directories = @[ system, local ];
+        NSDictionary *german = MBGTKKeyLabelTranslations(@[ @"de_DE", @"de" ], directories);
+        PASS_EQUAL(german[@"strg"], @"Ctrl", "Strg is Ctrl");
+        PASS_EQUAL(german[@"umschalt"], @"Shift", "Umschalt is Shift, from another GTK's catalog");
+        PASS_EQUAL(german[@"entf"], @"Delete", "and Entf is Delete");
+        NSDictionary *french = MBGTKKeyLabelTranslations(@[ @"fr" ], directories);
+        PASS(french[@"ctrl"] == nil, "a label left in English is not listed");
+        PASS_EQUAL(french[@"suppr"], @"Delete", "Suppr is Delete");
+        PASS_EQUAL(MBGTKKeyLabelTranslations(@[ @"it" ], directories), @{},
+                   "a language without catalogs translates nothing");
+        PASS_EQUAL(MBGTKKeyLabelTranslations(@[ @"nl", @"de" ], directories)[@"strg"], @"Ctrl",
+                   "the next language is tried");
+        [files removeItemAtPath:root error:NULL];
+
+        /* The installed catalogs, for the language of the test. */
         PASS_EQUAL(MBDBusUntranslatedKeyName(@"Ctrl"), @"Ctrl", "an English name stays");
         setenv("LANGUAGE", "de", 1);
         setenv("LC_ALL", "de_DE.UTF-8", 1);
-        NSString *german = MBDBusUntranslatedKeyName(@"Strg");
-        if ([german isEqual:@"Strg"]) {
-            /* No German GTK catalog or locale on this system. */
-            PASS(YES, "no German GTK catalog here; nothing to translate back");
+        NSString *installed = MBDBusUntranslatedKeyName(@"Strg");
+        if ([installed isEqual:@"Strg"]) {
+            PASS(YES, "no German GTK catalog installed here; nothing to translate back");
         } else {
-            PASS_EQUAL(german, @"Ctrl", "Strg is Ctrl");
+            PASS_EQUAL(installed, @"Ctrl", "Strg is Ctrl with the installed catalogs");
             PASS(FromString(@"Strg+Umschalt+Entf") && [Key isEqual:@"Delete"]
                  && Mods == (ctrl | shift), "a German accelerator label");
         }

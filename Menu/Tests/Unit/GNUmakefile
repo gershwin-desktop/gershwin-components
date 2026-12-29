@@ -189,36 +189,26 @@ TEST_TOOL_NAME += t_DBusShortcut t_DBusMenuLayout t_DBusRegistry t_DBusMenuSourc
 DBUS_CFLAGS := $(shell pkg-config --cflags dbus-1 2>/dev/null || echo "-I/usr/include/dbus-1.0 -I/usr/lib/dbus-1.0/include")
 ADDITIONAL_INCLUDE_DIRS += -I$(SRC)/DBus
 ADDITIONAL_CPPFLAGS += $(DBUS_CFLAGS)
-INTL_LIBS =
-ifeq ($(findstring BSD,$(shell uname -s)),BSD)
-INTL_LIBS = -L/usr/local/lib -lintl
-endif
-# NextBSD has no libintl unless one was installed; MBDBusShortcut.m then
-# builds without it.
-ifeq ($(shell uname -s),NextBSD)
-ifeq ($(wildcard /usr/include/libintl.h /usr/local/include/libintl.h),)
-INTL_LIBS =
-endif
-endif
 $(SRC)/DBus/MBDBus.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/DBus/MBDBusShortcut.m_FILE_FLAGS += $(ARCFLAGS)
+$(SRC)/DBus/MBMessageCatalog.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/DBus/MBDBusMenuLayout.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/DBus/MBDBusRegistry.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/DBus/MBDBusMenuSource.m_FILE_FLAGS += $(ARCFLAGS)
 
-t_DBusShortcut_OBJC_FILES = t_DBusShortcut.m $(SRC)/DBus/MBDBusShortcut.m
-t_DBusShortcut_TOOL_LIBS += -lX11 $(INTL_LIBS)
+t_DBusShortcut_OBJC_FILES = t_DBusShortcut.m $(SRC)/DBus/MBDBusShortcut.m $(SRC)/DBus/MBMessageCatalog.m
+t_DBusShortcut_TOOL_LIBS += -lX11
 
 t_DBusMenuLayout_OBJC_FILES = t_DBusMenuLayout.m $(SRC)/DBus/MBDBusMenuLayout.m \
-	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/Model/MBMenuNode.m
-t_DBusMenuLayout_TOOL_LIBS += -lX11 $(INTL_LIBS)
+	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/DBus/MBMessageCatalog.m $(SRC)/Model/MBMenuNode.m
+t_DBusMenuLayout_TOOL_LIBS += -lX11
 
 t_DBusRegistry_OBJC_FILES = t_DBusRegistry.m $(SRC)/DBus/MBDBusRegistry.m
 
 t_DBusMenuSource_OBJC_FILES = t_DBusMenuSource.m $(SRC)/DBus/MBDBus.m \
 	$(SRC)/DBus/MBDBusMenuSource.m $(SRC)/DBus/MBDBusMenuLayout.m \
-	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/DBus/MBDBusRegistry.m $(SRC)/Model/MBMenuNode.m
-t_DBusMenuSource_TOOL_LIBS += -lgnustep-gui -ldbus-1 -lX11 $(INTL_LIBS)
+	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/DBus/MBMessageCatalog.m $(SRC)/DBus/MBDBusRegistry.m $(SRC)/Model/MBMenuNode.m
+t_DBusMenuSource_TOOL_LIBS += -lgnustep-gui -ldbus-1 -lX11
 
 # The GMenu source, against menus the test exports itself.
 TEST_TOOL_NAME += t_GMenuModel t_GMenuSource
@@ -226,12 +216,12 @@ $(SRC)/DBus/MBGMenuModel.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/DBus/MBGMenuSource.m_FILE_FLAGS += $(ARCFLAGS)
 $(COMMON)/GTKActionTarget.m_FILE_FLAGS += $(ARCFLAGS)
 GMODEL = $(SRC)/DBus/MBGMenuModel.m $(COMMON)/GTKActionTarget.m $(SRC)/DBus/MBDBusMenuLayout.m \
-	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/Model/MBMenuNode.m
+	$(SRC)/DBus/MBDBusShortcut.m $(SRC)/DBus/MBMessageCatalog.m $(SRC)/Model/MBMenuNode.m
 t_GMenuModel_OBJC_FILES = t_GMenuModel.m $(GMODEL)
-t_GMenuModel_TOOL_LIBS += -lX11 $(INTL_LIBS)
+t_GMenuModel_TOOL_LIBS += -lX11
 t_GMenuSource_OBJC_FILES = t_GMenuSource.m $(GMODEL) $(SRC)/DBus/MBGMenuSource.m \
 	$(SRC)/DBus/MBDBus.m $(SRC)/DBus/MBDBusMenuSource.m $(SRC)/DBus/MBDBusRegistry.m
-t_GMenuSource_TOOL_LIBS += -lgnustep-gui -ldbus-1 -lX11 $(INTL_LIBS)
+t_GMenuSource_TOOL_LIBS += -lgnustep-gui -ldbus-1 -lX11
 
 # Menu policies and Quit.  t_QuitAction starts a private Xvfb.
 TEST_TOOL_NAME += t_QuitAction
@@ -335,13 +325,13 @@ DBUS_LIBS := $(shell pkg-config --libs dbus-1 2>/dev/null || echo "-ldbus-1")
 $(SRC)/StatusItems/MBTrayModel.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/StatusItems/MBTrayHost.m_FILE_FLAGS += $(ARCFLAGS)
 t_Tray_OBJC_FILES = t_Tray.m $(SRC)/StatusItems/MBTrayModel.m $(SRC)/StatusItems/MBTrayHost.m \
-	$(SRC)/DBus/MBDBus.m $(SRC)/DBus/MBDBusMenuLayout.m $(SRC)/DBus/MBDBusShortcut.m \
+	$(SRC)/DBus/MBDBus.m $(SRC)/DBus/MBDBusMenuLayout.m $(SRC)/DBus/MBDBusShortcut.m $(SRC)/DBus/MBMessageCatalog.m \
 	$(SRC)/BarUI/MBBarMenuView.m $(SRC)/BarUI/MBMenuIcon.m $(SRC)/Model/MBMenuNode.m \
 	$(COMMON)/MenuBarGeometry.m \
 	$(COMMON)/PrimaryMonitor.m
 t_Tray_INCLUDE_DIRS += -I$(SRC)/StatusItems -I$(STATUSBAR)
 t_Tray_LIB_DIRS += -L$(STATUSBAR)/obj
-t_Tray_TOOL_LIBS += -lStatusBar -lgnustep-gui $(DBUS_LIBS) -lX11 -lXrandr $(INTL_LIBS)
+t_Tray_TOOL_LIBS += -lStatusBar -lgnustep-gui $(DBUS_LIBS) -lX11 -lXrandr
 t_Tray_LDFLAGS += -L$(STATUSBAR)/obj -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj
 
 # The X system tray (XEmbed): pure rules, then a client docking on a
