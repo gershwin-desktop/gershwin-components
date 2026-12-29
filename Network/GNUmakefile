@@ -24,9 +24,9 @@ ADDITIONAL_OBJCFLAGS += -I/System/Library/Headers/NetworkBackend
 Network_PRINCIPAL_CLASS = NetworkPane
 
 # For dlopen() used to load NetworkManager library. dlopen/dlsym are in libc on
-# OpenBSD (no libdl to link against), so only add -ldl on other platforms.
+# OpenBSD and NetBSD (no libdl to link against), so only add -ldl elsewhere.
 NETWORK_UNAME_S := $(shell uname -s)
-ifeq ($(NETWORK_UNAME_S),OpenBSD)
+ifneq ($(filter OpenBSD NetBSD,$(NETWORK_UNAME_S)),)
 Network_LDFLAGS =
 else
 Network_LDFLAGS = -ldl

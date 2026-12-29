@@ -27,8 +27,8 @@ SUBDIRS := $(sort $(shell for d in *; do \
 	( [ -f "$${d}/GNUmakefile" ] || [ -f "$${d}/Makefile" ] || [ -f "$${d}/Makefile.in" ] || [ -x "$${d}/configure" ] || [ -f "$${d}/configure" ] ) && echo "$${d}"; \
 	done))
 
-# There is no Wine for OpenBSD.
-ifeq ($(shell uname -s),OpenBSD)
+# There is no Wine for OpenBSD, and Bottler is not ported to NetBSD yet.
+ifneq ($(filter OpenBSD NetBSD,$(shell uname -s)),)
 SUBDIRS := $(filter-out Bottler,$(SUBDIRS))
 endif
 

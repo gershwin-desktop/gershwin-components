@@ -50,6 +50,12 @@ endif
 # happens to bring one.
 libSoundBackend_LIBRARIES_DEPEND_UPON += -ldispatch
 
+# NetBSD's <sys/soundcard.h> is an emulation on top of its own audio
+# interface; the ioctls go through libossaudio.
+ifeq ($(UNAME_S),NetBSD)
+libSoundBackend_LIBRARIES_DEPEND_UPON += -lossaudio
+endif
+
 # JackSupport loads libjack with dlopen; older glibc keeps dlopen in libdl.
 ifeq ($(UNAME_S),Linux)
 libSoundBackend_LIBRARIES_DEPEND_UPON += -ldl
