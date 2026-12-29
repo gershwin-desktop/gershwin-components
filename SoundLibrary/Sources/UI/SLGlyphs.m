@@ -337,6 +337,20 @@ static void noteAt(NSRect r)
 
 + (NSImage *)transportImage:(NSString *)name diameter:(CGFloat)d pressed:(BOOL)pressed
 {
+    /* The view refreshes its transport buttons every few seconds. Each newly
+       drawn image keeps X server resources (pixmaps, graphics contexts) alive
+       until it is freed, so the images are created once per glyph, size and
+       state and reused. */
+    static NSMutableDictionary *cache = nil;
+    if (cache == nil) {
+        cache = [NSMutableDictionary new];
+    }
+    NSString *key = [NSString stringWithFormat: @"%@|%.2f|%d", name, d, pressed];
+    NSImage *cached = [cache objectForKey: key];
+    if (cached != nil) {
+        return cached;
+    }
+
     NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(d, d)];
     [image lockFocus];
     NSRect circle = NSMakeRect(0.5, 0.5, d - 1, d - 1);
@@ -354,6 +368,7 @@ static void noteAt(NSRect r)
     CGFloat inset = d * 0.3;
     [self drawGlyph:name inRect:NSInsetRect(NSMakeRect(0, 0, d, d), inset, inset)];
     [image unlockFocus];
+    [cache setObject: image forKey: key];
     return image;
 }
 
