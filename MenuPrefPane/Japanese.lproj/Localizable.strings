@@ -1,6 +1,6 @@
-/* ./MenuControllerPrefPane.m:242 */
+/* The line above the list */
 "Show these items in the menu bar:" = "\U30E1\U30CB\U30E5\U30FC\U30D0\U30FC\U306B\U8868\U793A\U3059\U308B\U9805\U76EE:";
 
-/* ./MenuControllerPrefPane.m:286 */
-"Extra" = "\U30E1\U30CB\U30E5\U30FC\U30A8\U30AF\U30B9\U30C8\U30E9";
+/* The title of the list's column */
+"Menu Bar Items" = "\U30E1\U30CB\U30E5\U30FC\U30D0\U30FC\U9805\U76EE";
 "Blink menu items when chosen" = "\U9078\U629E\U3057\U305F\U30E1\U30CB\U30E5\U30FC\U9805\U76EE\U3092\U70B9\U6EC5";

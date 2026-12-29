@@ -19,8 +19,8 @@ Menu_PRINCIPAL_CLASS = MenuPrefPane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane
 
-# Localized text: English.lproj and Japanese.lproj
-Menu_LANGUAGES = English Japanese
+# Localized text: English.lproj, German.lproj and Japanese.lproj
+Menu_LANGUAGES = English German Japanese
 Menu_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
 
 include $(GNUSTEP_MAKEFILES)/bundle.make

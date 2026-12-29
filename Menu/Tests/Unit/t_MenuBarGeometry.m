@@ -9,7 +9,7 @@
  */
 #import <Foundation/Foundation.h>
 #import "Testing.h"
-#import "../../MenuBarGeometry.h"
+#import "MenuBarGeometry.h"
 
 static NSString * const kSuiteName = @"Menu bar on the primary monitor";
 

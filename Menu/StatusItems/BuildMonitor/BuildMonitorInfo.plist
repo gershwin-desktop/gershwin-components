@@ -1,0 +1,8 @@
+{
+    CFBundleIdentifier = "io.github.gershwin-desktop.statusitem.buildmonitor";
+    CFBundleName = BuildMonitor;
+    CFBundleDisplayName = "Build Monitor";
+    CFBundleVersion = "1.0";
+    NSPrincipalClass = BuildMonitorStatusItem;
+    GSMenuExtraPriority = 30;
+}

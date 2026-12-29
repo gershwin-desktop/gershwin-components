@@ -1,0 +1,7 @@
+{
+    CFBundleIdentifier = "io.github.gershwin-desktop.statusitem.bluetooth";
+    CFBundleName = Bluetooth;
+    CFBundleVersion = "1.0";
+    NSPrincipalClass = BluetoothStatusItem;
+    GSMenuExtraPriority = 55;
+}

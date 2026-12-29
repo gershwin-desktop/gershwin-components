@@ -10,7 +10,7 @@
 #include <stdlib.h>
 #include "gad.h"
 
-#import "../../GNUStepMenuIPC.h"
+#import "../../Sources/Common/GNUStepMenuIPC.h"
 
 static NSString *const kServerName = @"io.github.gershwin-desktop.MenuServer";
 static NSString *const kClientPrefix = @"io.github.gershwin-desktop.MenuClient.";

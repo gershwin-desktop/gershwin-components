@@ -4,249 +4,284 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* Electron exports its menu bar over com.canonical.dbusmenu with every
-   top-level menu empty: the children of a "children-display=submenu" item
-   only exist after AboutToShow has been called on that item, so a single
-   GetLayout of the whole tree gave us eight empty menus and no shortcuts.
-   DBusMenuLayout fills those holes before the tree is parsed.  Headless: a
-   scripted stand-in answers the D-Bus calls. */
+/* The dbusmenu layout as model values (MBDBusMenuLayout): item
+   properties, labels, the empty submenus Electron leaves (holes) and
+   filling them, ItemsPropertiesUpdated, the title path of a renumbered
+   item, shortcuts remembered across windows, and malformed answers. */
 
-#import <Foundation/Foundation.h>
+#import <AppKit/AppKit.h>
 #import "Testing.h"
-#import "DBusMenuLayout.h"
+#import "MBDBusMenuLayout.h"
+#import "MBMenuNode.h"
 
-/* Answers GetLayout from a table of canned subtrees and records every call
-   in order, so the tests can check both what was fetched and that
-   AboutToShow went out before the matching GetLayout. */
-@interface FakeConnection : NSObject <DBusMenuLayoutSource>
-@property (retain) NSMutableArray *calls;
-@property (retain) NSDictionary *subtrees;
-@end
-@implementation FakeConnection
-- (id)init
+static NSArray *Item(int number, NSDictionary *properties, NSArray *children)
 {
-    self = [super init];
-    self.calls = [NSMutableArray array];
-    self.subtrees = [NSDictionary dictionary];
-    return self;
-}
-- (void)dealloc
-{
-    self.calls = nil;
-    self.subtrees = nil;
-    [super dealloc];
-}
-- (id)callMethod:(NSString *)method
-       onService:(NSString *)serviceName
-      objectPath:(NSString *)objectPath
-       interface:(NSString *)interfaceName
-       arguments:(NSArray *)arguments
-{
-    NSNumber *itemId = [arguments objectAtIndex:0];
-    [self.calls addObject:[NSString stringWithFormat:@"%@ %@", method, itemId]];
-    if ([method isEqualToString:@"AboutToShow"]) {
-        return [NSNumber numberWithBool:NO];
-    }
-    id subtree = [self.subtrees objectForKey:itemId];
-    if (subtree == nil) {
-        return nil;
-    }
-    return [NSArray arrayWithObjects:[NSNumber numberWithUnsignedInt:7], subtree, nil];
-}
-@end
-
-static NSArray *lazyItem(int itemId, NSString *label)
-{
-    NSDictionary *props = [NSDictionary dictionaryWithObjectsAndKeys:
-        label, @"label", @"submenu", @"children-display", nil];
-    return [NSArray arrayWithObjects:[NSNumber numberWithInt:itemId], props,
-            [NSArray array], nil];
+    return @[ @(number), properties, children ?: @[] ];
 }
 
-static NSArray *leafItem(int itemId, NSString *label)
+/* What dbusmenu-client exports. */
+static NSArray *ClientLayout(BOOL holes)
 {
-    NSDictionary *props = [NSDictionary dictionaryWithObjectsAndKeys:label, @"label", nil];
-    return [NSArray arrayWithObjects:[NSNumber numberWithInt:itemId], props,
-            [NSArray array], nil];
-}
-
-static NSArray *node(int itemId, id props, NSArray *children)
-{
-    return [NSArray arrayWithObjects:[NSNumber numberWithInt:itemId], props, children, nil];
-}
-
-static NSArray *childrenOf(NSArray *item)
-{
-    return [item objectAtIndex:2];
-}
-
-static NSString *labelOf(NSArray *item)
-{
-    return [[DBusMenuLayout propertiesOfLayoutItem:item] objectForKey:@"label"];
+    NSDictionary *sub = @{ @"children-display": @"submenu" };
+    NSArray *file = Item(1, @{ @"label": @"_File", @"children-display": @"submenu" }, holes ? @[] : @[
+        Item(10, @{ @"label": @"New", @"shortcut": @[ @[ @"Control", @"n" ] ] }, nil),
+        Item(12, @{ @"type": @"separator" }, nil),
+        Item(13, @{ @"label": @"Quit", @"shortcut": @[ @[ @"Control", @"q" ] ] }, nil)
+    ]);
+    NSArray *edit = Item(2, @{ @"label": @"Edit", @"children-display": @"submenu",
+                               @"enabled": @NO }, holes ? @[] : @[
+        Item(20, @{ @"label": @"Cut", @"enabled": @NO }, nil),
+        Item(21, @{ @"label": @"Hidden", @"visible": @NO }, nil),
+        Item(22, @{ @"label": @"Paste", @"accel": @"<Primary>v" }, nil)
+    ]);
+    NSArray *view = Item(3, @{ @"label": @"View" }, @[
+        Item(30, @{ @"label": @"Toolbar", @"toggle-type": @"checkmark", @"toggle-state": @1 }, nil),
+        Item(31, @{ @"label": @"Sidebar", @"toggle-type": @"radio", @"toggle-state": @0 }, nil),
+        Item(32, @{ @"label": @"Mixed", @"toggle-type": @"checkmark", @"toggle-state": @(-1) }, nil),
+        Item(33, sub, nil)
+    ]);
+    return Item(0, @{ @"children-display": @"submenu" }, @[ file, edit, view ]);
 }
 
 int main(void)
 {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
-    START_SET("DBusMenuLayout");
 
-    /* Electron: an empty top-level menu is filled after AboutToShow. */
-    FakeConnection *conn = [[FakeConnection new] autorelease];
-    conn.subtrees = [NSDictionary dictionaryWithObjectsAndKeys:
-        node(48, [NSDictionary dictionaryWithObject:@"File" forKey:@"label"],
-             [NSArray arrayWithObjects:leafItem(53, @"New"), leafItem(54, @"Quit"), nil]),
-        [NSNumber numberWithInt:48], nil];
-    NSArray *root = node(0, [NSDictionary dictionary],
-                         [NSArray arrayWithObjects:lazyItem(48, @"File"), nil]);
-    NSArray *filled = [DBusMenuLayout layoutItem:root
-                     withLazySubmenusFilledFromService:@":1.403"
-                                            objectPath:@"/com/canonical/menu/1"
-                                            connection:conn];
-    NSArray *file = [childrenOf(filled) objectAtIndex:0];
-    PASS_EQUAL([NSNumber numberWithInteger:[childrenOf(file) count]],
-               [NSNumber numberWithInteger:2],
-               "an empty submenu gets the children the app reveals on AboutToShow");
-    PASS_EQUAL(labelOf([childrenOf(file) objectAtIndex:1]), @"Quit",
-               "the fetched children keep their order and properties");
-    PASS_EQUAL(labelOf(file), @"File",
-               "the submenu item keeps its own properties");
-    PASS_EQUAL(conn.calls,
-               ([NSArray arrayWithObjects:@"AboutToShow 48", @"GetLayout 48", nil]),
-               "AboutToShow goes out before the GetLayout of that item");
+    START_SET("labels and properties")
+        PASS_EQUAL(MBDBusMenuLabel(@"_File"), @"File", "the mnemonic marker goes");
+        PASS_EQUAL(MBDBusMenuLabel(@"Save__As"), @"Save_As", "a doubled underscore is one");
+        PASS_EQUAL(MBDBusMenuLabel(@"a_b_c"), @"abc", "every marker goes");
+        PASS_EQUAL(MBDBusMenuLabel(@3), @"", "a label of the wrong type is empty");
+        NSArray *old = @[ @5, @[ @{ @"label": @"A" }, @{ @"enabled": @NO }, @"junk" ], @[] ];
+        NSDictionary *merged = MBDBusItemProperties(old);
+        PASS([merged[@"label"] isEqual:@"A"] && [merged[@"enabled"] isEqual:@NO],
+             "properties as an array of one-entry dictionaries");
+        PASS([MBDBusItemProperties(@"junk") count] == 0
+             && [MBDBusItemProperties(@[ @"x", @{}, @[] ]) count] == 0,
+             "not an item: no properties");
+    END_SET("labels and properties")
 
-    /* Chrome: a submenu that already has children is left alone. */
-    conn = [[FakeConnection new] autorelease];
-    NSArray *populated = node(0, [NSDictionary dictionary],
-        [NSArray arrayWithObjects:
-            node(10, [NSDictionary dictionaryWithObjectsAndKeys:
-                      @"File", @"label", @"submenu", @"children-display", nil],
-                 [NSArray arrayWithObjects:leafItem(11, @"New Tab"), nil]),
-            leafItem(12, @"Plain"), nil]);
-    filled = [DBusMenuLayout layoutItem:populated
-      withLazySubmenusFilledFromService:@":1.1" objectPath:@"/m" connection:conn];
-    PASS_EQUAL(conn.calls, [NSArray array],
-               "populated submenus and leaves cause no D-Bus traffic");
-    PASS_EQUAL(filled, populated,
-               "a tree without holes comes back unchanged");
+    START_SET("layout to nodes")
+        MBDBusShortcutMemory *memory = [[MBDBusShortcutMemory new] autorelease];
+        MBMenuNode *root = MBDBusMenuFromLayout(ClientLayout(NO), @":1.5", @"/menu", memory);
+        NSArray *menus = root.children;
+        PASS([menus count] == 3, "three menus");
+        MBMenuNode *file = menus[0];
+        PASS([file.title isEqual:@"File"] && file.children != nil && file.enabled,
+             "a submenu by children-display, its label without the marker");
+        MBMenuNode *quit = file.children[2];
+        PASS([file.children[1] isSeparator], "a separator by its type");
+        PASS([quit.keyEquivalent isEqual:@"q"] && quit.modifiers == NSCommandKeyMask,
+             "Control is shown as Command (Q232)");
+        PASS(quit.shortcutViaMenu, "an item with a key is chosen through Menu's grab");
+        NSDictionary *token = quit.token;
+        PASS([token[@"dbus"] boolValue] && [token[@"service"] isEqual:@":1.5"]
+             && [token[@"path"] isEqual:@"/menu"] && [token[@"id"] isEqual:@13]
+             && [token[@"titles"] isEqual:(@[ @"File", @"Quit" ])],
+             "the token: service, path, id and title path");
+        MBMenuNode *edit = menus[1];
+        PASS(edit.enabled, "a disabled submenu is shown enabled (Q166)");
+        PASS([edit.children count] == 2, "an invisible item is left out");
+        PASS(![edit.children[0] enabled], "a disabled item");
+        PASS([[edit.children[1] keyEquivalent] isEqual:@"v"], "the accel property");
+        MBMenuNode *view = menus[2];
+        PASS(((MBMenuNode *)view.children[0]).state == MBMenuStateOn
+             && ((MBMenuNode *)view.children[1]).state == MBMenuStateOff
+             && ((MBMenuNode *)view.children[2]).state == MBMenuStateMixed, "check and radio states");
+        MBMenuNode *empty = view.children[3];
+        PASS(empty.children != nil && [empty.children count] == 0 && [empty.title isEqual:@""],
+             "a submenu still empty");
+        PASS([view.token[@"id"] isEqual:@3], "a submenu has its id for AboutToShow");
+        PASS(MBDBusMenuFromLayout(@"junk", @":1.5", @"/menu", nil) == nil
+             && MBDBusMenuFromLayout(@[ @"0", @{}, @[] ], @":1.5", @"/menu", nil) == nil,
+             "a malformed root gives no menus");
+        NSArray *bad = Item(0, @{}, @[ @"junk", @[ @1 ], Item(4, @{ @"label": @7 }, nil) ]);
+        MBMenuNode *badRoot = MBDBusMenuFromLayout(bad, @":1.5", @"/menu", nil);
+        PASS([badRoot.children count] == 1 && [[badRoot.children[0] title] isEqual:@""],
+             "malformed items are left out, a wrong label is empty (Q165)");
+    END_SET("layout to nodes")
 
-    /* Electron: a lazy submenu inside a fetched subtree (Open Recent) is
-       filled as well; properties may arrive as an array of dictionaries. */
-    conn = [[FakeConnection new] autorelease];
-    NSArray *recentProps = [NSArray arrayWithObjects:
-        [NSDictionary dictionaryWithObject:@"Open Recent" forKey:@"label"],
-        [NSDictionary dictionaryWithObject:@"submenu" forKey:@"children-display"], nil];
-    conn.subtrees = [NSDictionary dictionaryWithObjectsAndKeys:
-        node(48, [NSDictionary dictionaryWithObject:@"File" forKey:@"label"],
-             [NSArray arrayWithObjects:node(67, recentProps, [NSArray array]), nil]),
-        [NSNumber numberWithInt:48],
-        node(67, recentProps, [NSArray arrayWithObjects:leafItem(68, @"a.tldr"), nil]),
-        [NSNumber numberWithInt:67], nil];
-    filled = [DBusMenuLayout layoutItem:root
-      withLazySubmenusFilledFromService:@":1.403" objectPath:@"/m" connection:conn];
-    file = [childrenOf(filled) objectAtIndex:0];
-    NSArray *recent = [childrenOf(file) objectAtIndex:0];
-    PASS_EQUAL(labelOf([childrenOf(recent) objectAtIndex:0]), @"a.tldr",
-               "a lazy submenu nested in a fetched subtree is filled too");
-    PASS_EQUAL(conn.calls,
-               ([NSArray arrayWithObjects:@"AboutToShow 48", @"GetLayout 48",
-                                          @"AboutToShow 67", @"GetLayout 67", nil]),
-               "each hole is fetched exactly once");
+    START_SET("shortcuts remembered (Q231)")
+        MBDBusShortcutMemory *memory = [[MBDBusShortcutMemory new] autorelease];
+        MBDBusMenuFromLayout(ClientLayout(NO), @":1.5", @"/menu/1", memory);
+        NSArray *bare = Item(0, @{}, @[ Item(1, @{ @"label": @"File" }, @[
+            Item(10, @{ @"label": @"New" }, nil) ]) ]);
+        MBMenuNode *other = MBDBusMenuFromLayout(bare, @":1.5", @"/menu/2", memory);
+        MBMenuNode *item = [other.children[0] children][0];
+        PASS([item.keyEquivalent isEqual:@"n"] && item.modifiers == NSCommandKeyMask,
+             "another window of the program gets the key it left out");
+        MBMenuNode *stranger = MBDBusMenuFromLayout(bare, @":1.9", @"/menu/2", memory);
+        PASS([[[stranger.children[0] children][0] keyEquivalent] length] == 0,
+             "another program does not");
+        for (int i = 0; i < 40; i++) {
+            [memory rememberKey:@"x" modifiers:0 service:[NSString stringWithFormat:@":2.%d", i]
+                           item:@1];
+        }
+        NSString *key = nil;
+        NSUInteger mods = 0;
+        PASS(![memory recallService:@":1.5" item:@10 key:&key modifiers:&mods]
+             && [memory recallService:@":2.39" item:@1 key:&key modifiers:&mods],
+             "at most 32 programs, the oldest forgotten");
+    END_SET("shortcuts remembered (Q231)")
 
-    /* A GetLayout that fails leaves the item as it was. */
-    conn = [[FakeConnection new] autorelease];
-    filled = [DBusMenuLayout layoutItem:root
-      withLazySubmenusFilledFromService:@":1.403" objectPath:@"/m" connection:conn];
-    file = [childrenOf(filled) objectAtIndex:0];
-    PASS_EQUAL([NSNumber numberWithInteger:[childrenOf(file) count]],
-               [NSNumber numberWithInteger:0],
-               "a failed fetch keeps the empty submenu rather than dropping it");
-    PASS_EQUAL(labelOf(file), @"File", "a failed fetch keeps the item's properties");
+    START_SET("shortcuts across windows of Chromium and Brave")
+        /* A window of the program that lists "Neuer Tab" with its key, and
+           others that leave it out, as Chromium does for some windows. */
+        NSArray *full = Item(0, @{}, @[ Item(13, @{ @"label": @"_Datei" }, @[
+            Item(1, @{ @"label": @"Neuer _Tab", @"shortcut": @[ @[ @"Control", @"t" ] ] }, nil),
+            Item(2, @{ @"label": @"_Neues Fenster", @"shortcut": @[ @[ @"Control", @"n" ] ] },
+                 nil),
+            Item(3, @{ @"label": @"_Downloads", @"shortcut": @[ @[ @"Control", @"j" ] ] },
+                 nil) ]) ]);
+        MBDBusShortcutMemory *memory = [[MBDBusShortcutMemory new] autorelease];
+        NSUInteger before = memory.changes;
+        MBDBusMenuFromLayout(full, @":1.7", @"/menu/1", memory);
+        PASS(memory.changes > before, "reading shortcuts is a change of what is known");
+        before = memory.changes;
+        MBDBusMenuFromLayout(full, @":1.7", @"/menu/3", memory);
+        PASS(memory.changes == before, "reading the same ones again is none");
 
-    /* An app that answers every hole with another hole must not keep the
-       menu bar busy forever. */
-    conn = [[FakeConnection new] autorelease];
-    conn.subtrees = [NSDictionary dictionaryWithObject:
-        node(48, [NSDictionary dictionary],
-             [NSArray arrayWithObjects:lazyItem(48, @"Again"), nil])
-        forKey:[NSNumber numberWithInt:48]];
-    filled = [DBusMenuLayout layoutItem:root
-      withLazySubmenusFilledFromService:@":1.403" objectPath:@"/m" connection:conn];
-    PASS([conn.calls count] <= 2 * DBusMenuLayoutMaxDepth,
-         "fetching stops at the depth limit");
+        /* The ids of the other window differ (it has other history items
+           ahead of them): the title says what an item is. */
+        NSArray *shifted = Item(0, @{}, @[ Item(13, @{ @"label": @"_Datei" }, @[
+            Item(21, @{ @"label": @"Neuer _Tab" }, nil),
+            Item(22, @{ @"label": @"_Neues Fenster" }, nil),
+            Item(3, @{ @"label": @"Show _full history" }, nil) ]) ]);
+        MBMenuNode *other = MBDBusMenuFromLayout(shifted, @":1.7", @"/menu/2", memory);
+        NSArray *items = [other.children[0] children];
+        PASS([[items[0] keyEquivalent] isEqual:@"t"] && [items[0] modifiers] == NSCommandKeyMask,
+             "Neuer Tab gets its key from its title when its id is another");
+        PASS([[items[1] keyEquivalent] isEqual:@"n"], "so does Neues Fenster");
+        PASS([[items[2] keyEquivalent] length] == 0,
+             "an id that was another item in the other window gives it no key");
 
-    /* --- the id of an item as the app knows it now ---
-       Electron renumbers its whole menu now and then (VS Code: every few
-       seconds while it is in use) and announces it only with LayoutUpdated.
-       Menu keeps the ids of its last fetch, so a click must look the item up
-       again by its title path, or the app ignores the stale id. */
-    conn = [[FakeConnection new] autorelease];
-    conn.subtrees = [NSDictionary dictionaryWithObjectsAndKeys:
-        node(0, [NSDictionary dictionaryWithObject:@"Root" forKey:@"label"],
-             [NSArray arrayWithObjects:lazyItem(148, @"_File"), lazyItem(149, @"_View"), nil]),
-        [NSNumber numberWithInt:0],
-        node(148, [NSDictionary dictionaryWithObject:@"_File" forKey:@"label"],
-             [NSArray arrayWithObjects:leafItem(153, @"_New"), leafItem(154, @"_Quit"), nil]),
-        [NSNumber numberWithInt:148], nil];
-    NSArray *path = [NSArray arrayWithObjects:@"File", @"Quit", nil];
-    NSNumber *first = [NSNumber numberWithInt:0];
-    NSArray *firsts = [NSArray arrayWithObjects:first, first, nil];
-    NSNumber *current = [[DBusMenuLayout currentItemForTitlePath:path
-                                                     occurrences:firsts
-                                                     fromService:@":1.607"
-                                                      objectPath:@"/m"
-                                                      connection:conn] objectAtIndex:0];
-    PASS_EQUAL(current, [NSNumber numberWithInt:154],
-               "a renumbered item is found by its title path, mnemonics ignored");
-    NSArray *expectedCalls = [NSArray arrayWithObjects:@"GetLayout 0", @"AboutToShow 148",
-                              @"GetLayout 148", nil];
-    PASS_EQUAL(conn.calls, expectedCalls,
-               "only the empty submenu on the path is asked for its children");
+        /* The window read first had none and the program's other window,
+           read later, taught them: asking again gets them. */
+        MBDBusShortcutMemory *late = [[MBDBusShortcutMemory new] autorelease];
+        NSArray *bare = Item(0, @{}, @[ Item(13, @{ @"label": @"_Datei" }, @[
+            Item(1, @{ @"label": @"Neuer _Tab" }, nil) ]) ]);
+        MBMenuNode *first = MBDBusMenuFromLayout(bare, @":1.8", @"/menu/1", late);
+        PASS([[[first.children[0] children][0] keyEquivalent] length] == 0,
+             "nothing is known when the first window is read");
+        NSUInteger known = late.changes;
+        MBDBusMenuFromLayout(full, @":1.8", @"/menu/2", late);
+        PASS(late.changes != known, "the second window teaches the first one's key");
+        first = MBDBusMenuFromLayout(bare, @":1.8", @"/menu/1", late);
+        PASS([[[first.children[0] children][0] keyEquivalent] isEqual:@"t"],
+             "and the first window built again has it");
+    END_SET("shortcuts across windows of Chromium and Brave")
 
-    conn = [[FakeConnection new] autorelease];
-    conn.subtrees = [NSDictionary dictionaryWithObject:
-        node(0, [NSDictionary dictionary],
-             [NSArray arrayWithObjects:
-              node(5, [NSDictionary dictionaryWithObject:@"Edit" forKey:@"label"],
-                   [NSArray arrayWithObjects:
-                    node(6, [NSDictionary dictionaryWithObjectsAndKeys:
-                             @"Copy", @"label", [NSNumber numberWithBool:NO], @"visible", nil],
-                         [NSArray array]),
-                    leafItem(7, @"Copy"), nil]), nil])
-        forKey:[NSNumber numberWithInt:0]];
-    path = [NSArray arrayWithObjects:@"Edit", @"Copy", nil];
-    current = [[DBusMenuLayout currentItemForTitlePath:path occurrences:firsts
-                                           fromService:@":1.9" objectPath:@"/m"
-                                            connection:conn] objectAtIndex:0];
-    PASS_EQUAL(current, [NSNumber numberWithInt:7],
-               "a hidden item with the same title is not the one shown in the menu");
-    expectedCalls = [NSArray arrayWithObject:@"GetLayout 0"];
-    PASS_EQUAL(conn.calls, expectedCalls,
-               "a complete tree costs one GetLayout and no AboutToShow");
+    START_SET("a program that numbers its items anew on each rebuild")
+        /* Chromium gives the items of a rebuilt menu new ids: a day of tab
+           changes must not keep every id it ever used. */
+        MBDBusShortcutMemory *memory = [[MBDBusShortcutMemory new] autorelease];
+        for (int round = 0; round < 3000; round++) {
+            NSAutoreleasePool *inner = [NSAutoreleasePool new];
+            int base = 100 + round * 3;
+            NSArray *rebuilt = Item(0, @{}, @[ Item(base, @{ @"label": @"_Datei" }, @[
+                Item(base + 1, @{ @"label": @"Neuer _Tab", @"shortcut": @[ @[ @"Control", @"t" ] ] },
+                     nil),
+                Item(base + 2, @{ @"label": @"_Downloads", @"shortcut": @[ @[ @"Control", @"j" ] ] },
+                     nil) ]) ]);
+            MBDBusMenuFromLayout(rebuilt, @":1.9", @"/menu/1", memory);
+            [inner release];
+        }
+        PASS([memory entriesForService:@":1.9"] <= 1024,
+             "what is kept stays bounded (%lu entries)",
+             (unsigned long)[memory entriesForService:@":1.9"]);
+        NSArray *bare = Item(0, @{}, @[ Item(99000, @{ @"label": @"_Datei" }, @[
+            Item(99001, @{ @"label": @"Neuer _Tab" }, nil) ]) ]);
+        MBMenuNode *menu = MBDBusMenuFromLayout(bare, @":1.9", @"/menu/2", memory);
+        PASS([[[menu.children[0] children][0] keyEquivalent] isEqual:@"t"],
+             "a window that leaves the key out still gets it by its title");
+    END_SET("a program that numbers its items anew on each rebuild")
 
-    path = [NSArray arrayWithObjects:@"Edit", @"Paste", nil];
-    PASS([DBusMenuLayout currentItemForTitlePath:path occurrences:firsts fromService:@":1.9"
-                                      objectPath:@"/m" connection:conn] == nil,
-         "an item the app no longer has is not found");
-    PASS([DBusMenuLayout currentItemForTitlePath:[NSArray array] occurrences:[NSArray array]
-                                     fromService:@":1.9" objectPath:@"/m" connection:conn] == nil,
-         "an empty path finds nothing");
+    START_SET("holes (Q156)")
+        NSArray *layout = ClientLayout(YES);
+        NSArray *holes = MBDBusLayoutHoles(layout, MBDBusMenuMaxDepth);
+        PASS([holes isEqual:(@[ @1, @2, @33 ])], "the empty submenus, the root never");
+        PASS([MBDBusLayoutHoles(layout, 1) isEqual:(@[ @1, @2 ])], "only as deep as asked");
+        NSArray *fileItems = @[ Item(10, @{ @"label": @"New" }, nil) ];
+        id filled = MBDBusLayoutReplacingChildren(layout, @1,
+                                                  Item(1, @{ @"label": @"ignored" }, fileItems));
+        NSDictionary *fileProperties = MBDBusItemProperties(MBDBusLayoutItem(filled, @1));
+        PASS([MBDBusLayoutItem(filled, @10) count] == 3
+             && [fileProperties[@"label"] isEqual:@"_File"],
+             "children filled in, the item's own properties kept");
+        PASS([MBDBusLayoutHoles(filled, MBDBusMenuMaxDepth) isEqual:(@[ @2, @33 ])],
+             "a filled submenu is no hole");
+        PASS(MBDBusLayoutReplacingChildren(layout, @99, Item(99, @{}, fileItems)) == layout,
+             "an item not in the layout changes nothing");
+        PASS(MBDBusLayoutReplacingChildren(layout, @1, @"junk") == layout,
+             "a malformed subtree changes nothing");
+    END_SET("holes (Q156)")
 
-    PASS_EQUAL([DBusMenuLayout displayLabel:@"Save _As..."], @"Save As...",
-               "the shown title drops the mnemonic underscore");
-    PASS_EQUAL([DBusMenuLayout displayLabel:nil], @"",
-               "a missing label shows as an empty title");
-    /* The dbusmenu spec escapes a literal underscore by doubling it, so a
-       file name such as "File_Name" arrives as "File__Name". */
-    PASS_EQUAL([DBusMenuLayout displayLabel:@"File__Name"], @"File_Name",
-               "a doubled underscore shows as one");
-    PASS_EQUAL([DBusMenuLayout displayLabel:@"_Open my__file"], @"Open my_file",
-               "the mnemonic goes while a doubled underscore stays one");
-    PASS_EQUAL([DBusMenuLayout displayLabel:@"a_b_c"], @"abc",
-               "every single underscore is a marker and goes");
-    PASS_EQUAL([DBusMenuLayout displayLabel:@"____"], @"__",
-               "two doubled underscores show as two");
+    START_SET("ItemsPropertiesUpdated")
+        NSArray *layout = ClientLayout(NO);
+        id changed = MBDBusLayoutWithProperties(layout,
+            @[ @[ @20, @{ @"enabled": @YES, @"label": @"Cut Now" } ], @"junk" ],
+            @[ @[ @22, @[ @"accel" ] ] ]);
+        MBMenuNode *root = MBDBusMenuFromLayout(changed, @":1.5", @"/m", nil);
+        MBMenuNode *edit = root.children[1];
+        PASS([[edit.children[0] title] isEqual:@"Cut Now"] && [edit.children[0] enabled],
+             "updated properties merged");
+        PASS([[edit.children[1] keyEquivalent] length] == 0, "removed properties taken out");
+        PASS(MBDBusLayoutWithProperties(layout, @[], @[]) == layout
+             && MBDBusLayoutWithProperties(layout, @[ @"junk" ], nil) == layout,
+             "nothing to change keeps the value");
+        MBMenuNode *before = MBDBusMenuFromLayout(layout, @":1.5", @"/m", nil);
+        id disabled = MBDBusLayoutWithProperties(layout, @[ @[ @22, @{ @"enabled": @NO } ] ], nil);
+        MBMenuNode *after = MBDBusMenuFromLayout(disabled, @":1.5", @"/m", nil);
+        PASS(MBMenuDiff(before.children, after.children) == MBMenuChangeStates,
+             "an enabled change is a change of states only");
+    END_SET("ItemsPropertiesUpdated")
 
-    END_SET("DBusMenuLayout");
+    START_SET("title paths (Q162)")
+        NSArray *layout = ClientLayout(NO);
+        PASS_EQUAL(MBDBusLayoutItemAt(layout, @[ @"File", @"Quit" ], @[ @0, @0 ]), @13, "File, Quit");
+        NSArray *renumbered = Item(0, @{}, @[ Item(7, @{ @"label": @"_File" }, @[
+            Item(70, @{ @"label": @"Hidden Quit", @"visible": @NO }, nil),
+            Item(71, @{ @"label": @"Quit" }, nil) ]) ]);
+        PASS_EQUAL(MBDBusLayoutItemAt(renumbered, @[ @"File", @"Quit" ], @[ @0, @0 ]), @71,
+                   "the same titles after renumbering give the new id");
+        PASS(MBDBusLayoutItemAt(renumbered, @[ @"File", @"Hidden Quit" ], @[ @0, @0 ]) == nil,
+             "an invisible item is not found");
+        PASS(MBDBusLayoutItemAt(layout, @[ @"Gone" ], @[ @0 ]) == nil
+             && MBDBusLayoutItemAt(nil, @[ @"File" ], @[ @0 ]) == nil
+             && MBDBusLayoutItemAt(layout, @[], @[]) == nil, "nothing found");
+    END_SET("title paths (Q162)")
+
+    START_SET("items of the same title")
+        NSDictionary *page = @{ @"label": @"Page" };
+        NSArray *layout = Item(0, @{}, @[ Item(1, @{ @"label": @"History" }, @[
+            Item(10, page, nil), Item(11, @{ @"label": @"Page", @"visible": @NO }, nil),
+            Item(12, page, nil), Item(13, page, nil) ]) ]);
+        MBMenuNode *history = [MBDBusMenuFromLayout(layout, @":1.5", @"/menu", nil) children][0];
+        NSMutableArray *numbers = [NSMutableArray array];
+        for (MBMenuNode *node in history.children) {
+            [numbers addObject:MBDBusLayoutItemAt(layout, node.token[@"titles"],
+                                                  node.token[@"places"]) ?: @"none"];
+        }
+        PASS_EQUAL(numbers, (@[ @10, @12, @13 ]), "each is found, not the first of them");
+        PASS(MBDBusLayoutItemAt(layout, @[ @"History", @"Page" ], @[ @0, @3 ]) == nil,
+             "one more than there are is none");
+    END_SET("items of the same title")
+
+    START_SET("separators around items that are not shown")
+        NSDictionary *line = @{ @"type": @"separator" };
+        NSDictionary *hidden = @{ @"label": @"Hidden", @"visible": @NO };
+        NSArray *layout = Item(0, @{}, @[ Item(1, @{ @"label": @"Edit" }, @[
+            Item(10, line, nil), Item(11, hidden, nil), Item(12, line, nil),
+            Item(13, @{ @"label": @"Undo" }, nil), Item(14, line, nil), Item(15, hidden, nil),
+            Item(16, line, nil), Item(17, @{ @"label": @"Cut" }, nil), Item(18, line, nil) ]) ]);
+        MBMenuNode *edit = [MBDBusMenuFromLayout(layout, @":1.5", @"/menu", nil) children][0];
+        NSMutableArray *titles = [NSMutableArray array];
+        for (MBMenuNode *node in edit.children) {
+            [titles addObject:[node isSeparator] ? @"-" : node.title];
+        }
+        PASS_EQUAL(titles, (@[ @"Undo", @"-", @"Cut" ]), "none first, last or twice");
+    END_SET("separators around items that are not shown")
+
     [pool release];
     return 0;
 }

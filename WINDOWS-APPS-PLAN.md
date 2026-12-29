@@ -196,7 +196,7 @@ S5 decides whether the approach is good enough as it is. Report its numbers befo
 | 6 | aarch64; export of an application that needs nothing installed |
 | 1 | Menus of Windows programs with classic menus in the global menu bar (section 13); a switch per program |
 | Later | Programs that exist only as an MSIX package, unpacked and started directly (section 13) |
-| Later | Tray icons of Windows programs go into MenuNext.app, on the `rewrite` branch of `gershwin-developer` |
+| Done | Tray icons of Windows programs show in the tray area of Menu's bar |
 
 **Done for phase 2:** on a clean Linux system, without knowing Wine, somebody turns these into applications: Notepad++, 7-Zip, IrfanView, SumatraPDF (portable), KeePass (.NET), and a VB6 program that lacks its runtime. Each opens a document by double-click, has its own Dock icon, quits from the menu, survives a move, and leaves nothing behind.
 

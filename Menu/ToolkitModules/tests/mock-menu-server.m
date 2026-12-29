@@ -10,7 +10,7 @@
 
 #import <Foundation/Foundation.h>
 
-#import "../../GNUStepMenuIPC.h"
+#import "../../Sources/Common/GNUStepMenuIPC.h"
 
 @interface Mock : NSObject
 {

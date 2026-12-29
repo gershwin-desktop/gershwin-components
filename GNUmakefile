@@ -119,8 +119,9 @@ install:
 		echo "Installing PackageManager framework..."; \
 		$(MAKE) -C PackageManager install; \
 	fi
-	@# svgconvert renders the icons of Menu during its build, and Phase 2
-	@# goes in ASCII order, which puts Menu before svgconvert.
+	@# svgconvert renders the icons of Menu's status items during their
+	@# build, and Phase 2 goes in ASCII order, which puts Menu before
+	@# svgconvert.
 	@if [ -d "svgconvert" ] && [ -f "svgconvert/GNUmakefile" ]; then \
 		echo "Installing svgconvert..."; \
 		$(MAKE) -C svgconvert install; \

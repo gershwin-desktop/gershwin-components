@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* The inspector the A/B suite reads: menus described as property lists
+/* The inspector the scenario suite reads: menus described as property lists
    without asking their delegates, the source of each menu of the bar, the
    event log and its paging, the snapshot of a source, and the service a
    test runner connects to. */
