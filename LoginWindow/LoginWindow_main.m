@@ -471,6 +471,79 @@ static pid_t global_xorg_pid = 0;
 static BOOL global_we_started_xorg = NO;
 
 // Function to start Xorg using the same logic as the shell script
+// NextBSD (nextbsd/nextbsd#1112): the GPU driver is a kext that kextd loads
+// some time after launchd has started us, and Xorg must not start before its
+// DRM device exists. lw-displaywait (DisplayWait/, built only where NextBSD's
+// IOKit is) sleeps until the kernel publishes the IOFramebuffer of a DRM
+// device, by IOKit notification: no polling, no timeout. Elsewhere it isn't
+// installed and there is nothing to wait for. A separate program because
+// NextBSD's IOKit brings the system's CoreFoundation and libdispatch, which
+// can't share a process with GNUstep's.
+#define LW_DISPLAY_WAIT_TOOL "/System/Library/Tools/lw-displaywait"
+
+static volatile pid_t displayWaitPid = 0;
+
+// launchd stops us, not the tool: pass the signal on, so the wait ends too.
+static void displayWaitForwardSignal(int sig)
+{
+    if (displayWaitPid > 0) {
+        kill(displayWaitPid, sig);
+    }
+}
+
+static void waitForDisplay(const char *logfile)
+{
+    if (access(LW_DISPLAY_WAIT_TOOL, X_OK) != 0) {
+        return;
+    }
+
+    struct sigaction forward, oldTerm, oldInt;
+    memset(&forward, 0, sizeof(forward));
+    forward.sa_handler = displayWaitForwardSignal;
+    sigemptyset(&forward.sa_mask);
+    sigaction(SIGTERM, &forward, &oldTerm);
+    sigaction(SIGINT, &forward, &oldInt);
+
+    pid_t pid = fork();
+    if (pid == 0) {
+        int devnull = open("/dev/null", O_WRONLY);
+        if (devnull >= 0) {
+            dup2(devnull, STDOUT_FILENO);
+            close(devnull);
+        }
+        int logfd = open(logfile, O_WRONLY | O_APPEND);
+        if (logfd >= 0) {
+            dup2(logfd, STDERR_FILENO);
+            close(logfd);
+        }
+        execl(LW_DISPLAY_WAIT_TOOL, LW_DISPLAY_WAIT_TOOL, (char *)NULL);
+        _exit(127);
+    }
+
+    int status = 0;
+    if (pid > 0) {
+        displayWaitPid = pid;
+        while (waitpid(pid, &status, 0) < 0 && errno == EINTR) {
+        }
+        displayWaitPid = 0;
+    }
+    sigaction(SIGTERM, &oldTerm, NULL);
+    sigaction(SIGINT, &oldInt, NULL);
+
+    if (pid < 0) {
+        NSDebugLLog(@"gwcomp", @"[ERROR] fork for %s: %s", LW_DISPLAY_WAIT_TOOL, strerror(errno));
+        return;
+    }
+    if (WIFEXITED(status) && WEXITSTATUS(status) == 1) {
+        // Stopped by SIGTERM or SIGINT while waiting: launchd is stopping us.
+        NSDebugLLog(@"gwcomp", @"[DEBUG] Stopped while waiting for a display");
+        exit(0);
+    }
+    if (!WIFEXITED(status) || WEXITSTATUS(status) != 0) {
+        NSDebugLLog(@"gwcomp", @"[ERROR] %s failed (status 0x%x); starting Xorg anyway", LW_DISPLAY_WAIT_TOOL, status);
+    }
+}
+
 BOOL startXorgLikeShellScript(void)
 {
     NSDebugLLog(@"gwcomp", @"[DEBUG] Starting Xorg using shell script logic");
@@ -491,7 +564,9 @@ BOOL startXorgLikeShellScript(void)
     if (logfd >= 0) {
         close(logfd);
     }
-    
+
+    waitForDisplay(logfile);
+
     // Start Xorg in background and save PID (equivalent to Xorg :0 -auth /var/run/xauth &)
     pid_t xorg_pid = fork();
     if (xorg_pid == 0) {

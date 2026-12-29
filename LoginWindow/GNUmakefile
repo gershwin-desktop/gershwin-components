@@ -101,6 +101,20 @@ install:: all
 	@echo "Note: PAM configuration will be auto-generated to enable X11 authorization"
 	@echo "Installation complete."
 
+# NextBSD: lw-displaywait (DisplayWait/), which LoginWindow runs to wait for
+# the display by IOKit notification before it starts Xorg. Built only where
+# NextBSD's IOKit is, as Workspace's gw-diskarb.
+ifneq ($(wildcard /usr/include/IOKit/IOKitLib.h),)
+after-all::
+	$(MAKE) -C DisplayWait
+
+install::
+	$(MAKE) -C DisplayWait install
+
+after-clean::
+	$(MAKE) -C DisplayWait clean
+endif
+
 # Uninstall target
 uninstall::
 	@echo "Removing LoginWindow from $(INSTALL_APPS_DIR)..."
