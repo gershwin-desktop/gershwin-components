@@ -21,7 +21,8 @@
 #include <X11/Xatom.h>
 #include <limits.h>
 #include <unistd.h>
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
+#include <sys/param.h>
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #endif
@@ -601,8 +602,12 @@ BOOL MBSearchLaunch(NSArray *argv)
 static NSString *MBSearchExecutableOfProcess(pid_t pid)
 {
     char path[PATH_MAX];
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
+#if defined(__NetBSD__)
+    int mib[4] = { CTL_KERN, KERN_PROC_ARGS, (int)pid, KERN_PROC_PATHNAME };
+#else
     int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, (int)pid };
+#endif
     size_t length = sizeof(path);
     if (sysctl(mib, 4, path, &length, NULL, 0) != 0) {
         return nil;

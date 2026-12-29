@@ -11,7 +11,8 @@
 #include <limits.h>
 #include <stdlib.h>
 #include <unistd.h>
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
+#include <sys/param.h>
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #endif
@@ -149,8 +150,12 @@ static NSString *ReadLink(NSString *path)
 /* The executable of a process of this computer, from the kernel. */
 static NSString *Executable(pid_t pid)
 {
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
+#if defined(__NetBSD__)
+    int mib[4] = { CTL_KERN, KERN_PROC_ARGS, (int)pid, KERN_PROC_PATHNAME };
+#else
     int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, (int)pid };
+#endif
     char path[PATH_MAX];
     size_t length = sizeof(path);
     if (sysctl(mib, 4, path, &length, NULL, 0) == 0 && length > 1) {

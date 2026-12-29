@@ -30,6 +30,15 @@ NSString *MBProcessName(pid_t pid)
             fclose(file);
         }
         name[strcspn(name, "\n")] = 0;
+#elif defined(__NetBSD__)
+        /* NetBSD lists processes through KERN_PROC2 and kinfo_proc2. */
+        struct kinfo_proc2 kp;
+        size_t len = sizeof(kp);
+        int mib[6] = { CTL_KERN, KERN_PROC2, KERN_PROC_PID, (int)pid,
+                       (int)sizeof(kp), 1 };
+        if (sysctl(mib, 6, &kp, &len, NULL, 0) == 0 && len > 0) {
+            strlcpy(name, kp.p_comm, sizeof(name));
+        }
 #else
         int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int)pid };
         struct kinfo_proc kp;

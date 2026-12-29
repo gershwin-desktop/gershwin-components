@@ -112,6 +112,9 @@ endif
 ifeq ($(UNAME_S),NextBSD)
 ADDITIONAL_GUI_LIBS += -lintl
 endif
+ifeq ($(UNAME_S),NetBSD)
+ADDITIONAL_GUI_LIBS += -lintl
+endif
 ifeq ($(UNAME_S),OpenBSD)
 ADDITIONAL_GUI_LIBS += -L/usr/local/lib -lintl
 endif
@@ -122,7 +125,7 @@ Menu_OBJC_FILES += \
 	Sources/System/MBLifecycle.m \
 	Sources/System/MBTakeover.m \
 	Sources/System/MBCrashHandler.m
-ifneq ($(filter FreeBSD NextBSD OpenBSD,$(UNAME_S)),)
+ifneq ($(filter FreeBSD NextBSD NetBSD OpenBSD,$(UNAME_S)),)
 ADDITIONAL_GUI_LIBS += -lexecinfo
 endif
 

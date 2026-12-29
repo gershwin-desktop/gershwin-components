@@ -10,6 +10,11 @@
 #include <signal.h>
 #include <stdio.h>
 #include <unistd.h>
+#if defined(__NetBSD__)
+#include <sys/param.h>
+#include <sys/sysctl.h>
+#include <sys/proc.h>
+#endif
 #if defined(__FreeBSD__)
 #include <sys/param.h>
 #include <sys/sysctl.h>
@@ -43,6 +48,14 @@ static BOOL ProcessIsZombie(pid_t pid)
     size_t len = sizeof(kp);
     if (sysctl(mib, 4, &kp, &len, NULL, 0) == 0 && len == sizeof(kp)) {
         return kp.ki_stat == SZOMB;
+    }
+    return NO;
+#elif defined(__NetBSD__)
+    struct kinfo_proc2 kp;
+    size_t len = sizeof(kp);
+    int mib[6] = { CTL_KERN, KERN_PROC2, KERN_PROC_PID, (int)pid, (int)sizeof(kp), 1 };
+    if (sysctl(mib, 6, &kp, &len, NULL, 0) == 0 && len == sizeof(kp)) {
+        return kp.p_realstat == SZOMB;
     }
     return NO;
 #else
