@@ -71,16 +71,17 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/Protocol -ISources/Transport \
 	-ISources/Ports -ISources/Discovery -ISources/Daemon
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -Wall -Wextra -Wno-unused-parameter
 
-# The MIDI port layer is the ALSA sequencer, through alsa-seq-server on the
-# BSDs.  OpenBSD has no ALSA; networkmidid builds there but reports that it has
-# no port layer until the sndio one exists.
-ifeq ($(UNAME_S),OpenBSD)
+# The MIDI port layer is the ALSA sequencer, through alsa-seq-server on
+# FreeBSD.  OpenBSD and NextBSD have no ALSA; networkmidid builds there but
+# reports that it has no port layer until their own exists (sndio on OpenBSD,
+# OSS and audiod on NextBSD).
+ifneq ($(filter OpenBSD NextBSD,$(UNAME_S)),)
 ADDITIONAL_OBJCFLAGS += -DNMD_HAVE_ALSA=0
 else
 ADDITIONAL_OBJCFLAGS += -DNMD_HAVE_ALSA=1
 networkmidid_TOOL_LIBS += -lasound
 endif
-ifneq ($(filter FreeBSD NextBSD,$(UNAME_S)),)
+ifeq ($(UNAME_S),FreeBSD)
 ADDITIONAL_INCLUDE_DIRS += -I/usr/local/include
 ADDITIONAL_LIB_DIRS += -L/usr/local/lib
 endif
