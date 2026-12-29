@@ -10,7 +10,7 @@
 #import "Testing.h"
 #import "BTMenuBridge.h"
 #import "BTWindowProcess.h"
-#import "../../../Menu/GNUStepMenuIPC.h"
+#import "../../../Menu/Sources/Common/GNUStepMenuIPC.h"
 
 #include <signal.h>
 #include <sys/wait.h>

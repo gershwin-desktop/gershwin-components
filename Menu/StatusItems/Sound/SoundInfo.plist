@@ -1,0 +1,7 @@
+{
+    CFBundleIdentifier = "io.github.gershwin-desktop.statusitem.sound";
+    CFBundleName = Sound;
+    CFBundleVersion = "1.0";
+    NSPrincipalClass = SoundStatusItem;
+    GSMenuExtraPriority = 70;
+}

@@ -8,7 +8,7 @@
  * tiffpages OUT.tiff PAGE.png DPI [PAGE.png DPI ...]
  *
  * Build-time helper of Menu, never installed: joins the PNG pages that
- * svgconvert renders from one menu extra SVG into one multi-page TIFF, each
+ * svgconvert renders from one status item SVG into one multi-page TIFF, each
  * page tagged with its own resolution, so that NSImage picks the sharp bitmap
  * for GSScaleFactor 1 and 2. svgconvert only writes PNG, and the build must
  * not depend on an external image converter for this step.

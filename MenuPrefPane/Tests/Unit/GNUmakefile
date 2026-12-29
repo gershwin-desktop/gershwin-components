@@ -3,9 +3,10 @@
 # SPDX-License-Identifier: BSD-2-Clause
 
 #
-# Headless unit tests for the Menu pane: which menu extras it lists, which
-# it shows as on, and what it leaves of Menu's settings.  Build with
-# "gmake", then run ./obj/t_MenuExtrasList.
+# Headless unit tests for the Menu pane: which status items (menu bar
+# items) it lists, which it shows as on, what it leaves of Menu's settings,
+# and its strings.  Build with "gmake", then run ./obj/t_MenuExtrasList
+# here (it reads the pane's .lproj folders two levels up).
 #
 include $(GNUSTEP_MAKEFILES)/common.make
 

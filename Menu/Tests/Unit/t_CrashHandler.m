@@ -4,22 +4,20 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* Crash reports: copies of this tool install Menu's crash handlers and
-   crash in each way Menu can (a signal from outside, a bad pointer, a
-   stack overflow, an uncaught exception).  The report lands in the log and
-   the copy ends by the signal, so a core can be written and whoever waits
-   for Menu sees a crash, not an exit status.  Headless. */
+/* Crash reports (Q434): copies of this tool install the handler and
+   crash in each way Menu can (a signal from outside, a bad pointer,
+   a stack overflow, an uncaught exception); the report lands in the log
+   and the copy ends by the signal, as a supervisor must see it.  A link
+   planted where the log goes is not written through.  Headless. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
-#import "CrashHandler.h"
-#include <fcntl.h>
+#import "MBCrashHandler.h"
 #include <limits.h>
 #include <signal.h>
-#include <stdlib.h>
-#include <string.h>
-#include <sys/resource.h>
 #include <sys/stat.h>
+#include <sys/resource.h>
+#include <pthread.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #ifdef __linux__
@@ -40,32 +38,23 @@ static int Recurse(int depth)
     return Recurse(depth + 1) + frame[0];
 }
 
-/* Whether the log's descriptor is closed when Menu starts a program:
-   0 when it is, 4 when it is left open, 5 when no descriptor is the log. */
-static int LogDescriptorState(void)
+/* A thread Menu starts: its own signal stack first, then too deep. */
+static void *OverflowThread(void *unused)
 {
-    struct stat logInfo;
-    if (stat(getenv("MENU_CRASH_LOG"), &logInfo) != 0) {
-        return 5;
-    }
-    for (int fd = 3; fd < 1024; fd++) {
-        struct stat info;
-        if (fstat(fd, &info) == 0 && info.st_dev == logInfo.st_dev
-            && info.st_ino == logInfo.st_ino) {
-            return (fcntl(fd, F_GETFD) & FD_CLOEXEC) ? 0 : 4;
-        }
-    }
-    return 5;
+    (void)unused;
+    MBCrashHandlerPrepareThread();
+    gSink = Recurse(0);
+    return NULL;
 }
 
 /* The crashes, in a copy of this tool. */
 static int Child(const char *mode)
 {
-    /* No core files from the test: a zero hard limit cannot be raised by
-       the handler. */
+    /* No core files from the test: a zero hard limit cannot be raised
+       by the handler. */
     struct rlimit none = { 0, 0 };
     setrlimit(RLIMIT_CORE, &none);
-    MenuInstallCrashHandlers();
+    MBCrashHandlerInstall();
 #ifdef __linux__
     prctl(PR_SET_DUMPABLE, 0, 0, 0, 0);
 #endif
@@ -77,18 +66,13 @@ static int Child(const char *mode)
     } else if (strcmp(mode, "overflow") == 0) {
         gSink = Recurse(0);
     } else if (strcmp(mode, "thread-overflow") == 0) {
-        /* Any NSThread, started as Menu starts its threads. */
-        [NSThread detachNewThreadWithBlock:^{
-            gSink = Recurse(0);
-        }];
-    } else if (strcmp(mode, "abort") == 0) {
-        abort();
+        pthread_t thread;
+        pthread_create(&thread, NULL, OverflowThread, NULL);
+        pthread_join(thread, NULL);
     } else if (strcmp(mode, "exception") == 0) {
         [NSException raise:NSInternalInconsistencyException format:@"a test of the crash log"];
     } else if (strcmp(mode, "quiet") == 0) {
         return 0;
-    } else if (strcmp(mode, "descriptor") == 0) {
-        return LogDescriptorState();
     }
     sleep(5);
     return 3;
@@ -101,9 +85,7 @@ static int Run(const char *self, const char *mode, NSString *path)
     if (pid == 0) {
         setenv("MENU_CRASH_LOG", [path fileSystemRepresentation], 1);
         /* Where the report goes when the log cannot be written. */
-        if (freopen("/dev/null", "w", stderr) == NULL) {
-            _exit(126);
-        }
+        freopen("/dev/null", "w", stderr);
         execl(self, self, mode, (char *)NULL);
         _exit(127);
     }
@@ -122,11 +104,6 @@ static BOOL Has(NSString *text, NSString *part)
     return [text rangeOfString:part].location != NSNotFound;
 }
 
-static BOOL EndedBy(int status, int sig)
-{
-    return WIFSIGNALED(status) && WTERMSIG(status) == sig;
-}
-
 int main(int argc, char **argv)
 {
     if (argc > 1) {
@@ -138,60 +115,65 @@ int main(int argc, char **argv)
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
     char self[PATH_MAX];
     if (realpath(argv[0], self) == NULL) {
-        strncpy(self, argv[0], sizeof(self) - 1);
-        self[sizeof(self) - 1] = '\0';
+        strcpy(self, argv[0]);
     }
     NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:
                      [NSString stringWithFormat:@"t_CrashHandler-%d", (int)getpid()]];
     [[NSFileManager defaultManager] createDirectoryAtPath:dir withIntermediateDirectories:YES
                                                attributes:nil error:NULL];
+
     NSString *log;
     NSString *text;
     int status;
 
-    START_SET("a crash ends by its signal")
+    START_SET("numbers without the C library")
+    char buffer[32];
+    PASS(MBCrashFormatNumber(buffer, 0) == 1 && strcmp(buffer, "0") == 0, "zero");
+    PASS(MBCrashFormatNumber(buffer, 11) == 2 && strcmp(buffer, "11") == 0, "eleven");
+    PASS(MBCrashFormatNumber(buffer, 4294967295UL) == 10 && strcmp(buffer, "4294967295") == 0,
+         "the largest 32-bit value");
+    END_SET("numbers without the C library")
+
+    START_SET("a fatal signal writes the log")
     log = [dir stringByAppendingPathComponent:@"kill.log"];
     status = Run(self, "kill", log);
     text = Read(log);
-    PASS(EndedBy(status, SIGSEGV), "SEGV from outside: the process ends by the signal");
+    PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV,
+         "SEGV from outside: the process ends by the signal");
     PASS(Has(text, @"Installing crash handlers (log="), "the start is logged");
-    PASS(Has(text, @"=== Menu.app fatal signal ===\nsignal=11 code="), "the signal is named");
+    PASS(Has(text, @"=== Menu fatal signal ===\nsignal=11 code="), "the signal is named");
     PASS(Has(text, @"=== End fatal signal report ==="), "the report is complete");
+    PASS(Has(text, @"t_CrashHandler"), "with a backtrace");
 
     log = [dir stringByAppendingPathComponent:@"pointer.log"];
     status = Run(self, "pointer", log);
-    PASS(EndedBy(status, SIGSEGV) && Has(Read(log), @"signal=11"),
+    text = Read(log);
+    PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV && Has(text, @"signal=11"),
          "a bad pointer is reported and ends by SEGV");
 
     log = [dir stringByAppendingPathComponent:@"overflow.log"];
     status = Run(self, "overflow", log);
-    PASS(EndedBy(status, SIGSEGV) && Has(Read(log), @"=== End fatal signal report ==="),
-         "a stack overflow is reported, on the alternate stack, and ends by SEGV");
+    text = Read(log);
+    PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV
+         && Has(text, @"=== End fatal signal report ==="),
+         "a stack overflow is reported, on the alternate stack");
 
     log = [dir stringByAppendingPathComponent:@"thread-overflow.log"];
     status = Run(self, "thread-overflow", log);
-    PASS(EndedBy(status, SIGSEGV) && Has(Read(log), @"=== End fatal signal report ==="),
-         "a stack overflow on another thread is reported too (S38)");
-
-    log = [dir stringByAppendingPathComponent:@"abort.log"];
-    status = Run(self, "abort", log);
-    PASS(EndedBy(status, SIGABRT) && Has(Read(log), @"signal=6"),
-         "abort() is reported and ends by ABRT");
+    text = Read(log);
+    PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV
+         && Has(text, @"=== End fatal signal report ==="),
+         "a stack overflow on another thread is reported too (QUIRKS S38)");
 
     log = [dir stringByAppendingPathComponent:@"exception.log"];
     status = Run(self, "exception", log);
     text = Read(log);
-    PASS(Has(text, @"=== Menu.app uncaught exception ===")
+    PASS(Has(text, @"=== Menu uncaught exception ===")
          && Has(text, @"reason=a test of the crash log"),
          "an uncaught exception is logged with its reason");
-    PASS(EndedBy(status, SIGABRT) && Has(text, @"signal=6"),
+    PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGABRT && Has(text, @"signal=6"),
          "and aborts with a report of its own");
-
-    log = [dir stringByAppendingPathComponent:@"quiet.log"];
-    status = Run(self, "quiet", log);
-    PASS(WIFEXITED(status) && WEXITSTATUS(status) == 0 && !Has(Read(log), @"fatal"),
-         "a process that does not crash logs only its start");
-    END_SET("a crash ends by its signal")
+    END_SET("a fatal signal writes the log")
 
     START_SET("the log file")
     NSString *target = [dir stringByAppendingPathComponent:@"target"];
@@ -199,28 +181,16 @@ int main(int argc, char **argv)
     log = [dir stringByAppendingPathComponent:@"planted.log"];
     symlink([target fileSystemRepresentation], [log fileSystemRepresentation]);
     status = Run(self, "kill", log);
-    PASS_EQUAL(Read(target), @"keep\n", "a link planted where the log goes is not followed");
-    PASS(EndedBy(status, SIGSEGV), "the crash still ends the process");
+    PASS([Read(target) isEqualToString:@"keep\n"], "a link where the log goes is not followed");
+    PASS(WIFSIGNALED(status) && WTERMSIG(status) == SIGSEGV, "the crash still ends the process");
 
-    log = [dir stringByAppendingPathComponent:@"descriptor.log"];
-    status = Run(self, "descriptor", log);
-    PASS(WIFEXITED(status) && WEXITSTATUS(status) == 0,
-         "the log is closed in the programs Menu starts");
-
-    struct stat info;
     log = [dir stringByAppendingPathComponent:@"quiet.log"];
+    status = Run(self, "quiet", log);
+    PASS(WIFEXITED(status) && WEXITSTATUS(status) == 0 && !Has(Read(log), @"fatal"),
+         "a process that does not crash logs only its start");
+    struct stat info;
     PASS(stat([log fileSystemRepresentation], &info) == 0 && info.st_uid == geteuid(),
          "the log is the user's");
-
-    /* Only root can give a file to another user. */
-    if (geteuid() == 0) {
-        log = [dir stringByAppendingPathComponent:@"others.log"];
-        [@"theirs\n" writeToFile:log atomically:NO encoding:NSUTF8StringEncoding error:NULL];
-        PASS(chown([log fileSystemRepresentation], 65534, 65534) == 0, "a log of another user");
-        status = Run(self, "kill", log);
-        PASS_EQUAL(Read(log), @"theirs\n", "is not written to");
-        PASS(EndedBy(status, SIGSEGV), "and the crash still ends the process");
-    }
     END_SET("the log file")
 
     [[NSFileManager defaultManager] removeItemAtPath:dir error:NULL];

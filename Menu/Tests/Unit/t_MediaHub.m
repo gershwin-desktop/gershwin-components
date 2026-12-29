@@ -4,462 +4,367 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* t_MediaHub.m - the media hub merging the two kinds of player, and the
- * Distributed Objects interface it serves.
- *
- * MPRISMediaController has its own test against a real bus
- * (t_MPRISMediaController.m); what is left to check here is the hub: that a
- * player found on the bus and the native Gershwin player end up in one list,
- * that the transport methods go to the right one, and that the same methods
- * answer a program that asks over Distributed Objects instead.
- *
- * The native player is a fake one that stands in for Player, registered
- * under a name of its own so that a Player that happens to be running in
- * this session is not mistaken for it.  Headless: no display and no sound.
- */
+/* The media hub: the pure rules (current player Q359, the list as
+   text Q360, player names Q346, odd values Q353), then live on a private
+   dbus-daemon against Tests/Clients/mpris-client (a player there before
+   the hub, one that starts later, odd values, invalidated properties,
+   refused commands and names Q345, a player that quits, a picked player
+   forgotten, no change no notification Q361, a lost bus Q350) and over
+   Distributed Objects against Tests/Clients/native-player (found on a
+   refresh, subscribed by name Q357, commands, pushed changes without a
+   poll Q356, gone when it quits, a player without subscribeWatcher:),
+   and GSMediaControl as a program sees it (the media status item on the
+   hub is t_MediaStatusItem's).
+   Every name carries the test's pid, so nothing of a running Menu is
+   touched; no sound is made. */
 
-#import <Foundation/Foundation.h>
+#import "MBTestBus.h"
+#import <AppKit/AppKit.h>
 #import "Testing.h"
+#import "MBDBus.h"
+#import "MBDOThread.h"
+#import "MBMPRIS.h"
+#import "MBMediaHub.h"
+#include <fcntl.h>
+#include <signal.h>
+#include <stdlib.h>
 
-#import "MediaHub.h"
-
-#pragma mark - A native player, standing in for Player
-
-/* What the hub asks of a native player, and what a real one answers: the
-   six commands, its name, and what it is doing. */
-@interface FakeNativePlayer : NSObject <GSMediaPlayer2>
-{
-@public
-    NSString *status;
-    NSUInteger plays, pauses, playPauses, stops, nexts, previouss;
-    NSUInteger subscriptions;
-}
-- (void)setStatus:(NSString *)newStatus;
+/* A running stand-in and what it printed so far. */
+@interface Client : NSObject
+@property (nonatomic, retain) NSTask *task;
+@property (nonatomic, retain) NSFileHandle *input;
+@property (nonatomic, assign) int fd;
+@property (nonatomic, retain) NSMutableString *output;
 @end
 
-@implementation FakeNativePlayer
-
-- (id)init
+@implementation Client
+- (void)drain
 {
-    self = [super init];
-    status = [@"Stopped" copy];
-    return self;
+    char buffer[4096];
+    ssize_t n;
+    while ((n = read(self.fd, buffer, sizeof(buffer))) > 0) {
+        [self.output appendString:[[[NSString alloc] initWithBytes:buffer length:(NSUInteger)n
+                                                          encoding:NSUTF8StringEncoding]
+                                      autorelease]];
+    }
 }
-
-- (void)dealloc
+- (BOOL)said:(NSString *)line
 {
-    [status release];
-    [super dealloc];
+    [self drain];
+    return [[self.output componentsSeparatedByString:@"\n"] containsObject:line];
 }
-
-- (void)setStatus:(NSString *)newStatus
+- (void)type:(NSString *)line
 {
-    NSString *held = [newStatus copy];
-    [status release];
-    status = held;
+    [self.input writeData:[[line stringByAppendingString:@"\n"]
+                              dataUsingEncoding:NSUTF8StringEncoding]];
 }
-
-- (void)play
-{
-    plays++;
-    [self setStatus:GSMediaPlayer2Playing];
-}
-
-- (void)pause
-{
-    pauses++;
-    [self setStatus:GSMediaPlayer2Paused];
-}
-
-- (void)playPause
-{
-    playPauses++;
-    [self setStatus:[status isEqualToString:GSMediaPlayer2Playing]
-                          ? GSMediaPlayer2Paused : GSMediaPlayer2Playing];
-}
-
-- (void)stop
-{
-    stops++;
-    [self setStatus:GSMediaPlayer2Stopped];
-}
-
-- (void)next { nexts++; }
-- (void)previous { previouss++; }
-
-- (bycopy NSString *)playbackStatus { return status; }
-- (bycopy NSString *)identity { return @"Fake Native Player"; }
-
-/* The hub only ever sends the six commands and asks the two state
-   questions, so the two pause-owner methods are answered plainly here. */
-- (BOOL)pauseForClient:(bycopy NSString *)client
-{
-    (void)client;
-    [self pause];
-    return YES;
-}
-
-- (BOOL)resumeForClient:(bycopy NSString *)client
-{
-    (void)client;
-    [self play];
-    return YES;
-}
-
-/* Counted, so the test can tell whether the hub asked this player, and not
-   only an earlier one under the same name, to push its changes. */
-- (BOOL)subscribeWatcher:(bycopy NSString *)serviceName
-{
-    (void)serviceName;
-    subscriptions++;
-    return YES;
-}
-
 @end
 
-/* Registered under a name of its own: the hub looks up whatever name it is
-   told to, and a name of its own keeps a Player that is really running from
-   being the thing under test. */
-static NSString *const kFakeNativeName = @"io.github.gershwin-desktop.mediatest.NativePlayer";
+static NSString *ClientsDir;
+static int Notifications;
 
-#pragma mark - Waiting
+@interface Counter : NSObject
+@end
 
-/* The hub answers on the main thread and looks the native player up on a
-   queue of its own, so a test waits with the run loop turning. */
-static BOOL WaitFor(NSTimeInterval seconds, BOOL (^test)(void))
+@implementation Counter
+- (void)changed:(NSNotification *)note
 {
-    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:seconds];
-    while ([deadline timeIntervalSinceNow] > 0) {
-        NSAutoreleasePool *inner = [NSAutoreleasePool new];
-        if (test()) {
-            [inner release];
-            return YES;
+    Notifications++;
+}
+@end
+
+static BOOL Wait(BOOL (^condition)(void), NSTimeInterval seconds)
+{
+    NSDate *end = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    while (!condition()) {
+        if ([end timeIntervalSinceNow] < 0) {
+            return NO;
         }
         [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
                                  beforeDate:[NSDate dateWithTimeIntervalSinceNow:0.02]];
-        [inner release];
     }
-    return test();
+    return YES;
 }
 
-/* The hub's entry for one named player, or nil.  The hub merges everything
-   it can see, so which entry is at which index depends on what else is
-   running; the name is the only thing that identifies the one under test. */
-/* The dictionary describing one named player, or nil. */
-static NSDictionary *DescribedNamed(NSString *identifier, NSArray *described)
+static Client *Start(NSString *tool, NSArray *arguments)
 {
-    NSUInteger i;
-    for (i = 0; i < [described count]; i++) {
-        NSDictionary *d = [described objectAtIndex:i];
-        if ([[d objectForKey:@"identifier"] isEqualToString:identifier]) {
-            return d;
+    Client *client = [[Client new] autorelease];
+    client.output = [NSMutableString string];
+    NSPipe *output = [NSPipe pipe];
+    NSPipe *input = [NSPipe pipe];
+    NSTask *task = [[NSTask new] autorelease];
+    [task setLaunchPath:[ClientsDir stringByAppendingPathComponent:tool]];
+    [task setArguments:arguments];
+    /* NSProcessInfo keeps the environment of the start, before the private
+       bus was set. */
+    NSMutableDictionary *environment
+        = [[[[NSProcessInfo processInfo] environment] mutableCopy] autorelease];
+    environment[@"DBUS_SESSION_BUS_ADDRESS"]
+        = [NSString stringWithUTF8String:getenv("DBUS_SESSION_BUS_ADDRESS")];
+    [task setEnvironment:environment];
+    [task setStandardOutput:output];
+    [task setStandardInput:input];
+    client.task = task;
+    client.input = [input fileHandleForWriting];
+    client.fd = [[output fileHandleForReading] fileDescriptor];
+    fcntl(client.fd, F_SETFL, fcntl(client.fd, F_GETFL) | O_NONBLOCK);
+    [[output fileHandleForReading] retain];
+    [task launch];
+    Wait(^BOOL {
+        return [client said:@"ready"];
+    }, 10);
+    return client;
+}
+
+static void Stop(Client *client)
+{
+    if ([client.task isRunning]) {
+        kill([client.task processIdentifier], SIGKILL);
+        [client.task waitUntilExit];
+    }
+}
+
+static pid_t StartBus(void)
+{
+    FILE *out = popen(MB_TEST_BUS_COMMAND, "r");
+    char address[512] = "";
+    char pidText[32] = "";
+    if (out == NULL || fgets(address, sizeof(address), out) == NULL
+        || fgets(pidText, sizeof(pidText), out) == NULL) {
+        if (out != NULL) {
+            pclose(out);
+        }
+        return 0;
+    }
+    pclose(out);
+    address[strcspn(address, "\n")] = '\0';
+    setenv("DBUS_SESSION_BUS_ADDRESS", address, 1);
+    return (pid_t)atoi(pidText);
+}
+
+static NSDictionary *Player(MBMediaHub *hub, NSString *identifier)
+{
+    for (NSDictionary *player in hub.playerList) {
+        if ([player[@"identifier"] isEqual:identifier]) {
+            return player;
         }
     }
     return nil;
 }
 
-static MediaPlayerEntry *PlayerNamed(NSString *identifier, MediaHub *hub)
+static void TestRules(void)
 {
-    NSArray *known = [hub knownPlayers];
-    NSUInteger i;
-    for (i = 0; i < [known count]; i++) {
-        MediaPlayerEntry *e = [known objectAtIndex:i];
-        if ([[e identifier] isEqualToString:identifier]) {
-            return e;
-        }
-    }
-    return nil;
+    START_SET("the rules")
+        NSDictionary *a = @{ @"identifier": @"a", @"playbackStatus": @"Paused" };
+        NSDictionary *b = @{ @"identifier": @"b", @"playbackStatus": @"Playing" };
+        NSDictionary *c = @{ @"identifier": @"c", @"playbackStatus": @"Stopped" };
+        PASS(MBMediaCurrentPlayer(@[ a, b, c ], @"c") == c, "the picked player while it runs (Q359)");
+        PASS(MBMediaCurrentPlayer(@[ a, b, c ], @"gone") == b, "else the one that plays");
+        PASS(MBMediaCurrentPlayer(@[ a, c ], nil) == a, "else the first");
+        PASS(MBMediaCurrentPlayer(@[], nil) == nil, "none without players");
+        PASS_EQUAL(MBMediaPlayersText(@[]), @"()", "no players travel as () (Q360)");
+        NSString *text = MBMediaPlayersText(@[ a, b ]);
+        id back = [NSPropertyListSerialization
+            propertyListWithData:[text dataUsingEncoding:NSUTF8StringEncoding]
+                         options:NSPropertyListImmutable format:NULL error:NULL];
+        PASS(([back isEqual:@[ a, b ]]), "the list as text reads back as the list");
+        id none = [NSPropertyListSerialization
+            propertyListWithData:[@"()" dataUsingEncoding:NSUTF8StringEncoding]
+                         options:NSPropertyListImmutable format:NULL error:NULL];
+        PASS([none isKindOfClass:[NSArray class]] && [none count] == 0, "and () as an empty list");
+
+        PASS(MBMPRISIsPlayerName(@"org.mpris.MediaPlayer2.vlc"), "a player's bus name");
+        PASS(!MBMPRISIsPlayerName(@"org.mpris.MediaPlayer2."), "the bare prefix is none (Q346)");
+        PASS(!MBMPRISIsPlayerName(@"org.mpris.MediaPlayer2"), "nor the root name");
+        PASS(!MBMPRISIsPlayerName(@"org.freedesktop.DBus") && !MBMPRISIsPlayerName(nil),
+             "nor another name");
+
+        NSDictionary *odd = MBMPRISPlayer(@"org.mpris.MediaPlayer2.odd", @{ @"Identity": @42 },
+                                          @{ @"PlaybackStatus": @[ @7, @"Playing" ],
+                                             @"Metadata": @{ @"xesam:artist": @[ @1, @2 ],
+                                                             @"xesam:title": @3 } });
+        PASS_EQUAL(odd[@"identity"], @"odd", "an odd identity names the player after its bus name");
+        PASS_EQUAL(odd[@"playbackStatus"], @"Stopped", "an odd status is Stopped (Q353)");
+        PASS([odd[@"title"] isEqual:@""] && [odd[@"artist"] isEqual:@""],
+             "odd metadata is empty");
+        NSDictionary *fine = MBMPRISPlayer(@"org.mpris.MediaPlayer2.fine", @{ @"Identity": @"Fine" },
+                                           @{ @"PlaybackStatus": @"Playing",
+                                              @"Metadata": @{ @"xesam:artist": @[ @"A", @"B" ],
+                                                              @"xesam:title": @"T" } });
+        PASS(([fine isEqual:@{ @"identifier": @"org.mpris.MediaPlayer2.fine", @"identity": @"Fine",
+                              @"playbackStatus": @"Playing", @"title": @"T", @"artist": @"A, B",
+                              @"native": @NO }]),
+             "a player as GSMediaControl lists it, the artists joined");
+        PASS_EQUAL(MBMPRISPlayer(@"org.mpris.MediaPlayer2.x", @{}, @{})[@"playbackStatus"],
+                   @"Stopped", "no status is Stopped");
+    END_SET("the rules")
 }
 
-#pragma mark - Another program of the session
-
-/* What a program that is not Menu can do with a name Media serves: calls
-   it, on a thread of its own, while the main thread turns the run loop the
-   hub serves its names in. */
-@interface RemoteProbe : NSObject
-{
-@public
-    NSString *name;
-    volatile BOOL done;
-    BOOL reached;
-    BOOL shutdownRefused;
-    BOOL answersAfter;
-}
-@end
-
-@implementation RemoteProbe
-
-- (void)probe:(id)unused
-{
-    NSAutoreleasePool *inner = [NSAutoreleasePool new];
-    @try {
-        NSDistantObject *proxy = [NSConnection rootProxyForConnectionWithRegisteredName:name
-                                                                                 host:nil];
-        [[proxy connectionForProxy] setRequestTimeout:3.0];
-        [[proxy connectionForProxy] setReplyTimeout:3.0];
-        reached = (proxy != nil);
-        if (proxy != nil) {
-            @try {
-                [(id)proxy shutdown];
-                shutdownRefused = NO;
-            } @catch (NSException *e) {
-                shutdownRefused = YES;
-            }
-            @try {
-                [(id)proxy respondsToSelector:@selector(description)];
-                answersAfter = YES;
-            } @catch (NSException *e) {
-                answersAfter = NO;
-            }
-        }
-    } @catch (NSException *e) {
-        reached = NO;
-    }
-    done = YES;
-    [inner release];
-}
-
-@end
-
-/* Calls -shutdown on `serviceName` as another program would.  Answers the
-   probe, done or not, for the caller to read. */
-static RemoteProbe *ProbeShutdown(NSString *serviceName)
-{
-    RemoteProbe *probe = [[[RemoteProbe alloc] init] autorelease];
-    probe->name = serviceName;
-    [NSThread detachNewThreadSelector:@selector(probe:) toTarget:probe withObject:nil];
-    WaitFor(10.0, ^BOOL{ return probe->done; });
-    return probe;
-}
-
-#pragma mark - The test
-
-int main(void)
+int main(int argc, char **argv)
 {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
+    ClientsDir = [[[[[NSString stringWithUTF8String:argv[0]] stringByDeletingLastPathComponent]
+                     stringByAppendingPathComponent:@"../../Clients/obj"]
+                    stringByStandardizingPath] retain];
+    TestRules();
 
-    /* The session bus is not empty and is not this test's to empty: any
-       browser running exports MPRIS, and a player on the bus is a player the
-       hub is right to find.  So nothing below may assume which player comes
-       first, or that the transport commands go to the one under test.  The
-       player is picked by name and looked up by name; what is being tested
-       is the native player and the merge, not what else happens to be
-       playing on the machine. */
-    FakeNativePlayer *player = [[FakeNativePlayer alloc] init];
-    NSConnection *connection = [[NSConnection alloc] init];
-    [connection setRootObject:player];
-    PASS([connection registerName:kFakeNativeName],
-         "the fake native player registers its name");
-
-    MediaHub *hub = [[MediaHub alloc] init];
-    [hub setNativePlayerServiceName:kFakeNativeName];
-    [hub start];
-
-    /* --- the native player is found --- */
-    PASS(WaitFor(5.0, ^BOOL{ return PlayerNamed(kFakeNativeName, hub) != nil; }),
-         "the hub finds the native player");
-
-    MediaPlayerEntry *entry = PlayerNamed(kFakeNativeName, hub);
-    if (entry != nil) {
-        PASS_EQUAL([entry identifier], kFakeNativeName,
-                   "the player is listed under the name it is registered under");
-        PASS_EQUAL([entry identity], @"Fake Native Player",
-                   "under the name it calls itself");
-        PASS([entry native], "and is marked as reached over Distributed Objects");
-        PASS_EQUAL([hub identity], @"Fake Native Player",
-                   "the DO interface names it too");
-        PASS([hub hasPlayers], "and says there is a player");
+    if (![[NSFileManager defaultManager]
+            isExecutableFileAtPath:[ClientsDir stringByAppendingPathComponent:@"mpris-client"]]) {
+        system("cd ../Clients && gmake > /dev/null 2>&1");
     }
-
-    /* --- the transport methods reach it --- */
-    PASS(WaitFor(5.0, ^BOOL{ return player->plays + player->pauses == 0; }),
-         "the fake player has not been touched yet");
-
-    /* The transport methods act on the hub's chosen player, and with another
-       player on the bus that is not necessarily this one - a browser playing
-       something is a perfectly good player to steer.  So the player under
-       test is chosen by name before anything is sent to it, which is also
-       what -usePlayer: is for. */
-    if ([hub hasPlayers]) {
-        PASS([hub usePlayer:kFakeNativeName],
-             "the native player is the one the transport methods act on");
+    pid_t bus = StartBus();
+    if (bus == 0) {
+        printf("SKIP: no dbus-daemon for the live sets\n");
+        [pool release];
+        return 0;
     }
-    if ([hub hasPlayers]) {
-        PASS([hub play], "play is accepted");
-        PASS(WaitFor(5.0, ^BOOL{ return player->plays == 1; }),
-             "and the native player really gets it");
-        PASS(WaitFor(5.0, ^BOOL{ return player->plays == 1; }),
-             "and says so through the hub a moment later");
+    NSString *nativeName = [NSString stringWithFormat:@"t_MediaHub.Player.%d", (int)getpid()];
+    NSString *controlName = [NSString stringWithFormat:@"t_MediaHub.Control.%d", (int)getpid()];
+    Counter *counter = [[Counter new] autorelease];
+    [[NSNotificationCenter defaultCenter] addObserver:counter selector:@selector(changed:)
+                                                 name:MediaHubChangedNotification object:nil];
 
-        PASS([hub playPause], "playPause is accepted");
-        PASS(WaitFor(5.0, ^BOOL{ return player->playPauses == 1; }),
-             "and reaches the player");
-        PASS(WaitFor(5.0, ^BOOL{
-            return [[hub playbackStatus] isEqualToString:GSMediaPlayer2Paused];
-        }), "the DO interface reports the state the player reached");
+    /* There before the hub (Q347). */
+    Client *first = Start(@"mpris-client", @[ @"--name", @"first", @"--identity", @"First Player",
+                                              @"--status", @"Playing", @"--title", @"A Track",
+                                              @"--artist", @"One", @"--artist", @"Two" ]);
+    MBDBus *dbus = [MBDBus sessionBus];
+    [dbus start];
+    MBMPRIS *mpris = [[[MBMPRIS alloc] initWithBus:dbus] autorelease];
+    MBDOThread *thread = [[MBDOThread alloc] init];
+    MBMediaHub *hub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:thread nativeName:nativeName];
+    [hub startServing:controlName];
+    NSString *firstName = @"org.mpris.MediaPlayer2.first";
 
-        PASS([hub next], "next is accepted");
-        PASS(WaitFor(5.0, ^BOOL{ return player->nexts == 1; }),
-             "and reaches the player");
-        PASS([hub previous], "previous is accepted");
-        PASS(WaitFor(5.0, ^BOOL{ return player->previouss == 1; }),
-             "and reaches the player");
-        PASS([hub stop], "stop is accepted");
-        PASS(WaitFor(5.0, ^BOOL{ return player->stops == 1; }),
-             "and reaches the player");
-        /* The hub's own state follows from the next poll of the player, so
-           it is a moment behind the command rather than with it - which is
-           the point of asking, not of assuming. */
-        PASS(WaitFor(5.0, ^BOOL{
-            return [[hub playbackStatus] isEqualToString:GSMediaPlayer2Stopped];
-        }), "and the hub reports the player stopped once it has asked again");
+    START_SET("MPRIS players")
+        PASS(Wait(^BOOL { return Player(hub, firstName) != nil; }, 5),
+             "a player there before the hub is found");
+        NSDictionary *player = Player(hub, firstName);
+        PASS(([player isEqual:@{ @"identifier": firstName, @"identity": @"First Player",
+                                @"playbackStatus": @"Playing", @"title": @"A Track",
+                                @"artist": @"One, Two", @"native": @NO }]),
+             "with what it plays");
+        PASS(Notifications > 0, "the change is posted");
+        PASS([hub.current[@"identifier"] isEqual:firstName], "it is the current player");
 
-        /* What the DO interface hands out: one dictionary per player, with
-           the keys the header promises.  The player under test is found by
-           name, for the same reason as above. */
-        NSArray *described = [hub players];
-        PASS([described count] == [[hub knownPlayers] count],
-             "-players describes every player the hub knows");
-        NSDictionary *mine = DescribedNamed(kFakeNativeName, described);
-        PASS(mine != nil, "and the player under test is among them");
-        if (mine != nil) {
-            NSDictionary *entry = mine;
-            PASS_EQUAL([entry objectForKey:@"identity"], @"Fake Native Player",
-                       "the description carries the identifier's player, by identity");
-            PASS_EQUAL([entry objectForKey:@"identifier"], kFakeNativeName,
-                       "carrying the identifier");
-            PASS_EQUAL([entry objectForKey:@"playbackStatus"], [hub playbackStatus],
-                       "and the state the hub reports");
-            PASS([[entry objectForKey:@"native"] boolValue],
-                 "and that it is a native player");
-            PASS([[entry objectForKey:@"title"] isKindOfClass:[NSString class]],
-                 "a description always has a title, even an empty one");
-        }
+        PASS([hub send:@"PlayPause"], "a command goes to the current player");
+        PASS(Wait(^BOOL { return [first said:@"command PlayPause"]; }, 5), "and arrives");
+        PASS(Wait(^BOOL { return [Player(hub, firstName)[@"playbackStatus"] isEqual:@"Paused"]; }, 5),
+             "its PropertiesChanged updates the list");
 
-        /* What actually goes over the wire.  A returned collection does not
-           reach a client as one on this runtime - it arrives as a proxy
-           standing in for the hub's own array, with a proxy for every
-           dictionary in it - so the list travels as a property list in a
-           string and the client reads it back.  That is the shape of the
-           whole fix, so it is checked here rather than left to the reader. */
-        NSString *onTheWire = [hub playersPropertyList];
-        PASS([onTheWire isKindOfClass:[NSString class]],
-             "the list goes over the wire as a string, not a collection");
-        id decoded = [NSPropertyListSerialization
-                         propertyListWithData:[onTheWire dataUsingEncoding:NSUTF8StringEncoding]
-                                       options:NSPropertyListImmutable
-                                        format:NULL
-                                         error:NULL];
-        PASS([decoded isKindOfClass:[NSArray class]],
-             "and it decodes to a real array, not a proxy (got %s)",
-             NSStringFromClass([decoded class]).UTF8String);
-        PASS([decoded isKindOfClass:[NSArray class]] &&
-                 [decoded count] == [described count],
-             "carrying every player, as the in-process list does");
-        if ([decoded isKindOfClass:[NSArray class]] && [decoded count] > 0) {
-            id first = [decoded objectAtIndex:0];
-            PASS([first isKindOfClass:[NSDictionary class]],
-                 "and each entry is a real dictionary, not a proxy (got %s)",
-                 NSStringFromClass([first class]).UTF8String);
-            PASS_EQUAL([first objectForKey:@"identifier"], kFakeNativeName,
-                       "with the same keys the header promises");
-        }
+        Client *odd = Start(@"mpris-client", @[ @"--name", @"odd", @"--odd" ]);
+        NSString *oddName = @"org.mpris.MediaPlayer2.odd";
+        PASS(Wait(^BOOL { return Player(hub, oddName) != nil; }, 5),
+             "a player that starts later is found by NameOwnerChanged");
+        PASS([Player(hub, oddName)[@"identity"] isEqual:@"odd"]
+             && [Player(hub, oddName)[@"playbackStatus"] isEqual:@"Stopped"],
+             "odd values do not stop it (Q353)");
 
-        /* Picking a player that is not there is refused rather than
-           silently ignored, so a client can tell. */
-        PASS(![hub usePlayer:@"org.mpris.MediaPlayer2.nosuchplayer"],
-             "picking a player that is not there is refused");
-        PASS([hub usePlayer:kFakeNativeName],
-             "picking the one that is there is accepted");
-    }
+        Client *inval = Start(@"mpris-client", @[ @"--name", @"inval", @"--invalidate" ]);
+        NSString *invalName = @"org.mpris.MediaPlayer2.inval";
+        PASS(Wait(^BOOL { return Player(hub, invalName) != nil; }, 5), "a third player");
+        [inval type:@"status Playing"];
+        PASS(Wait(^BOOL { return [Player(hub, invalName)[@"playbackStatus"] isEqual:@"Playing"]; }, 5),
+             "a property named without its value is read again");
+        PASS([hub.current[@"identifier"] isEqual:invalName], "the playing one is current");
+        PASS(([[hub.playerList valueForKey:@"identifier"]
+                 isEqual:@[ firstName, invalName, oddName ]]), "sorted by bus name");
 
-    /* --- a player that quits and starts again --- */
-    PASS(WaitFor(5.0, ^BOOL{ return player->subscriptions == 1; }),
-         "the hub asks the running player to push its changes");
+        PASS([hub usePlayer:firstName] && [hub.current[@"identifier"] isEqual:firstName],
+             "a picked player is current at once");
+        PASS(![hub usePlayer:@"org.mpris.MediaPlayer2.nosuchplayer"], "an unknown one cannot be picked");
+        PASS(![hub send:@"Raise"] && ![hub send:@"Quit"], "only the transport commands (Q345)");
+        PASS(![mpris send:@"Play" to:@"org.freedesktop.DBus"]
+             && ![mpris send:@"Play" to:@"org.mpris.MediaPlayer2."]
+             && ![mpris send:@"Play" to:@"org.mpris.MediaPlayer2.nosuchplayer"]
+             && ![mpris send:@"Play" to:nil],
+             "only to known players");
+        [hub next];
+        PASS(Wait(^BOOL { return [first said:@"command Next"]; }, 5), "the picked player gets them");
 
-    /* Player quits: its name goes, and so does its port, so the hub's next
-       call to it fails and the hub drops it. */
-    [connection registerName:nil];
-    [[connection receivePort] invalidate];
-    [connection invalidate];
-    [connection release];
-    connection = nil;
-    PASS(WaitFor(8.0, ^BOOL{ return PlayerNamed(kFakeNativeName, hub) == nil; }),
-         "a player that quit leaves the list");
+        int before = Notifications;
+        [hub refresh];
+        Wait(^BOOL { return NO; }, 0.5);
+        PASS(Notifications == before, "reading the same again posts nothing (Q361)");
 
-    /* And starts again under the same name: a new program, which has never
-       been asked to push anything, so the hub must ask it again rather than
-       remember that the one before said yes. */
-    FakeNativePlayer *restarted = [[FakeNativePlayer alloc] init];
-    NSConnection *restartedConnection = [[NSConnection alloc] init];
-    [restartedConnection setRootObject:restarted];
-    PASS([restartedConnection registerName:kFakeNativeName],
-         "the restarted player registers the same name");
-    [hub refresh];
-    PASS(WaitFor(5.0, ^BOOL{ return PlayerNamed(kFakeNativeName, hub) != nil; }),
-         "the hub finds the restarted player");
-    PASS(WaitFor(5.0, ^BOOL{ return restarted->subscriptions == 1; }),
-         "and asks it to push its changes too, instead of polling it (S20)");
+        Stop(first);
+        PASS(Wait(^BOOL { return Player(hub, firstName) == nil; }, 5), "a player that quits is gone");
+        PASS([hub.current[@"identifier"] isEqual:invalName], "and its pick is forgotten");
+        Stop(odd);
+        Stop(inval);
+        PASS(Wait(^BOOL { return [hub.playerList count] == 0; }, 5), "no players, an empty list");
+        PASS(![hub send:@"Play"] && hub.current == nil, "and nothing to send to");
+    END_SET("MPRIS players")
 
-    /* --- what another program may ask of the hub --- */
-    RemoteProbe *service = ProbeShutdown(GSMediaControlServiceName);
-    PASS(service->done && service->reached, "another program reaches the hub's name");
-    PASS(service->shutdownRefused,
-         "but cannot stop the hub through it: only the media interface is served (S23)");
-    PASS(service->answersAfter, "and the name still answers afterwards");
+    START_SET("the native player")
+        Client *native = Start(@"native-player", @[ @"-serviceName", nativeName, @"-identity",
+                                                    @"Native Stand-in", @"-status", @"Paused" ]);
+        /* As Player asks when it starts. */
+        [hub refresh];
+        PASS(Wait(^BOOL { return Player(hub, nativeName) != nil; }, 5), "found on a refresh");
+        PASS(([Player(hub, nativeName) isEqual:@{ @"identifier": nativeName,
+                                                 @"identity": @"Native Stand-in",
+                                                 @"playbackStatus": @"Paused", @"title": @"",
+                                                 @"artist": @"", @"native": @YES }]),
+             "as a native player");
+        PASS(Wait(^BOOL { return [native said:[@"subscribed " stringByAppendingString:controlName]]; },
+                  5), "told to push its changes to the service's name (Q357)");
+        PASS([hub play], "play goes to it");
+        PASS(Wait(^BOOL { return [native said:@"command play"]; }, 5), "and arrives over DO");
+        PASS(Wait(^BOOL { return [Player(hub, nativeName)[@"playbackStatus"] isEqual:@"Playing"]; },
+                  5), "its push updates the list");
+        [native type:@"status Stopped"];
+        PASS(Wait(^BOOL { return [Player(hub, nativeName)[@"playbackStatus"] isEqual:@"Stopped"]; },
+                  5), "a change of its own arrives without a poll (Q356)");
 
-    NSString *watcherName = [NSString stringWithFormat:@"%@.Watcher.%d",
-                             GSMediaControlServiceName, (int)getpid()];
-    RemoteProbe *watcher = ProbeShutdown(watcherName);
-    PASS(watcher->done && watcher->reached, "another program reaches the hub's watcher name");
-    PASS(watcher->shutdownRefused,
-         "but cannot stop the hub through that either: it takes state changes only");
+        NSDistantObject *proxy = [NSConnection rootProxyForConnectionWithRegisteredName:controlName
+                                                                                   host:nil];
+        [proxy setProtocolForProxy:@protocol(GSMediaControl)];
+        [[proxy connectionForProxy] setReplyTimeout:2];
+        [[proxy connectionForProxy] setRequestTimeout:2];
+        id<GSMediaControl> control = (id<GSMediaControl>)proxy;
+        PASS(control != nil && [control hasPlayers], "GSMediaControl answers a program");
+        NSArray *listed = GSMediaControlPlayers(control);
+        PASS([listed isKindOfClass:[NSArray class]] && [listed count] == 1
+             && [[listed[0] objectForKey:@"identifier"] isEqual:nativeName]
+             && [[listed[0] objectForKey:@"native"] boolValue],
+             "its player list reads back as real objects");
+        PASS_EQUAL([control identity], @"Native Stand-in", "the current player's identity");
+        PASS([control next], "a command from a program");
+        PASS(Wait(^BOOL { return [native said:@"command next"]; }, 5), "reaches the player");
+        PASS(![control usePlayer:@"nobody"], "an unknown player cannot be picked over DO");
 
-    /* The hub still runs: what the player does is still found out. */
-    [restarted setStatus:GSMediaPlayer2Playing];
-    PASS(WaitFor(5.0, ^BOOL{
-        return [[PlayerNamed(kFakeNativeName, hub) playbackStatus]
-                   isEqualToString:GSMediaPlayer2Playing];
-    }), "and the hub still follows the player");
+        PASS([MediaHub sharedHub] == hub, "the media status item finds the hub");
+        MediaPlayerEntry *entry = [hub currentPlayer];
+        PASS([entry.identity isEqual:@"Native Stand-in"] && entry.native
+             && [[hub knownPlayers] count] == 1,
+             "with its players as entries");
 
-    /* --- with no player at all --- */
-    [hub shutdown];
-    [restartedConnection registerName:nil];
-    [[restartedConnection receivePort] invalidate];
-    [restartedConnection invalidate];
-    [restartedConnection release];
-    [restarted release];
+        Stop(native);
+        PASS(Wait(^BOOL { return Player(hub, nativeName) == nil; }, 5),
+             "a native player that quits is gone (its connection died)");
 
-    /* A hub with nothing to steer answers NO rather than raising, which is
-       what a program with no media playing will ask it. */
-    MediaHub *empty = [[MediaHub alloc] init];
-    [empty setNativePlayerServiceName:@"io.github.gershwin-desktop.mediatest.NoSuchPlayer"];
-    [empty start];
-    PASS(WaitFor(3.0, ^BOOL{ return ![empty hasPlayers]; }),
-         "a hub with no player behind it reports no players");
-    PASS(![empty playPause], "and refuses the transport commands");
-    PASS(![empty play], "all of them");
-    PASS(![empty stop], "every one");
-    PASS_EQUAL([empty playbackStatus], GSMediaPlayer2Stopped,
-               "reporting Stopped rather than raising");
-    PASS_EQUAL([empty identity], @"",
-               "and no name");
-    PASS([[empty players] count] == 0, "and no players to list");
-    /* An empty list still has to cross the wire as something a client can
-       read, rather than as nothing at all. */
-    NSString *emptyOnTheWire = [empty playersPropertyList];
-    id emptyDecoded = [NSPropertyListSerialization
-                          propertyListWithData:[emptyOnTheWire dataUsingEncoding:NSUTF8StringEncoding]
-                                        options:NSPropertyListImmutable
-                                         format:NULL
-                                          error:NULL];
-    PASS([emptyDecoded isKindOfClass:[NSArray class]] &&
-             [emptyDecoded count] == 0,
-         "and an empty list still decodes to an empty array, not to nothing");
-    [empty shutdown];
+        Client *old = Start(@"native-player", @[ @"-serviceName", nativeName, @"-old", @"YES" ]);
+        [hub refresh];
+        PASS(Wait(^BOOL { return Player(hub, nativeName) != nil; }, 5),
+             "a player without subscribeWatcher: is found");
+        PASS([hub stop], "and steered");
+        PASS(Wait(^BOOL { return [old said:@"command stop"]; }, 5), "without raising");
+        PASS(![old said:[@"subscribed " stringByAppendingString:controlName]],
+             "and is not asked to subscribe");
+        Stop(old);
+        PASS(Wait(^BOOL { return Player(hub, nativeName) == nil; }, 5), "gone again");
+    END_SET("the native player")
 
-    [hub release];
-    [player release];
+    START_SET("a lost bus")
+        Client *last = Start(@"mpris-client", @[ @"--name", @"last" ]);
+        PASS(Wait(^BOOL { return [hub.playerList count] == 1; }, 5), "a player");
+        kill(bus, SIGTERM);
+        PASS(Wait(^BOOL { return [hub.playerList count] == 0; }, 5),
+             "a lost bus empties the list (Q350)");
+        Stop(last);
+    END_SET("a lost bus")
+
     [pool release];
     return 0;
 }

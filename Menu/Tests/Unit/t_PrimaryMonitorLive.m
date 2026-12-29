@@ -13,7 +13,7 @@
  */
 #import <Foundation/Foundation.h>
 #import "Testing.h"
-#import "../../PrimaryMonitor.h"
+#import "PrimaryMonitor.h"
 #include <stdlib.h>
 
 static NSString * const kSuiteName = @"PrimaryMonitor against a live X server";

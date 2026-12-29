@@ -36,7 +36,7 @@ custom methods.
 ## 2. Menu bridge (`BTMenuBridge`)
 
 The bridge uses Distributed Objects in both directions. Its partner is Menu,
-which owns the protocol in `Menu/GNUStepMenuIPC.h`. The freedesktop
+which owns the protocol in `Menu/Sources/Common/GNUStepMenuIPC.h`. The freedesktop
 Application interface does not cover menus, so these calls stay as they are
 unless Menu's protocol changes. A standard alternative, `com.canonical.dbusmenu`,
 exists, but it would be a change to Menu, not to the Launcher, and is not

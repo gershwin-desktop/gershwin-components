@@ -23,7 +23,7 @@ to the SYSTEM domain unless noted.
   must be `sudo rm -rf` before a clean rebuild.
 - Never install to LOCAL; after installing verify nothing of ours landed in
   `/Local`. Menu must go to SYSTEM (`Menu/GNUmakefile` hardcodes
-  `INSTALL_APPS_DIR=/System/Library/CoreServices/Applications`).
+  `Menu_INSTALL_DIR=/System/Library/CoreServices/Applications`).
   The apps and libraries Build compiles from its catalog are the exception:
   Build installs them system-wide into LOCAL (`/Local`), passing
   `GNUSTEP_INSTALLATION_DOMAIN=LOCAL` to every install.
@@ -31,11 +31,21 @@ to the SYSTEM domain unless noted.
 ## Repository layout
 
 - Flat: each top-level dir is a component (app, pref pane, bundle, or tool).
+- `Menu/` is Menu.app, the desktop's menu bar: `ARCHITECTURE.md` describes
+  its parts, `PROTOCOLS.md` the ways programs hand it their menus,
+  `STATUS-ITEMS.md` the status items and `QUIRKS.md` the special cases the
+  source comments cite by id (Q001...). `Sources/` holds the application,
+  `Sources/Common` the files other components compile or link too
+  (`GNUStepMenuIPC.h` for Bottler and the toolkit modules, the backlight
+  backends for `Libraries/BacklightBackend`, `PrimaryMonitor` kept the same
+  as gershwin-workspace's copy), `StatusItems/` the status item bundles,
+  `ToolkitModules/` the modules below, `Resources/Icons` the status item
+  icons and `Tools/tiffpages` the helper that renders them.
 - `Libraries/` holds shared backends (`SoundBackend`, `NetworkBackend`) that
   `Menu`, `Network`, `Sound`, `Whisper` link against.
 - `Libraries/BluetoothBackend/` packages the Bluetooth pane's backends
   (sources stay in `Bluetooth/`) as libBluetoothBackend, linked by the pane
-  and by Menu's Bluetooth extra.
+  and by Menu's Bluetooth status item.
 - `Libraries/CatalogTaskUI/` holds what an application that installs programs
   from a list needs, linked by `Build`: the list cell (`BWListCell`, for
   entries that adopt `BWListEntry`), the filter field whose arrow keys lead
@@ -173,17 +183,15 @@ to the SYSTEM domain unless noted.
 
 ## Target file pitfalls
 
-- `Menu/GNUmakefile` is generated from `Menu/GNUmakefile.in` (only diff is
-  `@DBUS_LIBS@` vs `-ldbus-1`). When changing Menu's build config, edit **both**
-  `GNUmakefile.in` and the committed `GNUmakefile` so they stay in sync.
 - Cross-platform blocks fall back on `UNAME_S` (Linux/FreeBSD/NextBSD/OpenBSD).
   Keep every platform's branch working; CI builds FreeBSD, Arch, Debian, OpenBSD.
-- Menu icons: edit the `.svg` sources in `Menu/Resources/Icons` (listed in
-  `MENU_ICONS` of the GNUmakefile). The build renders each into a two-page TIFF
-  (18 px at 72 dpi, 36 px at 144 dpi) in `obj/Icons` with `svgconvert` and
-  Menu's own build-time helper `Tools/tiffpages`; no rasters are committed and
-  no ImageMagick is needed, only an installed `svgconvert`.
-  `Menu/Tests/check-icons.sh` checks the rendered TIFFs after `gmake`.
+- Menu icons: edit the `.svg` sources in `Menu/Resources/Icons` (named in
+  `ICONS` of each status item's GNUmakefile in `Menu/StatusItems`).
+  The build renders each into a two-page TIFF (18 px at 72 dpi, 36 px at
+  144 dpi) in the item's `obj/Icons` with `svgconvert` and the build-time
+  helper `Menu/Tools/tiffpages` (`StatusItems/Shared/Shared.make`); no
+  rasters are committed and no ImageMagick is needed, only an installed
+  `svgconvert`.
 - AppGarden glyphs: edit the `.svg` sources, then run `gmake icons` in
   AppGarden to regenerate the committed `.tiff` files (svgconvert renders the
   pages, ImageMagick assembles the TIFF, on a developer machine only). The
@@ -196,7 +204,7 @@ to the SYSTEM domain unless noted.
 
 - Components occasionally include bare test tools: `make_gorm/Tests/` uses
   `TEST_TOOL_NAME` + `test-tool.make`; `ICNSImageRep/test/` has `test_icns.m`;
-  `Menu/` has `test.sh` / `test-menu-integration.sh`; `Assistants/BackupAssistant/`
+  `Assistants/BackupAssistant/`
   has shell+ObjC test tools. Inspect the component's `GNUmakefile` for the exact tool.
 - `svgconvert/`: `gmake check` builds a C++ unit test tool (argument
   parsing, output sizes as ImageMagick 7 computes them) and a PNG reader,
@@ -408,10 +416,11 @@ to the SYSTEM domain unless noted.
   Xvfb also that they reach the display's gamma table and Revert
   straightens it): `gmake`, then run `./obj/t_*`; without lcms2 they only
   say SKIP. Profiles are loaded with lcms2 and XRandR, never with xcalib.
-- `MenuPrefPane/Tests/Unit/`: `t_MenuExtrasList` (the installed menu
-  extras and their order, which are ticked, an empty saved list meaning
-  none as in Menu, only the pane's keys changed in Menu's domain): `gmake`,
-  then `./obj/t_MenuExtrasList`, headless.
+- `MenuPrefPane/Tests/Unit/`: `t_MenuExtrasList` (the installed status
+  items, the Menu Bar Items, and their order, which are ticked by their
+  `StatusItem Visible` keys, only the one key changed in Menu's domain,
+  the pane's strings in English, German and Japanese): `gmake`, then
+  `./obj/t_MenuExtrasList`, headless.
 - `appwrap/Tests/Unit/`: `t_DesktopEntry` (desktop entries, CR LF ones too,
   file names, Exec field codes; headless) and `t_BundleWriter` (the bundle
   for a command or a desktop entry, its launcher run, Info.plist and the
@@ -450,12 +459,16 @@ to the SYSTEM domain unless noted.
   `t_GSShortcutActions` for the action names the list shows) and
   `BootEnvironments/Tests/` (`t_BEBectlList`, reading `bectl list -H`):
   `gmake`, then run `./obj/t_*`, headless.
-- `Menu/Tests/Unit/`: ObjectTesting tools with a hand-written `GNUmakefile`:
-  `gmake`, then run each `./obj/t_*` (the GUI ones with `DISPLAY` set to a
-  private Xvfb). Never run `gnustep-tests` there: it overwrites that
-  `GNUmakefile` with a generated one, and most tools then fail to build.
-  `t_DBusSubmenuAboutToShow` opens real menus against a stand-in program
-  that fills and renumbers them as Firefox does (needs `DISPLAY`).
+- `Menu/Tests/Unit/`: ObjectTesting tools with a hand-written `GNUmakefile`
+  for Menu, its status items and what they use of Energy, Network and
+  Sound: `gmake -j1`, then run each `./obj/t_*` (the GUI ones with
+  `DISPLAY` set to a private Xvfb). Never run `gnustep-tests` there: it
+  overwrites that `GNUmakefile` with a generated one, and most tools then
+  fail to build. `Menu/Tests/ci-build.sh` builds Menu and all its test
+  tools as CI does and fails on any warning; `Menu/Tests/AB` runs
+  scenarios against an installed Menu in a private session
+  (`sh ab.sh run`), `Menu/Tests/Perf` measures one (`perf.sh`) against
+  `baseline.json`.
 - `Tests/run-unit.sh` runs every listed unit suite (`SUITES` in the
   script) the way CI does after `make components`: tracked makefiles with
   GNU make, the others with `gnustep-tests`, GUI suites on a private Xvfb

@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* Reading the Menu Items folder: what is listed, in which order, under
+/* The Menu Items folder the system menu lists (Q444, Q446), read by
+   MenuItemsFolder: what is listed, in which order, under
    which names, which entries become submenus, and making the folder.
    Works in a folder of its own under the temporary directory, so the
    user's own folder is never touched. */
@@ -95,7 +96,7 @@ int main(void)
   Make(@"Menu Items/.hidden", NO);
   Make(@"Menu Items/Track 10", NO);
   Make(@"Menu Items/Track 9", NO);
-  Make(@"Menu Items/apple pie", NO);
+  Make(@"Menu Items/almond pie", NO);
   Make(@"Target", YES);
   Make(@"Target/inside.txt", NO);
   [fm createSymbolicLinkAtPath: [folder stringByAppendingPathComponent: @"Disk"]
@@ -109,7 +110,7 @@ int main(void)
 
   START_SET("entries")
     PASS_EQUAL(Titles(entries),
-               (@[@"apple pie", @"Calculator", @"Disk", @"notes.txt",
+               (@[@"almond pie", @"Calculator", @"Disk", @"notes.txt",
                   @"Projects", @"Track 9", @"Track 10"]),
                "sorted without regard to case and with numbers counted, "
                "hidden files and a broken link left out");
