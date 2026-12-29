@@ -1,7 +1,9 @@
-# Which source of the old Menu serves each real program (R0.6)
+# Which source of Menu serves each real program
 
-Measured by `rewrite/Menu/Tests/AB/real/protocols.sh` with the Menu at
-`/tmp/wa/gc/Menu/Menu.app/Menu`, 2 runs, on 2026-12-16. Every program was started
+Measured by `Tests/AB/real/protocols.sh` (`sh real/protocols.sh [BINARY
+[OUT.md]]` in `Tests/AB` writes this file again), 2 runs, on 2026-12-16,
+with the Menu built before the sources of `Menu/Sources`; the measurement
+has not been repeated with the current Menu yet. Every program was started
 in a private session of its own (dummy X server, window manager, D-Bus,
 one Menu), once with the toolkit module environment of a desktop session
 (`GTK_MODULES=gtk-appmenu-do`, `QT_QPA_PLATFORMTHEME=gad` and the
@@ -10,7 +12,7 @@ paths) and once without, and its window was brought forward.
 - Source: what the inspector names for the program's menus on the bar:
   `gnustep` (a GNUstep program over Distributed Objects, through
   GershwinBehaviors), `toolkitModule` (a GTK or Qt program through the
-  toolkit modules: the same importer, a menu marked complete),
+  toolkit modules, over the same protocol),
   `dbusmenu` (com.canonical.dbusmenu), `gtkMenus` (org.gtk.Menus);
   `none` when only Menu's own menus are shown (its added application
   menu).
@@ -69,7 +71,8 @@ Top-level menus after the system menu, each with its source.
 ## Findings
 
 - org.gtk.Menus served no program in any run, with or without the
-  toolkit modules.  Found since: LibreOffice exports its menus only this
-  way, and so do GTK programs with a menu bar in a sandbox (Flatpak),
-  where no toolkit module reaches.
+  toolkit modules.  Programs that use it were found later: LibreOffice
+  exports its menus only this way, and so do GTK programs with a menu bar
+  in a sandbox (Flatpak), where no toolkit module reaches; Menu's GMenu
+  source serves them (ARCHITECTURE.md section 4).
 - The 2 runs agree on the source and the bar state of every row.

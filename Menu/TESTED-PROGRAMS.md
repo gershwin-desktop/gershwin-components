@@ -40,7 +40,7 @@ Do not repeat them here. Keep the rows sorted by name; a new test of a program r
 | jEdit | 5.5.0 | Java Swing | - | the menus are in the menu bar; whether the bar stays is not recorded | 2026-12-23 |
 | Kate (Flatpak) | - | Qt | - | hands its menus over by D-Bus; whether the bar stays is not recorded | 2026-12-23 |
 | KCalc (Flatpak) | - | Qt | - | as Kate | 2026-12-23 |
-| LibreOffice Writer | 26.8.3 | own, GTK 3 | Yes | check marks can be late in Menu, not in MenuNext | 2026-12-23 |
+| LibreOffice Writer | 26.8.3 | own, GTK 3 | Yes | check marks are right; they could be late with the Menu built before the current sources | 2026-12-23 |
 | NEdit | 5.7 | Motif | No | draws its own menu bar; no module for Motif | 2026-12-22 |
 | OBS Studio (Flatpak) | - | Qt | No | the package may not talk to the menu registrar; the user can grant it | 2026-12-23 |
 | Obsidian (Flatpak) | - | Electron | No | as OBS Studio | 2026-12-23 |

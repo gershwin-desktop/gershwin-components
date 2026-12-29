@@ -91,9 +91,9 @@ out items.
   their refreshes stop) while their saved visibility stays.
 - **What `autosaveName` stores:** visibility and the position among the
   items, in Menu's defaults domain under
-  `StatusItem Visible <name>` and `StatusItem Position <name>`. The keys of
-  the current menu extras (`GSMenuExtraEnabled`, `GSMenuExtraOrder`) are
-  read once and written under these.
+  `StatusItem Visible <name>` and `StatusItem Position <name>`. The keys
+  the menu extras were kept under before (`GSMenuExtraEnabled`,
+  `GSMenuExtraOrder`) are read once and written under these (Q368).
 - **Automatic name:** `Item-<n>` with n counting the program's items in
   creation order, so a program that makes its items in the same order keeps
   their places without naming them.
