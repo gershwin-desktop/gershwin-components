@@ -1,13 +1,15 @@
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 # Top-level GNUmakefile for Assistants
 # 1. Builds AssistantFramework (without installing)
-# 2. Builds each subfolder that has a GNUmakefile and no .DISABLED
+# 2. Builds each subfolder that has a GNUmakefile and no .DISABLED, nor a
+#    .DISABLED.<system> for this system (as uname -s prints it)
 # 3. Install phase handles actual installation
 # Error codes are propagated (no || true).
 
 SUBDIRS := $(sort $(shell for d in *; do \
 	[ -d "$${d}" ] && [ "$${d}" != "AssistantFramework" ] && \
 	! [ -f "$${d}/.DISABLED" ] && \
+	! [ -f "$${d}/.DISABLED.$$(uname -s)" ] && \
 	[ -f "$${d}/GNUmakefile" ] && echo "$${d}"; \
 	done))
 
