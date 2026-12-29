@@ -193,6 +193,13 @@ INTL_LIBS =
 ifeq ($(findstring BSD,$(shell uname -s)),BSD)
 INTL_LIBS = -L/usr/local/lib -lintl
 endif
+# NextBSD has no libintl unless one was installed; MBDBusShortcut.m then
+# builds without it.
+ifeq ($(shell uname -s),NextBSD)
+ifeq ($(wildcard /usr/include/libintl.h /usr/local/include/libintl.h),)
+INTL_LIBS =
+endif
+endif
 $(SRC)/DBus/MBDBus.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/DBus/MBDBusShortcut.m_FILE_FLAGS += $(ARCFLAGS)
 $(SRC)/DBus/MBDBusMenuLayout.m_FILE_FLAGS += $(ARCFLAGS)
