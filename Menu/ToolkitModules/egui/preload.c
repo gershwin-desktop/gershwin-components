@@ -308,6 +308,9 @@ static int user_wants_server(int argc, char **argv, const char *port_variable)
   return 0;
 }
 
+/* egui/dialogs.c */
+void gad_egui_take_file_dialogs(void);
+
 __attribute__((constructor)) static void preload(int argc, char **argv)
 {
   const char *program = NULL, *own_token = NULL;
@@ -328,6 +331,7 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
     {
       return;
     }
+  gad_egui_take_file_dialogs();
   variable(port_variable, sizeof port_variable, program, "_CONTROL_PORT");
   variable(token_variable, sizeof token_variable, program, "_CONTROL_TOKEN_FILE");
   if (user_wants_server(argc, argv, port_variable))

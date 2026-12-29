@@ -8,13 +8,22 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <stddef.h>
+#include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
 
 /* The processes without which the desktop is gone: the menu bar, the
- * desktop and file manager that launches applications, and the window
- * manager.  Everything else can be restarted or reopened by the user. */
-static const char *const coreApps[] = { "Menu", "Workspace", "WindowManager" };
+ * workspace application (the desktop and file manager that launches
+ * applications, see GSSessionWorkspaceApp) and the window manager.
+ * Everything else can be restarted or reopened by the user. */
+static const char *const coreApps[] = { "Menu", "WindowManager" };
+
+const char *GSSessionWorkspaceApp(void)
+{
+  const char *name = getenv("GERSHWIN_WORKSPACE_APP");
+
+  return (name != NULL && *name != '\0') ? name : "Workspace";
+}
 
 int GSSessionIsCoreApp(const char *name)
 {
@@ -28,6 +37,10 @@ int GSSessionIsCoreApp(const char *name)
   /* Gershwin.sh passes bare names, but a flavor may pass a path. */
   base = strrchr(name, '/');
   base = (base != NULL) ? base + 1 : name;
+  if (strcmp(base, GSSessionWorkspaceApp()) == 0)
+    {
+      return 1;
+    }
   for (i = 0; i < sizeof(coreApps) / sizeof(coreApps[0]); i++)
     {
       if (strcmp(base, coreApps[i]) == 0)

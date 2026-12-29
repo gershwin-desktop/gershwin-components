@@ -1727,5 +1727,43 @@
 		<key>IconURL</key>
 		<string>https://raw.githubusercontent.com/gcasa/Yoomp/main/Resources/Yoomp.png</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Blue</string>
+		<key>GitURL</key>
+		<string>https://github.com/gershwin-desktop/gershwin-blue</string>
+		<key>Description</key>
+		<string>Run programs for earlier PowerPC and 68k desktop systems beside native ones</string>
+		<key>Category</key>
+		<string>System</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Interim</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/Interim.app</string>
+		<key>Description</key>
+		<string>Use the Xerox Alto, the first computer with a desktop and a mouse, and its original programs</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/Interim.app/dev/Icons/Interim.png</string>
+		<key>Submodules</key>
+		<true/>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Dictate</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/Dictate</string>
+		<key>Description</key>
+		<string>Speak, and your words appear as text, recognized right on your computer in 92 languages</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/Dictate/main/Screenshots/Icon.png</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/probonopd/Dictate/main/Screenshots/Dictate.png</string>
+	</dict>
 </array>
 </plist>

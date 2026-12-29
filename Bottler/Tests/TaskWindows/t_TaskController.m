@@ -202,6 +202,22 @@ int main(void)
         PASS(endedWith(nil, NO), "canceled again");
     END_SET("software for all Windows programs")
 
+    START_SET("the folder of a program")
+        for (NSNumber *button in @[@(BTAnswerDefault), @(BTAnswerOther), @(BTAnswerCancel)]) {
+            __block BTFolderAnswer answer = BTFolderAnswerCancel;
+            controller = started(^NSString *(BTStandInTask *aTask, NSError **error) {
+                BTProgramNeighbors *neighbors = [[[BTProgramNeighbors alloc] init] autorelease];
+                [neighbors setValue:@"/Downloads/Gain" forKey:@"folder"];
+                answer = [[aTask delegate] task:aTask askForFolder:neighbors];
+                return canceledIn(error);
+            });
+            PASS(openQuestion(controller, @"Use the whole folder \"Gain\"?") != nil, "is asked about");
+            press(controller, [button integerValue]);
+            PASS(endedWith(nil, NO) && answer == ([button integerValue] == BTAnswerDefault ? BTFolderAnswerWhole
+                 : [button integerValue] == BTAnswerOther ? BTFolderAnswerOnlyFile : BTFolderAnswerCancel), "each button is its answer");
+        }
+    END_SET("the folder of a program")
+
     START_SET("required parts")
         BTStandInScript script = ^NSString *(BTStandInTask *aTask, NSError **error) {
             [[aTask delegate] task:aTask didBegin:@"Looking at what was installed..."];

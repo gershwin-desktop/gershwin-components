@@ -13,6 +13,7 @@ static NSString * const BTVersionsKey = @"VersionListSHA256";
 static NSString * const BTTextKey = @"Description";
 static NSString * const BTLicenseKey = @"License";
 static NSString * const BTRepositoriesKey = @"Repositories";
+static NSString * const BTDetailsKey = @"Details";
 static NSString * const BTIconURLKey = @"IconURL";
 static NSString * const BTIconSHA256Key = @"IconSHA256";
 
@@ -37,6 +38,15 @@ static BOOL IsRecord(id record)
     }
     for (NSString *key in @[BTTextKey, BTLicenseKey, BTIconURLKey, BTIconSHA256Key]) {
         if (![[record objectForKey:key] isKindOfClass:[NSString class]]) {
+            return NO;
+        }
+    }
+    NSDictionary *details = [record objectForKey:BTDetailsKey];
+    if (![details isKindOfClass:[NSDictionary class]]) {
+        return NO;
+    }
+    for (NSString *key in details) {
+        if (![[details objectForKey:key] isKindOfClass:[NSString class]]) {
             return NO;
         }
     }
@@ -116,6 +126,11 @@ static BOOL IsRecord(id record)
     return [self textForKey:BTLicenseKey ofEntry:entry];
 }
 
+- (NSDictionary *)detailsForEntry:(BTCatalogEntry *)entry
+{
+    return [[self recordForEntry:entry] objectForKey:BTDetailsKey];
+}
+
 - (NSArray *)repositoriesForEntry:(BTCatalogEntry *)entry
 {
     return [[self recordForEntry:entry] objectForKey:BTRepositoriesKey];
@@ -191,6 +206,18 @@ static BOOL IsRecord(id record)
     }
 }
 
+- (NSDictionary *)detailsOfManifest:(BTManifest *)manifest
+{
+    NSMutableDictionary *details = [NSMutableDictionary dictionary];
+    for (NSString *key in @[@"Publisher", @"Description", @"PublisherUrl", @"PackageUrl", @"ReleaseNotesUrl",
+                            @"PublisherSupportUrl", @"PrivacyUrl", @"LicenseUrl"]) {
+        [details setValue:[manifest textForKey:key language:_language] forKey:key];
+    }
+    [details setValue:[manifest version] forKey:@"PackageVersion"];
+    [details setValue:[[manifest bestInstallerForLanguage:_language] releaseDate] forKey:@"ReleaseDate"];
+    return details;
+}
+
 - (void)fetchEntry:(BTCatalogEntry *)entry
 {
     BTManifest *manifest = [_store manifestForEntry:entry error:NULL];
@@ -206,6 +233,7 @@ static BOOL IsRecord(id record)
             OneLine([manifest textForKey:@"ShortDescription" language:_language] ?: @""), BTTextKey,
             OneLine([manifest license] ?: @""), BTLicenseKey,
             [BTNativePrograms repositoriesOfManifest:manifest], BTRepositoriesKey,
+            [self detailsOfManifest:manifest], BTDetailsKey,
             iconURLString, BTIconURLKey, iconSHA256, BTIconSHA256Key, nil];
         [_programs setObject:record forKey:[entry identifier]];
         _isChanged = YES;

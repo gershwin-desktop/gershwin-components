@@ -18,6 +18,7 @@ static BOOL Matches(NSString *name, NSString *pattern)
 - (id)initWithFile:(NSString *)fileName architecture:(BTArchitecture)architecture
         candidates:(NSArray *)candidates verb:(NSString *)verb winget:(NSString *)winget
              title:(NSString *)title family:(NSString *)family;
+- (id)initWithFile:(NSString *)fileName download:(NSDictionary *)download title:(NSString *)title family:(NSString *)family;
 @end
 
 @implementation BTPartMatch
@@ -27,6 +28,7 @@ static BOOL Matches(NSString *name, NSString *pattern)
 @synthesize candidates = _candidates;
 @synthesize verb = _verb;
 @synthesize wingetIdentifier = _wingetIdentifier;
+@synthesize download = _download;
 @synthesize title = _title;
 @synthesize family = _family;
 @synthesize downloadSize = _downloadSize;
@@ -55,9 +57,22 @@ static BOOL Matches(NSString *name, NSString *pattern)
     [_candidates release];
     [_verb release];
     [_wingetIdentifier release];
+    [_download release];
     [_title release];
     [_family release];
     [super dealloc];
+}
+
+- (id)initWithFile:(NSString *)fileName download:(NSDictionary *)download title:(NSString *)title family:(NSString *)family
+{
+    self = [self initWithFile:fileName architecture:BTArchitectureX86 candidates:[NSArray array] verb:nil
+                       winget:nil title:title family:family];
+    if (self != nil)
+    {
+        _download = [download copy];
+        _downloadSize = [[download objectForKey:@"Size"] longLongValue];
+    }
+    return self;
 }
 
 + (instancetype)matchWithTitle:(NSString *)title winget:(NSString *)winget architecture:(BTArchitecture)architecture
@@ -87,7 +102,7 @@ static BOOL Matches(NSString *name, NSString *pattern)
 
 - (BOOL)isDecided
 {
-    return _verb != nil || _wingetIdentifier != nil;
+    return _verb != nil || _wingetIdentifier != nil || _download != nil;
 }
 
 - (BOOL)isAmbiguous
@@ -97,6 +112,10 @@ static BOOL Matches(NSString *name, NSString *pattern)
 
 - (NSString *)partIdentifier
 {
+    if (_download != nil)
+    {
+        return [@"download:" stringByAppendingString:[_download objectForKey:@"SHA256"]];
+    }
     if (_wingetIdentifier != nil)
     {
         return [@"winget:" stringByAppendingString:_wingetIdentifier];
@@ -150,13 +169,22 @@ static BOOL IsListOfStrings(id value)
     return YES;
 }
 
+static BOOL IsDownload(id value)
+{
+    return [value isKindOfClass:[NSDictionary class]]
+        && [[value objectForKey:@"URL"] isKindOfClass:[NSString class]]
+        && [[value objectForKey:@"SHA256"] isKindOfClass:[NSString class]]
+        && [[value objectForKey:@"Size"] longLongValue] > 0
+        && IsListOfStrings([value objectForKey:@"Files"]);
+}
+
 /* What is wrong with a rule, or nil. */
 static NSString *Complaint(id rule)
 {
     static NSSet *keys = nil;
     if (keys == nil)
     {
-        keys = [[NSSet alloc] initWithObjects:@"Family", @"Title", @"Files", @"Entries", @"Winget", @"Megabytes", nil];
+        keys = [[NSSet alloc] initWithObjects:@"Family", @"Title", @"Files", @"Entries", @"Winget", @"Download", @"Megabytes", nil];
     }
     if (![rule isKindOfClass:[NSDictionary class]])
     {
@@ -177,16 +205,18 @@ static NSString *Complaint(id rule)
     id files = [rule objectForKey:@"Files"];
     id entries = [rule objectForKey:@"Entries"];
     id winget = [rule objectForKey:@"Winget"];
+    id download = [rule objectForKey:@"Download"];
     if ((files != nil && !IsListOfStrings(files)) || (entries != nil && !IsListOfStrings(entries))
-        || (winget != nil && ![winget isKindOfClass:[NSDictionary class]]))
+        || (winget != nil && ![winget isKindOfClass:[NSDictionary class]])
+        || (download != nil && !IsDownload(download)))
     {
         return @"has a value of the wrong type";
     }
-    if (files == nil && entries == nil)
+    if (files == nil && entries == nil && download == nil)
     {
         return @"names neither Files nor Entries";
     }
-    if (entries == nil && winget == nil)
+    if (entries == nil && winget == nil && download == nil)
     {
         return @"names nothing to install";
     }
@@ -263,6 +293,13 @@ static BTPartVerb *PreferredVerb(NSArray *verbs, NSArray *patterns)
     for (NSDictionary *rule in _rules)
     {
         NSArray *files = [rule objectForKey:@"Files"];
+        NSDictionary *download = [rule objectForKey:@"Download"];
+        NSString *title = [[NSBundle mainBundle] localizedStringForKey:[rule objectForKey:@"Title"] value:nil table:nil];
+        if (architecture == BTArchitectureX86 && [[download objectForKey:@"Files"] containsObject:name])
+        {
+            return [[[BTPartMatch alloc] initWithFile:name download:download title:title
+                                               family:[rule objectForKey:@"Family"]] autorelease];
+        }
         BOOL covers = files == nil;
         for (NSString *pattern in files)
         {
@@ -282,7 +319,6 @@ static BTPartVerb *PreferredVerb(NSArray *verbs, NSArray *patterns)
         {
             continue;
         }
-        NSString *title = [[NSBundle mainBundle] localizedStringForKey:[rule objectForKey:@"Title"] value:nil table:nil];
         BTPartMatch *match = [[[BTPartMatch alloc] initWithFile:name architecture:architecture candidates:names
                                                            verb:[verb name] winget:winget
                                                           title:title

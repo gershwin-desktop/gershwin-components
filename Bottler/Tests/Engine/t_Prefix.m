@@ -29,6 +29,11 @@ int main(void)
          && [prefix pathForWindowsPath:@""] == nil && [prefix pathForWindowsPath:nil] == nil,
          "nothing for what does not exist");
 
+    putFile(folder, @"system.reg", @"WINE REGISTRY Version 2\n\n[System\\\\ControlSet001\\\\Control\\\\Session Manager\\\\Environment] 1\n"
+        @"\"PATH\"=str(2):\"%SystemRoot%\\\\system32;C:\\\\program files\\\\P;C:\\\\none\"\n");
+    PASS_EQUAL([prefix searchFolders], (@[[program stringByDeletingLastPathComponent]]),
+               "a folder that an installer added to the search path");
+
     NSString *document = putFile(root, @"my letter.txt", @"letter");
     NSArray *given = @[@"-GSFilePath", document, @"-autolaunch", @"YES", @"-NSHost", @"x", document,
                        @"/nonexistent", @"-GSOpenURL", @"https://example.org/", @"/S", @"-GSFilePath"];

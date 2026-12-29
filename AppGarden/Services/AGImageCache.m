@@ -199,8 +199,7 @@ static NSBitmapImageRep *AGDownscaledBitmap(NSBitmapImageRep *source,
 
 /* Decodes on the calling thread, which is always a background operation:
  * the decode is the expensive part and the main thread must never wait for
- * it. A file with zero representations is not an image, so it leaves the
- * cache - otherwise the same dead bytes would fail on every launch.
+ * it. A file with zero representations is not an image.
  *
  * A bitmap larger than maximumPixelSize is replaced by a downscaled copy:
  * the feed's icons are 512 x 512 while a card shows 96 points, and holding
@@ -235,7 +234,6 @@ static NSImage *AGDecodeImage(NSString *path, NSUInteger maximumPixelSize,
       return image;
     }
 
-  [[NSFileManager defaultManager] removeItemAtPath:path error:NULL];
   if (error != NULL)
     *error = AGImageError(AGImageCacheErrorNotAnImage,
         NSLocalizedString(@"Not an image", @""));
@@ -472,11 +470,13 @@ maximumPixelSize:(NSUInteger)maximumPixelSize reader:(AGImageReader)reader
     }
 
   NSFileManager *fm = [NSFileManager defaultManager];
-  NSString *path = [self diskPathForURL:url];
+  /* The icon of an application that is installed is there already. */
+  BOOL isLocal = [url isFileURL];
+  NSString *path = isLocal ? [url path] : [self diskPathForURL:url];
   NSImage *image = nil;
   NSError *error = nil;
 
-  if ([fm fileExistsAtPath:path])
+  if (isLocal || [fm fileExistsAtPath:path])
     {
       image = AGDecodeImage(path, maximumPixelSize, reader, &error);
     }
@@ -487,6 +487,11 @@ maximumPixelSize:(NSUInteger)maximumPixelSize reader:(AGImageReader)reader
       error = AGDownloadImage([url absoluteString], tmpPath, path);
       if (error == nil)
         image = AGDecodeImage(path, maximumPixelSize, reader, &error);
+    }
+  if (image == nil && !isLocal)
+    {
+      /* Or the same dead bytes would fail on every launch. */
+      [fm removeItemAtPath:path error:NULL];
     }
 
   /* The memory cache belongs to the main thread, and several of these run

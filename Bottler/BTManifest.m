@@ -163,6 +163,7 @@ static NSError *CheckMap(BTYAMLMap *map, NSString *kind)
 @synthesize productCode = _productCode;
 @synthesize packageDependencies = _packageDependencies;
 @synthesize successCodes = _successCodes;
+@synthesize releaseDate = _releaseDate;
 
 - (void)dealloc
 {
@@ -179,6 +180,7 @@ static NSError *CheckMap(BTYAMLMap *map, NSString *kind)
     [_packageDependencies release];
     [_successCodes release];
     [_refusedArchitectures release];
+    [_releaseDate release];
     [super dealloc];
 }
 
@@ -329,6 +331,7 @@ static NSString *SafeRelativePath(NSString *path)
     }
     _switches = [switches copy];
     _productCode = [Inherited(own, root, @"ProductCode") copy];
+    _releaseDate = [Inherited(own, root, @"ReleaseDate") copy];
 
     /* An installer's own dependencies replace those of the whole file. */
     BTYAMLMap *dependencies = Inherited(own, root, @"Dependencies");

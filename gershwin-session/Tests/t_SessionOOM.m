@@ -83,6 +83,31 @@ int main(void)
     PASS(isText(GSSessionOOMScoreAdjForApp(NULL), "0"), "NULL is not core");
   END_SET("every other app is killable as usual")
 
+  START_SET("the workspace application the session picked is core")
+    /* Gershwin.sh exports the user's choice; without it, it is Workspace. */
+    unsetenv("GERSHWIN_WORKSPACE_APP");
+    PASS(isText(GSSessionWorkspaceApp(), "Workspace"),
+      "without a choice the workspace application is Workspace");
+    PASS(!GSSessionIsCoreApp("WorkspaceNext"),
+      "another workspace application is not core unless picked");
+    setenv("GERSHWIN_WORKSPACE_APP", "WorkspaceNext", 1);
+    PASS(isText(GSSessionWorkspaceApp(), "WorkspaceNext"),
+      "the exported choice is the workspace application");
+    PASS(GSSessionIsCoreApp("WorkspaceNext"), "the picked one is core");
+    PASS(GSSessionOOMScoreAdjForApp("WorkspaceNext") == NULL,
+      "the picked one inherits the supervisor's value");
+    PASS(GSSessionIsCoreApp("/System/Library/Tools/WorkspaceNext"),
+      "a path to the picked one is core");
+    PASS(!GSSessionIsCoreApp("Workspace"),
+      "the one not picked is an ordinary app");
+    PASS(GSSessionIsCoreApp("Menu") && GSSessionIsCoreApp("WindowManager"),
+      "Menu and WindowManager stay core");
+    setenv("GERSHWIN_WORKSPACE_APP", "", 1);
+    PASS(isText(GSSessionWorkspaceApp(), "Workspace"),
+      "an empty choice means Workspace");
+    unsetenv("GERSHWIN_WORKSPACE_APP");
+  END_SET("the workspace application the session picked is core")
+
   START_SET("writing the kernel file")
     char path[64];
     int fd;

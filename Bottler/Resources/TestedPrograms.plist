@@ -399,4 +399,58 @@
         WineVersion = "11.0";
         Date = "2026-12-23";
     };
+    "7zip.7zip" = {
+        Works = "YES";
+        ProgramVersion = "26.06";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "AkelPad.AkelPad" = {
+        Works = "YES";
+        ProgramVersion = "4.9.9";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "CodeBlocks.CodeBlocks" = {
+        Works = "YES";
+        ProgramVersion = "25.03";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "alexx2000.DoubleCommander" = {
+        Works = "YES";
+        ProgramVersion = "1.2.12";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "HeidiSQL.HeidiSQL" = {
+        Works = "YES";
+        ProgramVersion = "12.23.0.7453";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "clsid2.mpc-hc" = {
+        Works = "YES";
+        ProgramVersion = "2.8.7";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "Notepad++.Notepad++" = {
+        Works = "YES";
+        ProgramVersion = "8.9.9.1";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "WinDirStat.WinDirStat" = {
+        Works = "YES";
+        ProgramVersion = "2.9.3";
+        WineVersion = "11.0";
+        Date = "2026-12-22";
+    };
+    "LeonardoZide.LeoCAD" = {
+        Works = "YES";
+        ProgramVersion = "26.09";
+        WineVersion = "11.0";
+        Date = "2026-12-23";
+    };
 }

@@ -823,18 +823,14 @@ static NSImage *AGBackArrowImage(void)
   NSString *emptyMessage;
   if ([query length] > 0 && _searchIndex != nil)
     {
-      NSArray<AGApp *> *matches = [_searchIndex appsMatchingQuery:query
-                                                       inCategory:[self currentScopeCategory]];
+      AGSearchIndex *index = _searchIndex;
       if ([_sidebar selectedSection] == AGSidebarSectionInstalled)
         {
-          NSSet *installed = [NSSet setWithArray:[_installer installedAppsFromCatalog:_catalog]];
-          NSMutableArray *filtered = [NSMutableArray array];
-          for (AGApp *app in matches)
-            if ([installed containsObject:app])
-              [filtered addObject:app];
-          matches = filtered;
+          /* Some of them are not in the catalog. */
+          index = [[AGSearchIndex alloc] initWithCatalog:
+              [[AGCatalog alloc] initWithApps:[self appsForCurrentScope] fetchDate:nil]];
         }
-      apps = matches;
+      apps = [index appsMatchingQuery:query inCategory:[self currentScopeCategory]];
       emptyMessage = [AGAppGridView emptyMessageForSearchQuery:query];
     }
   else

@@ -9,7 +9,7 @@
 #   Tk 8.6 and 9: LD_PRELOAD=$(PREFIX)/lib/libgad-tk.so
 # The egui, Java and Tk cores also need libxcb; no JDK is needed.
 
-PREFIX ?= /System/Library/Libraries/appmenu-do
+PREFIX ?= /System/Library/Libraries/MenuIntegration
 CC = clang
 GS_FLAGS := $(shell gnustep-config --objc-flags)
 GS_LIBS := $(shell gnustep-config --base-libs)
@@ -55,13 +55,18 @@ $(OBJDIR)/core/bridge.o: core/bridge.m core/gad.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wno-deprecated-declarations -Icore -c $< -o $@
 
-$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(HEADER_OBJS) $(CORE_OBJS)
+# The file dialogs of GTK 2, 3 and 4 answered by the desktop's panels
+CHOOSER_OBJS := $(OBJDIR)/gtk/chooser.o $(OBJDIR)/gtk/chooserrules.o $(OBJDIR)/core/panelclient.o
+
+$(CHOOSER_OBJS) $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk4/gtk4.o: gtk/chooser.h core/panelclient.h
+
+$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(HEADER_OBJS) $(CHOOSER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
 # GTK 4 has no modules; GLib loads GIO modules from $GIO_EXTRA_MODULES instead.
 # Every GLib program loads the stub, only a GTK 4 program loads the core.
-$(GTK4_CORE): $(OBJDIR)/gtk4/gtk4.o $(HEADER_OBJS) $(POLLER_OBJS) $(CORE_OBJS)
+$(GTK4_CORE): $(OBJDIR)/gtk4/gtk4.o $(HEADER_OBJS) $(CHOOSER_OBJS) $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
@@ -69,7 +74,14 @@ $(GTK4_STUB): gtk4/gio-stub.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIC -shared -o $@ $< $(DL_LIBS)
 
-$(QT_CORE): $(OBJDIR)/qt/qt.o $(POLLER_OBJS) $(CORE_OBJS)
+$(OBJDIR)/qt/qt.o $(OBJDIR)/qt/filedialog.o: qt/qt-private.h core/panelclient.h
+
+# The file panel client, Foundation only like the bridge.
+$(OBJDIR)/core/panelclient.o: core/panelclient.m core/panelclient.h core/filepanel.h
+	mkdir -p $(dir $@)
+	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra -Icore -c $< -o $@
+
+$(QT_CORE): $(OBJDIR)/qt/qt.o $(OBJDIR)/qt/filedialog.o $(OBJDIR)/core/panelclient.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
@@ -77,7 +89,7 @@ $(OBJDIR)/core/xwindows.o: core/xwindows.c core/xwindows.h
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
 
-$(OBJDIR)/java/%.o: java/%.c java/menu.h java/vm.h core/gad.h core/xwindows.h
+$(OBJDIR)/java/%.o: java/%.c java/menu.h java/vm.h java/chooser.h core/gad.h core/xwindows.h core/panelclient.h
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
 
@@ -88,6 +100,7 @@ $(OBJDIR)/java/bridge.o: core/bridge.m core/gad.h
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra -DGADBridge=GADJavaBridge -Icore -c $< -o $@
 
 $(JAVA_CORE): $(OBJDIR)/java/java.o $(OBJDIR)/java/menu.o $(OBJDIR)/java/vm.o $(OBJDIR)/java/bridge.o \
+		$(OBJDIR)/java/filechooser.o $(OBJDIR)/java/chooserrules.o $(OBJDIR)/core/panelclient.o \
 		$(OBJDIR)/core/xwindows.o $(POLLER_OBJS) $(filter-out %/bridge.o,$(CORE_OBJS))
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread
@@ -96,25 +109,31 @@ $(OBJDIR)/egui/%.o: egui/%.m egui/menu.h core/gad.h core/xwindows.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra $(XCB_CFLAGS) -Icore -c $< -o $@
 
-$(EGUI_CORE): $(OBJDIR)/egui/egui.o $(OBJDIR)/egui/menu.o $(OBJDIR)/core/xwindows.o $(POLLER_OBJS) $(CORE_OBJS)
+$(OBJDIR)/egui/portal.o: egui/portal.c core/gad.h core/panelclient.h
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC -Icore -c $< -o $@
+
+$(EGUI_CORE): $(OBJDIR)/egui/egui.o $(OBJDIR)/egui/menu.o $(OBJDIR)/egui/portal.o $(OBJDIR)/core/panelclient.o \
+		$(OBJDIR)/core/xwindows.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread
 
 # Every program loads these, so they export no symbol that could take the place
 # of one of the program's own.
-$(EGUI_PRELOAD): egui/preload.c core/preload.c core/preload.h
+$(EGUI_PRELOAD): egui/preload.c egui/dialogs.c core/preload.c core/preload.h
 	mkdir -p $(dir $@)
-	$(CC) $(PRELOAD_FLAGS) -o $@ egui/preload.c core/preload.c $(DL_LIBS) -lpthread
+	$(CC) $(PRELOAD_FLAGS) -o $@ egui/preload.c egui/dialogs.c core/preload.c $(DL_LIBS) -lpthread
 
 $(JAVA_PRELOAD): java/preload.c core/preload.c core/preload.h
 	mkdir -p $(dir $@)
 	$(CC) $(PRELOAD_FLAGS) -o $@ java/preload.c core/preload.c $(DL_LIBS) -lpthread
 
-$(OBJDIR)/tk/%.o: tk/%.c tk/menu.h tk/tcl.h core/gad.h
+$(OBJDIR)/tk/%.o: tk/%.c tk/menu.h tk/tcl.h core/gad.h core/panelclient.h
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
 
-$(TK_CORE): $(OBJDIR)/tk/tk.o $(OBJDIR)/tk/menu.o $(POLLER_OBJS) $(CORE_OBJS)
+$(TK_CORE): $(OBJDIR)/tk/tk.o $(OBJDIR)/tk/menu.o $(OBJDIR)/tk/filedialog.o $(OBJDIR)/core/panelclient.o \
+		$(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(XCB_LIBS) $(DL_LIBS) -lpthread
 
@@ -142,6 +161,10 @@ $(OBJDIR)/mock-menu-server: tests/mock-menu-server.m
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -o $@ $< $(GS_LIBS)
 
+$(OBJDIR)/mock-filepanel-server: tests/mock-filepanel-server.m core/filepanel.h
+	mkdir -p $(dir $@)
+	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -o $@ $< $(GS_LIBS)
+
 $(OBJDIR)/egui-app: tests/egui-app.m
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc $(XCB_CFLAGS) -o $@ $< $(GS_LIBS) $(XCB_LIBS)
@@ -159,13 +182,20 @@ $(OBJDIR)/client-list: tests/client-list.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 $(XCB_CFLAGS) -o $@ $< $(XCB_LIBS)
 
-test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/egui-app $(OBJDIR)/client-list
+# Linked as Rust programs are, with the table of the C library's functions read-only.
+$(OBJDIR)/rfd/photocraft: tests/rfd-app.c
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIE -pie -Wl,-z,relro,-z,now -o $@ $< $(DL_LIBS)
+
+test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/mock-filepanel-server $(OBJDIR)/egui-app $(OBJDIR)/client-list \
+		$(OBJDIR)/rfd/photocraft
 	$(MAKE) -C tests/Unit
 	cd tests/Unit && for t in obj/t_*; do [ -x $$t ] && [ -f $$t ] && ./$$t 2>&1; done | tee obj/unit.log | grep -E "Failed|Uncaught" ; \
 	  ! grep -qE "Failed|Uncaught" obj/unit.log
 
 check: test
 	tests/smoke.sh
+	tests/filepanel.sh
 
 clean:
 	rm -rf $(OBJDIR)

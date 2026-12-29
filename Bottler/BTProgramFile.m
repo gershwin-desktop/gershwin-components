@@ -7,8 +7,10 @@
 #import "BTProgramFile.h"
 #include <errno.h>
 #include <fcntl.h>
+#include <ctype.h>
 #include <stdint.h>
 #include <string.h>
+#include <strings.h>
 #include <sys/mman.h>
 #include <sys/stat.h>
 #include <unistd.h>
@@ -220,6 +222,33 @@ static BOOL ReadImports(const BTImage *image, NSMutableArray *names)
         AddOnce(names, seen, name);
     }
     return NO;
+}
+
+/* Visual Basic keeps their file names as plain text in tables of its own. */
+static void AddControls(const BTImage *image, NSMutableArray *names)
+{
+    NSMutableSet *seen = [NSMutableSet setWithArray:names];
+    for (uint64_t end = 4; end <= image->length && [names count] < kMaxLibraries; end++)
+    {
+        const char *extension = (const char *)image->bytes + end - 4;
+        if (extension[0] != '.' || strncasecmp(extension, ".ocx", 4) != 0
+            || (end < image->length && isalnum(image->bytes[end])))
+        {
+            continue;
+        }
+        uint64_t start = end - 4;
+        while (start > 0 && end - start < kMaxLibraryNameLength
+               && (isalnum(image->bytes[start - 1]) || image->bytes[start - 1] == '_'))
+        {
+            start--;
+        }
+        if (start < end - 4)
+        {
+            NSString *name = [[[NSString alloc] initWithBytes:image->bytes + start length:(NSUInteger)(end - start)
+                                                     encoding:NSASCIIStringEncoding] autorelease];
+            AddOnce(names, seen, [name lowercaseString]);
+        }
+    }
 }
 
 static BOOL ReadDelayedImports(const BTImage *image, NSMutableArray *names)
@@ -1042,6 +1071,10 @@ NSString *BTArchitectureName(BTArchitecture architecture)
     if (!ReadImports(&image, names))
     {
         _isDamaged = YES;
+    }
+    if ([names containsObject:@"msvbvm60.dll"] || [names containsObject:@"msvbvm50.dll"])
+    {
+        AddControls(&image, names);
     }
     _importedNames = [names copy];
     names = [NSMutableArray array];

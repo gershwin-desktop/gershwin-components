@@ -233,6 +233,14 @@ int main(void)
         file = Program(Options(@"delayedOld", L(@"old.dll older.dll"), nil));
         PASS_EQUAL([file delayedNames], L(@"old.dll older.dll"), "delayed ones, the full addresses of old compilers");
         PASS(![file isDamaged], "both forms are complete");
+        NSMutableData *basic = BTTestPE(Options(@"imports", L(@"MSVBVM60.DLL"), nil));
+        const char names[] = "Common.ListView\0COMMON.OCX\0C:\\tools\\Grid32.ocx\0common.ocx\0.ocx\0note.ocxs\0last_one.ocx";
+        [basic appendBytes:names length:sizeof(names) - 1];
+        PASS_EQUAL([[BTProgramFile programFileWithData:basic error:NULL] importedNames], L(@"msvbvm60.dll common.ocx grid32.ocx last_one.ocx"),
+                   "a program in Visual Basic needs the controls it names");
+        NSMutableData *other = BTTestPE(Options(@"imports", L(@"user32.dll"), nil));
+        [other appendBytes:names length:sizeof(names) - 1];
+        PASS_EQUAL([[BTProgramFile programFileWithData:other error:NULL] importedNames], L(@"user32.dll"), "in any other program a name is only a text");
     END_SET("Imported names")
 
     START_SET(".NET")

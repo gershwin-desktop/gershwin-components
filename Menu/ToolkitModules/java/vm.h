@@ -37,6 +37,12 @@ JavaEnv vm_env(void);
    Runnable with run, a native method.  Returns a global reference. */
 JavaRef vm_task_class(JavaEnv env, void (*run)(JavaEnv env, JavaRef self));
 
+/* Defines a class without fields that implements interface with method, a
+   native method that takes one object and returns nothing.  Returns a global
+   reference. */
+JavaRef vm_listener_class(JavaEnv env, const char *name, const char *interface, const char *method,
+                          const char *signature, void (*fn)(JavaEnv env, JavaRef self, JavaRef argument));
+
 JavaRef vm_class(JavaEnv env, const char *name); /* a global reference */
 JavaMember vm_method(JavaEnv env, JavaRef cls, const char *name, const char *signature);
 JavaMember vm_static_method(JavaEnv env, JavaRef cls, const char *name, const char *signature);
@@ -77,6 +83,9 @@ void vm_set_long(JavaEnv env, JavaRef object, JavaMember field, int64_t value);
 
 int vm_count(JavaEnv env, JavaRef array); /* 0 for NULL */
 JavaRef vm_element(JavaEnv env, JavaRef array, int index);
+JavaRef vm_new_array(JavaEnv env, JavaRef cls, int count); /* of objects, all NULL */
+void vm_set_element(JavaEnv env, JavaRef array, int index, JavaRef value);
+JavaRef vm_string(JavaEnv env, const uint16_t *characters, size_t length);
 /* The UTF-16 characters of a string, to be freed; NULL for NULL. */
 uint16_t *vm_characters(JavaEnv env, JavaRef string, size_t *length);
 

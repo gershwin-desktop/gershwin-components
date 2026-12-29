@@ -119,12 +119,12 @@ int main(void)
          atomically: YES encoding: NSUTF8StringEncoding error: NULL];
     [@{ @"Language": @"en", @"Programs": @{
           @"Hidden.Origin": @{ @"Description": @"Draws.", @"License": @"MIT",
-                               @"Repositories": @[ @"some/draw" ], @"VersionListSHA256": kHash,
+                               @"Details": @{}, @"Repositories": @[ @"some/draw" ], @"VersionListSHA256": kHash,
                                @"IconURL": @"", @"IconSHA256": @"" },
           @"Acme.Books": @{ @"Description": @"Prints.", @"License": @"Proprietary", @"IconURL": @"",
-                            @"Repositories": @[], @"VersionListSHA256": kHash, @"IconSHA256": @"" },
+                            @"Details": @{}, @"Repositories": @[], @"VersionListSHA256": kHash, @"IconSHA256": @"" },
           @"Acme.Ledger": @{ @"Description": @"Keeps the books.", @"License": @"Proprietary",
-                             @"Repositories": @[], @"VersionListSHA256": kHash,
+                             @"Details": @{}, @"Repositories": @[], @"VersionListSHA256": kHash,
                              @"IconURL": @"https://icons.example.org/ledger.ico", @"IconSHA256": kHash } } }
         writeToFile: [cache stringByAppendingPathComponent: @"Descriptions.plist"] atomically: YES];
     PASS([windows isStored] && ![windows isOld], "a new list is not fetched again");
@@ -219,7 +219,67 @@ int main(void)
                "what Bottler made is found by its origin, whatever its name");
     [fm removeItemAtPath: path error: NULL];
     PASS([windows installedPathForApp: app] == nil, "until it is removed");
+
+    [[NSFileManager defaultManager] setAttributes: @{ NSFileModificationDate: [NSDate dateWithTimeIntervalSince1970: 5] }
+                                     ofItemAtPath: applications error: NULL];
+    AGApp *zebra = feedApp(@"Zebra", @"a/zebra");
+    AGCatalog *shown = [[[AGCatalog alloc] initWithApps: @[ zebra, app ] fetchDate: nil] autorelease];
+    PASS([[windows installedAppsInCatalog: shown] count] == 0, "nothing of Bottler's is there yet");
+    makeApplication(applications, @"Ledger.app",
+        @{ @"BottlerCatalogIdentifier": @"acme.ledger", @"BottlerProgram": @"C:\\l.exe" });
+    makeApplication(applications, @"Gone.app",
+        @{ @"BottlerCatalogIdentifier": @"Acme.Gone", @"BottlerProgram": @"C:\\g.exe" });
+    makeApplication(applications, @"Tool 2.app",
+        @{ @"BottlerProgram": @"C:\\t.exe", @"ApplicationName": @"Tool", @"NSIcon": @"Tool 2.png",
+           @"NSApplicationVersion": @"2.5" });
+    [[NSFileManager defaultManager] setAttributes: @{ NSFileModificationDate: [NSDate dateWithTimeIntervalSince1970: 9] }
+                                     ofItemAtPath: applications error: NULL];
+    NSArray *there = [windows installedAppsInCatalog: shown];
+    PASS_EQUAL([there valueForKey: @"displayName"], (@[ @"Gone", @"Ledger", @"Tool" ]),
+               "everything Bottler made is listed, from the list, no longer in it or from a file");
+    PASS([there objectAtIndex: 1] == app, "with what the catalog knows about it");
+    AGWindowsApp *tool = [there lastObject];
+    PASS_EQUAL([windows installedPathForApp: tool], [applications stringByAppendingPathComponent: @"Tool 2.app"],
+               "one from a file can be opened");
+    PASS([[tool iconURL] isFileURL] && [[[tool iconURL] path] hasSuffix: @"Tool 2.app/Resources/Tool 2.png"],
+         "and has its own icon");
+    PASS_EQUAL([tool furtherInformation], (@[ @[ @"Version", @"2.5" ] ]), "and its version");
+    PASS([[windows installedAppsInCatalog: nil] count] == 3, "also without any list");
+    [fm removeItemAtPath: [applications stringByAppendingPathComponent: @"Tool 2.app"] error: NULL];
+    PASS([windows installedPathForApp: tool] == nil, "until it is removed as well");
   END_SET("installing")
+
+  START_SET("details")
+    AGWindowsApp *app = [[[AGWindowsApp alloc] initWithIdentifier: @"Acme.Ledger" displayName: @"Ledger"
+        maker: @"Acme" summary: @"Acme" keywords: @[] taggedOpenSource: NO tested: NO] autorelease];
+    PASS([[app furtherInformation] count] == 0, "nothing is said before it is known");
+    [app takeDescription: @"Keeps books." license: @"Proprietary" details: @{
+        @"PackageVersion": @"7.1", @"ReleaseDate": @"2026-12-23", @"Publisher": @"Acme Inc.",
+        @"PublisherUrl": @"https://acme.example/", @"Description": @"Keeps books.\n\nAll of them.",
+        @"PackageUrl": @"https://www.acme.example/ledger", @"PrivacyUrl": @"file:///etc/passwd" }];
+    PASS_EQUAL([app summary], @"Keeps books.", "the card has the short description");
+    PASS_EQUAL([app descriptionText], @"Keeps books.\n\nAll of them.", "the page the long one");
+    PASS_EQUAL([[[app authors] firstObject] name], @"Acme Inc.", "the maker gets the full name");
+    PASS_EQUAL([[[[app authors] firstObject] url] host], @"acme.example", "with an address");
+    NSArray *rows = [app furtherInformation];
+    NSMutableArray *names = [NSMutableArray array];
+    for (NSArray *row in rows)
+      {
+        [names addObject: [row firstObject]];
+      }
+    PASS_EQUAL(names, (@[ @"Version", @"Released", @"Website" ]),
+               "what is known has a row, and an address that is none of the web has not");
+    PASS([[[rows objectAtIndex: 1] objectAtIndex: 1] rangeOfString: @"2026"].length > 0, "the date is written out");
+    PASS_EQUAL([[rows lastObject] objectAtIndex: 1], @"www.acme.example", "a link shows where it leads");
+    [app setDownloadSize: 34600000];
+    PASS_EQUAL([[app furtherInformation] objectAtIndex: 2], (@[ @"Download size", @"35 MB" ]), "the size in MB");
+    [app setDownloadSize: 2000];
+    PASS_EQUAL([[[app furtherInformation] objectAtIndex: 2] lastObject], @"1 MB", "never zero");
+    [app setDownloadSize: 1250000000];
+    PASS([[[[app furtherInformation] objectAtIndex: 2] lastObject] hasSuffix: @" GB"], "a large one in GB");
+    [app setDownloadSize: -1];
+    PASS_EQUAL([[[app furtherInformation] objectAtIndex: 2] lastObject], @"Unknown", "and one no server tells");
+  END_SET("details")
 
   [fm removeItemAtPath: dir error: NULL];
   }

@@ -15,6 +15,9 @@ export GIO_EXTRA_MODULES=$OUT/gio/modules
 export QT_PLUGIN_PATH=$OUT QT_QPA_PLATFORMTHEME=gad
 export GNUSTEP_USER_ROOT=$OUT/gs
 
+# xvfb-run picks the first free display from 99 down; XVFB_ARGS="-a -n 88" starts elsewhere.
+XVFB_ARGS=${XVFB_ARGS:--a}
+
 fail=0
 check() { # name file pattern
   grep -q -- "$3" "$2" || { echo "FAIL [$1]: missing $3"; fail=1; }
@@ -25,7 +28,7 @@ absent() { # name file pattern
 
 run() { # name script activate-path [script argument]
   export GAD_MENU_SERVER_NAME=io.github.gershwin-desktop.MenuServer.GadTest$$$1
-  xvfb-run -a bash -c '
+  xvfb-run $XVFB_ARGS bash -c '
     MOCK_ACTIVATE_PATH=$3 "$0"/obj/mock-menu-server > "$1/$2.server" 2>&1 &
     SERVER=$!
     sleep 1
@@ -33,6 +36,19 @@ run() { # name script activate-path [script argument]
     kill $SERVER
   ' "$ROOT" "$OUT" "$2" "$3" "${4:-}"
   check "$1" "$OUT/$2.server" "UPDATE window="
+}
+
+# name command: the command runs with the preload next to a mock file panel server
+panels() {
+  export GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.GadTest$$$1
+  xvfb-run -a bash -c '
+    "$0"/obj/mock-filepanel-server > "$1/$2.server" 2>&1 &
+    SERVER=$!
+    sleep 1
+    LD_PRELOAD=${GAD_PRELOAD:-} timeout 60 $3 > "$1/$2.app" 2>&1
+    kill $SERVER
+  ' "$ROOT" "$OUT" "$1" "$2"
+  check "$1" "$OUT/$1.server" "FIELDS"
 }
 
 run gtk3 gtk3-app 0,0
@@ -170,6 +186,22 @@ check eguilogin $OUT/gridcraft.app "TOKEN FILE GONE"
 unset XDG_RUNTIME_DIR
 DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
 check eguiother $OUT/othercraft.app "NO SERVER"
+# rfd's file dialogs (tests/rfd-app.c) answered by the desktop's panels, and
+# given the real libdbus when there is no desktop
+MOCK_PANEL_REPLY='({Result=OK;Paths=("/tmp/a b.png");},{Result=OK;Paths=("/tmp/picture.png");},{Result=Cancel;})' \
+  panels eguipanel "$ROOT/obj/rfd/photocraft"
+S=$OUT/eguipanel.server
+A=$OUT/eguipanel.app
+check eguipanel $S "CurrentFilter=0 Filters=({Name = Pictures; Patterns = (\"\\*.png\"); }) Folder=/tmp Mode=Open PID=[0-9]* ParentWindow=44040196 RequestID=[0-9-]* Title=Open Picture"
+check eguipanel $S "ConfirmOverwrite=1 .*Folder=/tmp Mode=Save Name=picture.png"
+check eguipanel $A "open HANDLE matches"
+check eguipanel $A "open RESULT file:///tmp/a%20b.png"
+check eguipanel $A "save RESULT file:///tmp/picture.png"
+check eguipanel $A "cancelled RESULT CANCEL"
+GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.None$$ \
+  xvfb-run -a bash -c "LD_PRELOAD=$GAD_PRELOAD $ROOT/obj/rfd/photocraft" > "$OUT/eguiown.app" 2>&1
+absent eguiown $OUT/eguiown.app "RESULT file:"
+absent eguiown $OUT/eguiown.app "Uncaught"
 unset GAD_PRELOAD XDG_CACHE_HOME
 
 # Java: a Swing program, with the default java and those named in GAD_JAVAS
@@ -177,7 +209,7 @@ JAVAS="$(command -v java) ${GAD_JAVAS:-}"
 if command -v javac > /dev/null; then
   export GAD_PRELOAD=$OUT/lib/libgad-java.so
   mkdir "$OUT/classes"
-  javac -Xlint:-options --release 8 -d "$OUT/classes" tests/SwingApp.java || fail=1
+  javac -Xlint:-options --release 8 -d "$OUT/classes" tests/SwingApp.java tests/FileChooserApp.java || fail=1
   number=0
   for java in $JAVAS; do
     number=$((number + 1))
@@ -211,6 +243,29 @@ if command -v javac > /dev/null; then
     LD_PRELOAD=$GAD_PRELOAD DISPLAY=:none "$java" -version > "$OUT/with" 2>&1
     "$java" -version > "$OUT/without" 2>&1
     cmp "$OUT/with" "$OUT/without" || { echo "FAIL [java$number]: a command says something else"; fail=1; }
+    # JFileChooser answered by the desktop's panels, and Swing's dialog without them
+    printf '#!/bin/bash\n"%s/obj/client-list" & LIST=$!\n"%s" -cp "%s/classes" FileChooserApp 3000 "$1"\nkill $LIST\n' \
+      "$ROOT" "$java" "$OUT" > "$OUT/choosers"
+    chmod +x "$OUT/choosers"
+    MOCK_PANEL_REPLY='({Result=OK;Paths=("/tmp/a.png");CurrentFilter=2;},{Result=OK;Paths=("/etc/hostname","/etc/passwd");},{Result=OK;Paths=("/tmp/out.txt");},{Result=OK;Paths=("/usr/share");},{Result=OK;Paths=("/etc/one");},{Result=OK;Paths=("/etc/two");},{Result=Cancel;})' \
+      panels javapanel$number "$OUT/choosers"
+    S=$OUT/javapanel$number.server
+    A=$OUT/javapanel$number.app
+    check javapanel$number $S "CurrentFilter=1 Filters=({Name = \"All Files\"; Patterns = (\"\\*\"); }, {Name = \"Text Files\"; Patterns = (\"\\*.txt\", \"\\*.text\"); }, {Name = Images; Patterns = (\"\\*.png\", \"\\*.gif\"); }) Folder=/tmp Mode=Open PID=[0-9]* ParentWindow=[1-9][0-9]* RequestID=[0-9-]* Title=Open Text"
+    check javapanel$number $S "AllowsMultiple=1 .*File=/etc/hostname .*Folder=/etc Mode=Open"
+    check javapanel$number $S "ConfirmOverwrite=1 .*Folder=/tmp Mode=Save Name=report.txt"
+    check javapanel$number $S "Folder=/usr Mode=ChooseFolder .*Prompt=Choose"
+    check javapanel$number $A "open RESULT 0 /tmp/a.png FILES \[\] FILTER Images"
+    check javapanel$number $A "multiple RESULT 0 /etc/hostname FILES \[/etc/hostname, /etc/passwd\]"
+    check javapanel$number $A "save RESULT 0 /tmp/out.txt"
+    check javapanel$number $A "folder RESULT 0 /usr/share"
+    check javapanel$number $A "APPROVE /etc/one"
+    check javapanel$number $A "picky RESULT 0 /etc/two"
+    check javapanel$number $A "cancelled RESULT 1 null"
+    check javapanel$number $A "TICKS true"
+    GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.None$$ \
+      xvfb-run -a bash -c "LD_PRELOAD=$GAD_PRELOAD $OUT/choosers own" > "$OUT/javaown$number.app" 2>&1
+    check javaown$number $OUT/javaown$number.app "OWN DIALOG decorated true shaped false"
   done
   unset GAD_PRELOAD
 else
@@ -249,7 +304,104 @@ EOF
   check tk$t $OUT/tk$t.app "BAR HEIGHT 1"
   check tk$t $OUT/tk$t.app "ACTIVATED Open"
 done
+
+# Tk's file dialogs answered by the desktop's panels (tests/mock-filepanel-server.m),
+# and Tk's own dialog when there is no desktop
+export MOCK_PANEL_REPLY='({Result=OK;Paths=("/tmp/a.txt");CurrentFilter=2;},{Result=OK;Paths=("/etc/hostname","/etc/passwd");},{Result=OK;Paths=("/tmp/report");},{Result=OK;Paths=("/usr/share");},{Result=Cancel;})'
+for t in 8.6 9.0 inter; do
+  if [ $t = inter ]; then
+    python3 -c "import tkinter" 2>/dev/null || continue
+    command="python3 $ROOT/tests/tk-filedialog.py"
+  else
+    command -v wish$t > /dev/null || continue
+    command="wish$t $ROOT/tests/tk-filedialog.tcl"
+  fi
+  panels tkpanel$t "$command"
+  S=$OUT/tkpanel$t.server
+  A=$OUT/tkpanel$t.app
+  if [ $t = inter ]; then
+    check tkpanel$t $A "open RESULT '/tmp/a.txt'"
+    check tkpanel$t $A "multiple RESULT ('/etc/hostname', '/etc/passwd')"
+    check tkpanel$t $A "save RESULT '/tmp/report.txt'"
+    check tkpanel$t $A "folder RESULT '/usr/share'"
+    continue
+  fi
+  check tkpanel$t $S "Filters=({Name = \"Text Files\"; Patterns = (\"\*.md\", \"\*.text\", \"\*.txt\"); }, {Name = Images; Patterns = (\"\*.gif\", \"\*.png\"); }"
+  check tkpanel$t $S "Folder=/tmp Mode=Open PID=[0-9]* ParentWindow=[1-9][0-9]* RequestID=[0-9-]* Title=Open Text"
+  check tkpanel$t $S "AllowsMultiple=1 .*File=/etc/hostname Folder=/etc Mode=Open"
+  check tkpanel$t $S "ConfirmOverwrite=0 .*Mode=Save Name=report .*Title=Save Report"
+  check tkpanel$t $S "Folder=/usr Mode=ChooseFolder"
+  check tkpanel$t $A "TICK"
+  check tkpanel$t $A "open RESULT /tmp/a.txt"
+  check tkpanel$t $A "TYPE All Files"
+  check tkpanel$t $A "multiple RESULT {/etc/hostname /etc/passwd}"
+  check tkpanel$t $A "save RESULT /tmp/report.txt"
+  check tkpanel$t $A "folder RESULT /usr/share"
+  check tkpanel$t $A "bad ERROR bad option \"-nosuchoption\": must be -defaultextension, -filetypes"
+  check tkpanel$t $A "cancelled RESULT {}"
+  GAD_TEST_OWN_DIALOG=1 GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.None$$ \
+    xvfb-run -a bash -c "LD_PRELOAD=$GAD_PRELOAD $command" > "$OUT/tkown$t.app" 2>&1
+  check tkown$t $OUT/tkown$t.app "OWN DIALOG 1"
+done
+unset MOCK_PANEL_REPLY
 unset GAD_PRELOAD
+
+# Qt file dialogs go to a mock file panel service; without one Qt shows its own.
+panel() { # name qt-version case paths [filter [delay]]
+  export GAD_FILEPANEL_SERVER_NAME=io.github.gershwin-desktop.FilePanelServer.GadTest$$$1
+  export MOCK_PANEL_PATHS=$4 MOCK_PANEL_FILTER=${5:-} MOCK_PANEL_DELAY=${6:-0.5}
+  mkdir -p "$OUT/start"
+  xvfb-run $XVFB_ARGS bash -c '
+    if [ "$3" != fallback ]; then "$0"/obj/mock-filepanel-server > "$1/$4.server" 2>&1 & SERVER=$!; sleep 1; fi
+    python3 "$0"/tests/qt-filedialog-app.py $2 $3 "$1/start" 10 > "$1/$4.app" 2>&1
+    [ -n "${SERVER:-}" ] && kill $SERVER
+  ' "$ROOT" "$OUT" "$2" "$3" "$1"
+  unset GAD_FILEPANEL_SERVER_NAME MOCK_PANEL_PATHS MOCK_PANEL_FILTER MOCK_PANEL_DELAY
+}
+for q in 5 6; do
+  if python3 -c "import PyQt$q.QtWidgets" 2>/dev/null; then
+    P=qtpanel$q
+    panel ${P}open $q open /tmp/b.png 1
+    S=$OUT/${P}open.server
+    check ${P}open $S "Mode = Open;"
+    check ${P}open $S "Title = \"Pick One\";"
+    check ${P}open $S "Folder = \"$OUT/start\";"
+    check ${P}open $S "CurrentFilter = 1;"
+    check ${P}open $S "{Name = \"Text files\"; Patterns = (\"\*.txt\", \"\*.text\"); }, {Name = Images; Patterns = (\"\*.png\", \"\*.jpg\"); }"
+    check ${P}open $S "AllowsMultiple = 0;"
+    check ${P}open $OUT/${P}open.app "^RESULT /tmp/b.png Images (\*.png \*.jpg)"
+    absent ${P}open $OUT/${P}open.app "did not answer"
+    panel ${P}multi $q multi /tmp/c.txt:/tmp/d.txt
+    check ${P}multi $OUT/${P}multi.server "AllowsMultiple = 1;"
+    check ${P}multi $OUT/${P}multi.app "^RESULT 2 /tmp/c.txt /tmp/d.txt"
+    panel ${P}save $q save /tmp/e.txt 0
+    S=$OUT/${P}save.server
+    check ${P}save $S "Mode = Save;"
+    check ${P}save $S "Name = \"report.txt\";"
+    check ${P}save $S "ConfirmOverwrite = 1;"
+    check ${P}save $S "ParentWindow = [1-9]"
+    check ${P}save $OUT/${P}save.app "^RESULT /tmp/e.txt Text files"
+    panel ${P}folder $q folder /tmp
+    check ${P}folder $OUT/${P}folder.server "Mode = ChooseFolder;"
+    check ${P}folder $OUT/${P}folder.app "^RESULT /tmp$"
+    panel ${P}nonmodal $q nonmodal /tmp/f.csv
+    S=$OUT/${P}nonmodal.server
+    check ${P}nonmodal $S "Prompt = Export;"
+    check ${P}nonmodal $S "ConfirmOverwrite = 0;"
+    check ${P}nonmodal $OUT/${P}nonmodal.app "OPEN RETURNED"
+    check ${P}nonmodal $OUT/${P}nonmodal.app "^RESULT /tmp/f.csv"
+    panel ${P}cancel $q cancel ""
+    check ${P}cancel $OUT/${P}cancel.server "ANSWER Cancel"
+    check ${P}cancel $OUT/${P}cancel.app "^RESULT *$"
+    panel ${P}close $q close "" "" 8
+    check ${P}close $OUT/${P}close.server "CANCEL "
+    check ${P}close $OUT/${P}close.app "RESULT rejected"
+    panel ${P}early $q early /tmp/g.txt
+    check ${P}early $OUT/${P}early.app "^RESULT /tmp/g.txt"
+    panel ${P}fallback $q fallback ""
+    check ${P}fallback $OUT/${P}fallback.app "QT DIALOG SHOWN"
+  fi
+done
 
 [ -n "${GAD_KEEP:-}" ] && cp $OUT/gtk3-app.app $GAD_KEEP
 [ $fail = 0 ] && echo "PASS" || { tail -n 20 $OUT/*.server $OUT/*.app; }

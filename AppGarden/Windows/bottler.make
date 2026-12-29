@@ -18,7 +18,7 @@ AG_BOTTLER_FILES = BTCatalog.m BTYAMLReader.m BTZipFile.m BTManifest.m \
   BTCatalogStore.m BTDownload.m BTFolderLock.m BWCachedDownload.m BWToolPath.m \
   BTListNames.m BTNativePrograms.m \
   BTProgramDescriptions.m BTTestedPrograms.m BTPartMatcher.m BTPartScript.m BTProgramFile.m \
-  BTIconFile.m
+  BTIconFile.m BTSizeLookup.m BTDownloadSize.m
 
 $(foreach file,$(AG_BOTTLER_FILES),\
   $(eval $(AG_TREE)/Bottler/$(file)_FILE_FLAGS += -fno-objc-arc)\

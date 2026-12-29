@@ -59,6 +59,7 @@ Bottler_OBJC_FILES = \
 	BTWineStore.m \
 	BTYAMLReader.m \
 	BTZipFile.m \
+	BTProgramNeighbors.m \
 	Launcher/BTWindowProcess.m
 
 # The build-tree directory comes first so an uninstalled build links the

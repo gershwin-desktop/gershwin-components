@@ -46,6 +46,13 @@
 - (NSString *)descriptionForEntry:(BTCatalogEntry *)entry;
 /** As the maker writes it, such as "Proprietary"; nil when it is not known (yet). */
 - (NSString *)licenseForEntry:(BTCatalogEntry *)entry;
+/**
+ * What else the manifest says, as text by its names for it: PackageVersion,
+ * ReleaseDate, Publisher, Description (the long one, with its paragraphs),
+ * PublisherUrl, PackageUrl, ReleaseNotesUrl, PublisherSupportUrl, PrivacyUrl
+ * and LicenseUrl.  Without what it does not say; nil when it is not known (yet).
+ */
+- (NSDictionary *)detailsForEntry:(BTCatalogEntry *)entry;
 /** For BTNativePrograms; nil when they are not known (yet). */
 - (NSArray *)repositoriesForEntry:(BTCatalogEntry *)entry;
 /** Address of the icon the manifest names; nil without one or when it is not known (yet). */

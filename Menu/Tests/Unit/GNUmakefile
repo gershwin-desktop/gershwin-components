@@ -7,7 +7,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-TEST_TOOL_NAME = t_CPUGovernorBackend t_WorldClockList t_WLANMenuListPolicy t_LidCloseOnce t_MenuBarLayout t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_GTKActionTarget t_MenuQuitPolicy t_MenuApplicationActivation t_ActionSearchFocus t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_AboutComputerInfo t_BluetoothMenuState t_RAMUsage t_MenuInspector t_MenuProcessLiveness
+TEST_TOOL_NAME = t_CPUGovernorBackend t_WorldClockList t_WLANMenuListPolicy t_LidCloseOnce t_MenuBarLayout t_CaptivePortalBlock t_CaptivePortalWISPr t_JackSupport t_JackSupportLive t_SoundJackSettingsModel t_ALSABackendJack t_SoundJackAlertPolicy t_JackSupervisor t_JackSupervisorLive t_ProcessHogMonitor t_PrimaryMonitor t_PrimaryMonitorLive t_MenuBarGeometry t_NotificationCenter t_NotificationBus t_NotificationText t_NotificationIcon t_NotificationStackLayout t_NotificationShape t_GTKActionTarget t_MenuQuitPolicy t_MenuApplicationActivation t_ActionSearchFocus t_MenuPushGate t_MenuPowerKey t_MenuDesktopEntryNames t_AboutComputerInfo t_BluetoothMenuState t_RAMUsage t_MenuInspector t_MenuProcessLiveness t_MenuWorkspaceApplication
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../..
 # Testing.h releases its own objects, so the tests are built without ARC.
@@ -58,6 +58,9 @@ t_GTKActionTarget_OBJC_FILES = t_GTKActionTarget.m ../../GTKActionTarget.m
 # The Quit Menu adds for programs without one.
 t_MenuQuitPolicy_OBJC_FILES = t_MenuQuitPolicy.m ../../MenuQuitPolicy.m
 t_MenuQuitPolicy_TOOL_LIBS += -lgnustep-gui
+# The workspace application Log Out ends without a session supervisor.
+t_MenuWorkspaceApplication_OBJC_FILES = t_MenuWorkspaceApplication.m ../../MenuWorkspaceApplication.m
+../../MenuWorkspaceApplication.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 t_MenuProcessLiveness_OBJC_FILES = t_MenuProcessLiveness.m ../../MenuProcessLiveness.m
 ../../MenuQuitPolicy.m_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions
 

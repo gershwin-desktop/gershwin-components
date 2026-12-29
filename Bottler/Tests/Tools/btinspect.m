@@ -128,7 +128,7 @@ static int InspectFolder(NSString *path, NSString *wine, NSString *prefix, BTPar
     {
         return Fail(error);
     }
-    NSArray *missing = [folder missingFilesWithWineFolder:wine prefix:prefix error:&error];
+    NSArray *missing = [folder missingFilesWithWineFolder:wine prefix:prefix searchFolders:nil error:&error];
     if (missing == nil)
     {
         return Fail(error);

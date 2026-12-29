@@ -55,7 +55,13 @@ int main(void)
     BTInstallerRun *run = [[[BTInstallerRun alloc] initWithPrefix:prefix] autorelease];
     NSError *error = nil;
     NSDate *start = [NSDate date];
+    NSString *settings = [folder stringByAppendingPathComponent:@"user.reg"];
+    [@"WINE REGISTRY Version 2\n" writeToFile:settings atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+    [[NSUserDefaults standardUserDefaults] setVolatileDomain:@{ @"GSScaleFactor": @"1.5" } forName:@"Test"];
+    [[NSUserDefaults standardUserDefaults] setSearchList:@[ @"Test" ]];
     PASS([run runWithArguments:@[@"C:\\setup.exe"] folder:folder error:&error], "it runs");
+    PASS([[NSString stringWithContentsOfFile:settings encoding:NSUTF8StringEncoding error:NULL]
+             rangeOfString:@"\"LogPixels\"=dword:00000090"].length > 0, "in the size of the screen");
     PASS([fm fileExistsAtPath:[folder stringByAppendingPathComponent:@"second"]], "until the second process has ended");
     PASS(-[start timeIntervalSinceNow] >= 3 && -[start timeIntervalSinceNow] < 10, "and a little longer");
     PASS([run exitStatus] == 194, "its exit status is kept");

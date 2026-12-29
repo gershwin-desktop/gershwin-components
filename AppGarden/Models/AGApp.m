@@ -169,6 +169,11 @@ static NSString *AGSummaryFromDescription(NSString *descriptionText)
   return nil;
 }
 
+- (NSArray<NSArray *> *)furtherInformation
+{
+  return @[];
+}
+
 - (NSString *)installingToolTip
 {
   return _buildsFromSource ? NSLocalizedString(@"Building. Build's window can cancel it.", @"")

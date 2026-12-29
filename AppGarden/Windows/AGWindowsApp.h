@@ -29,7 +29,16 @@ extern NSString *const AGWindowsCategory;
                   taggedOpenSource:(BOOL)taggedOpenSource
                             tested:(BOOL)tested;
 
+/*
+ * An application Bottler made that is in no list, such as one from a program
+ * file the user had. Nil when info, its Info.plist, is not from Bottler.
+ */
+- (instancetype)initWithInstalledPath:(NSString *)path info:(NSDictionary *)info;
+
+/* Nil for one that is in no list. */
 @property (nonatomic, copy, readonly) NSString *identifier;
+/* Only set for one that is in no list. */
+@property (nonatomic, copy, readonly) NSString *installedPath;
 
 /* The list says that the license is an open one. Such programs come after
    all others, since most have a version for this system. Many open programs
@@ -53,8 +62,15 @@ extern NSString *const AGWindowsCategory;
 @property (nonatomic, copy, readonly) NSArray<NSString *> *keywords;
 
 /* What the maker says, which arrives after the list; nil leaves what is
-   there. On the main thread once the application is shown. */
-- (void)takeDescription:(NSString *)description license:(NSString *)license;
+   there. details are those of BTProgramDescriptions. On the main thread once
+   the application is shown. */
+- (void)takeDescription:(NSString *)description
+                license:(NSString *)license
+                details:(NSDictionary<NSString *, NSString *> *)details;
+
+/* Bytes of the program alone, without what is downloaded once for all Windows
+   programs: 0 while it is not known, negative when the server does not tell. */
+@property (nonatomic) long long downloadSize;
 
 /* Arrives after the list too, and is what iconURL and pictureInIconData:
    answer with. */

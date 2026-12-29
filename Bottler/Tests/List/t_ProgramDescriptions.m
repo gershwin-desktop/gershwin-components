@@ -93,6 +93,8 @@ int main(void)
         PASS_EQUAL([descriptions repositoriesForEntry:b], (@[@"maker/b"]), "and where the program comes from");
         PASS_EQUAL([descriptions licenseForEntry:b], @"Free", "and the license");
 
+        PASS_EQUAL([[descriptions detailsForEntry:b] objectForKey:@"PackageVersion"], [b version], "and the version");
+        PASS([[descriptions detailsForEntry:b] objectForKey:@"PrivacyUrl"] == nil, "but nothing that is not said");
         PASS_EQUAL([descriptions iconURLStringForEntry:b], @"https://example.org/icon.png",
                    "and the address of the icon");
         PASS_EQUAL([descriptions iconSHA256ForEntry:b], [b versionListSHA256], "with its checksum");

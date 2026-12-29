@@ -58,8 +58,22 @@ extern NSString * const BTPrefixErrorDomain;
  */
 - (NSString *)pathForWindowsPath:(NSString *)windowsPath;
 
+/**
+ * Existing folders that installers added to the ones Windows looks for
+ * libraries in (PATH).  Read from the registry, so only while nothing is
+ * running.
+ */
+- (NSArray *)searchFolders;
+
 /** 96 is the normal size.  Only while nothing is running. */
 - (BOOL)setDotsPerInch:(unsigned int)dotsPerInch error:(NSError **)error;
+
+/**
+ * Makes Windows programs as large as the others on this screen
+ * (GSScaleFactor).  Needed before every start of one, an installer too.  Does
+ * nothing while something is running: Wine reads the size only once.
+ */
+- (BOOL)useScreenScaleWithError:(NSError **)error;
 
 /**
  * Leads Documents, Downloads and the like of the Windows side to the

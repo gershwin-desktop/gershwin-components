@@ -304,8 +304,25 @@ static NSSet *NamesInPrefix(NSString *prefix, BTArchitecture architecture)
     return names;
 }
 
+/* Such a folder can hold libraries of both kinds side by side. */
+static NSSet *NamesOfLibraries(NSString *folder, BTArchitecture architecture)
+{
+    NSMutableSet *names = [NSMutableSet set];
+    for (NSString *name in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:folder error:NULL])
+    {
+        if (IsProgramName([name lowercaseString])
+            && [[BTProgramFile programFileWithPath:[folder stringByAppendingPathComponent:name] error:NULL] architecture]
+               == architecture)
+        {
+            [names addObject:[name lowercaseString]];
+        }
+    }
+    return names;
+}
+
 - (NSArray *)missingFilesWithWineFolder:(NSString *)wineFolder
                                  prefix:(NSString *)prefix
+                          searchFolders:(NSArray *)searchFolders
                                   error:(NSError **)error
 {
     static const BTArchitecture architectures[2] = { BTArchitectureX86, BTArchitectureX86_64 };
@@ -323,6 +340,10 @@ static NSSet *NamesInPrefix(NSString *prefix, BTArchitecture architecture)
         if (prefix != nil)
         {
             [present unionSet:NamesInPrefix(prefix, architecture)];
+        }
+        for (NSString *folder in searchFolders)
+        {
+            [present unionSet:NamesOfLibraries(folder, architecture)];
         }
         NSMutableDictionary *byName = [NSMutableDictionary dictionary];
         for (NSString *path in _files)

@@ -10,6 +10,7 @@
 #import "BTFolderLock.h"
 #import "BTInstallerRun.h"
 #import "BTProgramFolder.h"
+#import "BTZipFile.h"
 #import "BWToolPath.h"
 
 NSString * const BTPartInstallerErrorDomain = @"io.github.gershwin-desktop.Bottler.PartInstaller";
@@ -68,17 +69,26 @@ static BOOL fail(NSError **error, BTPartInstallerError code, NSString *text)
     }
 }
 
+- (void)addPart:(BTPartMatch *)match toParts:(NSMutableArray *)parts known:(NSMutableSet *)known
+{
+    NSString *part = [match partIdentifier];
+    if (part != nil && ![known containsObject:part]) {
+        [known addObject:part];
+        [parts addObject:match];
+    }
+}
+
 - (NSArray *)partsForMissingFiles:(NSArray *)files
 {
     NSMutableArray *parts = [NSMutableArray array];
     NSMutableSet *known = [NSMutableSet set];
     for (BTMissingFile *file in files) {
         BTPartMatch *match = [_matcher matchForFile:[file fileName] architecture:[file architecture]];
-        NSString *part = [match partIdentifier];
-        if (part != nil && ![known containsObject:part]) {
-            [known addObject:part];
-            [parts addObject:match];
+        NSString *before = [[match download] objectForKey:@"Needs"];
+        if (before != nil) {
+            [self addPart:[_matcher matchForFile:before architecture:[file architecture]] toParts:parts known:known];
         }
+        [self addPart:match toParts:parts known:known];
     }
     return parts;
 }
@@ -203,6 +213,18 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
     return YES;
 }
 
+/* Some packages of the list are a zip file with the installer inside. */
++ (NSString *)fileToRun:(NSString *)path ofInstaller:(BTInstaller *)installer error:(NSError **)error
+{
+    if (![[installer type] isEqual:@"zip"]) {
+        return path;
+    }
+    NSString *name = [[installer nestedPaths] firstObject];
+    NSString *file = [[path stringByDeletingLastPathComponent] stringByAppendingPathComponent:
+        [@"unpacked-" stringByAppendingString:[name lastPathComponent]]];
+    return [[BTZipFile zipFileWithPath:path error:error] extractName:name toPath:file error:error] ? file : nil;
+}
+
 - (BOOL)installPackage:(NSString *)identifier
           architecture:(BTArchitecture)architecture
               inPrefix:(BTPrefix *)prefix
@@ -214,7 +236,7 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
     }
     BTInstaller *installer = installerFor(manifest, architecture);
     NSString *silent = [installer silentArguments];
-    if (silent == nil || [[installer type] isEqual:@"zip"] || [[installer type] isEqual:@"portable"]) {
+    if (silent == nil || [[installer effectiveType] isEqual:@"portable"]) {
         return fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
             NSLocalizedString(@"The required part \"%@\" cannot be installed here.", @"Error with a name"),
             [manifest name]]);
@@ -233,6 +255,7 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
         (void)total;
         return [self goesOnWithError:NULL];
     } unexpectedFile:nil error:error];
+    path = path == nil ? nil : [BTPartInstaller fileToRun:path ofInstaller:installer error:error];
     [lock unlock];
     return path != nil
         && [self runArguments:[BTInstallerRun argumentsForInstaller:path options:silent prefix:prefix]
@@ -240,14 +263,21 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
                  successCodes:[installer successCodes] error:error];
 }
 
+- (NSString *)pathOfTool:(NSString *)tool error:(NSError **)error
+{
+    NSString *path = BWToolPath(tool);
+    if (path == nil) {
+        fail(error, BTPartInstallerErrorTool, [NSString stringWithFormat:
+            NSLocalizedString(@"The program \"%@\" is needed for a required part and is not installed.",
+                              @"Error with the name of a command line tool"), tool]);
+    }
+    return path;
+}
+
 - (BOOL)runScriptEntry:(NSString *)entry title:(NSString *)title inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
-    for (NSString *tool in @[@"cabextract", @"unzip"]) {
-        if (BWToolPath(tool) == nil) {
-            return fail(error, BTPartInstallerErrorTool, [NSString stringWithFormat:
-                NSLocalizedString(@"The program \"%@\" is needed for a required part and is not installed.",
-                                  @"Error with the name of a command line tool"), tool]);
-        }
+    if ([self pathOfTool:@"cabextract" error:error] == nil || [self pathOfTool:@"unzip" error:error] == nil) {
+        return NO;
     }
     NSMutableDictionary *environment = [NSMutableDictionary dictionaryWithDictionary:
         [prefix environmentWithBase:[[NSProcessInfo processInfo] environment]]];
@@ -282,8 +312,81 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
             title, [task terminationStatus]]));
 }
 
+/* Wine reads a package of Windows Installer itself, without installing it: that
+   one would ask for the development environment it belongs to. */
+- (BOOL)unpackFile:(NSString *)file intoFolder:(NSString *)folder title:(NSString *)title
+          inPrefix:(BTPrefix *)prefix error:(NSError **)error
+{
+    if (![[NSFileManager defaultManager] createDirectoryAtPath:folder withIntermediateDirectories:YES
+                                                    attributes:nil error:error]) {
+        return NO;
+    }
+    if ([[file pathExtension] isEqual:@"msi"]) {
+        return [self runArguments:@[@"msiexec", @"/a", [prefix windowsPathForPath:file], @"/qn",
+                                    [@"TARGETDIR=" stringByAppendingString:[prefix windowsPathForPath:folder]]]
+                           folder:folder inPrefix:prefix title:title successCodes:nil error:error];
+    }
+    NSString *cabextract = [self pathOfTool:@"cabextract" error:error];
+    if (cabextract == nil) {
+        return NO;
+    }
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    [task setLaunchPath:cabextract];
+    [task setArguments:@[@"-q", @"-L", @"-d", folder, file]];
+    [task launch];
+    [task waitUntilExit];
+    return [task terminationStatus] == 0 || fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
+        NSLocalizedString(@"The %@ could not be installed (%d).", @"Error with a part and a number"),
+        title, [task terminationStatus]]);
+}
+
+/* Only the files that Wine lacks are taken: a runtime of its time also brings
+   old ones in the place of Wine's own. */
+- (BOOL)installDownload:(NSDictionary *)download title:(NSString *)title inPrefix:(BTPrefix *)prefix error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *address = [download objectForKey:@"URL"];
+    NSString *folder = [_cacheDirectory stringByAppendingPathComponent:[download objectForKey:@"SHA256"]];
+    NSString *file = [folder stringByAppendingPathComponent:[address lastPathComponent]];
+    NSString *unpacked = [folder stringByAppendingPathComponent:@"unpacked"];
+    NSString *system = [[prefix directory] stringByAppendingPathComponent:@"drive_c/windows/syswow64"];
+    BTFolderLock *lock = [self lockWithError:error];
+    if (lock == nil) {
+        return NO;
+    }
+    BOOL ok = [BTDownload downloadURLString:address toPath:file sha256:[download objectForKey:@"SHA256"]
+                                       size:[[download objectForKey:@"Size"] longLongValue]
+                                   progress:^BOOL (long long done, long long total) {
+            (void)done;
+            (void)total;
+            return [self goesOnWithError:NULL];
+        } error:error];
+    /* What an interrupted one left. */
+    [fm removeItemAtPath:unpacked error:NULL];
+    ok = ok && [self unpackFile:file intoFolder:unpacked title:title inPrefix:prefix error:error]
+        && [fm createDirectoryAtPath:system withIntermediateDirectories:YES attributes:nil error:error];
+    NSMutableDictionary *found = [NSMutableDictionary dictionary];
+    for (NSString *path in [fm enumeratorAtPath:unpacked]) {
+        [found setObject:path forKey:[[path lastPathComponent] lowercaseString]];
+    }
+    NSMutableArray *arguments = [NSMutableArray arrayWithObjects:@"regsvr32", @"/s", nil];
+    for (NSString *name in [download objectForKey:@"Files"]) {
+        ok = ok && [fm copyItemAtPath:[unpacked stringByAppendingPathComponent:[found objectForKey:name] ?: name]
+                               toPath:[system stringByAppendingPathComponent:name] error:error];
+        [arguments addObject:[@"C:\\windows\\syswow64\\" stringByAppendingString:name]];
+    }
+    [fm removeItemAtPath:unpacked error:NULL];
+    ok = ok && (![[download objectForKey:@"Register"] boolValue]
+                || [self runArguments:arguments folder:system inPrefix:prefix title:title successCodes:nil error:error]);
+    [lock unlock];
+    return ok && [self goesOnWithError:error];
+}
+
 - (BOOL)installPart:(BTPartMatch *)part inPrefix:(BTPrefix *)prefix error:(NSError **)error
 {
+    if ([part download] != nil) {
+        return [self installDownload:[part download] title:[part title] inPrefix:prefix error:error];
+    }
     return [part wingetIdentifier] != nil ? [self installPackage:[part wingetIdentifier] architecture:[part architecture] inPrefix:prefix error:error]
         : [self runScriptEntry:[part verb] title:[part title] inPrefix:prefix error:error];
 }

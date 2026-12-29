@@ -25,6 +25,13 @@
  * Usage:  gershwin-session AppName1 [AppName2 ...]
  * Example: gershwin-session Workspace Menu WindowManager
  *
+ * The workspace application (the desktop, the Dock and the file viewers)
+ * is Workspace unless the user picked another one, such as WorkspaceNext,
+ * with the GershwinWorkspaceApplication key of the global defaults.
+ * Gershwin.sh resolves that choice, passes the program among the names and
+ * exports it as GERSHWIN_WORKSPACE_APP, which this supervisor (for the OOM
+ * protection below) and Menu (for Log Out) read.
+ *
  * The pid of this process is exported to every supervised app as the
  * GERSHWIN_SESSION_PID environment variable, so the desktop session (Menu,
  * Workspace) can signal its own supervisor - even when, as is the common
@@ -38,10 +45,10 @@
  *
  * On Linux the supervisor inherits a low oom_score_adj from the root step
  * that starts the session (LoginWindow.sh), so the kernel's OOM killer
- * spares it.  Menu, Workspace and WindowManager inherit that protection
- * across every restart; any other app is started with oom_score_adj 0, so
- * under memory pressure the kernel kills the biggest ordinary app instead
- * of the desktop.  See SessionOOM.h.
+ * spares it.  Menu, the workspace application and WindowManager inherit
+ * that protection across every restart; any other app is started with
+ * oom_score_adj 0, so under memory pressure the kernel kills the biggest
+ * ordinary app instead of the desktop.  See SessionOOM.h.
  *
  * When WindowManager is among the apps, it is started first, and the others
  * only once it is ready (or after three seconds at most): the X11 backend
@@ -861,8 +868,9 @@ static void logOOMProtection(void)
   fclose(fp);
   if (adj < 0)
     {
-      logLine("oom_score_adj is %d: Menu, Workspace and WindowManager keep"
-        " it, every other app is started with 0.", adj);
+      logLine("oom_score_adj is %d: Menu, %s and WindowManager keep"
+        " it, every other app is started with 0.", adj,
+        GSSessionWorkspaceApp());
     }
   else
     {

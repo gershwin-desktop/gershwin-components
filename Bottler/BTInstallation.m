@@ -603,7 +603,8 @@ static void removeShortcutsFromDesktop(BTPrefix *prefix)
     NSString *folder = [[prefix pathForWindowsPath:[choice program]] stringByDeletingLastPathComponent];
     BTProgramFolder *contents = [BTProgramFolder folderWithPath:folder error:error];
     NSArray *missing = [contents missingFilesWithWineFolder:
-        [[_store wineDirectory] stringByAppendingPathComponent:@"lib/wine"] prefix:[prefix directory] error:error];
+        [[_store wineDirectory] stringByAppendingPathComponent:@"lib/wine"] prefix:[prefix directory]
+        searchFolders:[prefix searchFolders] error:error];
     [_missingFiles release];
     _missingFiles = [missing copy];
     return missing != nil;

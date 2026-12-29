@@ -223,6 +223,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
   [self requestStars];
   [self requestLicense];
   [[_installer appSource] wishForDetailsOfApps:@[ _app ]];
+  [[_installer appSource] wishForDownloadSizeOfApp:_app];
 }
 
 - (void)buildContent
@@ -250,22 +251,7 @@ static const CGFloat kAGDetailTightGap = 4.0;
                                 font:[NSFont boldSystemFontOfSize:26.0]
                                color:[NSColor textColor]];
 
-  NSMutableArray *authorViews = [NSMutableArray array];
-  NSUInteger authorIndex = 0;
-  for (AGAuthor *author in [app authors])
-    {
-      if (authorIndex > 0)
-        [authorViews addObject:[self labelWithString:@", " font:METRICS_FONT_SYSTEM_REGULAR_13 color:gray]];
-      if ([author url] != nil)
-        [authorViews addObject:[self linkWithTitle:[author name] url:[author url]
-                                              font:METRICS_FONT_SYSTEM_REGULAR_13]];
-      else
-        [authorViews addObject:[self labelWithString:[author name]
-                                                font:METRICS_FONT_SYSTEM_REGULAR_13
-                                               color:[NSColor textColor]]];
-      authorIndex++;
-    }
-  _authorViews = authorViews;
+  [self buildAuthorViews];
 
   NSMutableArray *metaViews = [NSMutableArray array];
   NSString *category = [self firstVisibleCategoryDisplayName];
@@ -344,6 +330,33 @@ static const CGFloat kAGDetailTightGap = 4.0;
   [self updateRemoveButton];
 }
 
+- (void)buildAuthorViews
+{
+  NSColor *gray = [NSColor disabledControlTextColor];
+  NSMutableArray *authorViews = [NSMutableArray array];
+  NSUInteger authorIndex = 0;
+  for (AGAuthor *author in [_app authors])
+    {
+      if (authorIndex > 0)
+        {
+          [authorViews addObject:[self labelWithString:@", " font:METRICS_FONT_SYSTEM_REGULAR_13 color:gray]];
+        }
+      if ([author url] != nil)
+        {
+          [authorViews addObject:[self linkWithTitle:[author name] url:[author url]
+                                                font:METRICS_FONT_SYSTEM_REGULAR_13]];
+        }
+      else
+        {
+          [authorViews addObject:[self labelWithString:[author name]
+                                                  font:METRICS_FONT_SYSTEM_REGULAR_13
+                                                 color:[NSColor textColor]]];
+        }
+      authorIndex++;
+    }
+  _authorViews = authorViews;
+}
+
 - (NSString *)firstVisibleCategoryDisplayName
 {
   for (NSString *raw in [_app categories])
@@ -413,6 +426,15 @@ static const CGFloat kAGDetailTightGap = 4.0;
 {
   (void)note;
   [self showDescriptionInTextView:_descriptionView];
+  /* What is new can be the maker's name or a row there was none for. */
+  [_authorViews makeObjectsPerformSelector:@selector(removeFromSuperview)];
+  [self buildAuthorViews];
+  for (NSArray<NSView *> *row in _informationRows)
+    {
+      [row makeObjectsPerformSelector:@selector(removeFromSuperview)];
+    }
+  _informationRows = [self buildInformationRows];
+  [self layoutDetailContentView:_contentView];
   [self showLicense:[_app license] toolTip:nil];
   [self requestIcon];
 }
@@ -456,6 +478,12 @@ static const CGFloat kAGDetailTightGap = 4.0;
     addRow(NSLocalizedString(@"Self-contained", @""),
            text([app selfContained] ? NSLocalizedString(@"Yes", @"") : NSLocalizedString(@"No", @"")));
   addRow(NSLocalizedString(@"Requires glibc", @""), text([app glibcRequired]));
+  for (NSArray *row in [app furtherInformation])
+    {
+      NSString *value = [row objectAtIndex:1];
+      addRow([row objectAtIndex:0], ([row count] > 2)
+          ? [self linkWithTitle:value url:[row objectAtIndex:2] font:font] : text(value));
+    }
   return rows;
 }
 

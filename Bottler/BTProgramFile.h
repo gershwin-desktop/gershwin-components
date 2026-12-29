@@ -79,7 +79,11 @@ NSData *BTLargestIconPNG(const uint8_t *directory, uint64_t length, uint32_t ent
 @property (nonatomic, readonly) BTArchitecture architecture;
 @property (nonatomic, readonly) BTProgramKind kind;
 
-/** Lower-case names with extension, each once, in the order of the file. */
+/**
+ * Lower-case names with extension, each once, in the order of the file; for a
+ * program in Visual Basic also the controls it names, which it cannot start
+ * without either.
+ */
 @property (nonatomic, readonly) NSArray *importedNames;
 /** The same for libraries loaded only when one of their functions is called. */
 @property (nonatomic, readonly) NSArray *delayedNames;

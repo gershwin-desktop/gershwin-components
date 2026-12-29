@@ -14,11 +14,11 @@ the toolkit and call its functions by symbol name. One binary serves both major 
 of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java and Tk.
 
     make
-    make install        # PREFIX defaults to /System/Library/Libraries/appmenu-do
-    export GTK_PATH=/System/Library/Libraries/appmenu-do GTK_MODULES=gtk-appmenu-do
-    export GIO_EXTRA_MODULES=/System/Library/Libraries/appmenu-do/gio/modules
-    export QT_PLUGIN_PATH=/System/Library/Libraries/appmenu-do QT_QPA_PLATFORMTHEME=gad
-    export LD_PRELOAD=/System/Library/Libraries/appmenu-do/lib/libgad-egui.so:/System/Library/Libraries/appmenu-do/lib/libgad-java.so:/System/Library/Libraries/appmenu-do/lib/libgad-tk.so
+    make install        # PREFIX defaults to /System/Library/Libraries/MenuIntegration
+    export GTK_PATH=/System/Library/Libraries/MenuIntegration GTK_MODULES=gtk-appmenu-do
+    export GIO_EXTRA_MODULES=/System/Library/Libraries/MenuIntegration/gio/modules
+    export QT_PLUGIN_PATH=/System/Library/Libraries/MenuIntegration QT_QPA_PLATFORMTHEME=gad
+    export LD_PRELOAD=/System/Library/Libraries/MenuIntegration/lib/libgad-egui.so:/System/Library/Libraries/MenuIntegration/lib/libgad-java.so:/System/Library/Libraries/MenuIntegration/lib/libgad-tk.so
 
 `QT_QPA_PLATFORMTHEME=gad` only starts the module and then declines to be a theme; Qt goes on with the next name of the list, so put `gad` first and the real theme after it (`gad:kde`, `gad:gtk3`). A theme listed before `gad` is used and stops the search. The session scripts do this.
 
@@ -59,6 +59,104 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java a
 - `java/`: Java programs with a Swing menu bar. See below.
 - `egui/`: PhotoCraft, VectorCraft, WordCraft and GridCraft, as released. See below.
 - `tk/`: programs with a Tk menu bar (IDLE, git gui, gitk), as released. See below.
+
+## File dialogs
+
+The file dialogs of other toolkits become the desktop's own open and save panels. The
+modules ask Workspace over Distributed Objects, server name
+`io.github.gershwin-desktop.FilePanelServer`, protocol `core/filepanel.h` (an identical copy
+of `rewrite/Platform/GWFilePanelProtocol.h` in gershwin-workspace; keep the two the same).
+`core/panelclient.m` is the plain-C client: it fills the request from a `GadPanelRequest`,
+calls `runFilePanel:` on a thread of its own per panel (a panel stays open as long as the
+user likes), and runs the answer on the toolkit's main loop. A server that does not answer
+within 200 ms leaves the toolkit's own dialog to show, so nothing changes without Workspace.
+No D-Bus and no portal is involved.
+
+- Qt 5 and 6 (`qt/filedialog.c`): Qt asks its platform theme for a native file dialog helper
+  before it shows a `QFileDialog`, the static `getOpenFileName` and friends included. The
+  module keeps the theme Qt picked and gives that object a copy of its virtual table in which
+  `usePlatformNativeDialog` and `createPlatformDialogHelper` answer for file dialogs; the rest
+  stays with the theme. It does so from a `qAddPreRoutine` routine, which Qt runs once the
+  application object and its theme exist, before the program can show a dialog. The helper is
+  a `QPlatformFileDialogHelper` made with the constructor of the loaded Qt and a copy of its
+  virtual table with the pure entries filled in; the entries are checked against those Qt
+  implements, and a Qt whose table looks different keeps its own dialogs. Title, accept label,
+  open, save, folder and multiple selection, name filters and the selected one, the folder
+  and file to start with, overwrite confirmation and the parent window (X11 only) are passed
+  on; the chosen paths and filter come back. `exec()` and the non-modal `open()` both work,
+  and a dialog the program closes itself closes the panel (`cancelFilePanel:`). Qt adds the
+  default suffix itself. `GAD_NO_FILE_PANELS` set leaves Qt's dialogs alone.
+- Tk 8.6 and 9 (`tk/filedialog.c`): Tk defines `tk_getOpenFile`, `tk_getSaveFile` and
+  `tk_chooseDirectory` in `tk.tcl` only when no command of that name exists, so the preload
+  makes the three as commands of its own when Tk arrives, before `tk.tcl` runs. Each checks
+  its options as Tk does (same errors), and passes on `-title`, `-parent` (its X11 window),
+  `-initialdir`, `-initialfile`, `-filetypes` (merged by name, extensions as patterns),
+  `-typevariable` (the current filter, both ways), `-multiple` and `-confirmoverwrite`;
+  `-defaultextension` is added to a saved name without one, and `-mustexist` needs nothing
+  (the panel chooses existing folders only). The command waits in Tk's event loop, so the
+  program keeps drawing, but input to its windows is held back as under a modal dialog.
+  Without a server the commands run Tk's own dialog with the same arguments,
+  `tk_strictMotif` included. Python's tkinter.filedialog uses the same commands.
+- Swing (`java/filechooser.c`): `JFileChooser.showOpenDialog`, `showSaveDialog`,
+  `showDialog` and the dialogs of programs that call `createDialog` themselves. A listener
+  for hierarchy events (one class made in memory, as for the menus) sees the chooser being
+  put into its dialog before the dialog is shown; the panel is asked for then, and the dialog
+  is shown undecorated with a shape of one pixel, so nothing flashes, while the program waits
+  in `show()` as usual. The answer is set on the chooser (`setSelectedFile(s)`,
+  `setFileFilter`) and approved or cancelled, so subclasses that check `approveSelection` work;
+  when one refuses, the panel is shown again. Passed on: title, approve button text, open,
+  save, folder (`DIRECTORIES_ONLY`), files and folders, multiple selection, the current
+  folder and file, the accept-all filter and `FileNameExtensionFilter` filters with the
+  current one; other `FileFilter`s are code of the program and are left out. The panel asks
+  before it replaces a file, which `JFileChooser` does not.
+- egui programs (`egui/dialogs.c`, `egui/portal.c`): they use rfd, which on Linux and the
+  BSDs asks the FileChooser portal over D-Bus, through libdbus that it opens with `dlopen()`
+  when the first dialog is shown, and runs zenity when that fails. In the programs the egui
+  preload knows, `dlopen()` and `dlsym()` of the program itself (their entries in its global
+  offset table) are replaced: libdbus then gives the egui core, whose `gad_dbus_*` functions
+  answer the few calls rfd makes, the panel taking the place of the portal and the bus.
+  Title, accept label, open, save, folder, multiple selection, filters (patterns), folder,
+  name and file to start with and the parent window are passed on; the chosen paths come back
+  as rfd expects them. Without a server rfd gets the real libdbus. Only x86-64 and AArch64.
+
+- GTK 2, 3 and 4 (`gtk/chooser.c`, in the GTK module and the GTK 4 core): the module replaces
+  the class handler of the "show" signal of `GtkFileChooserDialog` and, in GTK 2,
+  `GtkFileSelection`. Every way to put such a dialog on screen goes through it:
+  `gtk_widget_show`, `gtk_window_present`, `gtk_dialog_run`, and `GtkFileChooserNative` and
+  `GtkFileDialog`, which use the dialog when no portal answers. It first asks whether the
+  server is there (`gad_panel_reachable`); if so the dialog is realized but never mapped, so
+  it never flashes. Title, accept label, filters (patterns and MIME types, and the one in
+  effect), folder, proposed name, file, multiple selection, overwrite confirmation and the
+  parent window go to the panel. The answer is set on the dialog and its accept or cancel
+  button is clicked, so the program's own code runs as if the user had used the dialog;
+  GTK's question whether to replace a file is answered with Replace, as the panel asked it
+  already. A dialog the program closes or destroys itself closes the panel. A
+  `GtkFileSelection` does not say whether it opens or saves: a proposed name, or a title that
+  speaks of saving (`gtk/chooserrules.c`), means Save. Chromium and Electron take
+  `GTK_MODULES` out of their environment before GTK starts; there the GIO module
+  (`gtk4/gio-stub.c`, which GLib loads in every GTK program) loads the GTK module for its file
+  dialogs. The JVM opens GTK 3 with `RTLD_LOCAL` for AWT's `FileDialog`; the module then finds
+  GTK through that library's handle.
+
+`GAD_NO_FILE_PANELS` set leaves the dialogs of every toolkit alone.
+
+How other toolkits reach the panels, none of them through a portal:
+
+| Toolkit | Way to the panels | State |
+| --- | --- | --- |
+| Qt 5, Qt 6 | `qt/filedialog.c`, platform theme helper | done |
+| GTK 2, GTK 3, GTK 4 | `gtk/chooser.c`, "show" of the dialog classes | done |
+| Tk 8.6, 9, tkinter | `tk/filedialog.c`, Tcl commands | done |
+| Swing `JFileChooser` | `java/filechooser.c`, hierarchy listener | done |
+| AWT `FileDialog` | its X11 peer runs a GTK 3 dialog in the process | through the GTK module, checked with OpenJDK 21 |
+| egui (rfd) | `egui/dialogs.c`, libdbus replaced in the program | done |
+| Tauri | rfd built with its GTK 3 backend | through the GTK module |
+| wxWidgets | `wxFileDialog` is a GTK dialog | through the GTK module |
+| Flutter | file_selector uses `GtkFileChooserNative`, a GTK dialog without a portal | through the GTK module |
+| Electron, Chromium | the GTK dialog when no portal answers | through the GIO module and the GTK module, checked with Chromium 156 (GTK 3 and `--gtk-version=4`) |
+| FLTK | `Fl_Native_File_Chooser` loads GTK when it can, else zenity or its own | through the GTK module |
+| SDL 3 | portal through libdbus opened by SDL, then zenity | not covered |
+| Motif | its own file selection box | not covered |
 
 ## Header bars
 
@@ -236,9 +334,20 @@ modifier, so all of its keys are shown that way.
                   # stand-in for the programs (tests/egui-app.m), and a Swing program
                   # (tests/SwingApp.java) when a JDK is installed; GAD_JAVAS names
                   # more java commands to run it with,
-                  # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed
+                  # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed;
+                  # file panels: Qt (above), Tk (tests/tk-filedialog.tcl and .py),
+                  # Swing (tests/FileChooserApp.java) and rfd (tests/rfd-app.c)
+    tests/filepanel.sh  # (part of make check) the file dialogs of GTK 2 and 3
+                  # (tests/chooser-app.c, built when the development files are there),
+                  # GTK 4 (tests/gtk4-chooser-app.py), AWT (tests/AwtFileDialogApp.java)
+                  # and a GTK 3 program without GTK_MODULES; GAD_TEST_DISPLAY=:N runs it
+                  # on an Xvfb on that display instead of under xvfb-run
 
-`GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched.
+`GAD_MENU_SERVER_NAME` renames the server so a running Menu.app is not touched, and
+`GAD_FILEPANEL_SERVER_NAME` the file panel server, which `make check` replaces with
+`tests/mock-filepanel-server.m` for the file dialogs (`MOCK_PANEL_REPLY` gives a list of
+answers for programs that ask more than once).
+`XVFB_ARGS` passes other options to `xvfb-run` (default `-a`).
 
 ## Known limitations
 
@@ -263,6 +372,18 @@ modifier, so all of its keys are shown that way.
   through the meta-object system, whose calling convention differs between Qt 5 and 6). The Qt libraries must run on a GLib main loop, which is the default on Linux.
   The `QString`, `QList` and vtable layouts are those of Qt 5.15 and Qt 6.8 and were
   checked on 6.11. The module tests them on known values (a string made with `QString::fromUtf8`, the virtual table of the first window) and switches itself off with a message instead of reading a Qt that differs; a Qt 6 older than 6.2 or newer than 6.40 has no matching plugin file.
+- Qt file dialogs: QtWidgets programs only (the module starts in programs that have them);
+  the helper reads the Qt 5.15 and 6.8 layouts and checks them like the menu code does.
+  When Workspace is not running, a theme with dialogs of its own (`gtk3`, `kde`) still gives
+  way to Qt's widget dialog, not to its own.
+- GTK file dialogs: GTK 4 can be given only the first file of a multiple selection (it has
+  no way to select more from outside). Custom filters (a function of the program) and extra
+  choices (`gtk_file_chooser_add_choice`) are not passed on. GTK 4's `GtkFileChooserNative`
+  and `GtkFileDialog` go to a portal instead when one owns `org.freedesktop.portal.Desktop` on
+  the session bus. A program that only hides its dialog while the panel is open leaves the
+  panel open. Firefox and Thunderbird ignore an answer that comes less than a second after
+  the dialog was asked for (their delay against tricked clicks), so a panel answered that
+  fast leaves the program without a file.
 - On NextBSD and the other BSDs Foundation is told the process arguments by the module,
   since only Linux's C runtime hands them over.
 - egui: the menu bar inside the window stays. The programs draw it whenever they have no
