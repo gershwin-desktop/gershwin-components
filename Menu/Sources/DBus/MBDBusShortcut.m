@@ -9,9 +9,17 @@
 #include <X11/Xlib.h>
 #include <X11/keysym.h>
 #include <ctype.h>
-#include <libintl.h>
 #include <locale.h>
 
+/* GTK's catalogs are gettext catalogs. A system without libintl, such as
+   NextBSD, has no GTK catalogs to read, so key names pass through as they
+   are. */
+#if __has_include(<libintl.h>)
+#include <libintl.h>
+#define MB_HAVE_LIBINTL 1
+#endif
+
+#ifdef MB_HAVE_LIBINTL
 /* The English names GTK renders accelerator labels from; each is
    translated in GTK's catalogs with the "keyboard label" context. */
 static const char *const MBGTKKeyLabels[] = {
@@ -21,9 +29,13 @@ static const char *const MBGTKKeyLabels[] = {
     "KP_Left", "KP_Up", "KP_Right", "KP_Down", "KP_Page_Up", "KP_Page_Down", "KP_End",
     "KP_Begin", "KP_Insert", "KP_Delete"
 };
+#endif
 
 NSString *MBDBusUntranslatedKeyName(NSString *name)
 {
+#ifndef MB_HAVE_LIBINTL
+    return name;
+#else
     static NSDictionary *names;
     static NSString *locale;
     /* GNUstep leaves the C locale at "C", where GTK's catalog would answer
@@ -55,6 +67,7 @@ NSString *MBDBusUntranslatedKeyName(NSString *name)
         locale = now;
     }
     return names[[name lowercaseString]] ?: name;
+#endif
 }
 
 /* The modifier a name stands for (with or without _L/_R), 0 for none. */

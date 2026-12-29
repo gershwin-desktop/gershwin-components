@@ -91,7 +91,8 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/Quit -I$(PROC) -I../Energy \
 ADDITIONAL_GUI_LIBS += -lEnergyBackend
 
 # D-Bus and the DBusMenu source: libdbus on every system; the shortcut parser reads GTK's catalogs with dgettext,
-# which the BSDs keep in libintl.
+# which the BSDs keep in libintl. NextBSD has no libintl; without libintl.h,
+# MBDBusShortcut.m leaves key names as they are.
 Menu_OBJC_FILES += \
 	Sources/DBus/MBDBus.m \
 	Sources/DBus/MBDBusShortcut.m \
@@ -110,7 +111,9 @@ ifeq ($(UNAME_S),FreeBSD)
 ADDITIONAL_GUI_LIBS += -lintl
 endif
 ifeq ($(UNAME_S),NextBSD)
+ifneq ($(wildcard /usr/include/libintl.h /usr/local/include/libintl.h),)
 ADDITIONAL_GUI_LIBS += -lintl
+endif
 endif
 ifeq ($(UNAME_S),NetBSD)
 ADDITIONAL_GUI_LIBS += -lintl
