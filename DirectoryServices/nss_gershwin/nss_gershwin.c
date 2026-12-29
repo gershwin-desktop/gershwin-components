@@ -28,6 +28,7 @@
  * ns_mtab interface and glibc's _nss_* interface.
  *
  * Install to: /System/Library/Libraries/nss_gershwin.so.1 (FreeBSD)
+ *             /System/Library/Libraries/nss_gershwin.so.0 (NetBSD)
  *             /System/Library/Libraries/libnss_gershwin.so.2 (Linux)
  */
 
@@ -47,8 +48,8 @@
 
 #include "dsdb.h"
 
-/* Only FreeBSD and glibc have an interface this module plugs into. */
-#if defined(__linux__) || defined(__FreeBSD__)
+/* Only FreeBSD, NetBSD and glibc have an interface this module plugs into. */
+#if defined(__linux__) || defined(__FreeBSD__) || defined(__NetBSD__)
 
 static size_t pw_cursor;
 static size_t gr_cursor;
@@ -209,7 +210,7 @@ user_groupset(const char *user, gid_t agroup, gid_t **list, int *count)
     return rv == 0 ? 0 : -2;
 }
 
-#endif /* __linux__ || __FreeBSD__ */
+#endif /* __linux__ || __FreeBSD__ || __NetBSD__ */
 
 #ifdef __linux__
 /*
@@ -564,3 +565,234 @@ nss_module_register(const char *name __unused, unsigned int *size,
     return methods;
 }
 #endif /* __FreeBSD__ */
+
+#ifdef __NetBSD__
+/*
+ * NetBSD interface: nsdispatch(3) loads nss_gershwin.so.0 and calls
+ * nss_module_register for the method table, as on FreeBSD, which took the
+ * mechanism from here. The methods differ: libc dispatches both the
+ * reentrant calls and the classic ones that return static storage, and
+ * the arguments follow lib/libc/gen/getpwent.c and getgrent.c:
+ *
+ *   getpwnam    struct passwd **retval, name
+ *   getpwnam_r  int *retval, name, pwd, buffer, buflen, struct passwd **result
+ *
+ * libc holds its own passwd or group mutex across the dispatch, so the
+ * static storage below needs no lock of its own, and nothing here may
+ * call back into getpw*(3) or getgr*(3).
+ */
+#include <nsswitch.h>
+#include <stdarg.h>
+
+#define NB_BUFLEN 4096          /* _GETPW_R_SIZE_MAX, _GETGR_R_SIZE_MAX */
+
+static struct passwd nb_passwd;
+static char nb_passwdbuf[NB_BUFLEN];
+static struct group nb_group;
+static char nb_groupbuf[NB_BUFLEN];
+
+/* What libc's own sources answer: a buffer that is too small is ERANGE in
+ * *retval with NS_UNAVAIL. */
+static int
+nb_status_of(enum ds_result r, int err, int *retval)
+{
+    switch (r) {
+    case DS_SUCCESS:
+        return NS_SUCCESS;
+    case DS_NOTFOUND:
+        return NS_NOTFOUND;
+    case DS_UNAVAIL:
+        return NS_UNAVAIL;
+    default:
+        if (retval != NULL)
+            *retval = err;
+        return NS_UNAVAIL;
+    }
+}
+
+/* mdata: the lookup, with NB_REENTRANT set for the _r variant. */
+#define NB_REENTRANT 0x10
+
+static int
+nb_passwd_method(void *nsrv, void *mdata, va_list ap)
+{
+    int flags = (int)(uintptr_t)mdata;
+    enum lookup how = (enum lookup)(flags & ~NB_REENTRANT);
+    const char *name = NULL;
+    uid_t uid = 0;
+    struct passwd *pwd, **result;
+    char *buffer;
+    size_t buflen;
+    int *retval = NULL, err = 0, rv;
+
+    (void)nsrv;
+    if (flags & NB_REENTRANT)
+        retval = va_arg(ap, int *);
+    else
+        result = va_arg(ap, struct passwd **);
+    if (how == LT_NAME)
+        name = va_arg(ap, const char *);
+    else if (how == LT_ID)
+        uid = va_arg(ap, uid_t);
+    if (flags & NB_REENTRANT) {
+        pwd = va_arg(ap, struct passwd *);
+        buffer = va_arg(ap, char *);
+        buflen = va_arg(ap, size_t);
+        result = va_arg(ap, struct passwd **);
+    } else {
+        pwd = &nb_passwd;
+        buffer = nb_passwdbuf;
+        buflen = sizeof(nb_passwdbuf);
+    }
+
+    *result = NULL;
+    rv = nb_status_of(lookup_passwd(how, name, uid, pwd, buffer, buflen, &err),
+                      err, retval);
+    if (rv == NS_SUCCESS)
+        *result = pwd;
+    return rv;
+}
+
+static int
+nb_group_method(void *nsrv, void *mdata, va_list ap)
+{
+    int flags = (int)(uintptr_t)mdata;
+    enum lookup how = (enum lookup)(flags & ~NB_REENTRANT);
+    const char *name = NULL;
+    gid_t gid = 0;
+    struct group *grp, **result;
+    char *buffer;
+    size_t buflen;
+    int *retval = NULL, err = 0, rv;
+
+    (void)nsrv;
+    if (flags & NB_REENTRANT)
+        retval = va_arg(ap, int *);
+    else
+        result = va_arg(ap, struct group **);
+    if (how == LT_NAME)
+        name = va_arg(ap, const char *);
+    else if (how == LT_ID)
+        gid = va_arg(ap, gid_t);
+    if (flags & NB_REENTRANT) {
+        grp = va_arg(ap, struct group *);
+        buffer = va_arg(ap, char *);
+        buflen = va_arg(ap, size_t);
+        result = va_arg(ap, struct group **);
+    } else {
+        grp = &nb_group;
+        buffer = nb_groupbuf;
+        buflen = sizeof(nb_groupbuf);
+    }
+
+    *result = NULL;
+    rv = nb_status_of(lookup_group(how, name, gid, grp, buffer, buflen, &err),
+                      err, retval);
+    if (rv == NS_SUCCESS)
+        *result = grp;
+    return rv;
+}
+
+/* setpwent/endpwent and setgrent/endgrent take no arguments; setpassent
+ * and setgroupent take (int *retval, int stayopen). Nothing is kept open. */
+static int
+nb_pwcursor(void *nsrv, void *mdata, va_list ap)
+{
+    (void)nsrv;
+    if (mdata != NULL)
+        *va_arg(ap, int *) = 1;
+    rewind_cursor(&pw_cursor);
+    return NS_UNAVAIL;          /* every source is run */
+}
+
+static int
+nb_grcursor(void *nsrv, void *mdata, va_list ap)
+{
+    (void)nsrv;
+    if (mdata != NULL)
+        *va_arg(ap, int *) = 1;
+    rewind_cursor(&gr_cursor);
+    return NS_UNAVAIL;
+}
+
+/*
+ * getgroupmembership(3). Every source adds what it knows to the same
+ * array and answers NS_NOTFOUND, so that the results merge; *groupc keeps
+ * counting past maxgrp, which is how the caller learns the array was too
+ * small.
+ */
+static int
+nb_getgroupmembership(void *nsrv, void *mdata, va_list ap)
+{
+    int *result = va_arg(ap, int *);
+    const char *user = va_arg(ap, const char *);
+    gid_t agroup = va_arg(ap, gid_t);
+    gid_t *groups = va_arg(ap, gid_t *);
+    int maxgrp = va_arg(ap, int);
+    int *groupc = va_arg(ap, int *);
+    gid_t *list;
+    int count, i, j, have, rv;
+
+    (void)nsrv;
+    (void)mdata;
+    rv = user_groupset(user, agroup, &list, &count);
+    if (rv == -1)
+        return NS_UNAVAIL;
+    if (rv != 0)
+        return NS_NOTFOUND;
+    for (i = 0; i < count; i++) {
+        have = *groupc < maxgrp ? *groupc : maxgrp;
+        for (j = 0; j < have; j++)
+            if (groups[j] == list[i])
+                break;
+        if (j < have)
+            continue;
+        if (*groupc < maxgrp)
+            groups[*groupc] = list[i];
+        else
+            *result = -1;
+        (*groupc)++;
+    }
+    free(list);
+    return NS_NOTFOUND;
+}
+
+#define NB_M(how)   ((void *)(uintptr_t)(how))
+#define NB_R(how)   ((void *)(uintptr_t)((how) | NB_REENTRANT))
+
+static ns_mtab nb_methods[] = {
+    { NSDB_PASSWD, "getpwnam",   nb_passwd_method, NB_M(LT_NAME) },
+    { NSDB_PASSWD, "getpwnam_r", nb_passwd_method, NB_R(LT_NAME) },
+    { NSDB_PASSWD, "getpwuid",   nb_passwd_method, NB_M(LT_ID) },
+    { NSDB_PASSWD, "getpwuid_r", nb_passwd_method, NB_R(LT_ID) },
+    { NSDB_PASSWD, "getpwent",   nb_passwd_method, NB_M(LT_ALL) },
+    { NSDB_PASSWD, "getpwent_r", nb_passwd_method, NB_R(LT_ALL) },
+    { NSDB_PASSWD, "setpwent",   nb_pwcursor, NULL },
+    { NSDB_PASSWD, "setpassent", nb_pwcursor, (void *)1 },
+    { NSDB_PASSWD, "endpwent",   nb_pwcursor, NULL },
+    { NSDB_GROUP,  "getgrnam",   nb_group_method, NB_M(LT_NAME) },
+    { NSDB_GROUP,  "getgrnam_r", nb_group_method, NB_R(LT_NAME) },
+    { NSDB_GROUP,  "getgrgid",   nb_group_method, NB_M(LT_ID) },
+    { NSDB_GROUP,  "getgrgid_r", nb_group_method, NB_R(LT_ID) },
+    { NSDB_GROUP,  "getgrent",   nb_group_method, NB_M(LT_ALL) },
+    { NSDB_GROUP,  "getgrent_r", nb_group_method, NB_R(LT_ALL) },
+    { NSDB_GROUP,  "setgrent",   nb_grcursor, NULL },
+    { NSDB_GROUP,  "setgroupent", nb_grcursor, (void *)1 },
+    { NSDB_GROUP,  "endgrent",   nb_grcursor, NULL },
+    { NSDB_GROUP,  "getgroupmembership", nb_getgroupmembership, NULL },
+};
+
+ns_mtab *nss_module_register(const char *, unsigned int *,
+                             nss_module_unregister_fn *);
+
+ns_mtab *
+nss_module_register(const char *name, unsigned int *size,
+                    nss_module_unregister_fn *unregister)
+{
+    (void)name;
+    (void)pthread_once(&atfork_once, install_atfork);
+    *size = sizeof(nb_methods) / sizeof(nb_methods[0]);
+    *unregister = NULL;
+    return nb_methods;
+}
+#endif /* __NetBSD__ */

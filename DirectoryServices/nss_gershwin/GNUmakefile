@@ -12,6 +12,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 # NSS module naming conventions:
 # - FreeBSD: nss_<name>.so.1
+# - NetBSD: nss_<name>.so.0
 # - Linux glibc: libnss_<name>.so.2
 
 CC ?= cc
@@ -25,6 +26,8 @@ NSS_HDRS = dsdb.h plist.h
 
 ifeq ($(findstring linux,$(GNUSTEP_HOST_OS)),linux)
 NSS_LIB = libnss_gershwin.so.2
+else ifeq ($(findstring netbsd,$(GNUSTEP_HOST_OS)),netbsd)
+NSS_LIB = nss_gershwin.so.0
 else
 NSS_LIB = nss_gershwin.so.1
 endif
@@ -50,6 +53,11 @@ ifeq ($(findstring linux,$(GNUSTEP_HOST_OS)),linux)
 	install -d /etc/ld.so.conf.d
 	@echo "$(INSTALL_DIR)" > /etc/ld.so.conf.d/gershwin.conf
 	ldconfig
+endif
+ifeq ($(findstring netbsd,$(GNUSTEP_HOST_OS)),netbsd)
+	# nsdispatch(3) hands the bare file name to dlopen(3), which only
+	# searches /usr/lib unless /etc/ld.so.conf says more.
+	ln -sf $(INSTALL_DIR)/$(NSS_LIB) /usr/lib/$(NSS_LIB)
 endif
 ifeq ($(findstring freebsd,$(GNUSTEP_HOST_OS)),freebsd)
 	install -d /usr/local/libdata/ldconfig
