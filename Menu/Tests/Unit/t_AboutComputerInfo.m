@@ -55,6 +55,26 @@ int main(void)
   PASS(AboutProcessorFromCompatible(nil) == nil, "no device tree names nothing");
   END_SET("the processor")
 
+  START_SET("the maker of a device tree board")
+  PASS_EQUAL(AboutVendorFromCompatible(@"pine64,pine64-plus allwinner,sun50i-a64"),
+             @"Pine64", "the first entry names the board's maker");
+  PASS_EQUAL(AboutVendorFromCompatible(@"xunlong,orangepi-3\0allwinner,sun50i-h6\0"),
+             @"Orange Pi (Xunlong)", "Linux separates the entries with NUL");
+  PASS_EQUAL(AboutVendorFromCompatible(@"acme,board"), @"acme",
+             "an unknown maker is shown by its prefix");
+  PASS(AboutVendorFromCompatible(@"generic-board") == nil, "no prefix, no maker");
+  PASS(AboutVendorFromCompatible(nil) == nil, "no device tree, no maker");
+  PASS_EQUAL(AboutModelWithoutVendor(@"Pine64 PINE A64+", @"Pine64"), @"PINE A64+",
+             "a repeated maker name is taken off the model");
+  PASS_EQUAL(AboutModelWithoutVendor(@"ROCK 5B", @"Radxa"), @"ROCK 5B",
+             "a model without the maker stays");
+  PASS_EQUAL(AboutModelWithoutVendor(@"Pine64+", @"Pine64"), @"Pine64+",
+             "only a whole word is the maker");
+  PASS_EQUAL(AboutModelWithoutVendor(@"Khadas", @"Khadas"), @"Khadas",
+             "a model that is only the maker stays");
+  PASS(AboutModelWithoutVendor(nil, @"Pine64") == nil, "no model, no model");
+  END_SET("the maker of a device tree board")
+
   START_SET("the Raspberry Pi")
   PASS_EQUAL(AboutProcessorFromCompatible(@"raspberrypi,500 brcm,bcm2712"),
              @"Broadcom BCM2712", "BSD lists compatible entries with spaces");

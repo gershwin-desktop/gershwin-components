@@ -40,6 +40,15 @@ NSString *AboutSudoPath(void);
  * compatible list ("raspberrypi,5-model-b\0brcm,bcm2712"), or nil. */
 NSString *AboutProcessorFromCompatible(NSString *compatible);
 
+/* Who made a device tree board ("Pine64"), from the vendor prefix of the
+ * first compatible entry; a prefix this does not know is returned as it
+ * is, nil when there is none. */
+NSString *AboutVendorFromCompatible(NSString *compatible);
+
+/* "PINE A64+" from "Pine64 PINE A64+" made by "Pine64": the maker has its
+ * own line, so the model does not repeat it. */
+NSString *AboutModelWithoutVendor(NSString *model, NSString *vendor);
+
 /* "Cortex-A76" from the "CPU part" of /proc/cpuinfo ("0xd0b") for ARM
  * cores (implementer "0x41"), or nil for a core this does not know. */
 NSString *AboutCoreFromCPUPart(NSString *implementer, NSString *part);
