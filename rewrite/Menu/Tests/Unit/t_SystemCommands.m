@@ -38,6 +38,7 @@ static NSString *Resumed(void)
     NSMutableSet *executables;
     NSMutableSet *files;
     NSMutableDictionary *environment;
+    NSString *workspace;
     NSMutableArray *signals;
     NSMutableSet *alive;
     NSMutableArray *commands;
@@ -71,6 +72,7 @@ static NSString *Resumed(void)
     executables = [NSMutableSet new];
     files = [NSMutableSet new];
     environment = [NSMutableDictionary new];
+    workspace = @"Workspace";
     signals = [NSMutableArray new];
     alive = [NSMutableSet new];
     commands = [NSMutableArray new];
@@ -94,6 +96,7 @@ static NSString *Resumed(void)
 - (BOOL)isExecutableFileAtPath:(NSString *)path { return [executables containsObject:path]; }
 - (BOOL)fileExistsAtPath:(NSString *)path { return [files containsObject:path]; }
 - (NSString *)environmentValue:(NSString *)name { return [environment objectForKey:name]; }
+- (NSString *)workspaceApplicationName { return workspace; }
 - (int)sendSignal:(int)signal toProcess:(pid_t)pid
 {
     NSNumber *number = [NSNumber numberWithInt:pid];
@@ -272,6 +275,10 @@ int main(void)
     [system->environment removeAllObjects];
     PASS_EQUAL(Joined(MBPowerCommand(MBPowerActionLogOut, system)), @"/usr/bin/killall -9 Workspace",
                "without a supervisor Workspace is stopped");
+    system->workspace = @"WorkspaceNext";
+    PASS_EQUAL(Joined(MBPowerCommand(MBPowerActionLogOut, system)), @"/usr/bin/killall -9 WorkspaceNext",
+               "a session that runs WorkspaceNext stops WorkspaceNext");
+    system->workspace = @"Workspace";
     [system->executables removeAllObjects];
     PASS(MBPowerCommand(MBPowerActionShutDown, system) == nil
          && MBPowerCommand(MBPowerActionLogOut, system) == nil,

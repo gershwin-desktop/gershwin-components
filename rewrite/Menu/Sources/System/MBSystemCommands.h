@@ -24,6 +24,10 @@ extern NSString *const MBPowerActionLogOut;
 - (BOOL)isExecutableFileAtPath:(NSString *)path;
 - (BOOL)fileExistsAtPath:(NSString *)path;
 - (NSString *)environmentValue:(NSString *)name;
+/* The session's workspace application, which Log Out ends when no session
+   supervisor runs: Workspace, or the one the session or the user picked
+   (MenuWorkspaceApplication.h). */
+- (NSString *)workspaceApplicationName;
 /* kill(2): 0 on success, else errno.  Signal 0 asks whether pid lives. */
 - (int)sendSignal:(int)signal toProcess:(pid_t)pid;
 /* Starts command off the main thread's way and calls finished on the main

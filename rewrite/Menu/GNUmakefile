@@ -80,6 +80,7 @@ Menu_OBJC_FILES += \
 	$(OLD)/MenuPowerKey.m \
 	$(OLD)/MenuCloseKey.m \
 	$(OLD)/ProcessHogMonitor.m \
+	$(OLD)/MenuWorkspaceApplication.m \
 	$(PROC)/ProcessSampler.m \
 	$(PROC)/ProcessInfo.m \
 	$(PROC)/ProcessHealth.m

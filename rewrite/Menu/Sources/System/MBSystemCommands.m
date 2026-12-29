@@ -46,15 +46,16 @@ NSArray *MBPowerCommand(NSString *action, id<MBSystemHost> host)
 {
     if ([action isEqualToString:MBPowerActionLogOut]) {
         /* gershwin-session ends the session, and every program it
-           supervises, on TERM; without it (a development run) Workspace
-           was the session's root. */
+           supervises, on TERM; without it (a development run) the
+           workspace application was the session's root. */
         NSString *supervisor = [host environmentValue:@"GERSHWIN_SESSION_PID"];
         NSString *kill = FirstExecutable(host, @[ @"/bin/kill", @"/usr/bin/kill" ]);
         if ([supervisor length] > 0 && kill != nil) {
             return @[ kill, @"-TERM", supervisor ];
         }
         NSString *killall = FirstExecutable(host, @[ @"/usr/bin/killall", @"/bin/killall" ]);
-        return killall != nil ? @[ killall, @"-9", @"Workspace" ] : nil;
+        NSString *workspace = [host workspaceApplicationName];
+        return killall != nil && [workspace length] > 0 ? @[ killall, @"-9", workspace ] : nil;
     }
     BOOL restart = [action isEqualToString:MBPowerActionRestart];
     NSString *system = [host systemName];

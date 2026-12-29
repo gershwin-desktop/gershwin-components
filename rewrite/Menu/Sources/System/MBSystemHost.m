@@ -13,6 +13,7 @@
 #import "MBDOThread.h"
 #import "MBLifecycle.h"
 #import "AboutComputerInfo.h"
+#import "MenuWorkspaceApplication.h"
 #import "EnergyPMSet.h"
 
 #include <errno.h>
@@ -62,6 +63,12 @@ static NSString *const MBPMSetPath = @"/usr/bin/pmset";
 - (NSString *)environmentValue:(NSString *)name
 {
     return [[NSProcessInfo processInfo] environment][name];
+}
+
+- (NSString *)workspaceApplicationName
+{
+    return MenuWorkspaceApplicationName([[NSProcessInfo processInfo] environment],
+                                        [NSUserDefaults standardUserDefaults]);
 }
 
 - (int)sendSignal:(int)signal toProcess:(pid_t)pid
