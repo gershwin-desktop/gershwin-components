@@ -12,6 +12,12 @@
 #include <sys/param.h>
 #include <sys/ucred.h>
 #include <sys/mount.h>
+#if defined(__NetBSD__)
+/* NetBSD replaced statfs with statvfs: getmntinfo() fills struct statvfs,
+ * which has the same f_mntonname, f_mntfromname and f_fstypename. */
+#include <sys/statvfs.h>
+#define statfs statvfs
+#endif
 #define PL_HAS_GETMNTINFO 1
 #endif
 

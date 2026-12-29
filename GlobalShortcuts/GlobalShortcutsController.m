@@ -14,8 +14,16 @@
 #include <string.h>
 #if !defined(__linux__)
 #include <sys/param.h>
+#if !defined(__NetBSD__)
 #include <sys/user.h>
+#endif
 #include <sys/sysctl.h>
+#if defined(__NetBSD__)
+/* NetBSD: the call OpenBSD has, under the names KERN_PROC2 and kinfo_proc2. */
+#undef KERN_PROC
+#define KERN_PROC KERN_PROC2
+#define kinfo_proc kinfo_proc2
+#endif
 #endif
 
 // Helper function to parse key combinations with both + and - separators
@@ -498,7 +506,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     // BSD implementation using sysctl. OpenBSD's KERN_PROC needs a 6-element
     // mib carrying the struct size and element count; FreeBSD uses 3. The
     // command/pid fields are p_* on OpenBSD, ki_* on FreeBSD.
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
     int mib[6] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0,
                   sizeof(struct kinfo_proc), 0};
     int miblen = 6;
@@ -517,7 +525,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
         return -1;
     }
 
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
     mib[5] = (int)(size / sizeof(struct kinfo_proc));
 #endif
     if (sysctl(mib, miblen, procs, &size, NULL, 0) != 0) {
@@ -529,7 +537,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
     pid_t result = -1;
 
     for (int i = 0; i < numProcs; i++) {
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
         const char *pcomm = procs[i].p_comm;
         pid_t ppid = procs[i].p_pid;
 #else

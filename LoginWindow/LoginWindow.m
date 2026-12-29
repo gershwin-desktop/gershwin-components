@@ -18,8 +18,26 @@
 #if !defined(__linux__)
 #import <login_cap.h>
 #import <sys/sysctl.h>
+#if defined(__NetBSD__)
+// NetBSD keeps the process list the way OpenBSD does (a six-element mib,
+// p_* field names), under the names KERN_PROC2 and struct kinfo_proc2.
+#import <util.h>
+#import <sys/proc.h>
+#undef KERN_PROC
+#define KERN_PROC   KERN_PROC2
+#define kinfo_proc  kinfo_proc2
+#define GW_KP_PID   p_pid
+#define GW_KP_PPID  p_ppid
+#define GW_KP_SID   p_sid
+#define GW_KP_PGID  p__pgid
+#define GW_KP_COMM  p_comm
+#define GW_KP_ZOMBIE(p) ((p)->p_stat == SZOMB)
+#define GW_LOGIN_GETPWCLASS(p) login_getpwclass(p)
+#define GW_KP_SIX_ELEMENT_MIB 1
+#else
 #import <sys/user.h>
 #if defined(__OpenBSD__)
+#define GW_KP_SIX_ELEMENT_MIB 1
 #import <util.h>
 #import <sys/proc.h>
 // OpenBSD's struct kinfo_proc uses p_* field names (and p__pgid, since
@@ -42,6 +60,7 @@
 #define GW_KP_ZOMBIE(p) ((p)->ki_stat == SZOMB)
 #define GW_LOGIN_GETPWCLASS(p) login_getpwclass(p)
 #endif
+#endif /* !__NetBSD__ */
 #endif
 #import <string.h>
 #import <grp.h>
@@ -1788,7 +1807,10 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Signal handlers reset");
         
         // Set up environment for the session
-#if defined(__OpenBSD__)
+#if defined(__NetBSD__)
+        /* No clearenv(), and setenv() crashes on a NULL environ. */
+        { extern char **environ; static char *lw_empty_env[] = { NULL }; environ = lw_empty_env; }
+#elif defined(__OpenBSD__)
         { extern char **environ; environ = NULL; }  /* OpenBSD has no clearenv() */
 #else
         clearenv();
@@ -1799,7 +1821,12 @@ static NSDictionary *parseStringsFile(NSString *path)
         setenv("SHELL", pwd->pw_shell, 1);
         setenv("DISPLAY", ":0", 1);
         // Build comprehensive PATH that preserves system directories and adds GNUstep paths
+#if defined(__NetBSD__)
+        // Packages are in /usr/pkg and X11 in /usr/X11R7 there
+        NSString *systemPath = @"/sbin:/bin:/usr/sbin:/usr/bin:/usr/games:/usr/pkg/sbin:/usr/pkg/bin:/usr/X11R7/bin:/usr/local/sbin:/usr/local/bin";
+#else
         NSString *systemPath = @"/sbin:/bin:/usr/sbin:/usr/bin:/usr/games:/usr/local/sbin:/usr/local/bin";
+#endif
         NSString *gnustepPath = @"/home/User/Library/Tools:/Library/Tools:/System/Library/Tools";
         NSString *fullPath = [NSString stringWithFormat:@"%@:%@", systemPath, gnustepPath];
         setenv("PATH", [fullPath UTF8String], 1);
@@ -2251,7 +2278,10 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Signal handlers reset for auto-login");
         
         // Set up environment for the session (reuse existing environment setup code)
-#if defined(__OpenBSD__)
+#if defined(__NetBSD__)
+        /* No clearenv(), and setenv() crashes on a NULL environ. */
+        { extern char **environ; static char *lw_empty_env[] = { NULL }; environ = lw_empty_env; }
+#elif defined(__OpenBSD__)
         { extern char **environ; environ = NULL; }  /* OpenBSD has no clearenv() */
 #else
         clearenv();
@@ -2262,7 +2292,12 @@ static NSDictionary *parseStringsFile(NSString *path)
         setenv("SHELL", pwd->pw_shell, 1);
         setenv("DISPLAY", ":0", 1);
         // Might want to make the PATH configurable via a defaults loginwindow setting
+#if defined(__NetBSD__)
+        // Packages are in /usr/pkg and X11 in /usr/X11R7 there
+        setenv("PATH", "/sbin:/bin:/usr/sbin:/usr/bin:/usr/games:/usr/pkg/sbin:/usr/pkg/bin:/usr/X11R7/bin:/usr/local/sbin:/usr/local/bin", 1);
+#else
         setenv("PATH", "/sbin:/bin:/usr/sbin:/usr/bin:/usr/games:/usr/local/sbin:/usr/local/bin", 1);
+#endif
         setenv("GNUSTEP_USER_ROOT", [[NSString stringWithFormat:@"%s/GNUstep", pwd->pw_dir] UTF8String], 1);
         
         NSDebugLLog(@"gwcomp", @"[DEBUG] Basic environment set for auto-login");
@@ -2591,7 +2626,7 @@ static void scanProcessesOfUID(uid_t uid,
 #else
     // BSD implementation using sysctl. OpenBSD's KERN_PROC needs a 6-element
     // mib carrying the struct size and element count; FreeBSD uses 4.
-#if defined(__OpenBSD__)
+#ifdef GW_KP_SIX_ELEMENT_MIB
     int mib[6] = {CTL_KERN, KERN_PROC, KERN_PROC_UID, (int)uid,
                   sizeof(struct kinfo_proc), 0};
     int miblen = 6;
@@ -2612,7 +2647,7 @@ static void scanProcessesOfUID(uid_t uid,
         return;
     }
 
-#if defined(__OpenBSD__)
+#ifdef GW_KP_SIX_ELEMENT_MIB
     mib[5] = (int)(size / sizeof(struct kinfo_proc));
 #endif
     if (sysctl(mib, miblen, procs, &size, NULL, 0) != 0) {
@@ -3171,7 +3206,9 @@ static bool isDetachedDaemon(const char *comm)
     
     // Find X server executable
     NSString *xserverPath = nil;
-    NSArray *possiblePaths = @[@"/usr/local/bin/X", @"/usr/local/bin/Xorg", @"/usr/bin/Xorg"];
+    // NetBSD has X in its base system, under /usr/X11R7.
+    NSArray *possiblePaths = @[@"/usr/local/bin/X", @"/usr/local/bin/Xorg", @"/usr/bin/Xorg",
+                               @"/usr/X11R7/bin/X"];
     
     for (NSString *path in possiblePaths) {
         if ([[NSFileManager defaultManager] fileExistsAtPath:path]) {
@@ -3512,7 +3549,7 @@ static bool isDetachedDaemon(const char *comm)
 #else
     // BSD implementation using sysctl. OpenBSD's KERN_PROC needs a 6-element
     // mib carrying the struct size and element count; FreeBSD uses 3.
-#if defined(__OpenBSD__)
+#ifdef GW_KP_SIX_ELEMENT_MIB
     int mib[6] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0,
                   sizeof(struct kinfo_proc), 0};
     int miblen = 6;
@@ -3533,7 +3570,7 @@ static bool isDetachedDaemon(const char *comm)
         return;
     }
 
-#if defined(__OpenBSD__)
+#ifdef GW_KP_SIX_ELEMENT_MIB
     mib[5] = (int)(size / sizeof(struct kinfo_proc));
 #endif
     if (sysctl(mib, miblen, procs, &size, NULL, 0) != 0) {
@@ -3584,8 +3621,13 @@ static bool isDetachedDaemon(const char *comm)
 
         free(argv);
 #else
-        // FreeBSD: KERN_PROC_ARGS returns a flat NUL-separated argument buffer.
+        // FreeBSD and NetBSD: KERN_PROC_ARGS returns a flat NUL-separated
+        // argument buffer; NetBSD asks for it the way OpenBSD does.
+#if defined(__NetBSD__)
+        int mib_args[4] = {CTL_KERN, KERN_PROC_ARGS, pid, KERN_PROC_ARGV};
+#else
         int mib_args[4] = {CTL_KERN, KERN_PROC, KERN_PROC_ARGS, pid};
+#endif
         size_t args_size = 0;
 
         if (sysctl(mib_args, 4, NULL, &args_size, NULL, 0) != 0) {

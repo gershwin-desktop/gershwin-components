@@ -970,6 +970,10 @@ static BOOL configureSudoers(void) {
 #elif defined(__linux__)
     sudoersDir = @"/etc/sudoers.d";
     sudoersFile = @"/etc/sudoers.d/gershwin";
+#elif defined(__NetBSD__)
+    // sudo comes from pkgsrc
+    sudoersDir = @"/usr/pkg/etc/sudoers.d";
+    sudoersFile = @"/usr/pkg/etc/sudoers.d/gershwin";
 #else
     fprintf(stderr, "Error: Unknown platform, cannot configure sudoers\n");
     return NO;

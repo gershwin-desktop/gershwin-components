@@ -8,8 +8,10 @@
 #import "PRMemoryMap.h"
 #import "PRRecorder.h"
 
+/* NetBSD is not in this list: it reads the map with another call
+   (VM_PROC_MAP), which has no reader here yet. */
 #if defined(__FreeBSD__) || defined(__FreeBSD_kernel__) || \
-    defined(__NetBSD__) || defined(__OpenBSD__) || defined(__DragonFly__)
+    defined(__OpenBSD__) || defined(__DragonFly__)
 #include <sys/types.h>
 #include <sys/sysctl.h>
 #include <sys/user.h>
@@ -49,7 +51,7 @@
 }
 
 #elif defined(__FreeBSD__) || defined(__FreeBSD_kernel__) || \
-      defined(__DragonFly__) || defined(__NetBSD__)
+      defined(__DragonFly__)
 
 + (BOOL)reportsResidentMemoryPerMapping
 {

@@ -46,7 +46,9 @@
 #include <string.h>
 #if !defined(__linux__)
 #include <sys/param.h>
-#include <sys/user.h>
+#if !defined(__NetBSD__)
+#include <sys/user.h>       /* NetBSD has kinfo_proc2 in sys/sysctl.h */
+#endif
 #include <sys/sysctl.h>
 #endif
 
@@ -239,7 +241,13 @@ static BOOL isProcessRunningByName(const char *processName)
     // BSD implementation using sysctl. OpenBSD's KERN_PROC needs a 6-element
     // mib carrying the struct size and element count; FreeBSD uses 3. The
     // command field is p_comm on OpenBSD, ki_comm on FreeBSD.
-#if defined(__OpenBSD__)
+#if defined(__NetBSD__)
+/* NetBSD: the same call as OpenBSD's, named KERN_PROC2 and kinfo_proc2. */
+#undef KERN_PROC
+#define KERN_PROC KERN_PROC2
+#define kinfo_proc kinfo_proc2
+#endif
+#if defined(__OpenBSD__) || defined(__NetBSD__)
     int mib[6] = {CTL_KERN, KERN_PROC, KERN_PROC_ALL, 0,
                   sizeof(struct kinfo_proc), 0};
     int miblen = 6;
@@ -258,7 +266,7 @@ static BOOL isProcessRunningByName(const char *processName)
         return NO;
     }
 
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
     mib[5] = (int)(size / sizeof(struct kinfo_proc));
 #endif
     if (sysctl(mib, miblen, procs, &size, NULL, 0) != 0) {
@@ -270,7 +278,7 @@ static BOOL isProcessRunningByName(const char *processName)
     BOOL found = NO;
 
     for (int i = 0; i < numProcs; i++) {
-#if defined(__OpenBSD__)
+#if defined(__OpenBSD__) || defined(__NetBSD__)
         const char *pcomm = procs[i].p_comm;
 #else
         const char *pcomm = procs[i].ki_comm;
@@ -369,7 +377,9 @@ BOOL startXServer(void)
     
     // Find X server executable
     NSString *xserverPath = nil;
-    NSArray *possiblePaths = @[@"/usr/local/bin/X", @"/usr/local/bin/Xorg", @"/usr/bin/Xorg"];
+    // NetBSD has X in its base system, under /usr/X11R7.
+    NSArray *possiblePaths = @[@"/usr/local/bin/X", @"/usr/local/bin/Xorg", @"/usr/bin/Xorg",
+                               @"/usr/X11R7/bin/X"];
     
     for (NSString *path in possiblePaths) {
         if ([[NSFileManager defaultManager] fileExistsAtPath:path]) {
@@ -644,9 +654,11 @@ BOOL startXorgLikeShellScript(void)
         if (vtArg) {
             execl("/usr/local/bin/Xorg", "Xorg", ":0", "-auth", "/var/run/xauth", vtArg, (char *)NULL);
             execl("/usr/bin/Xorg", "Xorg", ":0", "-auth", "/var/run/xauth", vtArg, (char *)NULL);
+            execl("/usr/X11R7/bin/X", "X", ":0", "-auth", "/var/run/xauth", vtArg, (char *)NULL);
         } else {
             execl("/usr/local/bin/Xorg", "Xorg", ":0", "-auth", "/var/run/xauth", (char *)NULL);
             execl("/usr/bin/Xorg", "Xorg", ":0", "-auth", "/var/run/xauth", (char *)NULL);
+            execl("/usr/X11R7/bin/X", "X", ":0", "-auth", "/var/run/xauth", (char *)NULL);
         }
         
         // If we get here, exec failed

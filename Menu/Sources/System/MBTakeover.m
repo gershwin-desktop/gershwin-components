@@ -10,7 +10,8 @@
 #include <signal.h>
 #include <stdlib.h>
 #include <unistd.h>
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
+#include <sys/param.h>
 #include <sys/sysctl.h>
 #endif
 
@@ -28,9 +29,13 @@ NSString *MBTakeoverPathFromLink(NSString *link)
 NSString *MBTakeoverExecutableOfProcess(pid_t pid)
 {
     NSString *path = nil;
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) || defined(__NetBSD__)
     /* FreeBSD mounts no procfs by default; the kernel names the file. */
+#if defined(__NetBSD__)
+    int mib[4] = { CTL_KERN, KERN_PROC_ARGS, (int)pid, KERN_PROC_PATHNAME };
+#else
     int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PATHNAME, (int)pid };
+#endif
     char buffer[PATH_MAX];
     size_t length = sizeof(buffer);
     if (sysctl(mib, 4, buffer, &length, NULL, 0) == 0 && length > 1) {

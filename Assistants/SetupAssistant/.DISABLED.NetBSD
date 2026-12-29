@@ -1,0 +1,3 @@
+Setup Assistant crashes when it starts at login on NetBSD (its window
+does not recognize gb_cascadeWindowDidLoad, the Eau theme's cascade hook).
+Not built there until that is found.

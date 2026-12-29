@@ -28,10 +28,10 @@ Sharing_LANGUAGES = English German Japanese
 Sharing_BUNDLE_LIBS = -lPreferencePanes
 Sharing_PRINCIPAL_CLASS = SharingPane
 
-# For network operations. dlopen/dlsym are in libc on OpenBSD (no libdl to
+# For network operations. dlopen/dlsym are in libc on OpenBSD and NetBSD (no libdl to
 # link against), so only add -ldl on other platforms.
 SHARING_UNAME_S := $(shell uname -s)
-ifeq ($(SHARING_UNAME_S),OpenBSD)
+ifneq ($(filter OpenBSD NetBSD,$(SHARING_UNAME_S)),)
 Sharing_LDFLAGS =
 else
 Sharing_LDFLAGS = -ldl
