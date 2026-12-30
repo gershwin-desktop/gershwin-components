@@ -1,0 +1,176 @@
+/* ./X11DisplayManager.m:265, ./X11DisplayManager.m:367, ./X11DisplayManager.m:459 */
+"The X display cannot be opened." = "Das X-Display kann nicht ge\U00F6ffnet werden.";
+
+/* ./X11DisplayManager.m:271, ./X11DisplayManager.m:373, ./X11DisplayManager.m:471 */
+"The display configuration cannot be read." = "Die Bildschirmkonfiguration kann nicht gelesen werden.";
+
+/* ./X11DisplayManager.m:305 */
+"The X server refused the display scale (%s)." = "Der X-Server hat die Skalierung abgelehnt (%s).";
+
+/* ./X11DisplayManager.m:385, ./X11DisplayManager.m:502 */
+"Display %@ is not connected." = "Der Bildschirm %@ ist nicht angeschlossen.";
+
+/* ./X11DisplayManager.m:398 */
+"The X server refused to make %@ the primary display." = "Der X-Server hat %@ nicht als Hauptbildschirm akzeptiert.";
+
+/* ./X11DisplayManager.m:465 */
+"At least one display must stay on." = "Mindestens ein Bildschirm muss eingeschaltet bleiben.";
+
+/* ./X11DisplayManager.m:510 */
+"No free display controller (CRTC) can drive %@." = "Kein freier Display-Controller (CRTC) kann %@ ansteuern.";
+
+/* ./X11DisplayManager.m:520 */
+"Display %@ does not support %dx%d." = "Der Bildschirm %@ unterst\U00FCtzt %dx%d nicht.";
+
+/* ./X11DisplayManager.m:535 */
+"The arrangement needs a %.0fx%.0f screen; this X server allows at most %dx%d." = "Die Anordnung braucht eine Fl\U00E4che von %.0fx%.0f; dieser X-Server erlaubt h\U00F6chstens %dx%d.";
+
+/* ./X11DisplayManager.m:539 */
+"The arrangement is smaller than the minimum screen size %dx%d." = "Die Anordnung ist kleiner als die Mindestgr\U00F6\U00DFe %dx%d.";
+
+/* ./X11DisplayManager.m:624 */
+"The graphics driver cannot scale a display: scaled sizes are not available, and displays can only mirror at a resolution they all support." = "Der Grafiktreiber kann keinen Bildschirm skalieren: Skalierte Gr\U00F6\U00DFen sind nicht verf\U00FCgbar, und Bildschirme k\U00F6nnen nur mit einer Aufl\U00F6sung synchronisiert werden, die alle unterst\U00FCtzen.";
+
+/* ./X11DisplayManager.m:629 */
+"The X server refused the display configuration (%s, request %d.%d)." = "Der X-Server hat die Bildschirmkonfiguration abgelehnt (%s, Anfrage %d.%d).";
+
+/* ./X11DisplayManager.m:632 */
+"The X server refused the display configuration." = "Der X-Server hat die Bildschirmkonfiguration abgelehnt.";
+
+/* ./DisplayController.m:114 */
+"Display configuration is not available.\nThe X11 RANDR extension is required." = "Die Bildschirmkonfiguration ist nicht verf\U00FCgbar.\nDie X11-Erweiterung RANDR wird ben\U00F6tigt.";
+
+/* ./DisplayController.m:161 */
+"Display Settings" = "Bildschirmeinstellungen";
+
+/* ./DisplayController.m:171 */
+"Display:" = "Bildschirm:";
+
+/* ./DisplayController.m:179 */
+"Resolution:" = "Aufl\U00F6sung:";
+
+/* ./DisplayController.m:187 */
+"Scale:" = "Skalierung:";
+
+/* ./DisplayController.m:205 */
+"Mirror Displays" = "Bildschirme synchronisieren";
+
+/* ./DisplayController.m:485 */
+"The display settings could not be changed" = "Die Bildschirmeinstellungen konnten nicht ge\U00E4ndert werden";
+
+/* ./DisplayController.m:506 */
+"The display arrangement could not be saved for the next login." = "Die Anordnung der Bildschirme konnte nicht f\U00FCr die n\U00E4chste Anmeldung gesichert werden.";
+
+/* ./DisplayController.m:571 */
+"%@ cannot be set to %@." = "%@ kann nicht auf %@ eingestellt werden.";
+
+/* ./DisplayController.m:630 */
+"Scale saved for you, but not for the login window: %@" = "Skalierung f\U00FCr Sie gesichert, aber nicht f\U00FCr das Anmeldefenster: %@";
+
+/* ./DisplayController.m:650 */
+"Changes will take effect for newly started applications" = "\U00C4nderungen gelten f\U00FCr neu gestartete Programme";
+
+/* ./DisplayController.m:685 */
+"Applications follow the new scale at once." = "Programme \U00FCbernehmen die neue Skalierung sofort.";
+
+/* ./DisplayController.m:688 */
+"All displays use %@; running applications pick it up when restarted." = "Alle Bildschirme verwenden %@; laufende Programme \U00FCbernehmen es nach einem Neustart.";
+
+/* ./DisplayController.m:699 */
+"%@ is not installed." = "%@ ist nicht installiert.";
+
+/* ./DisplayView.m:72 */
+" (Off)" = " (Aus)";
+
+/* ./DisplayView.m:187 */
+"Display Options" = "Bildschirmoptionen";
+
+/* ./DisplayView.m:188 */
+"Use as Main Display" = "Als Hauptbildschirm verwenden";
+
+/* ./DisplayView.m:192 */
+"Main Display" = "Hauptbildschirm";
+
+/* ./DisplayConfirmationPanel.m:59 */
+"Keep these display settings?" = "Diese Bildschirmeinstellungen behalten?";
+
+/* ./DisplayConfirmationPanel.m:61 */
+"If the screen looks wrong, click Revert or wait, and the previous settings come back by themselves." = "Wenn die Anzeige nicht stimmt, klicken Sie auf \U201EZur\U00FCcksetzen\U201C oder warten Sie. Die vorherigen Einstellungen werden dann von selbst wiederhergestellt.";
+
+/* ./DisplayConfirmationPanel.m:66 */
+"Reverting in 88 seconds." = "Wird in 88 Sekunden zur\U00FCckgesetzt.";
+
+/* ./DisplayConfirmationPanel.m:83 */
+"Display Settings Changed" = "Bildschirmeinstellungen ge\U00E4ndert";
+
+/* ./DisplayConfirmationPanel.m:110 */
+"Keep" = "Behalten";
+
+/* ./DisplayConfirmationPanel.m:117 */
+"Revert" = "Zur\U00FCcksetzen";
+
+/* ./DisplayConfirmationPanel.m:138 */
+"Reverting in 1 second." = "Wird in 1 Sekunde zur\U00FCckgesetzt.";
+
+/* ./DisplayConfirmationPanel.m:139 */
+"Reverting in %d seconds." = "Wird in %d Sekunden zur\U00FCckgesetzt.";
+
+/* Titles of the tabs */
+"Color" = "Farbe";
+
+/* ../Color/ColorController.m:33 */
+"X11 RANDR extension is required for display color management" = "F\U00FCr das Farbmanagement der Bildschirme wird die X11-Erweiterung RANDR ben\U00F6tigt";
+
+/* ../Color/ColorController.m:146 */
+"Profile:" = "Profil:";
+
+/* ../Color/ColorController.m:148, ../Color/ColorController.m:332 */
+"None" = "Keines";
+
+/* ../Color/ColorController.m:151 */
+"Choose Profile..." = "Profil ausw\U00E4hlen...";
+
+/* ../Color/ColorController.m:157 */
+"Device Class:" = "Ger\U00E4teklasse:";
+
+/* ../Color/ColorController.m:161 */
+"Copyright:" = "Copyright:";
+
+/* ../Color/ColorController.m:167 */
+"Calibration Curve:" = "Kalibrierungskurve:";
+
+/* ../Color/ColorController.m:173 */
+"Calibrate..." = "Kalibrieren...";
+
+/* ../Color/ColorController.m:178 */
+"Apply" = "Anwenden";
+
+/* ../Color/ColorController.m:227 */
+"No displays found" = "Keine Bildschirme gefunden";
+
+/* ../Color/ColorController.m:280 */
+"Choose Color Profile" = "Farbprofil ausw\U00E4hlen";
+
+/* ../Color/ColorController.m:341, ../Color/ProfileParser.m:52 */
+"Unknown" = "Unbekannt";
+
+/* ../Color/ColorController.m:345 */
+"Yes" = "Ja";
+
+/* ../Color/ColorController.m:345 */
+"No" = "Nein";
+
+/* ../Color/ColorController.m:347 */
+"Error reading profile" = "Fehler beim Lesen des Profils";
+
+/* ../Color/ProfileParser.m:45 */
+"Display" = "Bildschirm";
+
+/* ../Color/ProfileParser.m:46 */
+"Input" = "Eingabe";
+
+/* ../Color/ProfileParser.m:47 */
+"Output" = "Ausgabe";
+
+/* ../Color/ProfileParser.m:49 */
+"Abstract" = "Abstrakt";

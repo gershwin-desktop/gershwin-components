@@ -1,0 +1,165 @@
+/* ./KeyboardController.m:173 */
+"Keyboard Type" = "Tastaturtyp";
+
+/* ./KeyboardController.m:184 */
+"Keyboard with Command and Option keys" = "Tastatur mit Command- und Option-Taste";
+
+/* ./KeyboardController.m:189 */
+"Type:" = "Typ:";
+
+/* ./KeyboardController.m:212 */
+"Click a layout to use it. Select its checkbox to show it in the Keyboard menu." = "Klicken Sie auf eine Belegung, um sie zu verwenden. Markierte Belegungen erscheinen im Tastaturmen\U00FC.";
+
+/* ./KeyboardController.m:232 */
+"Layout" = "Belegung";
+
+/* ./KeyboardController.m:253 */
+"Variant" = "Variante";
+
+/* ./KeyboardController.m:270 */
+"Type here to test the keyboard layout" = "Hier tippen, um die Tastaturbelegung zu testen";
+
+/* ./KeyboardController.m:423 */
+"English (US)" = "Englisch (USA)";
+
+/* ./KeyboardController.m:424 */
+"English (UK)" = "Englisch (GB)";
+
+/* ./KeyboardController.m:425 */
+"German" = "Deutsch";
+
+/* ./KeyboardController.m:426 */
+"French" = "Franz\U00F6sisch";
+
+/* ./KeyboardController.m:427 */
+"Spanish" = "Spanisch";
+
+/* ./KeyboardController.m:428 */
+"Italian" = "Italienisch";
+
+/* ./KeyboardController.m:798 */
+"Skipped during refresh" = "Beim Aktualisieren \U00FCbersprungen";
+
+/* ./KeyboardController.m:826 */
+"Unable to write temporary keyboard file" = "Die tempor\U00E4re Tastaturdatei kann nicht geschrieben werden";
+
+/* ./KeyboardController.m:910 */
+"Keyboard Preference" = "Tastatureinstellung";
+
+/* ./KeyboardController.m:967 */
+"Applying layout..." = "Belegung wird angewendet...";
+
+/* ./KeyboardController.m:987 */
+"Could not set layout" = "Die Belegung konnte nicht eingestellt werden";
+
+/* ./KeyboardController.m:988 */
+"Failed to apply layout (%@)" = "Die Belegung konnte nicht angewendet werden (%@)";
+
+/* ./KeyboardController.m:1006 */
+"Current layout: %@." = "Aktuelle Belegung: %@.";
+
+/* ./KeyboardController.m:1009 */
+" Saved for your account only; the layout for the whole computer is unchanged." = " Nur f\U00FCr Ihren Account gesichert; die Belegung f\U00FCr den ganzen Computer bleibt unver\U00E4ndert.";
+
+/* ./KeyboardController.m:1122 */
+"Current layout: %@. Changes apply instantly." = "Aktuelle Belegung: %@. \U00C4nderungen gelten sofort.";
+
+"Apple keyboard" = "Apple-Tastatur";
+
+/* Titles of the tabs, and why one cannot be used */
+"Keyboard" = "Tastatur";
+"setxkbmap not found - keyboard configuration requires X11" = "setxkbmap nicht gefunden - die Tastaturkonfiguration ben\U00F6tigt X11";
+"Shortcuts" = "Kurzbefehle";
+"Modifier Keys" = "Sondertasten";
+
+/* The Modifier Keys tab */
+"Choose the keys that act as Control, Option and Command." = "W\U00E4hlen Sie die Tasten, die als Control, Option und Command dienen.";
+"First Key" = "Erste Taste";
+"Second Key" = "Zweite Taste";
+"Control Key:" = "Control-Taste:";
+"Option Key:" = "Option-Taste:";
+"Command Key:" = "Command-Taste:";
+"Applications use the new keys the next time they are opened." = "Programme verwenden die neuen Tasten, wenn sie das n\U00E4chste Mal ge\U00F6ffnet werden.";
+"None" = "Keine";
+"Left Control" = "Control links";
+"Right Control" = "Control rechts";
+"Left Alt" = "Alt links";
+"Right Alt" = "Alt rechts";
+"AltGr" = "AltGr";
+"Left Super" = "Super links";
+"Right Super" = "Super rechts";
+"Left Meta" = "Meta links";
+"Right Meta" = "Meta rechts";
+"Left Hyper" = "Hyper links";
+"Right Hyper" = "Hyper rechts";
+"Mode Switch" = "Mode Switch";
+"Multi-Key" = "Multi-Key";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:192 */
+"Key Combination" = "Tastenkombination";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:201 */
+"Action" = "Aktion";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:339 */
+"No shortcuts yet. Click + to add one." = "Noch keine Kurzbefehle. Klicken Sie auf +, um einen hinzuzuf\U00FCgen.";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:360 */
+"Changes take effect immediately." = "\U00C4nderungen gelten sofort.";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:765 */
+"Edit Shortcut" = "Kurzbefehl bearbeiten";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:765 */
+"Add Shortcut" = "Kurzbefehl hinzuf\U00FCgen";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:778 */
+"Key Combination:" = "Tastenkombination:";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:790, ../GlobalShortcuts/GlobalShortcutsController.m:877 */
+"Set" = "Festlegen";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:807 */
+"Command:" = "Befehl:";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:830, ../GlobalShortcuts/GlobalShortcutsController.m:1087 */
+"Cancel" = "Abbrechen";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:852 */
+"Press keys..." = "Tasten dr\U00FCcken...";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1061, ../GlobalShortcuts/GlobalShortcutsController.m:1104 */
+"Invalid Input" = "Ung\U00FCltige Eingabe";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1065 */
+"Please enter a key combination." = "Bitte geben Sie eine Tastenkombination ein.";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1071 */
+"Invalid Key Combination" = "Ung\U00FCltige Tastenkombination";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1075 */
+"Key combination format is invalid. Use format: modifier+modifier+key (e.g., ctrl+shift+t).\n\nSupported modifiers: ctrl, shift, alt, cmd, mod1-mod5\nSupported keys: a-z, 0-9, f1-f24, special keys, multimedia keys" = "Das Format der Tastenkombination ist ung\U00FCltig. Verwenden Sie: Sondertaste+Sondertaste+Taste (z. B. ctrl+shift+t).\n\nUnterst\U00FCtzte Sondertasten: ctrl, shift, alt, cmd, mod1-mod5\nUnterst\U00FCtzte Tasten: a-z, 0-9, f1-f24, Spezialtasten, Multimediatasten";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1085 */
+"Shortcut Already Exists" = "Kurzbefehl existiert bereits";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1086 */
+"Replace" = "Ersetzen";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1089 */
+"The shortcut '%@' is already assigned to command:\n\n%@\n\nDo you want to replace it?" = "Der Kurzbefehl \U201E%@\U201C ist bereits diesem Befehl zugewiesen:\n\n%@\n\nM\U00F6chten Sie ihn ersetzen?";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1108 */
+"Please enter a command." = "Bitte geben Sie einen Befehl ein.";
+
+/* ../GlobalShortcuts/GSShortcutActions.m:14 */
+"Save Picture of Screen" = "Bild des Bildschirms sichern";
+
+/* ../GlobalShortcuts/GSShortcutActions.m:17 */
+"Save Picture of Selected Area" = "Bild eines Bereichs sichern";
+
+/* ../GlobalShortcuts/GSShortcutActions.m:20 */
+"Save Picture of Window" = "Bild eines Fensters sichern";
+
+/* ../GlobalShortcuts/GSShortcutActions.m:45 */
+"Open %@" = "%@ \U00F6ffnen";
