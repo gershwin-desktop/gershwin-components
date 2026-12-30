@@ -81,6 +81,7 @@ Keyboard/Tests/Unit
 Keychain/Tests/Model
 Libraries/CatalogTaskUI/Tests x
 Libraries/MIDINetworkBackend/Tests
+Libraries/PaneTabs/Tests x
 Libraries/StatusBar/Tests x build=Libraries/StatusBar
 LoginWindow/Tests
 MIDI/Tests

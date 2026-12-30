@@ -95,6 +95,11 @@ to the SYSTEM domain unless noted.
   name means another program), `RejectedPictures` by the SHA-256 of the file
   (placeholders, or right only for the identifiers beginning with
   `RightFor`). Look at the picture before adding one.
+- `Libraries/PaneTabs/` (libPaneTabs) is `TabbedPane`, the superclass of the
+  panes made of tabs (Display, Keyboard). Each tab is a controller with the
+  `PaneTab` protocol: `+isCompatible` decides whether it is usable (the tab
+  shows `+compatibilityReason` otherwise, the pane stays usable), and timers
+  run only between `-tabDidShow` and `-tabDidHide`.
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -420,6 +425,10 @@ to the SYSTEM domain unless noted.
   back) and `t_XkbLists` (the layouts and variants of `rules/base.lst`,
   `setxkbmap -query`, the layouts of the Keyboard menu): `gmake`, then run
   `./obj/t_*`, headless.
+- `Libraries/PaneTabs/Tests/`: `t_TabbedPane` (a tab that cannot be used says
+  why and is not made, a tab is active only while in view, the content
+  follows the pane's size): `gmake`, then `./obj/t_TabbedPane` with `DISPLAY`
+  set to a private Xvfb.
 - `Color/Tests/Unit/`: `t_ProfileParser` (what the pane shows of an ICC
   profile, made by the test with lcms2, names in any language, and the
   profile kept per display) and `t_ProfileApplier` (the gamma ramps read
