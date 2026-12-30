@@ -23,6 +23,7 @@
     BOOL _installationInProgress;
     BOOL _installationCompleted;
     BOOL _installationSuccessful;
+    BOOL _mediumUnmounted;
     CLMStreamOperation *_streamOp;
     NSOperationQueue *_opQueue;
     NSTimeInterval _downloadStartTime;

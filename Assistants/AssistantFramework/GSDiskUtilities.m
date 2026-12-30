@@ -107,39 +107,269 @@
 + (BOOL)unmountPartitionsForDisk:(NSString *)deviceName
 {
     NSDebugLLog(@"gwcomp", @"GSDiskUtilities: unmountPartitionsForDisk: %@", deviceName);
+    return [self unmountPartitionsForDisk:deviceName using:^BOOL(NSArray *mountPoints) {
+        for (NSString *mountPoint in mountPoints) {
+            NSTask *task = [[NSTask alloc] init];
+            [task setLaunchPath:@"/sbin/umount"];
+            [task setArguments:@[mountPoint]];
+            [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+            @try {
+                [task launch];
+                [task waitUntilExit];
+            } @catch (NSException *exception) {
+                return NO;
+            }
+        }
+        return YES;
+    }];
+}
 
-    /* The device and its partitions are the /dev entries that start with
-       its name; read from the directory, so the name never reaches a shell. */
-    if ([deviceName length] == 0 || [deviceName rangeOfString:@"/"].location != NSNotFound) {
-        return NO;
-    }
-    NSArray *entries = [[NSFileManager defaultManager] contentsOfDirectoryAtPath:@"/dev" error:NULL];
-    if (entries == nil) {
-        NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Could not read /dev");
-        return NO;
-    }
+#pragma mark - Mounts
 
-    for (NSString *entry in [entries sortedArrayUsingSelector:@selector(compare:)]) {
-        if (![entry hasPrefix:deviceName]) {
+/* The tools' file; see gw-unmount in the workspace. */
+static NSString *const GSUnmountAnnouncementFile = @"/tmp/.gw-umount-flag";
+
+static NSString *GSUnescapeMountField(NSString *field)
+{
+    if ([field rangeOfString:@"\\"].location == NSNotFound) {
+        return field;
+    }
+    NSData *bytes = [field dataUsingEncoding:NSUTF8StringEncoding];
+    const char *in = [bytes bytes];
+    NSUInteger length = [bytes length];
+    NSMutableData *out = [NSMutableData dataWithCapacity:length];
+    for (NSUInteger i = 0; i < length; i++) {
+        if (in[i] == '\\' && i + 3 < length
+            && in[i + 1] >= '0' && in[i + 1] <= '3' && in[i + 2] >= '0' && in[i + 2] <= '7'
+            && in[i + 3] >= '0' && in[i + 3] <= '7') {
+            char c = (char)(((in[i + 1] - '0') << 6) | ((in[i + 2] - '0') << 3) | (in[i + 3] - '0'));
+            [out appendBytes:&c length:1];
+            i += 3;
+        } else {
+            [out appendBytes:&in[i] length:1];
+        }
+    }
+    return [[NSString alloc] initWithData:out encoding:NSUTF8StringEncoding] ?: field;
+}
+
++ (NSArray *)mountTableFromProcMounts:(NSString *)text
+{
+    NSMutableArray *table = [NSMutableArray array];
+    for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
+        NSArray *fields = [line componentsSeparatedByCharactersInSet:
+            [NSCharacterSet whitespaceCharacterSet]];
+        if ([fields count] < 2 || [fields[0] length] == 0 || [fields[1] length] == 0) {
             continue;
         }
-        NSString *partition = [@"/dev" stringByAppendingPathComponent:entry];
-        NSTask *umountTask = [[NSTask alloc] init];
-        [umountTask setLaunchPath:@"/sbin/umount"];
-        [umountTask setArguments:@[partition]];
-        [umountTask setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+        [table addObject:@[ GSUnescapeMountField(fields[0]), GSUnescapeMountField(fields[1]) ]];
+    }
+    return table;
+}
 
-        @try {
-            [umountTask launch];
-            [umountTask waitUntilExit];
-            NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Unmounted %@", partition);
-        } @catch (NSException *exception) {
-            NSDebugLLog(@"gwcomp", @"GSDiskUtilities: Could not unmount %@: %@",
-                partition, [exception reason]);
+/* The partitions device labels stand for ("msdosfs/EFISYS" for "da0p1"),
+   from "glabel status -s"; empty where there is no glabel. */
++ (NSDictionary *)labelProviders
+{
+    NSMutableDictionary *providers = [NSMutableDictionary dictionary];
+    if (![self toolAvailable:@"/sbin/glabel"]) {
+        return providers;
+    }
+    NSString *output = [self captureOutputOfTool:@"/sbin/glabel" arguments:@[@"status", @"-s"]];
+    for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
+        NSMutableArray *fields = [NSMutableArray array];
+        for (NSString *field in [line componentsSeparatedByCharactersInSet:
+                 [NSCharacterSet whitespaceCharacterSet]]) {
+            if ([field length] > 0) {
+                [fields addObject:field];
+            }
+        }
+        if ([fields count] >= 3) {
+            providers[fields[0]] = [fields lastObject];
         }
     }
+    return providers;
+}
 
++ (NSArray *)mountTable
+{
+    NSString *proc = [NSString stringWithContentsOfFile:@"/proc/self/mounts"
+                                               encoding:NSUTF8StringEncoding
+                                                  error:NULL];
+    if ([proc length] > 0) {
+        return [self mountTableFromProcMounts:proc];
+    }
+    /* The BSDs: mount(8) prints "device on mountpoint (type, options)". */
+    NSString *output = [self captureOutputOfTool:@"/sbin/mount" arguments:@[]];
+    NSDictionary *providers = [self labelProviders];
+    NSMutableArray *table = [NSMutableArray array];
+    for (NSString *line in [output componentsSeparatedByString:@"\n"]) {
+        NSRange on = [line rangeOfString:@" on "];
+        NSRange type = [line rangeOfString:@" (" options:NSBackwardsSearch];
+        if (on.location == NSNotFound || type.location == NSNotFound
+            || type.location <= NSMaxRange(on)) {
+            continue;
+        }
+        NSString *device = [line substringToIndex:on.location];
+        NSString *label = [device hasPrefix:@"/dev/"] ? [device substringFromIndex:5] : nil;
+        if (label != nil && providers[label] != nil) {
+            device = [@"/dev/" stringByAppendingString:providers[label]];
+        }
+        NSRange point = NSMakeRange(NSMaxRange(on), type.location - NSMaxRange(on));
+        [table addObject:@[ device, [line substringWithRange:point] ]];
+    }
+    return table;
+}
+
+static BOOL GSAllDigits(NSString *text, NSUInteger from, NSUInteger to)
+{
+    if (from >= to) {
+        return NO;
+    }
+    for (NSUInteger i = from; i < to; i++) {
+        unichar c = [text characterAtIndex:i];
+        if (c < '0' || c > '9') {
+            return NO;
+        }
+    }
     return YES;
+}
+
++ (BOOL)isDevice:(NSString *)device onDisk:(NSString *)diskName
+{
+    if ([diskName length] == 0 || ![device isKindOfClass:[NSString class]]) {
+        return NO;
+    }
+    NSString *name = [device hasPrefix:@"/dev/"] ? [device substringFromIndex:5] : device;
+    if ([name isEqualToString:diskName]) {
+        return YES;
+    }
+    if (![name hasPrefix:diskName]) {
+        return NO;
+    }
+    NSString *rest = [name substringFromIndex:[diskName length]];
+    NSUInteger length = [rest length];
+    unichar last = [diskName characterAtIndex:[diskName length] - 1];
+    if (last < '0' || last > '9') {
+        /* sda: sda1, sda12 */
+        return GSAllDigits(rest, 0, length);
+    }
+    unichar first = [rest characterAtIndex:0];
+    if (length == 1) {
+        /* sd0: the OpenBSD partitions sd0a to sd0p */
+        return first >= 'a' && first <= 'p';
+    }
+    if (first == 'p') {
+        /* nvme0n1p1, mmcblk0p2, da0p1 */
+        return GSAllDigits(rest, 1, length);
+    }
+    if (first == 's') {
+        /* da0s1, da0s1a */
+        unichar end = [rest characterAtIndex:length - 1];
+        if (end >= 'a' && end <= 'z' && length > 2) {
+            return GSAllDigits(rest, 1, length - 1);
+        }
+        return GSAllDigits(rest, 1, length);
+    }
+    return NO;
+}
+
++ (NSArray *)mountPointsOfDisk:(NSString *)diskName inMountTable:(NSArray *)table
+{
+    NSMutableArray *points = [NSMutableArray array];
+    for (NSArray *entry in table) {
+        if ([entry count] >= 2 && [self isDevice:entry[0] onDisk:diskName]
+            && ![points containsObject:entry[1]]) {
+            [points addObject:entry[1]];
+        }
+    }
+    /* Inner mounts first, so a mount point is free when it is unmounted. */
+    return [points sortedArrayUsingComparator:^NSComparisonResult(NSString *a, NSString *b) {
+        if ([a length] != [b length]) {
+            return [a length] > [b length] ? NSOrderedAscending : NSOrderedDescending;
+        }
+        return [a compare:b];
+    }];
+}
+
+/* Distributed notifications go out from the main thread, where the
+   connection to the notification server lives. */
++ (void)postUnmountNotifications:(NSArray *)arguments
+{
+    NSString *name = arguments[0];
+    NSDistributedNotificationCenter *center = [NSDistributedNotificationCenter defaultCenter];
+    for (NSString *mountPoint in arguments[1]) {
+        @try {
+            [center postNotificationName:name
+                                  object:nil
+                                userInfo:@{ @"GWUnmountPath": mountPoint }
+                      deliverImmediately:YES];
+        } @catch (NSException *exception) {
+            NSDebugLLog(@"gwcomp", @"GSDiskUtilities: could not post %@: %@", name, [exception reason]);
+        }
+    }
+}
+
++ (void)postUnmountNotification:(NSString *)name mountPoints:(NSArray *)mountPoints
+{
+    if ([mountPoints count] == 0) {
+        return;
+    }
+    [self performSelectorOnMainThread:@selector(postUnmountNotifications:)
+                           withObject:@[ name, mountPoints ]
+                        waitUntilDone:YES];
+}
+
++ (void)announceUnmountOfMountPoints:(NSArray *)mountPoints file:(NSString *)file
+{
+    if ([mountPoints count] == 0) {
+        return;
+    }
+    NSString *text = [[mountPoints componentsJoinedByString:@"\n"] stringByAppendingString:@"\n"];
+    [text writeToFile:file ?: GSUnmountAnnouncementFile atomically:YES encoding:NSUTF8StringEncoding error:NULL];
+    [self postUnmountNotification:@"GWWorkspaceWillUnmountNotification" mountPoints:mountPoints];
+}
+
++ (void)reportUnmountOfMountPoints:(NSArray *)mountPoints
+{
+    [self postUnmountNotification:@"GWWorkspaceDidUnmountNotification" mountPoints:mountPoints];
+}
+
++ (BOOL)unmountPartitionsForDisk:(NSString *)diskName using:(BOOL (^)(NSArray *mountPoints))unmount
+{
+    NSArray *mounted = [self mountPointsOfDisk:diskName inMountTable:[self mountTable]];
+    if ([mounted count] == 0) {
+        return YES;
+    }
+    [self announceUnmountOfMountPoints:mounted file:nil];
+    unmount(mounted);
+    NSArray *remaining = [self mountPointsOfDisk:diskName inMountTable:[self mountTable]];
+    NSMutableArray *gone = [mounted mutableCopy];
+    [gone removeObjectsInArray:remaining];
+    [self reportUnmountOfMountPoints:gone];
+    return [remaining count] == 0;
+}
+
++ (BOOL)unmountPartitionsAfterWritingDisk:(NSString *)diskName
+                              quietPeriod:(NSTimeInterval)quietPeriod
+                                    limit:(NSTimeInterval)limit
+                                    using:(BOOL (^)(NSArray *mountPoints))unmount
+{
+    NSDate *start = [NSDate date];
+    NSDate *lastMount = start;
+    BOOL clean = YES;
+    while (YES) {
+        NSArray *mounted = [self mountPointsOfDisk:diskName inMountTable:[self mountTable]];
+        if ([mounted count] > 0) {
+            clean = [self unmountPartitionsForDisk:diskName using:unmount];
+            lastMount = [NSDate date];
+        }
+        NSTimeInterval elapsed = -[start timeIntervalSinceNow];
+        if (-[lastMount timeIntervalSinceNow] >= quietPeriod || elapsed >= limit) {
+            break;
+        }
+        [NSThread sleepForTimeInterval:0.25];
+    }
+    return clean && [[self mountPointsOfDisk:diskName inMountTable:[self mountTable]] count] == 0;
 }
 
 #pragma mark - Linux (lsblk)

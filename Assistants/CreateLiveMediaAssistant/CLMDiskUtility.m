@@ -42,26 +42,42 @@
     return disk;
 }
 
+/* Unmounts as root, through the helper in the bundle. */
++ (BOOL (^)(NSArray *))helperUnmount
+{
+    return ^BOOL(NSArray *mountPoints) {
+        NSString *helperPath = [[NSBundle mainBundle] pathForResource:@"clm-helper" ofType:nil];
+        if (!helperPath) {
+            NSLog(@"CLMDiskUtility: clm-helper not found in bundle");
+            return NO;
+        }
+        NSTask *task = [[NSTask alloc] init];
+        [task setLaunchPath:@"/usr/bin/sudo"];
+        [task setArguments:[@[@"-A", @"-E", helperPath, @"unmount"] arrayByAddingObjectsFromArray:mountPoints]];
+        @try {
+            [task launch];
+            [task waitUntilExit];
+            return [task terminationStatus] == 0;
+        } @catch (NSException *exception) {
+            NSLog(@"CLMDiskUtility: Failed to run clm-helper unmount: %@", [exception reason]);
+            return NO;
+        }
+    };
+}
+
 + (BOOL)unmountPartitionsForDisk:(NSString *)deviceName
 {
-    NSString *helperPath = [[NSBundle mainBundle] pathForResource:@"clm-helper" ofType:nil];
-    if (!helperPath) {
-        NSLog(@"CLMDiskUtility: clm-helper not found in bundle");
-        return NO;
-    }
+    return [GSDiskUtilities unmountPartitionsForDisk:deviceName using:[self helperUnmount]];
+}
 
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/usr/bin/sudo"];
-    [task setArguments:@[@"-A", @"-E", helperPath, @"unmount", deviceName]];
-
-    @try {
-        [task launch];
-        [task waitUntilExit];
-        return [task terminationStatus] == 0;
-    } @catch (NSException *exception) {
-        NSLog(@"CLMDiskUtility: Failed to run clm-helper unmount: %@", [exception reason]);
-        return NO;
-    }
++ (BOOL)unmountPartitionsAfterWritingDisk:(NSString *)deviceName
+{
+    /* An automounter mounts the new partitions within a second or two of
+       the kernel reading them; four quiet seconds mean none is coming. */
+    return [GSDiskUtilities unmountPartitionsAfterWritingDisk:deviceName
+                                                  quietPeriod:4.0
+                                                        limit:20.0
+                                                        using:[self helperUnmount]];
 }
 
 + (NSString *)formatSize:(long long)sizeInBytes

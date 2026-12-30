@@ -9,6 +9,7 @@
 /* CLMController.m */
 "Create Live Media" = "Create Live Media";
 "Live medium has been created successfully!" = "Live medium has been created successfully!";
+"The live medium was created. You can remove it now." = "The live medium was created. You can remove it now.";
 "Installation Complete" = "Installation Complete";
 "Installation Failed" = "Installation Failed";
 "Installation Error" = "Installation Error";

@@ -9,6 +9,7 @@
 /* CLMController.m */
 "Create Live Media" = "Live-Medium erstellen";
 "Live medium has been created successfully!" = "Das Live-Medium wurde erfolgreich erstellt!";
+"The live medium was created. You can remove it now." = "Das Live-Medium wurde erstellt. Sie können es jetzt entfernen.";
 "Installation Complete" = "Vorgang abgeschlossen";
 "Installation Failed" = "Vorgang fehlgeschlagen";
 "Installation Error" = "Fehler beim Erstellen";

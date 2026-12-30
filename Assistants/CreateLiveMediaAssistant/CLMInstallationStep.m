@@ -36,6 +36,7 @@
         _installationInProgress = NO;
         _installationCompleted = NO;
         _installationSuccessful = NO;
+        _mediumUnmounted = NO;
         _opQueue = [[NSOperationQueue alloc] init];
         [_opQueue setName:@"com.gershwin.streamoperation"];
         [self setupView];
@@ -115,6 +116,7 @@
     _installationInProgress = YES;
     _installationCompleted = NO;
     _installationSuccessful = NO;
+    _mediumUnmounted = NO;
 
     [_statusLabel setStringValue:NSLocalizedString(@"Unmounting partitions...", @"")];
     [_progressLabel setStringValue:@""];
@@ -249,8 +251,22 @@
      didCompleteWithError:(NSError *)error
 {
     _streamOp = nil;
-    [self installationCompletedWithSuccess:(error == nil)
-                                     error:[error localizedDescription]];
+    if (error != nil) {
+        [self installationCompletedWithSuccess:NO error:[error localizedDescription]];
+        return;
+    }
+    /* The system reads the new partitions and may mount them; they are
+       unmounted, announced to the workspace, so the medium can be pulled
+       without a warning about a volume removed unexpectedly. */
+    [_statusLabel setStringValue:NSLocalizedString(@"Unmounting partitions...", @"")];
+    NSString *disk = _controller.selectedDiskDevice;
+    [NSThread detachNewThreadWithBlock:^{
+        BOOL unmounted = [CLMDiskUtility unmountPartitionsAfterWritingDisk:disk];
+        dispatch_async(dispatch_get_main_queue(), ^{
+            self->_mediumUnmounted = unmounted;
+            [self installationCompletedWithSuccess:YES error:nil];
+        });
+    }];
 }
 
 #pragma mark - Installation Completion
@@ -267,7 +283,9 @@
         [_statusLabel setStringValue:NSLocalizedString(@"Live medium created successfully!", @"")];
         [_progressBar setDoubleValue:100.0];
         [_progressLabel setStringValue:NSLocalizedString(@"Installation completed", @"")];
-        [_controller showInstallationSuccess:NSLocalizedString(@"Live medium has been created successfully!", @"")];
+        [_controller showInstallationSuccess:_mediumUnmounted
+            ? NSLocalizedString(@"The live medium was created. You can remove it now.", @"")
+            : NSLocalizedString(@"Live medium has been created successfully!", @"")];
         [self requestNavigationUpdate];
     } else {
         [_statusLabel setStringValue:NSLocalizedString(@"Installation failed", @"")];

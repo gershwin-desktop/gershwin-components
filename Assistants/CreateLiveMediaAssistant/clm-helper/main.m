@@ -4,34 +4,32 @@
 #import <errno.h>
 #import <string.h>
 
-static int helperUmount(NSString *device)
+/* Unmounts the mount points the assistant found for the disk; it has
+   already told the workspace, so the volumes do not count as pulled. */
+static int helperUmount(int count, const char *paths[])
 {
-    NSTask *ls = [[NSTask alloc] init];
-    [ls setLaunchPath:@"/bin/sh"];
-    [ls setArguments:@[@"-c", [NSString stringWithFormat:@"ls /dev/%@* 2>/dev/null || true", device]]];
-    NSPipe *out = [NSPipe pipe];
-    [ls setStandardOutput:out];
-    [ls launch];
-    [ls waitUntilExit];
-
-    NSData *data = [[out fileHandleForReading] readDataToEndOfFile];
-    NSString *output = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-    NSArray *parts = [output componentsSeparatedByCharactersInSet:
-        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
-
-    for (NSString *part in parts) {
-        if ([part length] == 0) continue;
+    int status = 0;
+    for (int i = 0; i < count; i++) {
+        if (paths[i][0] != '/') {
+            fprintf(stderr, "unmount: not a mount point: %s\n", paths[i]);
+            status = 1;
+            continue;
+        }
         NSTask *um = [[NSTask alloc] init];
         [um setLaunchPath:@"/sbin/umount"];
-        [um setArguments:@[part]];
+        [um setArguments:@[[NSString stringWithUTF8String:paths[i]]]];
         @try {
             [um launch];
             [um waitUntilExit];
+            if ([um terminationStatus] != 0) {
+                status = 1;
+            }
         } @catch (NSException *e) {
-            fprintf(stderr, "umount %s failed: %s\n", [part UTF8String], [[e reason] UTF8String]);
+            fprintf(stderr, "umount %s failed: %s\n", paths[i], [[e reason] UTF8String]);
+            status = 1;
         }
     }
-    return 0;
+    return status;
 }
 
 static int helperWrite(NSString *device)
@@ -72,7 +70,7 @@ int main(int argc, const char *argv[])
 {
     @autoreleasepool {
         if (argc < 2) {
-            fprintf(stderr, "Usage: clm-helper unmount <device>\n");
+            fprintf(stderr, "Usage: clm-helper unmount <mount point>...\n");
             fprintf(stderr, "       clm-helper write <device>\n");
             return 1;
         }
@@ -80,8 +78,8 @@ int main(int argc, const char *argv[])
         NSString *cmd = [NSString stringWithUTF8String:argv[1]];
 
         if ([cmd isEqualToString:@"unmount"]) {
-            if (argc < 3) { fprintf(stderr, "unmount: missing device\n"); return 1; }
-            return helperUmount([NSString stringWithUTF8String:argv[2]]);
+            if (argc < 3) { fprintf(stderr, "unmount: missing mount point\n"); return 1; }
+            return helperUmount(argc - 2, argv + 2);
         } else if ([cmd isEqualToString:@"write"]) {
             if (argc < 3) { fprintf(stderr, "write: missing device\n"); return 1; }
             return helperWrite([NSString stringWithUTF8String:argv[2]]);

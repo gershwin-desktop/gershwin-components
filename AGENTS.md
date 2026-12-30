@@ -346,7 +346,8 @@ to the SYSTEM domain unless noted.
   `gmake`, then run `./obj/t_*`, headless.
 - `Assistants/AssistantFramework/Tests/Unit/` (disk names, the last page,
   error pages and the chosen keyboard layout, progress bars as wide as the
-  text, links the framework built in the tree; `gmake` in
+  text, what is mounted of a disk and how its unmount is announced to the
+  workspace (`t_DiskMounts`), links the framework built in the tree; `gmake` in
   AssistantFramework first; `t_CompletionStep`, `t_ErrorPage` and
   `t_StepViewWidth` build views, so set `DISPLAY` to a private Xvfb) and
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
