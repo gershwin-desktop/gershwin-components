@@ -1360,8 +1360,12 @@
 		}
 	}
 #elif defined(__OpenBSD__)
-	FILE *fp = popen("audioctl -a 2>/dev/null | head -20", "r");
-	if (!fp) fp = popen("/sbin/audioctl -a 2>/dev/null | head -20", "r");
+	/* The sound devices themselves are open to root only; the kernel's
+	   messages at startup name the hardware. The file can also hold the
+	   messages of earlier startups, each beginning with the version. */
+	FILE *fp = popen("awk '/^OpenBSD [0-9]/ { s = \"\" } "
+	    "/^(audio[0-9]+ at |azalia[0-9]+: codecs|uaudio[0-9]+ at )/ { s = s $0 \"\\n\" } "
+	    "END { printf \"%s\", s }' /var/run/dmesg.boot 2>/dev/null", "r");
 	if (!fp) return a;
 
 	char line[4096];
