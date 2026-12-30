@@ -2031,17 +2031,5 @@
 		<key>Branch</key>
 		<string>fix-gnustep-build</string>
 	</dict>
-	<dict>
-		<key>Name</key>
-		<string>FlexiSheet</string>
-		<key>GitURL</key>
-		<string>https://github.com/probonopd/apps-flexisheet</string>
-		<key>Description</key>
-		<string>Calculate in tables with many dimensions, with named categories in place of cell addresses</string>
-		<key>Category</key>
-		<string>Office</string>
-		<key>Branch</key>
-		<string>fix-gnustep-build</string>
-	</dict>
 </array>
 </plist>
