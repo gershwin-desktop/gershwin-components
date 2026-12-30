@@ -2,13 +2,19 @@
 # Checkmark (state) assertions on a menu item that carries one.
 #
 # Run with: run_uitest Menu/Tests/menu_checkmark.uitest
-activate application "Workspace"
+activate application "Filer"
 
+# The item belongs to a file viewer: without one it is off and unchecked.
+select menu "File/New Filer Window"
+wait until "Search" timeout 20s
 assert menu item "View/Show Sidebar" checked
 assert menu item "View/Show Sidebar" not disabled
 
 if menu item "View/Show Sidebar" checked
   log "sidebar menu item is checked"
 end
+
+# Leave the desktop as it was found.
+press "Cmd+W"
 
 log "menu checkmark assertions pass"

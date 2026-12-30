@@ -25,7 +25,7 @@ end
 
 # Make a real application window frontmost, so the search runs from another
 # application (not from Menu.app itself).
-activate application "Workspace"
+activate application "Filer"
 
 # Open the Action Search with the global shortcut. The key events are real,
 # so Menu.app's global Alt+Space grab fires even though the focus is on

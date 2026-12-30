@@ -432,7 +432,7 @@ t_CPUGovernorBackend_TOOL_LIBS += -lCPUGovernorBackend
 
 
 # Tests of the parts Menu shares with other components (PrimaryMonitor with
-# gershwin-workspace, the backlight with libBacklightBackend) and of what
+# gershwin-filer, the backlight with libBacklightBackend) and of what
 # its status items use from Energy, Network and Sound.  They build like
 # the tests above but include their headers by name.
 ADDITIONAL_INCLUDE_DIRS += -I$(COMMON) -I../../../Tests
@@ -500,7 +500,7 @@ t_LidCloseOnce_OBJCFLAGS += -I../../../Energy
 # that decides which titles and status items a bar of a given width can show.
 t_MenuBarLayout_OBJC_FILES = t_MenuBarLayout.m $(COMMON)/MenuBarLayout.m
 
-# The primary-monitor rule shared with gershwin-workspace, and the menu bar
+# The primary-monitor rule shared with gershwin-filer, and the menu bar
 # geometry built on it.  Foundation-only; PrimaryMonitor.m also holds the
 # RandR query, so it links libX11 and libXrandr without opening a display.
 t_PrimaryMonitor_OBJC_FILES = t_PrimaryMonitor.m $(COMMON)/PrimaryMonitor.m

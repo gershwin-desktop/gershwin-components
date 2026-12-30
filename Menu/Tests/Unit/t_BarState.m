@@ -184,7 +184,7 @@ int main(void)
         START_SET("the desktop and programs without windows");
         {
             FakeFacts *facts = [FakeFacts new];
-            MBFocus *desktopFocus = [facts window:desktop pid:workspace name:@"Workspace" menus:YES];
+            MBFocus *desktopFocus = [facts window:desktop pid:workspace name:@"Filer" menus:YES];
             desktopFocus.isDesktop = YES;
             [facts.showableApplicationMenus addObject:@(terminal)];
             [facts.applicationsWithMenus addObject:@(terminal)];

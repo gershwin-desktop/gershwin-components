@@ -246,9 +246,9 @@ int main(void)
         MBMenuNode *bar = Bar(@"Ink", @[ Submenu(@"Ink", @[ Item(@"Quit Ink") ]),
                                          Submenu(@"File", @[ Item(@"Quit") ]) ]);
         PASS(MBMoveQuitToApplicationMenu(bar, @"Ink") == bar, "an application menu with Quit keeps its own");
-        bar = Bar(@"Workspace", @[ Submenu(@"Workspace", @[ Item(@"About") ]),
+        bar = Bar(@"Filer", @[ Submenu(@"Filer", @[ Item(@"About") ]),
                                    Submenu(@"File", @[ Item(@"Open") ]) ]);
-        PASS(MBMoveQuitToApplicationMenu(bar, @"Workspace") == bar, "a program without Quit gets none");
+        PASS(MBMoveQuitToApplicationMenu(bar, @"Filer") == bar, "a program without Quit gets none");
         bar = Bar(@"Ink", @[ Submenu(@"File", @[ Item(@"Open") ]), Submenu(@"Edit", @[ Item(@"Quit") ]) ]);
         PASS(MBMoveQuitToApplicationMenu(bar, @"Ink") == bar, "only the first menu's Quit moves");
         bar = Bar(@"Ink", @[ Submenu(@"File", @[ Submenu(@"Recent", @[ Item(@"Quit") ]) ]) ]);

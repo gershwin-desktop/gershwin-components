@@ -126,7 +126,7 @@ step is recorded). Not run in CI: the programs are not promised there.
 | `switch-storm` | gimp, Terminal, gedit, chromium, xterm, featherpad | eight rounds over six programs 70 ms apart; the bar ends on FeatherPad |
 | `menu-restart` | gimp, Terminal | Menu stopped and started again (`session.sh menu`); after Terminal and back GIMP's menus are there (whether they came back by themselves is a note) |
 | `quit-menuless` | xlogo | Command-Q from the added menu quits xlogo |
-| `desktop` | Workspace, Terminal | a click on the empty desktop shows the Workspace's menus |
+| `desktop` | Filer, Terminal | a click on the empty desktop shows Filer's menus |
 | `terminal-windowless` | Terminal, gedit | Terminal's last window closed, Terminal chosen in Command-Space search: its menus without a window |
 | `terminal-new-window` | Terminal | Command-N; the new window has Terminal's menus |
 | `chromium-again` | chromium, xterm | Chromium, xterm, Chromium again: its menus come back |

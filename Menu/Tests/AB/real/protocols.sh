@@ -32,7 +32,7 @@ chromium|Chromium||Chromium (menus over D-Bus)
 xterm|xterm||Xt (Athena)
 Terminal|Terminal||GNUstep
 TextEdit|TextEdit||GNUstep
-Workspace|Workspace||GNUstep (the desktop window)'
+Filer|Filer||GNUstep (the desktop window)'
 
 proto_field() {
   echo "$proto_table" | awk -F'|' -v n="$1" -v f="$2" '$1 == n { print $f }'
@@ -45,7 +45,7 @@ if [ -n "${PROTO_PROGRAM:-}" ]; then
   . "$(dirname "$0")/../lib.sh"
   found_desktop() {
     DESKTOP=
-    for w in $(xdotool search --onlyvisible --class '^Workspace$' 2> /dev/null); do
+    for w in $(xdotool search --onlyvisible --class '^Filer$' 2> /dev/null); do
       if xprop -id "$w" _NET_WM_WINDOW_TYPE 2> /dev/null | grep -q _NET_WM_WINDOW_TYPE_DESKTOP; then
         DESKTOP=$w
       fi
@@ -67,8 +67,8 @@ if [ -n "${PROTO_PROGRAM:-}" ]; then
     xterm) program xterm -geometry 40x10+300+500 ;;
     *) program "$name" ;;
   esac
-  if [ "$name" = Workspace ]; then
-    # The Workspace opens no normal window, only the desktop (and its dock):
+  if [ "$name" = Filer ]; then
+    # Filer opens no normal window, only the desktop (and its dock):
     # the desktop window is the one whose menus count.
     wait_for 60 found_desktop
     win=$DESKTOP

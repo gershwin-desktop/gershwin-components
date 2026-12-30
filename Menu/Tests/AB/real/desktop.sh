@@ -4,12 +4,12 @@
 #
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# A click on the empty desktop (the Workspace's desktop window) shows the
-# Workspace's menus, not an empty bar and not the program shown before.
+# A click on the empty desktop (Filer's desktop window) shows the
+# Filer's menus, not an empty bar and not the program shown before.
 # QUIRKS: Q024, Q025 (the desktop), Q061 (the desktop window is
 # recognized).
 . "$(dirname "$0")/../lib.sh"
-needs Workspace Terminal
+needs Filer Terminal
 found_desktop() {
   DESKTOP=
   for w in $(xdotool search --onlyvisible --name . 2> /dev/null); do
@@ -23,7 +23,7 @@ not_terminal() {
   ! in_menu Shell "Run Command..."
 }
 record start
-program Workspace
+program Filer
 wait_for 60 found_desktop
 desk=$DESKTOP
 program Terminal

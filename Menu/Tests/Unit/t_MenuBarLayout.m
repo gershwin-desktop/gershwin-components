@@ -27,7 +27,7 @@
 static NSArray<NSNumber *> *EvidenceTitleWidths(void)
 {
     return @[ @51.5,  /* Command (cmd) glyph */
-              @94,    /* Workspace */
+              @94,    /* Filer */
               @65.5,  /* Ablage */
               @90,    /* Bearbeiten */
               @69,    /* Ansicht */

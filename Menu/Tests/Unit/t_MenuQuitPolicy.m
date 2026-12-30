@@ -148,9 +148,9 @@ int main(void)
   PASS(MenuQuitApplicationName(@"") == nil, "no class, no name");
   PASS((MenuQuitAddsQuitForRecord(@{@"instance": @"chromium", @"class": @"Chromium"})),
        "Chromium's window gets a Quit");
-  PASS(!(MenuQuitAddsQuitForRecord(@{@"instance": @"Workspace", @"class": @"GNUstep",
+  PASS(!(MenuQuitAddsQuitForRecord(@{@"instance": @"Filer", @"class": @"GNUstep",
                                     @"gnustep": @YES})),
-       "a GNUstep program, the Workspace among them, keeps its own menus");
+       "a GNUstep program, Filer among them, keeps its own menus");
   PASS(!(MenuQuitAddsQuitForRecord(@{@"instance": @"xterm", @"class": @"XTerm"})),
        "a terminal keeps Alt-Q");
   PASS(!(MenuQuitAddsQuitForRecord(@{})), "a window without a class gets none");
@@ -325,7 +325,7 @@ int main(void)
        "a terminal gets the menu");
   PASS(!(MenuQuitAddsQuitForRecord(@{ @"instance": @"xterm", @"class": @"XTerm" })),
        "but not Command-Q");
-  PASS(!(MenuQuitAddsMenuForRecord(@{ @"instance": @"Workspace", @"class": @"GNUstep", @"gnustep": @YES })),
+  PASS(!(MenuQuitAddsMenuForRecord(@{ @"instance": @"Filer", @"class": @"GNUstep", @"gnustep": @YES })),
        "a GNUstep program gets none, its menus are its own");
   PASS(!MenuQuitAddsMenuForRecord(@{}) && !MenuQuitAddsMenuForRecord(nil),
        "nor a window nothing names");
@@ -341,7 +341,7 @@ int main(void)
          "Emacs with its own menus keeps the key");
     PASS(MenuQuitAddedQuitTakesKey(xlogo, NO) && MenuQuitAddedQuitTakesKey(xlogo, YES),
          "any other program gets it either way");
-    PASS(!MenuQuitAddedQuitTakesKey(@{ @"instance": @"Workspace", @"class": @"GNUstep", @"gnustep": @YES }, NO),
+    PASS(!MenuQuitAddedQuitTakesKey(@{ @"instance": @"Filer", @"class": @"GNUstep", @"gnustep": @YES }, NO),
          "a GNUstep program gets no added Quit");
     PASS(!MenuQuitAddedQuitTakesKey(nil, NO), "nor does no window");
 

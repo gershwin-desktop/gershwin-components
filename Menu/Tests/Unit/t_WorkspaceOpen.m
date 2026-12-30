@@ -8,7 +8,7 @@
    asked, what a stand-in workspace is sent and what each of its answers
    becomes (opened, refused, raised, too slow, not running), and that the
    alert's message names the page or folder in full.  The stand-in serves
-   under a name of the test's own, so a Workspace of the session is never
+   under a name of the test's own, so a Filer of the session is never
    asked.  Headless. */
 
 #import <AppKit/AppKit.h>
@@ -89,7 +89,7 @@ int main(void)
 
     START_SET("the name asked")
     PASS_EQUAL(MBWorkspaceServiceName(nil), @"Workspace", "Workspace when nothing is set");
-    PASS_EQUAL(MBWorkspaceServiceName(@"WorkspaceNext"), @"WorkspaceNext",
+    PASS_EQUAL(MBWorkspaceServiceName(@"OtherManager"), @"OtherManager",
                "the name GSWorkspaceApplication gives");
     PASS_EQUAL(MBWorkspaceServiceName(@""), @"Workspace", "an empty name is no name");
     PASS_EQUAL(MBWorkspaceServiceName(@"../bin/sh"), @"Workspace",
