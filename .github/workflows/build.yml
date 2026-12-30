@@ -36,7 +36,7 @@ env:
   # build against, so it is cloned and built before components.
   SKIP_REPOS: >-
     gershwin-components
-    gershwin-workspace
+    gershwin-filer
     gershwin-eau-theme
     gershwin-terminal
     gershwin-textedit
