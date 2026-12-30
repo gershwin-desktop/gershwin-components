@@ -10,6 +10,7 @@
 #import "NetworkBackend.h"
 #if !defined(__linux__)
 #import "BSDBackend.h"
+#import "NativeBSDBackend.h"
 #endif
 #include <X11/XF86keysym.h>
 #include <math.h>
@@ -80,7 +81,8 @@ int MBMediaSteppedBrightness(int current, int maximum, int steps)
 #if defined(__linux__)
         return nil;
 #else
-        return [[BSDBackend alloc] init];
+        return [NativeBSDBackend isSupportedSystem] ? [[NativeBSDBackend alloc] init]
+                                                    : [[BSDBackend alloc] init];
 #endif
     }];
 }

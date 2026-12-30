@@ -23,6 +23,7 @@
  *   wlan-direct-connect <interface> <ssid> [password]  Direct wpa_supplicant connect
  *   dhcp-renew <interface>  Renew DHCP lease on interface
  *   dhcp-release <interface>  Release DHCP lease on interface
+ *   wlan-scan             Look for networks now (OpenBSD and NetBSD)
  *   connection-add <type> <name> [device]   Add a new connection
  *   connection-delete <name>   Delete a connection
  *   connection-up <name>       Activate a connection
@@ -46,6 +47,7 @@
 #include <errno.h>
 
 #include "NetworkHelperValidation.h"
+#include "network-helper-bsd.h"
 
 #define MAX_ARGS 32
 #define MAX_OUTPUT 4096
@@ -1928,6 +1930,7 @@ static void usage(const char *prog) {
     fprintf(stderr, "  wlan-connect <ssid> [password]           Connect to WLAN network\n");
     fprintf(stderr, "  wlan-disconnect                          Disconnect from WLAN\n");
     fprintf(stderr, "  wlan-direct-connect <iface> <ssid> [pw]  Direct wpa_supplicant + DHCP connection\n");
+    fprintf(stderr, "  wlan-scan                                Look for networks now (OpenBSD and NetBSD only)\n");
     fprintf(stderr, "  wlan-create <phys_dev>                   Create wlan device (FreeBSD only)\n");
     fprintf(stderr, "  setup-nic <device>                       Setup NIC in rc.conf (FreeBSD only)\n");
     fprintf(stderr, "  dhcp-renew <interface>                   Renew DHCP lease on interface\n");
@@ -1957,6 +1960,12 @@ int main(int argc, char *argv[]) {
         usage(argv[0]);
         return 1;
     }
+
+#if defined(__OpenBSD__) || defined(__NetBSD__)
+    /* Nothing below fits these two: no wlan(4) clones, no sysrc, no
+       dhclient, no NetworkManager. */
+    return native_bsd_command(argc, argv);
+#endif
 
     detect_os();
 

@@ -49,9 +49,30 @@ The Network preference pane uses a cross-platform architecture with a backend ab
 | `NetworkBackend.h` | Protocol defining the backend interface |
 | `NetworkModels.m` | Data model implementations (NetworkInterface, WLAN, etc.) |
 | `NMBackend.h/m` | NetworkManager backend using nmcli |
+| `NativeBSDBackend.h/m` | OpenBSD and NetBSD backend: only their base systems |
+| `bsd-wlan.h/c` | What the kernel's net80211 says there, shared with `network-helper` |
+| `network-helper-bsd.h/c` | The commands of `network-helper` on OpenBSD and NetBSD |
 | `NetworkInfo.plist` | Bundle metadata |
 | `GNUmakefile` | Build configuration |
 | `Network.png` | Preference pane icon (48x48) |
+
+### OpenBSD and NetBSD
+
+`NativeBSDBackend` needs no packages. The scan, the signal and the joined
+network come from the kernel (`bsd-wlan.c`) and need no root. Changes go
+through `network-helper`:
+
+- OpenBSD joins networks in the kernel (`ifconfig nwid`/`wpakey`) and gets its
+  address from dhcpleased(8). A joined network is saved as a `join` line in
+  `/etc/hostname.<interface>`, with the computed key instead of the password.
+- NetBSD uses wpa_supplicant(8) and dhcpcd(8). The helper starts
+  wpa_supplicant when it is first needed, saves joined networks in
+  `/etc/wpa_supplicant.conf` and starts it at boot from then on
+  (`/etc/rc.conf.d/wpa_supplicant`).
+
+Open and WPA2 (PSK) networks can be joined, on NetBSD WPA ones too. WEP,
+WPA3-only and 802.1X networks are listed, and joining them says why not. The
+saved networks are only readable for members of the group wheel.
 
 ### Data Models
 

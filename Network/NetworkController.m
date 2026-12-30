@@ -9,6 +9,7 @@
 #import "NetworkController.h"
 #import "NMBackend.h"
 #import "BSDBackend.h"
+#import "NativeBSDBackend.h"
 #import "NextBSDNetworkBackend.h"
 #import "NetworkAccessPointSettings.h"
 #import "NetworkAccessPointPanel.h"
@@ -286,6 +287,9 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                ipconfigd own the network; BSDBackend would fight them. */
             NSDebugLLog(@"gwcomp", @"[Network] Detected NextBSD, using NextBSD backend");
             backend = [[NextBSDNetworkBackend alloc] init];
+        } else if ([NativeBSDBackend isSupportedSystem]) {
+            NSDebugLLog(@"gwcomp", @"[Network] Detected OpenBSD or NetBSD, using their base system");
+            backend = [[NativeBSDBackend alloc] init];
         } else if (isFreeBSD) {
             NSDebugLLog(@"gwcomp", @"[Network] Detected FreeBSD, using BSD backend");
             backend = [[BSDBackend alloc] init];
@@ -2480,6 +2484,7 @@ static NSString *TrimmedField(NSTextField *field)
 - (IBAction)joinOtherNetworkConfirm:(id)sender
 {
     @try {
+        [joinNetworkPanel endEditingFor:nil];
         NSString *ssid = [joinNetworkSSIDField stringValue];
         
         if ([ssid length] == 0) {
@@ -2571,6 +2576,9 @@ static NSString *TrimmedField(NSTextField *field)
 {
     @try {
         if (!clonedMacPopup) return;
+        if ([NativeBSDBackend isSupportedSystem]) {
+            return;     /* stays off: only the card's own address there */
+        }
         NSString *ssid = nil;
         NSInteger row = [wlanTable selectedRow];
         if (wlanNetworks && row >= 0 && row < (NSInteger)[wlanNetworks count]) {
@@ -2709,6 +2717,9 @@ static NSString *TrimmedField(NSTextField *field)
     NSDebugLLog(@"gwcomp", @"[Network] passwordConnect: called");
     
     @try {
+        // What was typed is in the field only once editing has ended.
+        [passwordPanel endEditingFor:nil];
+
         // Close the sheet first
         NSDebugLLog(@"gwcomp", @"[Network] passwordConnect: ending sheet...");
         [NSApp endSheet:passwordPanel];
@@ -3280,10 +3291,14 @@ static NSString *TrimmedField(NSTextField *field)
 - (void)controlTextDidChange:(NSNotification *)notification
 {
     id field = [notification object];
+    /* Right after a sheet has opened, the field itself can still report no text
+       while its editor already has it. */
+    NSText *editor = [[notification userInfo] objectForKey:@"NSFieldEditor"];
+    BOOL hasText = [(editor ? [editor string] : [field stringValue]) length] > 0;
     if (field == joinNetworkSSIDField) {
-        [joinNetworkJoinButton setEnabled:[[joinNetworkSSIDField stringValue] length] > 0];
+        [joinNetworkJoinButton setEnabled:hasText];
     } else if (field == passwordField) {
-        [passwordConnectButton setEnabled:[[passwordField stringValue] length] > 0];
+        [passwordConnectButton setEnabled:hasText];
     } else if (field == ipAddressField || field == subnetMaskField || field == routerField
                || field == dnsServersField || field == searchDomainsField) {
         ipv4SettingsEdited = YES;

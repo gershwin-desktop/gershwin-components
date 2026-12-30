@@ -29,6 +29,13 @@
             <key>packages</key>
             <array/>
         </dict>
+        <key>netbsd</key>
+        <dict>
+            <key>description</key>
+            <string>NetBSD configures the network with its base system tools</string>
+            <key>packages</key>
+            <array/>
+        </dict>
     </dict>
 </dict>
 </plist>

@@ -840,12 +840,15 @@ static BOOL isPhysicalEthernet(const char *name)
 
 - (NSArray *)availableInterfaces
 {
-    [cachedInterfaces removeAllObjects];
-
     if (!backendAvailable) {
+        [cachedInterfaces removeAllObjects];
         return cachedInterfaces;
     }
 
+    /* Waiting for a command runs the run loop, so that a refresh timer can
+       call this again before it is done.  Both filling cachedInterfaces would
+       list every card twice. */
+    NSMutableArray *found = [NSMutableArray array];
     NSArray *names = [self listInterfaceNames];
     for (NSString *name in names) {
         /* Skip loopback and pseudo-interfaces */
@@ -868,10 +871,11 @@ static BOOL isPhysicalEthernet(const char *name)
 
         NetworkInterface *iface = [self parseInterfaceDetails:name];
         if (iface) {
-            [cachedInterfaces addObject:iface];
+            [found addObject:iface];
         }
     }
 
+    [cachedInterfaces setArray:found];
     return [[cachedInterfaces copy] autorelease];
 }
 

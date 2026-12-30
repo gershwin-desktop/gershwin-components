@@ -17,17 +17,21 @@ libNetworkBackend_OBJC_FILES = \
 	../../Network/NetworkModels.m \
 	../../Network/NMBackend.m \
 	../../Network/BSDBackend.m \
+	../../Network/NativeBSDBackend.m \
 	../../Network/NextBSDNetworkBackend.m \
 	../../Network/NextBSDNetworkText.m \
 	../../Network/NetworkAccessPointSettings.m \
 	../../Network/NetworkAccessPointPanel.m \
 	../../Network/CaptivePortalDetector.m
 
+libNetworkBackend_C_FILES = ../../Network/bsd-wlan.c
+
 libNetworkBackend_HEADER_FILES_DIR = ../../Network
 libNetworkBackend_HEADER_FILES = \
 	NetworkBackend.h \
 	NMBackend.h \
 	BSDBackend.h \
+	NativeBSDBackend.h \
 	NextBSDNetworkBackend.h \
 	NetworkAccessPointSettings.h \
 	NetworkAccessPointPanel.h \
