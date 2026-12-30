@@ -23,8 +23,15 @@ libSoundBackend_OBJC_FILES = \
 	../../Sound/SoundJackSettingsModel.m \
 	../../Sound/SoundJackAlertPolicy.m \
 	../../Sound/SoundBackendFactory.m
-libSoundBackend_C_FILES = ../../Sound/SoundBalance.c ../../Sound/SoundAudiod.c
-ifneq ($(UNAME_S),OpenBSD)
+libSoundBackend_C_FILES = ../../Sound/SoundBalance.c ../../Sound/SoundAudiod.c \
+	../../Sound/SoundControls.c
+ifneq ($(filter OpenBSD NetBSD,$(UNAME_S)),)
+libSoundBackend_OBJC_FILES += ../../Sound/BSDSoundBackend.m
+libSoundBackend_C_FILES += ../../Sound/SoundControls$(UNAME_S).c
+endif
+ifeq ($(UNAME_S),OpenBSD)
+libSoundBackend_LIBRARIES_DEPEND_UPON += -lsndio
+else
 libSoundBackend_OBJC_FILES += ../../Sound/OSSBackend.m
 endif
 

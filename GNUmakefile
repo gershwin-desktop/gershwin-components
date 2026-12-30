@@ -32,6 +32,12 @@ ifneq ($(filter OpenBSD NetBSD,$(shell uname -s)),)
 SUBDIRS := $(filter-out Bottler,$(SUBDIRS))
 endif
 
+# OpenBSD removed its Bluetooth stack in 2014, so there the pane would have
+# nothing to show.
+ifeq ($(shell uname -s),OpenBSD)
+SUBDIRS := $(filter-out Bluetooth,$(SUBDIRS))
+endif
+
 .PHONY: all build clean install distclean help
 
 all: build

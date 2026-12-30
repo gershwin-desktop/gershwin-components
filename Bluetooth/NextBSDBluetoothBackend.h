@@ -6,6 +6,8 @@
 
 #import "BluetoothBackend.h"
 
+@class BluetoothCommandResult;
+
 /* NextBSD's bluetoothd, through its bluetooth(8) command.
 
    bluetoothd serves the Mach service org.nextbsd.bluetooth, and bluetooth(8)
@@ -32,5 +34,20 @@
 - (id)init;
 /* Another program with the same interface, for tests. */
 - (id)initWithToolPath:(NSString *)path;
+
+@end
+
+/* For NetBSDBluetoothBackend, whose tool has the same command line. */
+@interface NextBSDBluetoothBackend (Running)
+
+/* Runs one verb and logs a failure. */
+- (BluetoothCommandResult *)run:(NSArray *)arguments timeout:(NSTimeInterval)timeout;
+/* How -run:timeout: starts the tool; a subclass can put a program in
+   front of it. */
+- (BluetoothCommandResult *)runToolAtPath:(NSString *)path
+                                arguments:(NSArray *)arguments
+                                  timeout:(NSTimeInterval)timeout;
+/* nil on success, else what the tool said, or fallback. */
+- (NSString *)errorOf:(BluetoothCommandResult *)result fallback:(NSString *)fallback;
 
 @end

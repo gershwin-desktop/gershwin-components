@@ -51,6 +51,8 @@ to the SYSTEM domain unless noted.
 - `Libraries/BluetoothBackend/` packages the Bluetooth pane's backends
   (sources stay in `Bluetooth/`) as libBluetoothBackend, linked by the pane
   and by Menu's Bluetooth status item.
+  On NetBSD the backend drives `Bluetooth/netbsd-bluetooth.c`, a tool with the
+  command line of NextBSD's `bluetooth(8)`; keep its output formats the same.
 - `Libraries/CatalogTaskUI/` holds what an application that installs programs
   from a list needs, linked by `Build`: the list cell (`BWListCell`, for
   entries that adopt `BWListEntry`, with their icon when they answer `-icon`),

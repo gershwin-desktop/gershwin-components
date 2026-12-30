@@ -35,6 +35,11 @@ int main(void)
     PASS(![GSDiskUtilities isDevice: @"tmpfs" onDisk: @"sdb"], "no file system without a device");
   END_SET("partitions of a disk")
 
+  START_SET("the tool that unmounts")
+    PASS([[NSFileManager defaultManager] isExecutableFileAtPath: GSUmountToolPath],
+         "it is where this system has it: %s", [GSUmountToolPath UTF8String]);
+  END_SET("the tool that unmounts")
+
   START_SET("the mount table")
     NSString *mounts =
       @"/dev/sda2 / ext4 rw,relatime 0 0\n"

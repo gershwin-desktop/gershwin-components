@@ -3,6 +3,7 @@
 #import <unistd.h>
 #import <errno.h>
 #import <string.h>
+#import "GSDiskUtilities.h"
 
 /* Unmounts the mount points the assistant found for the disk; it has
    already told the workspace, so the volumes do not count as pulled. */
@@ -16,7 +17,7 @@ static int helperUmount(int count, const char *paths[])
             continue;
         }
         NSTask *um = [[NSTask alloc] init];
-        [um setLaunchPath:@"/sbin/umount"];
+        [um setLaunchPath:GSUmountToolPath];
         [um setArguments:@[[NSString stringWithUTF8String:paths[i]]]];
         @try {
             [um launch];

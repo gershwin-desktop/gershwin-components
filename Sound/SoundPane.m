@@ -15,6 +15,10 @@
 @implementation SoundPane
 
 + (BOOL)isCompatible {
+#if defined(__OpenBSD__) || defined(__NetBSD__)
+  // sound is part of the system; without sound hardware the pane says so
+  return YES;
+#endif
   // Check for ALSA (amixer)
   NSString *pathEnv = [NSString stringWithUTF8String: getenv("PATH")];
   NSArray *paths = [pathEnv componentsSeparatedByString: @":"];

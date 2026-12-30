@@ -6,7 +6,9 @@
 
 #import "SoundBackendFactory.h"
 #import "ALSABackend.h"
-#ifndef __OpenBSD__
+#if defined(__OpenBSD__) || defined(__NetBSD__)
+#import "BSDSoundBackend.h"
+#else
 #import "OSSBackend.h"
 #endif
 #ifdef SOUND_HAVE_NEXTBSD
@@ -34,14 +36,24 @@ id<SoundBackend> SoundBackendCreateDefault(void)
     [backend release];
 #endif
 
+#if defined(__OpenBSD__) || defined(__NetBSD__)
+    /* The native sound system. NetBSD's OSS emulation mixes up the controls
+       of several devices and cannot tell which devices there are. */
+    backend = [[BSDSoundBackend alloc] init];
+    if ([backend isAvailable]) {
+        return backend;
+    }
+    [backend release];
+#else
     backend = [[ALSABackend alloc] init];
     if ([backend isAvailable]) {
         return backend;
     }
     [backend release];
+#endif
 
-#if !defined(__FreeBSD__) && !defined(__DragonFly__) && !defined(__OpenBSD__)
-    /* OSS4 installed on Linux or NetBSD's OSS emulation. */
+#if !defined(__FreeBSD__) && !defined(__DragonFly__) && !defined(__OpenBSD__) && !defined(__NetBSD__)
+    /* OSS4 installed on Linux. */
     backend = [[OSSBackend alloc] init];
     if ([backend isAvailable]) {
         return backend;
