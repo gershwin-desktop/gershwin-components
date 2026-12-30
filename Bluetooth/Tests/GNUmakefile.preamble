@@ -13,3 +13,4 @@ NEXTBSD_SOURCES = ../NextBSDBluetoothOutputParser.m ../NextBSDBluetoothBackend.m
 t_NextBSDOutput_OBJC_FILES += $(BT_SOURCES) $(NEXTBSD_SOURCES)
 t_NextBSDBackend_OBJC_FILES += $(BT_SOURCES) $(NEXTBSD_SOURCES)
 t_BlueZBackend_OBJC_FILES += $(BT_SOURCES) ../BlueZBackend.m ../BlueZSession.m
+t_NetBSDBackend_OBJC_FILES += $(BT_SOURCES) $(NEXTBSD_SOURCES) ../NetBSDBluetoothBackend.m

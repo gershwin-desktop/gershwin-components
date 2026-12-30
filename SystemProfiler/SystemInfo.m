@@ -1826,6 +1826,14 @@ static NSString *SPSleepTimerTitle(int minutes)
 		return [SPToolOutput bluetoothRowsFromNextBSDStatus:out exitStatus:status];
 	}
 #endif
+#if defined(__NetBSD__)
+	/* The Bluetooth pane's tool, which answers as NextBSD's does. */
+	if ([[NSFileManager defaultManager] isExecutableFileAtPath:@"/System/Library/Tools/netbsd-bluetooth"]) {
+		int status = 0;
+		NSString *out = [self _runCmdOutput:@"LC_ALL=C /System/Library/Tools/netbsd-bluetooth status 2>&1" status:&status];
+		return [SPToolOutput bluetoothRowsFromNextBSDStatus:out exitStatus:status];
+	}
+#endif
 #if defined(__linux__)
 	/* These answers span several lines; _runCmd would keep only the first,
 	 * leaving the adapter powered off and at most one device. */
