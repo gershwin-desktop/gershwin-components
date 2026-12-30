@@ -452,6 +452,12 @@ to the SYSTEM domain unless noted.
   `StatusItem Visible` keys, only the one key changed in Menu's domain,
   the pane's strings in English, German and Japanese): `gmake`, then
   `./obj/t_MenuExtrasList`, headless.
+- `Rewind/Tests/Unit/`: `t_RewindSchedule` (the schedule file as the
+  system's snapshot job reads it, its report, the texts in every language)
+  and `t_RewindPane` (what each control writes; with `DISPLAY` set to a
+  private Xvfb and the pane built): `gmake`, then run `./obj/t_*`. The pane
+  is usable only where the home folder is on ZFS and
+  `/usr/libexec/nextbsd/rewind` is installed; Filer shows the snapshots.
 - `appwrap/Tests/Unit/`: `t_DesktopEntry` (desktop entries, CR LF ones too,
   file names, Exec field codes; headless) and `t_BundleWriter` (the bundle
   for a command or a desktop entry, its launcher run, Info.plist and the

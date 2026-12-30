@@ -101,6 +101,7 @@ Printers/Tests
 Processes/Tests/Unit
 Profiler/Tests/Unit
 RemoteDesktop/Tests/Unit x
+Rewind/Tests/Unit x build=Rewind
 Scanner/Tests/Core x
 Screenshot/Tests/Unit
 SettingsApply/Tests
