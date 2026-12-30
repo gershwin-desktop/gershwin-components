@@ -1975,5 +1975,19 @@
 		<key>MakefilePath</key>
 		<string>ScanStep/GNUmakefile</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Server</string>
+		<key>GitURL</key>
+		<string>https://github.com/nextbsd/apps-server</string>
+		<key>Description</key>
+		<string>Manage NextBSD computers on your network from one window: accounts, updates, storage, jails and logs</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nextbsd/apps-server/main/Resources/Server.png</string>
+		<key>ScreenshotURL</key>
+		<string>https://raw.githubusercontent.com/nextbsd/apps-server/main/Resources/Server.help/server-window-light.png</string>
+	</dict>
 </array>
 </plist>
