@@ -128,10 +128,10 @@ int main(void)
 
   /* The window manager is found by its name, bare or as a path */
   {
-    char *names[] = { "Workspace", "Menu", "WindowManager" };
-    char *paths[] = { "/System/Applications/Workspace.app/Workspace",
+    char *names[] = { "Filer", "Menu", "WindowManager" };
+    char *paths[] = { "/System/Applications/Filer.app/Filer",
                       "/System/Library/CoreServices/Applications/WindowManager.app/WindowManager" };
-    char *none[] = { "Workspace", "Menu", "WindowManagerHelper", "MyWindowManager" };
+    char *none[] = { "Filer", "Menu", "WindowManagerHelper", "MyWindowManager" };
 
     PASS(GSSessionWindowManagerIndex(names, 3) == 2, "WindowManager is found among the apps");
     PASS(GSSessionWindowManagerIndex(paths, 2) == 1, "a path to WindowManager counts too");

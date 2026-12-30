@@ -1897,8 +1897,8 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Available session execs: %@", availableSessionExecs);
         
         if (!sessionToExecute || [sessionToExecute length] == 0) {
-            NSDebugLLog(@"gwcomp", @"[DEBUG] No session selected, using default: GWorkspace");
-            sessionToExecute = @"/System/Applications/Workspace.app/Workspace";
+            NSDebugLLog(@"gwcomp", @"[DEBUG] No session selected, using default: Filer");
+            sessionToExecute = @"/System/Applications/Filer.app/Filer";
         }
         
         NSDebugLLog(@"gwcomp", @"[DEBUG] Final session to execute: '%@'", sessionToExecute);
@@ -1917,7 +1917,7 @@ static NSDictionary *parseStringsFile(NSString *path)
             } else {
                 NSDebugLLog(@"gwcomp", @"[DEBUG] Session executable not found: %@", mainExecutable);
                 // Try fallback
-                sessionToExecute = @"/System/Applications/Workspace.app/Workspace";
+                sessionToExecute = @"/System/Applications/Filer.app/Filer";
                 NSDebugLLog(@"gwcomp", @"[DEBUG] Using fallback session: %@", sessionToExecute);
             }
         } else {
@@ -2380,8 +2380,8 @@ static NSDictionary *parseStringsFile(NSString *path)
         NSDebugLLog(@"gwcomp", @"[DEBUG] Available session execs for auto-login: %@", availableSessionExecs);
         
         if (!sessionToExecute || [sessionToExecute length] == 0) {
-            NSDebugLLog(@"gwcomp", @"[DEBUG] No session selected for auto-login, using default: GWorkspace");
-            sessionToExecute = @"/System/Applications/GWorkspace.app/GWorkspace";
+            NSDebugLLog(@"gwcomp", @"[DEBUG] No session selected for auto-login, using default: Filer");
+            sessionToExecute = @"/System/Applications/Filer.app/Filer";
         }
         
         NSDebugLLog(@"gwcomp", @"[DEBUG] Final session to execute for auto-login: '%@'", sessionToExecute);
@@ -2400,7 +2400,7 @@ static NSDictionary *parseStringsFile(NSString *path)
             } else {
                 NSDebugLLog(@"gwcomp", @"[DEBUG] Session executable not found for auto-login: %@", mainExecutable);
                 // Try fallback
-                sessionToExecute = @"/System/Applications/GWorkspace.app/GWorkspace";
+                sessionToExecute = @"/System/Applications/Filer.app/Filer";
                 NSDebugLLog(@"gwcomp", @"[DEBUG] Using fallback session for auto-login: %@", sessionToExecute);
             }
         } else {

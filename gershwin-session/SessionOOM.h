@@ -19,7 +19,7 @@
 
 /* The workspace application of the session (the desktop, the Dock and the
  * file viewers): the GERSHWIN_WORKSPACE_APP that Gershwin.sh exports from
- * the user's choice, or Workspace when it is not set. */
+ * the user's choice, or Filer when it is not set. */
 const char *GSSessionWorkspaceApp(void);
 
 /* Nonzero when the app named (a bare name or a path) is part of the

@@ -6,7 +6,7 @@
 
 /* Which program is the session's workspace application, the one Log Out
    ends when Menu runs without a session supervisor: the session's exported
-   choice first, then the user's setting, else Workspace.  Headless. */
+   choice first, then the user's setting, else Filer.  Headless. */
 
 #import <Foundation/Foundation.h>
 #import "Testing.h"
@@ -49,25 +49,25 @@ int main(void)
   NSString *installed = @"sh";
 
   START_SET("the workspace application")
-    PASS_EQUAL(MenuWorkspaceApplicationName(Env(nil), Defaults(nil)), @"Workspace",
-      "without a choice it is Workspace");
-    PASS_EQUAL(MenuWorkspaceApplicationName(Env(@"WorkspaceNext"), Defaults(nil)),
-      @"WorkspaceNext", "the session's exported choice is taken as it is");
-    PASS_EQUAL(MenuWorkspaceApplicationName(Env(@"WorkspaceNext"), Defaults(@"Workspace")),
-      @"WorkspaceNext", "the session's choice wins over the setting");
+    PASS_EQUAL(MenuWorkspaceApplicationName(Env(nil), Defaults(nil)), @"Filer",
+      "without a choice it is Filer");
+    PASS_EQUAL(MenuWorkspaceApplicationName(Env(@"OtherManager"), Defaults(nil)),
+      @"OtherManager", "the session's exported choice is taken as it is");
+    PASS_EQUAL(MenuWorkspaceApplicationName(Env(@"OtherManager"), Defaults(@"Filer")),
+      @"OtherManager", "the session's choice wins over the setting");
     PASS_EQUAL(MenuWorkspaceApplicationName(Env(nil), Defaults(installed)), installed,
       "without a session the user's setting is taken");
     PASS_EQUAL(MenuWorkspaceApplicationName(Env(@""), Defaults(installed)), installed,
       "an empty export counts as none");
     PASS_EQUAL(MenuWorkspaceApplicationName(Env(nil), Defaults(@"NoSuchWorkspaceApp")),
-      @"Workspace", "a setting naming nothing installed means Workspace, as in the session");
-    PASS_EQUAL(MenuWorkspaceApplicationName(Env(@"-9 Menu"), Defaults(nil)), @"Workspace",
+      @"Filer", "a setting naming nothing installed means Filer, as in the session");
+    PASS_EQUAL(MenuWorkspaceApplicationName(Env(@"-9 Menu"), Defaults(nil)), @"Filer",
       "an export that is not a program name is not used");
-    PASS_EQUAL(MenuWorkspaceApplicationName(Env(nil), Defaults(@"/bin/sh")), @"Workspace",
+    PASS_EQUAL(MenuWorkspaceApplicationName(Env(nil), Defaults(@"/bin/sh")), @"Filer",
       "a path is not a program name");
-    PASS_EQUAL(MenuWorkspaceApplicationName(Env(nil), Defaults(@".hidden")), @"Workspace",
+    PASS_EQUAL(MenuWorkspaceApplicationName(Env(nil), Defaults(@".hidden")), @"Filer",
       "a dot name is not a program name");
-    PASS_EQUAL(MenuWorkspaceApplicationName(Env(@"-KILL"), Defaults(nil)), @"Workspace",
+    PASS_EQUAL(MenuWorkspaceApplicationName(Env(@"-KILL"), Defaults(nil)), @"Filer",
       "an option is not a program name");
   END_SET("the workspace application")
 

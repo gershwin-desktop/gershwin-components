@@ -27,8 +27,7 @@ ADDITIONAL_CFLAGS = -Wall -Wextra
 
 # On NextBSD the session's apps are LaunchAgents of the per-user launchd
 # (see SessionLaunchd.h); every other system keeps supervising them itself.
-# Both workspace applications get one, as the user picks which runs.
-SESSION_AGENTS = WindowManager Workspace WorkspaceNext Menu gs-crashd networkmidid
+SESSION_AGENTS = WindowManager Filer Menu gs-crashd networkmidid
 SESSION_AGENT_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/LaunchAgents
 ifeq ($(shell uname -s),NextBSD)
 gershwin-session_C_FILES += SessionAgent.c SessionLaunchd.c

@@ -44,7 +44,7 @@ int main(void)
 
   START_SET("core apps keep the session's protection")
     PASS(GSSessionIsCoreApp("Menu"), "Menu is core");
-    PASS(GSSessionIsCoreApp("Workspace"), "Workspace is core");
+    PASS(GSSessionIsCoreApp("Filer"), "Filer is core");
     PASS(GSSessionIsCoreApp("WindowManager"), "WindowManager is core");
     PASS(GSSessionIsCoreApp("/System/Library/CoreServices/Applications/Menu.app/Menu"),
       "a path to Menu is core");
@@ -53,13 +53,13 @@ int main(void)
      * in the pointer itself): in a file without one, clang's runtime setup
      * refers to a constant string section that the GNU linker cannot
      * resolve, and the tool does not link. */
-    PASS(GSSessionIsCoreApp([[@"/System/Applications/Workspace.app" stringByAppendingPathComponent:@"Workspace"]
+    PASS(GSSessionIsCoreApp([[@"/System/Applications/Filer.app" stringByAppendingPathComponent:@"Filer"]
                              fileSystemRepresentation]),
-      "a path built for Workspace is core");
+      "a path built for Filer is core");
     PASS(GSSessionOOMScoreAdjForApp("Menu") == NULL,
       "Menu inherits the supervisor's value");
-    PASS(GSSessionOOMScoreAdjForApp("Workspace") == NULL,
-      "Workspace inherits the supervisor's value");
+    PASS(GSSessionOOMScoreAdjForApp("Filer") == NULL,
+      "Filer inherits the supervisor's value");
     PASS(GSSessionOOMScoreAdjForApp("WindowManager") == NULL,
       "WindowManager inherits the supervisor's value");
   END_SET("core apps keep the session's protection")
@@ -84,27 +84,27 @@ int main(void)
   END_SET("every other app is killable as usual")
 
   START_SET("the workspace application the session picked is core")
-    /* Gershwin.sh exports the user's choice; without it, it is Workspace. */
+    /* Gershwin.sh exports the user's choice; without it, it is Filer. */
     unsetenv("GERSHWIN_WORKSPACE_APP");
-    PASS(isText(GSSessionWorkspaceApp(), "Workspace"),
-      "without a choice the workspace application is Workspace");
-    PASS(!GSSessionIsCoreApp("WorkspaceNext"),
+    PASS(isText(GSSessionWorkspaceApp(), "Filer"),
+      "without a choice the workspace application is Filer");
+    PASS(!GSSessionIsCoreApp("OtherManager"),
       "another workspace application is not core unless picked");
-    setenv("GERSHWIN_WORKSPACE_APP", "WorkspaceNext", 1);
-    PASS(isText(GSSessionWorkspaceApp(), "WorkspaceNext"),
+    setenv("GERSHWIN_WORKSPACE_APP", "OtherManager", 1);
+    PASS(isText(GSSessionWorkspaceApp(), "OtherManager"),
       "the exported choice is the workspace application");
-    PASS(GSSessionIsCoreApp("WorkspaceNext"), "the picked one is core");
-    PASS(GSSessionOOMScoreAdjForApp("WorkspaceNext") == NULL,
+    PASS(GSSessionIsCoreApp("OtherManager"), "the picked one is core");
+    PASS(GSSessionOOMScoreAdjForApp("OtherManager") == NULL,
       "the picked one inherits the supervisor's value");
-    PASS(GSSessionIsCoreApp("/System/Library/Tools/WorkspaceNext"),
+    PASS(GSSessionIsCoreApp("/System/Library/Tools/OtherManager"),
       "a path to the picked one is core");
-    PASS(!GSSessionIsCoreApp("Workspace"),
+    PASS(!GSSessionIsCoreApp("Filer"),
       "the one not picked is an ordinary app");
     PASS(GSSessionIsCoreApp("Menu") && GSSessionIsCoreApp("WindowManager"),
       "Menu and WindowManager stay core");
     setenv("GERSHWIN_WORKSPACE_APP", "", 1);
-    PASS(isText(GSSessionWorkspaceApp(), "Workspace"),
-      "an empty choice means Workspace");
+    PASS(isText(GSSessionWorkspaceApp(), "Filer"),
+      "an empty choice means Filer");
     unsetenv("GERSHWIN_WORKSPACE_APP");
   END_SET("the workspace application the session picked is core")
 

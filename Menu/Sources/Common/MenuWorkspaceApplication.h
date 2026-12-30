@@ -7,10 +7,10 @@
 #import <Foundation/Foundation.h>
 
 /* The session's workspace application: the program that draws the desktop
- * and the Dock and opens the file viewers.  It is Workspace unless the user
- * picked another one, such as WorkspaceNext:
+ * and the Dock and opens the file viewers.  It is Filer unless the user
+ * picked another one:
  *
- *   defaults write NSGlobalDomain GershwinWorkspaceApplication WorkspaceNext
+ *   defaults write NSGlobalDomain GershwinWorkspaceApplication MyFileManager
  *
  * Gershwin.sh (gershwin-system) resolves that choice when the session
  * starts, supervises the program and exports it as GERSHWIN_WORKSPACE_APP,
@@ -23,6 +23,6 @@ extern NSString *const MenuWorkspaceApplicationKey;
 
 /* GERSHWIN_WORKSPACE_APP of environment when set; else the program the
  * setting in defaults names, if it is installed (on the PATH of
- * environment or in /System/Library/Tools); else Workspace.  A value that
+ * environment or in /System/Library/Tools); else Filer.  A value that
  * is not a plain program name is never used. */
 NSString *MenuWorkspaceApplicationName(NSDictionary *environment, NSUserDefaults *defaults);

@@ -23,18 +23,18 @@
  * a minute instead of a fork several times a second.
  *
  * Usage:  gershwin-session AppName1 [AppName2 ...]
- * Example: gershwin-session Workspace Menu WindowManager
+ * Example: gershwin-session Filer Menu WindowManager
  *
  * The workspace application (the desktop, the Dock and the file viewers)
- * is Workspace unless the user picked another one, such as WorkspaceNext,
- * with the GershwinWorkspaceApplication key of the global defaults.
+ * is Filer unless the user picked another one with the
+ * GershwinWorkspaceApplication key of the global defaults.
  * Gershwin.sh resolves that choice, passes the program among the names and
  * exports it as GERSHWIN_WORKSPACE_APP, which this supervisor (for the OOM
  * protection below) and Menu (for Log Out) read.
  *
  * The pid of this process is exported to every supervised app as the
  * GERSHWIN_SESSION_PID environment variable, so the desktop session (Menu,
- * Workspace) can signal its own supervisor - even when, as is the common
+ * Filer) can signal its own supervisor - even when, as is the common
  * case, several users are logged in at the same time and each runs their
  * own copy of this process.
  *

@@ -8,7 +8,7 @@
 
 NSString *const MenuWorkspaceApplicationKey = @"GershwinWorkspaceApplication";
 
-static NSString *const MenuDefaultWorkspaceApplication = @"Workspace";
+static NSString *const MenuDefaultWorkspaceApplication = @"Filer";
 
 /* A program name, never a path, an option or anything a shell would
  * expand: the name ends up in a killall command line. */

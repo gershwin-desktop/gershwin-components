@@ -22,7 +22,7 @@ const char *GSSessionWorkspaceApp(void)
 {
   const char *name = getenv("GERSHWIN_WORKSPACE_APP");
 
-  return (name != NULL && *name != '\0') ? name : "Workspace";
+  return (name != NULL && *name != '\0') ? name : "Filer";
 }
 
 int GSSessionIsCoreApp(const char *name)

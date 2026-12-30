@@ -72,7 +72,7 @@ static NSString *Resumed(void)
     executables = [NSMutableSet new];
     files = [NSMutableSet new];
     environment = [NSMutableDictionary new];
-    workspace = @"Workspace";
+    workspace = @"Filer";
     signals = [NSMutableArray new];
     alive = [NSMutableSet new];
     commands = [NSMutableArray new];
@@ -273,12 +273,12 @@ int main(void)
     PASS_EQUAL(Joined(MBPowerCommand(MBPowerActionLogOut, system)), @"/bin/kill -TERM 4242",
                "log out sends TERM to the session supervisor");
     [system->environment removeAllObjects];
-    PASS_EQUAL(Joined(MBPowerCommand(MBPowerActionLogOut, system)), @"/usr/bin/killall -9 Workspace",
-               "without a supervisor Workspace is stopped");
-    system->workspace = @"WorkspaceNext";
-    PASS_EQUAL(Joined(MBPowerCommand(MBPowerActionLogOut, system)), @"/usr/bin/killall -9 WorkspaceNext",
-               "a session that runs WorkspaceNext stops WorkspaceNext");
-    system->workspace = @"Workspace";
+    PASS_EQUAL(Joined(MBPowerCommand(MBPowerActionLogOut, system)), @"/usr/bin/killall -9 Filer",
+               "without a supervisor Filer is stopped");
+    system->workspace = @"OtherManager";
+    PASS_EQUAL(Joined(MBPowerCommand(MBPowerActionLogOut, system)), @"/usr/bin/killall -9 OtherManager",
+               "a session that runs OtherManager stops OtherManager");
+    system->workspace = @"Filer";
     [system->executables removeAllObjects];
     PASS(MBPowerCommand(MBPowerActionShutDown, system) == nil
          && MBPowerCommand(MBPowerActionLogOut, system) == nil,
