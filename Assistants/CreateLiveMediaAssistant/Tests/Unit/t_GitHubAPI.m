@@ -53,6 +53,23 @@ int main(void)
          "an empty list is a list, not an error");
   END_SET("release list")
 
+  START_SET("order")
+    NSString *two = @"[{\"tag_name\":\"v\",\"html_url\":\"https://example.org\","
+      "\"assets\":[{\"name\":\"old.iso\",\"updated_at\":\"2026-01-01T00:00:00Z\","
+      "\"browser_download_url\":\"https://example.org/old.iso\"},"
+      "{\"name\":\"new.iso\",\"updated_at\":\"2026-03-01T00:00:00Z\","
+      "\"browser_download_url\":\"https://example.org/new.iso\"}]}]";
+    NSArray *releases = [CLMGitHubAPI releasesFromResponseData: JSON(two)
+                                                    statusCode: 200
+                                            includePrereleases: NO
+                                                         error: NULL];
+    NSArray *assets = [CLMGitHubAPI extractISOAssetsFromReleases: releases
+                                              includePrereleases: NO];
+    PASS_EQUAL([assets valueForKey: @"name"],
+               ([NSArray arrayWithObjects: @"new.iso", @"old.iso", nil]),
+               "the newest image comes first");
+  END_SET("order")
+
   START_SET("refused and broken answers")
     NSString *limit = @"{\"message\":\"API rate limit exceeded\"}";
     NSError *error = nil;

@@ -235,6 +235,9 @@ static NSError *CLMGitHubAPIMakeError(CLMGitHubAPIError code)
     }
     
     NSLog(@"CLMGitHubAPI: Found %lu ISO assets total", (unsigned long)[isoAssets count]);
+    // The server lists releases by tag, not by when the images were built
+    [isoAssets sortUsingDescriptors:@[
+        [NSSortDescriptor sortDescriptorWithKey:@"updatedAt" ascending:NO]]];
     return isoAssets;
 }
 

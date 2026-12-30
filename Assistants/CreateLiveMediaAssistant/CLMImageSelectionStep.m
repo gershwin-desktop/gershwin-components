@@ -27,7 +27,21 @@
 @property (nonatomic, copy) NSString *hint;
 @end
 
+
 @implementation CLMHintTableView
+
+/* The menu acts on the row under the pointer, so that row gets selected */
+- (NSMenu *)menuForEvent:(NSEvent *)event
+{
+    NSInteger row = [self rowAtPoint:[self convertPoint:[event locationInWindow]
+                                               fromView:nil]];
+    if (row < 0) {
+        return nil;
+    }
+    [self selectRowIndexes:[NSIndexSet indexSetWithIndex:row]
+      byExtendingSelection:NO];
+    return [self menu];
+}
 
 - (void)setHint:(NSString *)hint
 {
@@ -104,6 +118,8 @@
     
     // Fit step view to installer card inner area
     _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 378, 258)];
+    // The table takes whatever height the card leaves
+    [_stepView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     
     /* The card already provides the window margins, so the page uses its
      * full width: right-aligned label, 8 point gap, then the control. */
@@ -118,6 +134,7 @@
     [repoLabel setDrawsBackground:NO];
     [repoLabel setEditable:NO];
     [repoLabel setSelectable:NO];
+    [repoLabel setAutoresizingMask:NSViewMinYMargin];
     [_stepView addSubview:repoLabel];
     
     _repositoryPopUp = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(controlX, 223, pageWidth - controlX, 22)];
@@ -126,6 +143,7 @@
     [_repositoryPopUp addItemWithTitle:NSLocalizedString(@"Local ISO file...", @"")];
     [_repositoryPopUp setTarget:self];
     [_repositoryPopUp setAction:@selector(repositoryChanged:)];
+    [_repositoryPopUp setAutoresizingMask:NSViewMinYMargin];
     [_stepView addSubview:_repositoryPopUp];
     
     // Prerelease checkbox
@@ -135,9 +153,11 @@
     [_prereleaseCheckbox setState:NSOffState];
     [_prereleaseCheckbox setTarget:self];
     [_prereleaseCheckbox setAction:@selector(prereleaseChanged:)];
+    [_prereleaseCheckbox setAutoresizingMask:NSViewMinYMargin];
     [_stepView addSubview:_prereleaseCheckbox];
     
-    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 84, pageWidth, 108)];
+    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(0, 36, pageWidth, 156)];
+    [scrollView setAutoresizingMask:NSViewHeightSizable];
     [scrollView setHasVerticalScroller:YES];
     [scrollView setHasHorizontalScroller:NO];
     [scrollView setBorderType:NSBezelBorder];
@@ -157,13 +177,21 @@
     [sizeColumn setWidth:70];
     [_releaseTableView addTableColumn:sizeColumn];
     
+    NSMenu *rowMenu = [[NSMenu alloc] initWithTitle:@""];
+    id<NSMenuItem> copyItem = [rowMenu addItemWithTitle:NSLocalizedString(@"Copy Download URL", @"")
+                                              action:@selector(copyDownloadURL:)
+                                       keyEquivalent:@""];
+    [copyItem setTarget:self];
+    [_releaseTableView setMenu:rowMenu];
+
     [scrollView setDocumentView:_releaseTableView];
     [_stepView addSubview:scrollView];
 
     /* While the list is looked up the table says so in its hint; the
      * spinner sits centered above that line. */
     _loadingIndicator = [[NSProgressIndicator alloc] initWithFrame:
-        NSMakeRect(NSMidX([scrollView frame]) - 8.0, NSMinY([scrollView frame]) + 58.0, 16, 16)];
+        NSMakeRect(NSMidX([scrollView frame]) - 8.0, NSMidY([scrollView frame]) + 4.0, 16, 16)];
+    [_loadingIndicator setAutoresizingMask:NSViewMinYMargin | NSViewMaxYMargin];
     [_loadingIndicator setStyle:NSProgressIndicatorSpinningStyle];
     [_loadingIndicator setDisplayedWhenStopped:NO];
     [_stepView addSubview:_loadingIndicator];
@@ -198,7 +226,7 @@
                                                object:_releaseTableView];
     
     // Info labels below the table
-    _dateLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 68, pageWidth, 14)];
+    _dateLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 16, pageWidth, 14)];
     [_dateLabel setStringValue:@""];
     [_dateLabel setBezeled:NO];
     [_dateLabel setDrawsBackground:NO];
@@ -207,18 +235,7 @@
     [_dateLabel setFont:[NSFont systemFontOfSize:10]];
     [_stepView addSubview:_dateLabel];
     
-    _urlLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 24, pageWidth, 42)];
-    [_urlLabel setStringValue:@""];
-    [_urlLabel setBezeled:NO];
-    [_urlLabel setDrawsBackground:NO];
-    [_urlLabel setEditable:NO];
-    [_urlLabel setSelectable:NO];
-    [_urlLabel setFont:[NSFont systemFontOfSize:10]];
-    [[_urlLabel cell] setLineBreakMode:NSLineBreakByWordWrapping];
-    [[_urlLabel cell] setUsesSingleLineMode:NO];
-    [_stepView addSubview:_urlLabel];
-    
-    _sizeLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 8, pageWidth, 14)];
+    _sizeLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, pageWidth, 14)];
     [_sizeLabel setStringValue:@""];
     [_sizeLabel setBezeled:NO];
     [_sizeLabel setDrawsBackground:NO];
@@ -226,6 +243,18 @@
     [_sizeLabel setSelectable:NO];
     [_sizeLabel setFont:[NSFont systemFontOfSize:10]];
     [_stepView addSubview:_sizeLabel];
+}
+
+- (void)copyDownloadURL:(id)sender
+{
+    NSInteger row = [_releaseTableView selectedRow];
+    if (row < 0 || row >= (NSInteger)[_availableReleases count]) {
+        return;
+    }
+    NSPasteboard *pasteboard = [NSPasteboard generalPasteboard];
+    [pasteboard declareTypes:@[NSStringPboardType] owner:nil];
+    [pasteboard setString:_availableReleases[row][@"url"]
+                  forType:NSStringPboardType];
 }
 
 - (void)repositoryChanged:(id)sender
@@ -625,13 +654,6 @@
             [_dateLabel setStringValue:@""];
         }
         
-        NSString *downloadURL = [selectedRelease objectForKey:@"url"];
-        if (downloadURL && [downloadURL length] > 0) {
-            [_urlLabel setStringValue:downloadURL];
-        } else {
-            [_urlLabel setStringValue:@""];
-        }
-        
         NSNumber *size = [selectedRelease objectForKey:@"size"];
         [_sizeLabel setStringValue:[NSString stringWithFormat:NSLocalizedString(@"Size: %@ (%lld MB required)", @""),
                                    [GSDiskUtilities formatSize:[size longLongValue]],
@@ -643,7 +665,6 @@
         _controller.selectedImageSize = 0;
         
         [_dateLabel setStringValue:@""];
-        [_urlLabel setStringValue:@""];
         [_sizeLabel setStringValue:@""];
     }
     

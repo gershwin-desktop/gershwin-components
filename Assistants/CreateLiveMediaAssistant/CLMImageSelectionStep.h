@@ -26,7 +26,6 @@
     NSArrayController *_releaseArrayController;
     NSButton *_prereleaseCheckbox;
     NSTextField *_dateLabel;
-    NSTextField *_urlLabel;
     NSTextField *_sizeLabel;
     NSProgressIndicator *_loadingIndicator;
     NSButton *_retryButton;
