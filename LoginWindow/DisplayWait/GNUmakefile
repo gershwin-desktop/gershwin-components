@@ -8,7 +8,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 # IOKit notification before it starts Xorg. A C tool against the system's
 # IOKit: it must not see GNUstep's own CoreFoundation and dispatch headers
 # or libraries, which share names with the system's but are different
-# implementations (as Workspace's gw-diskarb).
+# implementations (as Filer's gw-diskarb).
 CTOOL_NAME = lw-displaywait
 
 lw-displaywait_C_FILES = main.c

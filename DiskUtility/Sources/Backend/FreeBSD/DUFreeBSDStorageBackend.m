@@ -407,7 +407,7 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
         [result exitedWithStatus:0] && !result.timedOut;
 }
 
-// Runs Workspace's gw-diskarb ("unmount" or "eject") on a mount point or
+// Runs Filer's gw-diskarb ("unmount" or "eject") on a mount point or
 // device node. nil when diskarbitrationd does not manage target, so the
 // caller goes the way it goes for any other mount; a failed result when
 // the tool is missing, since on NextBSD that way is umount through sudo,
@@ -438,7 +438,7 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
                                timeout:timeout
                                  error:NULL];
     // Status 3: no volume or disk diskarbitrationd manages
-    // (Tools/gw-diskarb/main.c in gershwin-workspace).
+    // (Tools/DiskArbitration in gershwin-filer).
     if (result != nil && result.exitedNormally &&
         [result exitedWithStatus:3]) {
         return nil;

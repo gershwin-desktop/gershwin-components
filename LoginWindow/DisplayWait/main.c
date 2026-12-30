@@ -32,7 +32,7 @@
  *
  * This is a separate C program, not part of LoginWindow, because NextBSD's
  * libIOKit brings the system's CoreFoundation and libdispatch, which must
- * not share a process with GNUstep's (the same reason as Workspace's
+ * not share a process with GNUstep's (the same reason as Filer's
  * gw-diskarb).
  *
  * Prints the card's path, /dev/dri/cardN, on standard output and exits 0

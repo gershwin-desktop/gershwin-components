@@ -103,7 +103,7 @@ install:: all
 
 # NextBSD: lw-displaywait (DisplayWait/), which LoginWindow runs to wait for
 # the display by IOKit notification before it starts Xorg. Built only where
-# NextBSD's IOKit is, as Workspace's gw-diskarb.
+# NextBSD's IOKit is, as Filer's gw-diskarb.
 ifneq ($(wildcard /usr/include/IOKit/IOKitLib.h),)
 after-all::
 	$(MAKE) -C DisplayWait

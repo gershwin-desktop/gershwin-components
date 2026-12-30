@@ -73,7 +73,7 @@ HAVE_LIBARCHIVE_FLAG := -DHAVE_LIBARCHIVE
 LIBS_FOR_APPROVED_LIBRARIES += -larchive
 endif
 # Only NextBSD ships DiskArbitration; there disk events come from
-# diskarbitrationd through Workspace's gw-diskarb tool instead of devd.
+# diskarbitrationd through Filer's gw-diskarb tool instead of devd.
 ifneq ($(wildcard /usr/include/DiskArbitration/DiskArbitration.h),)
 HAVE_DISKARBITRATION_FLAG := -DDU_HAVE_DISKARBITRATION
 endif

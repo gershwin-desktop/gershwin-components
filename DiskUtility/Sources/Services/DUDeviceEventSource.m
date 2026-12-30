@@ -65,7 +65,7 @@ static const int kStopCheckMilliseconds = 500;
 #if defined(DU_HAVE_DISKARBITRATION)
     // NextBSD has no devd; diskarbitrationd reports disks to any client
     // session. Its library clashes with GNUstep's CoreFoundation and
-    // libdispatch in one process, so Workspace's gw-diskarb tool holds the
+    // libdispatch in one process, so Filer's gw-diskarb tool holds the
     // session and prints a line per disk event.
     NSString *tool = [DUProcessRunner executablePathForName:@"gw-diskarb"];
     if (tool == nil) {
