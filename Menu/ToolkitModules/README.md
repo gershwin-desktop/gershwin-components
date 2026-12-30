@@ -63,13 +63,13 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java a
 ## File dialogs
 
 The file dialogs of other toolkits become the desktop's own open and save panels. The
-modules ask Workspace over Distributed Objects, server name
+modules ask Filer over Distributed Objects, server name
 `io.github.gershwin-desktop.FilePanelServer`, protocol `core/filepanel.h` (an identical copy
-of `rewrite/Platform/GWFilePanelProtocol.h` in gershwin-workspace; keep the two the same).
+of `Platform/GWFilePanelProtocol.h` in gershwin-filer; keep the two the same).
 `core/panelclient.m` is the plain-C client: it fills the request from a `GadPanelRequest`,
 calls `runFilePanel:` on a thread of its own per panel (a panel stays open as long as the
 user likes), and runs the answer on the toolkit's main loop. A server that does not answer
-within 200 ms leaves the toolkit's own dialog to show, so nothing changes without Workspace.
+within 200 ms leaves the toolkit's own dialog to show, so nothing changes without Filer.
 No D-Bus and no portal is involved.
 
 - Qt 5 and 6 (`qt/filedialog.c`): Qt asks its platform theme for a native file dialog helper
@@ -262,9 +262,9 @@ needs a decision first. These stay out:
 ## Firefox and Thunderbird
 
 They need no module: they export their menus over D-Bus (`com.canonical.dbusmenu`), which
-Menu reads by itself, once the preference `widget.gtk.global-menu.enabled` is on. Workspace
+Menu reads by itself, once the preference `widget.gtk.global-menu.enabled` is on. Filer
 sets it as a default through `MOZ_DEFAULT_PREFS` when it starts a program
-(gershwin-workspace, `Resources/ToolkitEnvironment.plist`); no profile and no
+(gershwin-filer, `Filer/Resources/ToolkitEnvironment.plist`); no profile and no
 system-wide configuration is touched, and a choice in the user's profile wins.
 
 They load `libdbusmenu-gtk3.so.4` and `libdbusmenu-glib.so.4` themselves. Without them the
@@ -386,7 +386,7 @@ answers for programs that ask more than once).
   checked on 6.11. The module tests them on known values (a string made with `QString::fromUtf8`, the virtual table of the first window) and switches itself off with a message instead of reading a Qt that differs; a Qt 6 older than 6.2 or newer than 6.40 has no matching plugin file.
 - Qt file dialogs: QtWidgets programs only (the module starts in programs that have them);
   the helper reads the Qt 5.15 and 6.8 layouts and checks them like the menu code does.
-  When Workspace is not running, a theme with dialogs of its own (`gtk3`, `kde`) still gives
+  When Filer is not running, a theme with dialogs of its own (`gtk3`, `kde`) still gives
   way to Qt's widget dialog, not to its own.
 - GTK file dialogs: GTK 4 can be given only the first file of a multiple selection (it has
   no way to select more from outside). Custom filters (a function of the program) and extra

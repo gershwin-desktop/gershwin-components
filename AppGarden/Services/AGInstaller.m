@@ -48,28 +48,29 @@ static NSError *AGInstallerError(NSInteger code, NSString *text)
  * application's services connection under the application's name with the
  * services listener as its root object, and that listener forwards any
  * selector the application delegate answers to - and the delegate of
- * Workspace is its own singleton, which implements
- * -selectFile:inFileViewerRootedAtPath: (Workspace/WorkspaceApplication.m).
+ * Filer implements -selectFile:inFileViewerRootedAtPath:
+ * (Filer/GWRequestServices.m). Filer registers the service name Workspace,
+ * which programs know the file manager by.
  * The only selector filter there is, the GSPermittedMessages default, is not
  * set on this desktop, so this one is not filtered out.
  */
 static NSString *const AGWorkspaceDOName = @"Workspace";
 
-/* What AppGarden asks Workspace for over that connection. Declared here
+/* What AppGarden asks Filer for over that connection. Declared here
  * because the connection is private to this class; the signature has to match
- * Workspace's own method exactly, or the reply cannot be decoded. */
+ * Filer's own method exactly, or the reply cannot be decoded. */
 @protocol AGWorkspaceFileRevealing <NSObject>
 - (BOOL)selectFile:(NSString *)fullPath inFileViewerRootedAtPath:(NSString *)rootFullpath;
 @end
 
-/* What AppGarden asks Workspace for when the user removes an installed
- * application. Workspace declares the same method on its own
- * @protocol WorkspaceAppProtocol, which lives in a source file of
- * gershwin-workspace rather than in an installed framework header, so the
+/* What AppGarden asks Filer for when the user removes an installed
+ * application. Filer declares the same method on its own
+ * operations object (Filer/GWOperations.h), a source file of
+ * gershwin-filer rather than an installed framework header, so the
  * one selector needed here is declared here; the signature has to match
- * Workspace's exactly, or the call cannot be decoded.
+ * Filer's exactly, or the call cannot be decoded.
  * alreadyConfirmed: passes along the fact that the controller has already
- * asked the user, so Workspace does not ask a second time. */
+ * asked the user, so Filer does not ask a second time. */
 @protocol AGWorkspaceTrashing <NSObject>
 - (oneway void)trashExternalPaths:(NSArray *)paths
                  alreadyConfirmed:(BOOL)alreadyConfirmed;
@@ -177,7 +178,7 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
       NSString *path = [GWAppImageDownloader existingLauncherPathForAppName:name];
       NSFileManager *fm = [NSFileManager defaultManager];
       /* Present, not executable: a downloaded AppImage only gets the
-       * executable bit when the user trusts it in Workspace. */
+       * executable bit when the user trusts it in Filer. */
       if ([fm fileExistsAtPath:path])
         return AGInstallStateInstalled;
 
@@ -532,13 +533,13 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
   return YES;
 }
 
-/* Hands the launcher to Workspace, which moves it to the Trash.  This is
+/* Hands the launcher to Filer, which moves it to the Trash.  This is
  * deliberately not a local -removeItemAtPath: any more: a deleted AppImage
  * is gone for good, a trashed one can be put back, and going through
- * Workspace means the icon also flies into the Trash icon on the Dock when
+ * Filer means the icon also flies into the Trash icon on the Dock when
  * a window is showing it, the way a drag there would look.
  *
- * Workspace's call is oneway, so this can report only whether the request
+ * Filer's call is oneway, so this can report only whether the request
  * could be made at all, not its outcome - which is why it does not time the
  * connection out the way -revealApp: does for its reply.  If the file
  * manager is not running, the launcher is left alone and the error says so,
@@ -560,7 +561,7 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
         {
           [workspace setProtocolForProxy:@protocol(AGWorkspaceTrashing)];
           /* YES: the controller has just asked the user with its own
-           * "Remove %@?" dialog, so Workspace must not ask again. */
+           * "Remove %@?" dialog, so Filer must not ask again. */
           [(id<AGWorkspaceTrashing>)workspace
               trashExternalPaths:[NSArray arrayWithObject:path]
                   alreadyConfirmed:YES];
@@ -619,7 +620,7 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
   /* WHY the file is opened: the workspace lookup answers out of the services
    * cache, which does not know an AppImage that has not been trusted yet.
    * The downloaded file is not executable, so it cannot be started directly;
-   * opening it hands it to Workspace, which asks the user to trust it, makes
+   * opening it hands it to Filer, which asks the user to trust it, makes
    * it executable and runs it. */
   NSString *launcherPath = [GWAppImageDownloader existingLauncherPathForAppName:name];
   if (![[NSWorkspace sharedWorkspace] openFile:launcherPath])
@@ -638,7 +639,7 @@ static void AGPostInstalledSetChange(AGInstaller *installer)
  * What the Open button runs: not starting the application, but asking the
  * file manager over Distributed Objects to show the file it installed, the
  * same thing "Show in File Viewer" does elsewhere on the desktop. The file
- * manager is the Workspace application; the connection is looked up by its
+ * manager is Filer; the connection is looked up by its
  * registered name, so nothing is hard-coded beyond that name, and a file
  * manager that is not running is reported rather than silently ignored.
  */

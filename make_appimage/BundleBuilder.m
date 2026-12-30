@@ -236,7 +236,7 @@
 
     // === (b) Install application to AppDir ===
     // The .app bundle IS the AppDir - the application binary goes at the root
-    // (e.g. AppDir/Workspace) and its resources at AppDir/Resources/.
+    // (e.g. AppDir/Filer) and its resources at AppDir/Resources/.
     // GNUstep dependencies are deployed separately into Resources/GNUstep/.
     {
         [fm removeItemAtPath:_appDirPath error:NULL];
@@ -551,7 +551,7 @@
 
     // === (h) Determine main executable ===
     // In the new layout, the .app bundle IS the AppDir, so the main
-    // executable sits at the AppDir root (e.g. AppDir/Workspace).
+    // executable sits at the AppDir root (e.g. AppDir/Filer).
     {
         if ([_mainExec length] == 0) {
             NSArray *searchDirs = @[

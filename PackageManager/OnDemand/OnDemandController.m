@@ -388,7 +388,7 @@ static void _wrapPackageDesktopFiles(NSString *pkgName, NSString *fmt)
     {
       /* Wrapping only makes the entries easier to launch; the package is
          installed either way, so a missing tool must not be read as a
-         failed install. Workspace still finds the entries in their
+         failed install. Filer still finds the entries in their
          desktop directories. */
       NSLog(@"OnDemand -> _wrapPackageDesktopFiles: appwrap not found, skipping");
       return;

@@ -51,7 +51,7 @@ static NSString * const kDefaultsConfirmDestructive =
 @property (nonatomic, assign) BOOL operationRunning;
 @end
 
-// A plain display field that also accepts file drops (Workspace images).  The
+// A plain display field that also accepts file drops (Filer images).  The
 // drop is forwarded to a block so the controller can resolve it to a restore
 // source without subclassing the whole pane.
 @interface DUFileDropTextField : NSTextField

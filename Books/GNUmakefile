@@ -94,7 +94,7 @@ include $(GNUSTEP_MAKEFILES)/application.make
 # Register Books as the handler for .epub so double-click opens the app.
 # Run as the real (desktop) user, not root: make_services writes the
 # association cache into that user's ~/Library/Services, which is what the
-# running Workspace actually reads.
+# running Filer actually reads.
 after-install::
 	-@u="$$SUDO_USER"; [ -z "$$u" ] && u=`whoami`; \
 	  if [ "$$u" != "root" ]; then \

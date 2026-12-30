@@ -38,7 +38,7 @@ The original Raspberry Pi specific script for sharing the primary display (:0).
 ### LoginWindow on Host Screen
 The `LoginWindow` application currently hardcodes its display to `:0` in its source code. As a result, if a session is started via `LoginWindow`, it will appear on the hardware monitor of the computer rather than the Android screen.
 
-**Workaround**: The universal script is configured to launch `Gershwin.sh` or the Workspace directly, bypassing `LoginWindow` to ensure the session stays on the remote display.
+**Workaround**: The universal script is configured to launch `Gershwin.sh` or Filer directly, bypassing `LoginWindow` to ensure the session stays on the remote display.
 
 ### Gershwin Window Manager Crash
 If the Gershwin session crashes or closes immediately after connecting, it is likely due to the virtual X server (like `Xvnc`) lacking support for modern X11 extensions like **RANDR**.

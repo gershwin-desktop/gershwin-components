@@ -247,7 +247,7 @@ if [ -f "/System/Library/Makefiles/GNUstep.sh" ]; then
 fi
 
 # Ensure Gershwin paths are in PATH
-export PATH=\$HOME/Library/Tools:/Local/Library/Tools:/System/Library/Tools:/System/Library/CoreServices/Applications/LoginWindow.app:/System/Library/CoreServices/Applications/WindowManager.app:/System/Library/CoreServices/Applications/Workspace.app:/System/Library/CoreServices/Applications/Menu.app:\$PATH
+export PATH=\$HOME/Library/Tools:/Local/Library/Tools:/System/Library/Tools:/System/Library/CoreServices/Applications/LoginWindow.app:/System/Library/CoreServices/Applications/WindowManager.app:/System/Applications/Filer.app:/System/Library/CoreServices/Applications/Menu.app:\$PATH
 
 [ -r \$HOME/.Xresources ] && xrdb \$HOME/.Xresources
 xsetroot -solid grey
@@ -275,11 +275,11 @@ launch_gershwin() {
     
     sleep 1
     
-    # Workspace (the main loop)
-    if [ -x "/System/Library/CoreServices/Applications/Workspace.app/Workspace" ]; then
-        /System/Library/CoreServices/Applications/Workspace.app/Workspace --display \$DISPLAY
-    elif command -v Workspace >/dev/null 2>&1; then
-        Workspace --display \$DISPLAY
+    # Filer (the main loop)
+    if [ -x "/System/Applications/Filer.app/Filer" ]; then
+        /System/Applications/Filer.app/Filer --display \$DISPLAY
+    elif command -v Filer >/dev/null 2>&1; then
+        Filer --display \$DISPLAY
     else
         xterm -title "Gershwin Fallback"
     fi

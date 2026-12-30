@@ -218,7 +218,7 @@ static pid_t start(NSArray *command, char **environment, NSString *folder)
             _ended = ended < 0;
             return;
         }
-        /* Workspace reports every status but 0 as an error of the application.
+        /* Filer reports every status but 0 as an error of the application.
            Windows programs end with any number after normal use, and Wine
            shows a crash itself, so only a Wine that did not start counts. */
         if (ended == _first && WIFEXITED(status) && WEXITSTATUS(status) == noWineStatus) {
@@ -348,7 +348,7 @@ int main(void)
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
     BTDesktopRequests *requests = [[BTDesktopRequests alloc]
         initWithApplicationPath:[[NSBundle mainBundle] bundlePath]];
-    /* First of all, because Workspace asks for the second of several
+    /* First of all, because Filer asks for the second of several
        documents a moment after it has started the application with the first.
        What it asks waits for the run loop.  A second copy of the same
        application runs without the name, and the desktop goes on talking to

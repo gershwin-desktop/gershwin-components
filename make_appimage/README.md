@@ -40,21 +40,10 @@ make_appimage -o MyApp.AppImage -d /tmp/myapp /System/Applications/Terminal.app
 # Explicit main executable path
 make_appimage -e /usr/bin/SystemPreferences /System/Applications/SystemPreferences.app
 
-# Deploy additional bundles (thumbnailers, finder modules, inspectors)
+# Deploy an additional bundle
 make_appimage \
   --extra-bundle ImageThumbnailer.thumb \
-  --extra-bundle FModuleName.finder \
-  --extra-bundle FModuleKind.finder \
-  --extra-bundle FModuleSize.finder \
-  --extra-bundle FModuleOwner.finder \
-  --extra-bundle FModuleCrDate.finder \
-  --extra-bundle FModuleModDate.finder \
-  --extra-bundle FModuleContents.finder \
-  --extra-bundle FModuleAnnotations.finder \
-  --extra-bundle AppViewer.inspector \
-  --extra-bundle FolderViewer.inspector \
-  --extra-bundle MDModuleAnnotations.mdm \
-  /System/Library/CoreServices/Applications/Workspace.app
+  /System/Applications/Filer.app
 ```
 
 ## Requirements

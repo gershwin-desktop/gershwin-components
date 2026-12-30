@@ -65,7 +65,7 @@ static NSString * const kColumnIdentifier = @"devices";
     _outlineView.autoresizesOutlineColumn = YES;
     [_outlineView setAction:@selector(outlineClicked:)];
     [_outlineView setTarget:self];
-    // Accept file drops from the Workspace so image files can be added to the
+    // Accept file drops from Filer so image files can be added to the
     // list by dropping them onto the left pane.
     [_outlineView registerForDraggedTypes:@[ NSFilenamesPboardType,
                                              NSURLPboardType ]];
@@ -625,7 +625,7 @@ namesOfPromisedFilesDroppedAtDestination:(NSURL *)dropDestination
 + (NSSet<NSString *> *)diskImagePathExtensions
 {
     // Extensions we treat as mountable disk images.  Kept broad so the common
-    // raw and virtualization formats are accepted when dropped from Workspace.
+    // raw and virtualization formats are accepted when dropped from Filer.
     static NSSet<NSString *> *extensions = nil;
     if (extensions == nil) {
         extensions = [NSSet
@@ -640,7 +640,7 @@ namesOfPromisedFilesDroppedAtDestination:(NSURL *)dropDestination
 - (NSArray<NSURL *> *)imageFileURLsFromPasteboard:(NSPasteboard *)pasteboard
 {
     NSMutableArray<NSURL *> *urls = [NSMutableArray array];
-    // The Workspace file-manager drag carries absolute paths under
+    // A drag from Filer carries absolute paths under
     // NSFilenamesPboardType (and sometimes NSURLPboardType); read whichever
     // is present.
     NSArray *entries = [pasteboard propertyListForType:NSFilenamesPboardType];

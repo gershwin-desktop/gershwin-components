@@ -557,7 +557,7 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
 
 - (void)updateDaemonStatus
 {
-    // No longer using separate daemon - Workspace handles global shortcuts directly
+    // No longer using separate daemon - Filer handles global shortcuts directly
     // This method is kept for compatibility but does nothing
 }
 

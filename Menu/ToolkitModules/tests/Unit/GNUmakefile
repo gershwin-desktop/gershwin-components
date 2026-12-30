@@ -26,7 +26,7 @@ t_TkMenu_OBJC_FILES = t_TkMenu.m
 t_FilePanel_OBJC_FILES = t_FilePanel.m ../../core/panelclient.m
 ../../core/panelclient.m_FILE_FLAGS = -fobjc-arc
 t_FilePanel_TOOL_LIBS += -lpthread -ldl
-# The stand-in for Workspace that t_FilePanel starts, built with the tests so
+# The stand-in for Filer that t_FilePanel starts, built with the tests so
 # that building this directory alone is enough to run them.
 mock-filepanel-server_OBJC_FILES = ../mock-filepanel-server.m
 

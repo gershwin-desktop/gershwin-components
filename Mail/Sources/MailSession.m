@@ -27,7 +27,7 @@ static char user_queue_key;
 #define PREFETCH_MAX_SIZE (512 * 1024)
 #define IDLE_TIMEOUT (25 * 60)
 
-/* The dock's service for an application's own icon (Workspace's Dock, by
+/* The dock's service for an application's own icon (Filer's Dock, by
  * Distributed Objects); it tells the applications apart by their connection,
  * so Mail only says the count.  Without a dock, nothing is shown and nothing
  * waits: the lookup fails at once and the next change tries again. */

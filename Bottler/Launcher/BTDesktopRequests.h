@@ -23,7 +23,7 @@
 
 /**
  * Answers the messages the desktop's own applications answer, under the
- * application's name.  Without it Workspace only brings a running
+ * application's name.  Without it Filer only brings a running
  * application to the front when a document is to be opened with it.
  */
 @interface BTDesktopRequests : NSObject
@@ -42,10 +42,10 @@
 - (BOOL)start;
 - (void)stop;
 
-/** Has Workspace raise the windows, which this program cannot see. */
+/** Has Filer raise the windows, which this program cannot see. */
 - (void)raiseWindows;
 
-/* Sent by Workspace and by NSWorkspace in every application. */
+/* Sent by Filer and by NSWorkspace in every application. */
 - (BOOL)application:(id)sender openFile:(NSString *)path;
 - (BOOL)application:(id)sender openFileWithoutUI:(NSString *)path;
 - (BOOL)application:(id)sender openTempFile:(NSString *)path;

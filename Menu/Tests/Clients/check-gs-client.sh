@@ -84,7 +84,7 @@ expect "infoSubmenu: Quit item" has_title "Quit gs-client"
 stop_client infoSubmenu
 
 # 3. -noQuit: Menu adds no Quit to a GNUstep program on purpose (the
-#    Workspace has none and must keep it so; MenuQuitPolicy.h).
+#    Filer has none and must keep it so; MenuQuitPolicy.h).
 run_client -noQuit YES
 wait_for 10 focused
 expect "noQuit: bar shows the window's menus" in_state windowMenus

@@ -41,7 +41,7 @@ NSString * const RDLoginPassword = @"password";
               hostname:(NSString *)hostname
               username:(NSString *)username
 {
-    // The size and places of Workspace's own dialog for credentials
+    // The size and places of Filer's own dialog for credentials
     self = [super initWithContentRect:NSMakeRect(0, 0, 400, 200)
                             styleMask:NSTitledWindowMask | NSClosableWindowMask
                               backing:NSBackingStoreBuffered

@@ -52,7 +52,7 @@ int main(int argc, const char *argv[])
     }
 
   /* Direct install mode: file path provided (non-plist).
-     Workspace launches apps with "-GSFilePath <path>", so skip that flag. */
+     Filer launches apps with "-GSFilePath <path>", so skip that flag. */
   if (argc > 1)
     {
       int idx = 1;

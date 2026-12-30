@@ -78,7 +78,7 @@ void gad_panel_reply_free(GadPanelReply *reply)
 
 static NSString *ServerName(void)
 {
-  /* Test seam: lets the test suite run a mock server next to a real Workspace. */
+  /* Test seam: lets the test suite run a mock server next to a real Filer. */
   const char *name = getenv([GWFilePanelServerNameVariable UTF8String]);
   return name != NULL && name[0] != '\0' ? [NSString stringWithUTF8String:name]
                                           : GWFilePanelServerName;

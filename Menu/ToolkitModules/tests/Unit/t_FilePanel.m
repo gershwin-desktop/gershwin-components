@@ -47,7 +47,7 @@ char *qstring_to_utf8(const void *qs, int as_menu_text)
 }
 #include "../../qt/filedialog.c"
 
-/* The stand-in for Workspace, in a process of its own as the real one is. */
+/* The stand-in for Filer, in a process of its own as the real one is. */
 static NSTask *StartServer(NSString *name, NSString *record, NSString *delay)
 {
   NSString *path = [[[[NSFileManager defaultManager] currentDirectoryPath]

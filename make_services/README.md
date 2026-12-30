@@ -110,40 +110,38 @@ mime type model/stl (extension stl) can be opened by:
   OrcaSlicer
 ```
 
-## Interaction with the Workspace
+## Interaction with Filer
 
-The Gershwin Workspace reads the caches produced here:
+Filer reads the caches produced here:
 
 * `NSWorkspace` loads `~/Library/Services/.GNUstepAppList` and resolves
   applications by name through `fullPathForApplication:` (which looks the name
   up as `<name>.app`), so AppImages registered under their name plus `.app`
   are found.
-* The Workspace "Open With" submenu is populated from the `GSExtensionsMap`
+* Filer "Open With" submenu is populated from the `GSExtensionsMap`
   via `[NSWorkspace infoForExtension:]`.
-* `[NSWorkspace findApplications]` keeps the running Workspace in sync with
+* `[NSWorkspace findApplications]` keeps the running Filer in sync with
   newly installed applications and AppImages - see "findApplications in the
-  Workspace" below.
+  Filer" below.
 * File icons come from `NSWorkspace`'s existing extension-icon lookup: for an
   extension handled by an AppImage, the absolute-path `NSIcon` entry in the
   extension map is loaded directly, so files of that type show the generated
-  document icon.  (The Workspace's own `AppImageIconProvider` swizzle only
-  intercepts AppImage files themselves and does not interfere with document
-  files.)
-* The Workspace's `launchApplication:arguments:` launches AppImages as plain
+  document icon.
+* Filer's `launchApplication:arguments:` launches AppImages as plain
   executables: when the resolved application is a regular executable file (no
   `.app` bundle), it is started with the opened file path as a plain argument
   instead of the GNUstep `-GSFilePath` option.
 
-### `findApplications` in the Workspace
+### `findApplications` in Filer
 
-`[NSWorkspace findApplications]` refreshes the caches while the Workspace is
+`[NSWorkspace findApplications]` refreshes the caches while Filer is
 running.  It is triggered only when an application cannot be resolved, never
 on a schedule:
 
-* **at startup** (in `libs-gui`, not the Workspace app): the shared
+* **at startup** (in `libs-gui`, not in Filer): the shared
   `NSWorkspace` instance calls `findApplications` once during its
   initialization when the application list has not been read yet;
-* **lazily inside the Workspace's `launchApplication:arguments:`** whenever a
+* **lazily inside Filer's `launchApplication:arguments:`** whenever a
   requested application name cannot be resolved to a path.  That method has
   two fallback call sites, both hit only when resolution fails:
   1. after `locateApplicationBinary:` returns nothing and no cached app path
@@ -152,7 +150,7 @@ on a schedule:
      `findApplications` again and retries before giving up.
 
 So the refresh happens on demand when a launch is attempted for an app that is
-not yet known to the running Workspace (a freshly installed application, a
+not yet known to the running Filer (a freshly installed application, a
 newly downloaded AppImage, or a name that fails to resolve).  The
 `launchApplication:` entry points that lead here are: opening files
 (`openFile:withApplication:andDeactivate:`, `openTempFile:`), Dock icon clicks,
@@ -211,7 +209,7 @@ GSSchemesMap = {
 ```
 
 * the `<Name>.app` entries resolve an application name to its absolute path
-  (`fullPathForApplication:`), which is how the Workspace finds AppImages even
+  (`fullPathForApplication:`), which is how Filer finds AppImages even
   though they are plain executables;
 * `GSExtensionsMap` maps each file extension (lowercase, plus the `*` wildcard)
   to the applications that open it and their type information

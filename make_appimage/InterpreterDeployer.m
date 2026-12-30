@@ -82,7 +82,7 @@
     NSFileManager *fm = [NSFileManager defaultManager];
 
     // In the new layout, the .app bundle IS the AppDir.  The main executable
-    // sits at the AppDir root (e.g. AppDir/Workspace).  Scan the root and
+    // sits at the AppDir root (e.g. AppDir/Filer).  Scan the root and
     // Resources/ for ELF binaries.
     NSMutableArray *candidates = [NSMutableArray array];
     for (NSString *scanDir in @[_appDirPath,

@@ -1,6 +1,6 @@
 # GlobalShortcuts Preference Pane
 
-A GNUstep preference pane for configuring global keyboard shortcuts, which Workspace carries out.
+A GNUstep preference pane for configuring global keyboard shortcuts, which Filer carries out.
 
 ## Features
 
@@ -9,7 +9,7 @@ A GNUstep preference pane for configuring global keyboard shortcuts, which Works
 - Edit existing shortcuts
 - Delete shortcuts
 - Automatic configuration management via GlobalShortcuts
-- Workspace reloads the shortcuts as soon as they change
+- Filer reloads the shortcuts as soon as they change
 
 ## Building
 
@@ -51,13 +51,13 @@ The "Global Shortcuts" pane should appear in the preferences window.
 
 5. **Configuration Storage**: All shortcuts are saved to GlobalShortcuts and applied automatically.
 
-6. **Workspace Integration**: The preference pane posts a distributed notification when shortcuts change, and Workspace reloads them.
+6. **Filer Integration**: The preference pane posts a distributed notification when shortcuts change, and Filer reloads them.
 
 ## Requirements
 
 - GNUstep development environment
 - PreferencePanes framework
-- Workspace (carries out the shortcuts)
+- Filer (carries out the shortcuts)
 
 ## Configuration Storage
 
@@ -77,4 +77,4 @@ You can also set shortcuts manually using the defaults command:
 defaults write GlobalShortcuts ctrl+shift+t Terminal
 ```
 
-Changes made through the preference pane are immediately written to GlobalShortcuts and Workspace is notified to reload them.
+Changes made through the preference pane are immediately written to GlobalShortcuts and Filer is notified to reload them.

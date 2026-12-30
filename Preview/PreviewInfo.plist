@@ -17,7 +17,7 @@
   CFBundleVersion = "27.0";
   /* What Preview shows, as GNUstep's workspace reads it: files of these
      extensions open in Preview from File Viewer (after make_services,
-     which Workspace runs at every login). NSIcon gives them Preview's
+     which Filer runs at every login). NSIcon gives them Preview's
      icon in File Viewer and on the desktop; without one GNUstep shows
      its unknown-file "?". */
   NSTypes = (

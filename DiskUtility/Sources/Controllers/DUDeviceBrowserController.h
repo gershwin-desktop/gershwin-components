@@ -18,7 +18,7 @@
                     forObject:(DUStorageObject *)object;
 
 // Fired when image files are dropped onto the left pane (e.g. from the
-// Workspace); the window controller mounts each one so it appears in the
+// Filer); the window controller mounts each one so it appears in the
 // list, exactly like File > Open Disk Image.
 - (void)browserDidDropImageFiles:(NSArray<NSURL *> *)urls;
 @end

@@ -6,7 +6,7 @@
 
 /* The application bundle appwrap writes for a command or a desktop entry:
    its layout, the launcher script (run here to see what reaches the
-   program), the Info.plist keys Workspace reads and the document icons.
+   program), the Info.plist keys Filer reads and the document icons.
    Drawing the document icons needs an X server, as appwrap itself does. */
 
 #import <Foundation/Foundation.h>
@@ -105,7 +105,7 @@ int main(void)
   PASS_EQUAL([info objectForKey: @"NSApplicationName"], @"Viewer/Pro", "the shown name keeps the slash");
   PASS_EQUAL([info objectForKey: @"NSApplicationVersion"], @"2.5", "the entry's version is used");
   PASS_EQUAL([info objectForKey: @"GSX11WindowClass"], @"org.example.Viewer",
-             "the window class lets Workspace find the program's windows");
+             "the window class lets Filer find the program's windows");
   NSArray *types = [info objectForKey: @"CFBundleDocumentTypes"];
   PASS([types count] == 2, "one document type per MIME type, the empty item skipped");
   PASS_EQUAL([[types objectAtIndex: 0] objectForKey: @"CFBundleTypeName"], @"application/x-gershwin-unit-test",

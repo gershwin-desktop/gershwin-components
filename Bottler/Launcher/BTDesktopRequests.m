@@ -6,7 +6,7 @@
 
 #import "BTDesktopRequests.h"
 
-/* What Workspace is asked for here. */
+/* What Filer is asked for here. */
 @interface NSObject (BTWorkspace)
 - (void)unhideAppWithPath:(NSString *)path andName:(NSString *)name;
 @end
@@ -31,7 +31,7 @@
     [super dealloc];
 }
 
-/* Workspace looks for the name of the bundle, not of the program in it. */
+/* Filer looks for the name of the bundle, not of the program in it. */
 - (NSString *)name
 {
     return [[_applicationPath lastPathComponent] stringByDeletingPathExtension];
@@ -67,10 +67,10 @@
         NSConnection *connection = [NSConnection connectionWithRegisteredName:workspaceName host:@""];
         [connection setRequestTimeout:2];
         [connection setReplyTimeout:2];
-        /* For an application it has started and can talk to, Workspace leaves
+        /* For an application it has started and can talk to, Filer leaves
            this to the application and would only ask here again.  For any
            other path it raises the windows with the class in the Info.plist,
-           so the path is given in another spelling than Workspace keeps. */
+           so the path is given in another spelling than Filer keeps. */
         [(id)[connection rootProxy] unhideAppWithPath:[_applicationPath stringByAppendingString:@"/"]
                                               andName:[self name]];
     } @catch (NSException *exception) {
@@ -78,7 +78,7 @@
     }
 }
 
-/* Workspace waits for the answer to its request, so nothing is asked of it
+/* Filer waits for the answer to its request, so nothing is asked of it
    before that has been sent. */
 - (void)bringForwardLater
 {
@@ -98,7 +98,7 @@
     (void)sender;
 }
 
-/* Hiding needs the windows, too, and Workspace has nothing to ask for it. */
+/* Hiding needs the windows, too, and Filer has nothing to ask for it. */
 - (void)hide:(id)sender
 {
     (void)sender;

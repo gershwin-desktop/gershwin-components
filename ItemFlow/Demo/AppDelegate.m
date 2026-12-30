@@ -6,7 +6,7 @@
 
 #import "AppDelegate.h"
 
-// The pictures are made the way Workspace makes them: a square RGBA bitmap
+// The pictures are made the way Filer makes them: a square RGBA bitmap
 // with a transparent background, the item centered and standing on the
 // bottom edge.
 static const NSInteger kPictureSize = 256;
@@ -21,7 +21,7 @@ static const NSUInteger kItemCount = 20;
 @implementation AppDelegate
 
 - (void)applicationDidFinishLaunching:(NSNotification *)aNotification {
-    // About the size of the strip Workspace gives the view.
+    // About the size of the strip Filer gives the view.
     NSRect frame = NSMakeRect(100, 100, 700, 250);
     self.window = [[NSWindow alloc] initWithContentRect:frame
                                              styleMask:NSWindowStyleMaskTitled | NSWindowStyleMaskClosable | NSWindowStyleMaskResizable | NSWindowStyleMaskMiniaturizable
@@ -63,7 +63,7 @@ static const NSUInteger kItemCount = 20;
     return image;
 }
 
-// What was drawn, as the RGBA bitmap Workspace hands over.
+// What was drawn, as the RGBA bitmap Filer hands over.
 - (NSImage *)endPicture:(NSImage *)drawn {
     NSBitmapImageRep *rep = [[NSBitmapImageRep alloc] initWithFocusedViewRect:
         NSMakeRect(0, 0, kPictureSize, kPictureSize)];

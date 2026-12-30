@@ -239,10 +239,10 @@
       [infoPlist setObject:iconNameWithExtension forKey:@"NSIcon"];
     }
 
-  /* Workspace and the Dock find a wrapped program's windows by their class,
+  /* Filer and the Dock find a wrapped program's windows by their class,
    * never by title, so a program whose class differs from its name (Claude
    * Desktop: com.anthropic.Claude) would otherwise get no running dot and
-   * could not be raised from the Dock after a Workspace restart. */
+   * could not be raised from the Dock after a Filer restart. */
   NSString *wmClass = [parser stringForKey:@"StartupWMClass"];
   if ([wmClass length] > 0)
     {

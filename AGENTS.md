@@ -38,7 +38,7 @@ to the SYSTEM domain unless noted.
   `Sources/Common` the files other components compile or link too
   (`GNUStepMenuIPC.h` for Bottler and the toolkit modules, the backlight
   backends for `Libraries/BacklightBackend`, `PrimaryMonitor` kept the same
-  as gershwin-workspace's copy), `StatusItems/` the status item bundles,
+  as the rule of Filer's `Platform/GWMonitors`), `StatusItems/` the status item bundles,
   `ToolkitModules/` the modules below, `Resources/Icons` the status item
   icons and `Tools/tiffpages` the helper that renders them.
 - `Libraries/` holds shared backends (`SoundBackend`, `NetworkBackend`) that
@@ -116,10 +116,10 @@ to the SYSTEM domain unless noted.
   Swing touched on the event dispatch thread only. `tk/`
   works from inside the Tcl interpreter: `tk/preload.c` may export
   `Tcl_CreateInterp` and nothing else, for the same reason. The
-  environment that loads the modules is added by Workspace to each program it
-  starts; the table is in gershwin-workspace
-  (`Workspace/Resources/ToolkitEnvironment.plist`, and WorkspaceNext's own in
-  `rewrite/Workspace/Resources`), so a new module needs an entry in both. GTK programs without a
+  environment that loads the modules is added by Filer to each program it
+  starts; the table is in gershwin-filer
+  (`Filer/Resources/ToolkitEnvironment.plist`), so a new module needs an
+  entry there. GTK programs without a
   menu bar show the menu buttons of their header bar; which menus that makes
   is `gtk/headerrules.c` (no GTK in it, `t_HeaderMenus`). `make check` there runs the
   unit tests and the end to end runs on private Xvfb displays; the Java part

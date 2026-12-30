@@ -457,7 +457,7 @@ typedef NS_ENUM(NSInteger, GWKDEDirectoryFault) {
 
   // The AppImage is placed directly into ~/Applications as a flat file - no
   // .app wrapper, no launcher script. It is left without the executable bit:
-  // Workspace asks the user whether to trust it when it is first opened, and
+  // Filer asks the user whether to trust it when it is first opened, and
   // sets the bit then.
   NSString *dest = [GWAppImageDownloader launcherPathForAppName:appName];
 

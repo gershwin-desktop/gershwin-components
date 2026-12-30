@@ -66,7 +66,7 @@ typedef NS_ENUM(NSInteger, AGInstallState) {
 
 /*
  * Shows the installed file in the file manager instead of starting it: a
- * Distributed Objects call to the Workspace application, which selects the
+ * Distributed Objects call to Filer, which selects the
  * file in a viewer. This is what the Open button runs. Returns NO with error
  * set when the file is gone or the file manager cannot be reached.
  */

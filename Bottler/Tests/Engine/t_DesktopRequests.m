@@ -1,4 +1,4 @@
-/* t_DesktopRequests.m - what the launcher starts and answers when Workspace
+/* t_DesktopRequests.m - what the launcher starts and answers when Filer
    and other applications talk to it under the application's name.
 
  * Copyright (c) 2026 Simon Peter
@@ -83,7 +83,7 @@ static int startAgain(NSString *path)
     return started ? 4 : 0;
 }
 
-/* The other side, in a process of its own as Workspace is. */
+/* The other side, in a process of its own as Filer is. */
 static int askAsWorkspace(NSString *path)
 {
     NSString *name = [[path lastPathComponent] stringByDeletingPathExtension];
