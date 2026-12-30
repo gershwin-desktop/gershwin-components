@@ -78,6 +78,13 @@ $(eval $(call make-install,Video,Video,OBS_Studio Shotcut))
 # --- Aggregate targets ---
 CATS = 3D_Printing Audio Developer Graphics Internet Office Utilities Video
 
+# NextBSD's package repositories do not carry these programs, so a
+# placeholder there could only fail when opened.
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),NextBSD)
+CATS =
+endif
+
 .PHONY: all
 all: $(CATS)
 
