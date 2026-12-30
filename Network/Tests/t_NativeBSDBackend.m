@@ -18,6 +18,50 @@ static NSArray *Array(NSArray *array)
   return array ? array : [NSArray array];
 }
 
+/* Asks for the list again while the first request is still being answered, as
+   a timer does while the backend waits for a command. */
+@interface ReentrantBackend : BSDBackend
+{
+  BOOL inside;
+}
+@end
+
+@implementation ReentrantBackend
+
+- (BOOL)isAvailable
+{
+  return backendAvailable = YES;
+}
+
+- (NSArray *)listInterfaceNames
+{
+  return [NSArray arrayWithObjects: @"em0", @"em1", nil];
+}
+
+- (NetworkInterfaceType)classifyInterface:(NSString *)ifaceName
+{
+  return NetworkInterfaceTypeEthernet;
+}
+
+- (BOOL)setupNIC:(NSString *)deviceName
+{
+  return YES;
+}
+
+- (NetworkInterface *)parseInterfaceDetails:(NSString *)ifaceName
+{
+  if (!inside)
+    {
+      inside = YES;
+      [self availableInterfaces];
+    }
+  NetworkInterface *card = [[NetworkInterface new] autorelease];
+  [card setIdentifier: ifaceName];
+  return card;
+}
+
+@end
+
 int main(void)
 {
   NSAutoreleasePool *arp = [NSAutoreleasePool new];
@@ -112,6 +156,14 @@ int main(void)
          "an address without one is left alone");
     [backend release];
   END_SET("what ifconfig prints")
+
+  START_SET("the list of cards")
+    ReentrantBackend *backend = [ReentrantBackend new];
+    [backend isAvailable];
+    PASS([[backend availableInterfaces] count] == 2, "no card twice when asked again meanwhile");
+    PASS([backend interfaceWithIdentifier: @"em1"] != nil, "the cards can be looked up");
+    [backend release];
+  END_SET("the list of cards")
 
   [arp release];
   return 0;
