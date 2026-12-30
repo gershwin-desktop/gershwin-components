@@ -20,11 +20,13 @@ VERSION = 1.0
 # Source files
 CreateLiveMediaAssistant_OBJC_FILES = \
 	main.m \
+	CLMArchitecture.m \
 	CLMController.m \
 	CLMConstants.m \
 	CLMDiskUtility.m \
 	CLMGitHubAPI.m \
 	CLMIntroStep.m \
+	CLMImageListNames.m \
 	CLMImageSelectionStep.m \
 	CLMDiskSelectionStep.m \
 	CLMInstallationStep.m \

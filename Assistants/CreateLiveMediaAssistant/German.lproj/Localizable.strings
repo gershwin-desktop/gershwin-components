@@ -118,3 +118,6 @@
 /* Sources (Resources/Repositories.plist) */
 "Gershwin" = "Gershwin";
 "Ventoy" = "Ventoy";
+"Different Processor Architecture" = "Andere Prozessorarchitektur";
+"Proceed Anyway" = "Trotzdem fortfahren";
+"This image is for %@ processors, but this computer has a %@ processor. The medium will probably not start this computer.\n\nDo you want to proceed anyway?" = "Dieses Image ist für %@-Prozessoren, dieser Computer hat jedoch einen %@-Prozessor. Das Medium wird diesen Computer wahrscheinlich nicht starten.\n\nMöchten Sie trotzdem fortfahren?";

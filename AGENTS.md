@@ -357,7 +357,8 @@ to the SYSTEM domain unless noted.
   AssistantFramework first; `t_CompletionStep`, `t_ErrorPage` and
   `t_StepViewWidth` build views, so set `DISPLAY` to a private Xvfb) and
   `Assistants/CreateLiveMediaAssistant/Tests/Unit/` (reading the releases
-  answer, refused and broken answers, headless) and
+  answer, refused and broken answers, the processor architecture an image
+  name carries, the shortened names of the image list, headless) and
   `Assistants/SetupAssistant/Tests/Unit/` (`t_SAWelcomeRules`: when the
   welcome opens at login, the password checks, reading zone.tab and
   setting the time zone in a stand-in root, and the steps of the root run

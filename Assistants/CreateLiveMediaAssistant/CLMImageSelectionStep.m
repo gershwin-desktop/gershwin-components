@@ -11,6 +11,8 @@
 //
 
 #import "CLMImageSelectionStep.h"
+#import "CLMArchitecture.h"
+#import "CLMImageListNames.h"
 #import "CLMController.h"
 #import "CLMConstants.h"
 #import "CLMGitHubAPI.h"
@@ -147,13 +149,8 @@
     // Add columns
     NSTableColumn *nameColumn = [[NSTableColumn alloc] initWithIdentifier:@"name"];
     [[nameColumn headerCell] setStringValue:NSLocalizedString(@"Release", @"")];
-    [nameColumn setWidth:pageWidth - 164];
+    [nameColumn setWidth:pageWidth - 94];
     [_releaseTableView addTableColumn:nameColumn];
-    
-    NSTableColumn *versionColumn = [[NSTableColumn alloc] initWithIdentifier:@"version"];
-    [[versionColumn headerCell] setStringValue:NSLocalizedString(@"Version", @"")];
-    [versionColumn setWidth:70];
-    [_releaseTableView addTableColumn:versionColumn];
     
     NSTableColumn *sizeColumn = [[NSTableColumn alloc] initWithIdentifier:@"sizeFormatted"];
     [[sizeColumn headerCell] setStringValue:NSLocalizedString(@"Size", @"")];
@@ -189,8 +186,7 @@
     _releaseArrayController = [[NSArrayController alloc] init];
     [_releaseArrayController setContent:_availableReleases];
     
-    [nameColumn bind:@"value" toObject:_releaseArrayController withKeyPath:@"arrangedObjects.name" options:nil];
-    [versionColumn bind:@"value" toObject:_releaseArrayController withKeyPath:@"arrangedObjects.version" options:nil];
+    [nameColumn bind:@"value" toObject:_releaseArrayController withKeyPath:@"arrangedObjects.listName" options:nil];
     [sizeColumn bind:@"value" toObject:_releaseArrayController withKeyPath:@"arrangedObjects.sizeFormatted" options:nil];
     
     [_releaseTableView bind:@"selectionIndexes" toObject:_releaseArrayController withKeyPath:@"selectionIndexes" options:nil];
@@ -471,6 +467,7 @@
     [asset setObject:[GSDiskUtilities formatSize:0] forKey:@"sizeFormatted"];
     
     [_availableReleases addObject:asset];
+    [self updateListNames];
     [_releaseArrayController rearrangeObjects];
     [_releaseTableView reloadData];
     [_releaseArrayController setSelectionIndex:0];
@@ -543,6 +540,7 @@
     [localFile setObject:[GSDiskUtilities formatSize:sizeInBytes] forKey:@"sizeFormatted"];
     
     [_availableReleases addObject:localFile];
+    [self updateListNames];
     [_releaseArrayController rearrangeObjects];
     
     // Auto-select the file
@@ -550,6 +548,14 @@
     
     // Update navigation buttons to reflect new selection
     [self requestNavigationUpdate];
+}
+
+- (void)updateListNames
+{
+    NSArray *names = CLMImageListNames([_availableReleases valueForKey:@"name"]);
+    for (NSUInteger i = 0; i < [names count]; i++) {
+        _availableReleases[i][@"listName"] = names[i];
+    }
 }
 
 - (void)finishLoadingWithAssets:(NSArray *)assets
@@ -566,6 +572,7 @@
     }
     
     [_availableReleases addObjectsFromArray:assets];
+    [self updateListNames];
     [_releaseArrayController rearrangeObjects];
     [_releaseTableView setHint:NSLocalizedString(@"No Images Available", @"")];
     
@@ -686,6 +693,30 @@
     }
     NSDebugLLog(@"gwcomp", @"CLMImageSelectionStep: canContinue = NO");
     return NO;
+}
+
+/* An image for another processor is usually picked by mistake, but writing
+ * one for another computer is legitimate: ask, with Cancel as the default. */
+- (BOOL)stepShouldContinue
+{
+    NSString *imageArchitecture =
+        CLMArchitectureOfImageName(_controller.selectedImageName);
+    NSString *machineArchitecture = CLMMachineArchitecture();
+    if (!imageArchitecture
+        || [imageArchitecture isEqualToString:machineArchitecture]) {
+        return YES;
+    }
+
+    NSAlert *alert = [NSAlert alertWithMessageText:
+                        NSLocalizedString(@"Different Processor Architecture", @"")
+                                     defaultButton:NSLocalizedString(@"Cancel", @"")
+                                   alternateButton:NSLocalizedString(@"Proceed Anyway", @"")
+                                       otherButton:nil
+                         informativeTextWithFormat:
+        NSLocalizedString(@"This image is for %@ processors, but this computer has a %@ processor. The medium will probably not start this computer.\n\nDo you want to proceed anyway?", @""),
+        imageArchitecture, machineArchitecture];
+    [alert setIcon:[NSImage imageNamed:@"NSCaution"]];
+    return [alert runModal] == NSAlertAlternateReturn;
 }
 
 - (void)stepWillAppear

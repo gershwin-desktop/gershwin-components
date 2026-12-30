@@ -11,6 +11,7 @@
 //
 
 #import "CLMDiskSelectionStep.h"
+#import <AppearanceMetrics.h>
 #import "CLMController.h"
 #import <GSDiskUtilities.h>
 
@@ -38,11 +39,19 @@
 {
     NSDebugLLog(@"gwcomp", @"CLMDiskSelectionStep: setupView");
     
-    // Fit step view to installer card inner area
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 354, 204)];
+    /* The step view takes all the card leaves below the description; its
+     * contents run from edge to edge so they line up with that text. */
+    const CGFloat width = 378.0;
+    const CGFloat height = 204.0;
+    const CGFloat infoHeight = 32.0;
+    const CGFloat warningHeight = 48.0;
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, width, height)];
+    [_stepView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     
     // Info label
-    _infoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(8, 176, 338, 28)];
+    _infoLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, height - infoHeight,
+                                                              width, infoHeight)];
+    [_infoLabel setAutoresizingMask:NSViewWidthSizable | NSViewMinYMargin];
     [_infoLabel setStringValue:NSLocalizedString(@"Select the destination disk for the Live medium.", @"")];
     [_infoLabel setBezeled:NO];
     [_infoLabel setDrawsBackground:NO];
@@ -53,7 +62,10 @@
     [_stepView addSubview:_infoLabel];
     
     // Disk table (compact)
-    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(8, 56, 338, 116)];
+    NSScrollView *scrollView = [[NSScrollView alloc] initWithFrame:NSMakeRect(
+        0, warningHeight + METRICS_SPACE_8,
+        width, height - infoHeight - warningHeight - 2 * METRICS_SPACE_8)];
+    [scrollView setAutoresizingMask:NSViewWidthSizable | NSViewHeightSizable];
     [scrollView setHasVerticalScroller:YES];
     [scrollView setHasHorizontalScroller:NO];
     [scrollView setBorderType:NSBezelBorder];
@@ -98,14 +110,15 @@
                                                object:_diskTableView];
     
     // Warning label (compact)
-    _warningLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(8, 8, 338, 40)];
+    _warningLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 0, width, warningHeight)];
+    [_warningLabel setAutoresizingMask:NSViewWidthSizable];
     [_warningLabel setStringValue:NSLocalizedString(@"WARNING: All data on the selected disk will be permanently erased!\nOnly removable drives are shown for safety.", @"")];
     [_warningLabel setBezeled:NO];
     [_warningLabel setDrawsBackground:NO];
     [_warningLabel setEditable:NO];
     [_warningLabel setSelectable:NO];
-    [_warningLabel setFont:[NSFont boldSystemFontOfSize:10]];
-    [_warningLabel setTextColor:[NSColor redColor]];
+    [_warningLabel setFont:[NSFont systemFontOfSize:12]];
+    [_warningLabel setTextColor:[NSColor colorWithCalibratedWhite:0.25 alpha:1.0]];
     [[_warningLabel cell] setWraps:YES];
     [_stepView addSubview:_warningLabel];
 }
@@ -273,6 +286,8 @@
 - (void)stepDidAppear
 {
     NSDebugLLog(@"gwcomp", @"CLMDiskSelectionStep: stepDidAppear");
+    // The table has its final width only now that the card has sized it
+    [_diskTableView sizeToFit];
 }
 
 - (void)stepWillDisappear
