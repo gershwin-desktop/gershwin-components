@@ -7,6 +7,13 @@
 #import "BWCachedDownload.h"
 #import "BWToolPath.h"
 
+/* Exit statuses documented in curl(1). */
+enum {
+    CurlCouldNotResolveHost = 6,
+    CurlCouldNotConnect = 7,
+    CurlTimedOut = 28
+};
+
 @implementation BWCachedDownload
 
 /* Downloads into the two given files; returns what the person is told when
@@ -14,6 +21,7 @@
 + (NSString *)errorAfterRunningCurl:(NSString *)curlPath
                           arguments:(NSArray *)arguments
                         headersPath:(NSString *)headersPath
+                               host:(NSString *)host
                             headers:(NSString **)headers
 {
     NSTask *task = [[NSTask alloc] init];
@@ -24,11 +32,25 @@
     int status = [task terminationStatus];
     [task release];
 
+    /* A bare curl status tells the person nothing; name what they can act on
+       for the ways a missing network shows itself. */
+    if (status == CurlCouldNotResolveHost) {
+        return [NSString stringWithFormat:
+            NSLocalizedString(@"Cannot find the server %@. Check that this computer is connected to the network.",
+                              @"Catalog fetch error: host name not resolved"),
+            host];
+    }
+    if (status == CurlCouldNotConnect || status == CurlTimedOut) {
+        return [NSString stringWithFormat:
+            NSLocalizedString(@"Cannot connect to the server %@. Check the network connection and try again.",
+                              @"Catalog fetch error: no connection"),
+            host];
+    }
     if (status != 0) {
         return [NSString stringWithFormat:
-            NSLocalizedString(@"Could not download the catalog (curl exit %d).",
-                              @"Catalog fetch error with curl status"),
-            status];
+            NSLocalizedString(@"Could not download the catalog from %@ (curl exit %d).",
+                              @"Catalog fetch error with server and curl status"),
+            host, status];
     }
     *headers = [NSString stringWithContentsOfFile:headersPath
                                          encoding:NSUTF8StringEncoding
@@ -121,6 +143,7 @@
         error = [self errorAfterRunningCurl:curlPath
                                   arguments:args
                                 headersPath:headersPath
+                                       host:[[NSURL URLWithString:urlString] host]
                                     headers:&headers];
         if (!error && [self statusCodeFromHeaders:headers] == 304) {
             result = BWDownloadUnchanged;

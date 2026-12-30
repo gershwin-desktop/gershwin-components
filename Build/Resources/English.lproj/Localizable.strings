@@ -283,8 +283,14 @@
 /* Catalog fetch error - ./CatalogController.m:644 */
 "The catalog cache directory is unavailable." = "The catalog cache directory is unavailable.";
 
-/* Catalog fetch error with curl status - ./CatalogController.m:687 */
-"Could not download the catalog (curl exit %d)." = "Could not download the catalog (curl exit %d).";
+/* Catalog fetch error: host name not resolved */
+"Cannot find the server %@. Check that this computer is connected to the network." = "Cannot find the server %@. Check that this computer is connected to the network.";
+
+/* Catalog fetch error: no connection */
+"Cannot connect to the server %@. Check the network connection and try again." = "Cannot connect to the server %@. Check the network connection and try again.";
+
+/* Catalog fetch error with server and curl status */
+"Could not download the catalog from %@ (curl exit %d)." = "Could not download the catalog from %@ (curl exit %d).";
 
 /* Catalog fetch error with status code - ./CatalogController.m:699 */
 "The catalog server returned an error (HTTP %d)." = "The catalog server returned an error (HTTP %d).";

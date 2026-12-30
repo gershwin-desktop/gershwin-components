@@ -35,6 +35,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 #pragma mark - BuildController
 
 @interface BuildController ()
+@property (strong) NSTask *preparationTask;
 @property (strong, nonatomic) NSArray *blacklist;
 @property (strong, nonatomic) NSDictionary *gnustepInfo;
 @property (strong) NSString *pendingLibrary;
@@ -48,6 +49,16 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 @property (assign) BOOL waitingForInstall;
 - (BOOL)isItemBlacklisted:(NSString *)item;
 @end
+
+/* Interface objects belong to the main thread; preparation runs off it. */
+static void onMain(dispatch_block_t block)
+{
+    if ([NSThread isMainThread]) {
+        block();
+    } else {
+        dispatch_sync(dispatch_get_main_queue(), block);
+    }
+}
 
 @implementation BuildController
 
@@ -226,7 +237,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 
 - (void)showProgress:(id)sender
 {
-    BOOL busy = (buildTask && [buildTask isRunning]) || (installTask && [installTask isRunning]);
+    BOOL busy = [self.preparationTask isRunning] || (buildTask && [buildTask isRunning]) || (installTask && [installTask isRunning]);
     if (_window && busy) {
         [_window makeKeyAndOrderFront:nil];
     }
@@ -247,6 +258,9 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 {
     [_row setStopEnabled:NO];
     [_row setStatus:NSLocalizedString(@"Stopping…", @"Status: the build is being stopped")];
+    if ([self.preparationTask isRunning]) {
+        [self.preparationTask terminate];
+    }
     if (buildTask && [buildTask isRunning]) {
         [buildTask terminate];
     }
@@ -304,6 +318,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 
     @try {
         [task launch];
+        self.preparationTask = task;
 
         NSFileHandle *handle = [pipe fileHandleForReading];
         while ([task isRunning]) {
@@ -404,7 +419,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
         NSString *libName = [[libDir lastPathComponent] stringByDeletingPathExtension];
         NSString *logMsg = [NSString stringWithFormat:@"=== Building library: %@ ===\n", libName];
         [self.buildOutput appendString:logMsg];
-        [_logController appendLog:logMsg];
+        onMain(^{ [_logController appendLog:logMsg]; });
         write(STDOUT_FILENO, [logMsg UTF8String], [logMsg length]);
 
         NSTask *libTask = [[NSTask alloc] init];
@@ -419,6 +434,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 
         @try {
             [libTask launch];
+            self.preparationTask = libTask;
 
             NSFileHandle *handle = [libPipe fileHandleForReading];
             while ([libTask isRunning]) {
@@ -426,7 +442,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
                 if ([data length] > 0) {
                     NSString *outStr = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
                     [self.buildOutput appendString:outStr];
-                    [_logController appendLog:outStr];
+                    onMain(^{ [_logController appendLog:outStr]; });
                     write(STDOUT_FILENO, [data bytes], [data length]);
                 }
             }
@@ -434,13 +450,13 @@ static NSString *const kProgressFrameName = @"BuildProgress";
             if ([remaining length] > 0) {
                 NSString *outStr = [[NSString alloc] initWithData:remaining encoding:NSUTF8StringEncoding];
                 [self.buildOutput appendString:outStr];
-                [_logController appendLog:outStr];
+                onMain(^{ [_logController appendLog:outStr]; });
                 write(STDOUT_FILENO, [remaining bytes], [remaining length]);
             }
         } @catch (NSException *e) {
             NSString *errMsg = [NSString stringWithFormat:@"Failed to build library %@: %@\n", libName, [e reason]];
             [self.buildOutput appendString:errMsg];
-            [_logController appendLog:errMsg];
+            onMain(^{ [_logController appendLog:errMsg]; });
             write(STDOUT_FILENO, [errMsg UTF8String], [errMsg length]);
             return;
         }
@@ -448,7 +464,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
         if ([libTask terminationStatus] != 0) {
             NSString *errMsg = [NSString stringWithFormat:@"Library %@ build failed with status %d\n", libName, [libTask terminationStatus]];
             [self.buildOutput appendString:errMsg];
-            [_logController appendLog:errMsg];
+            onMain(^{ [_logController appendLog:errMsg]; });
             write(STDOUT_FILENO, [errMsg UTF8String], [errMsg length]);
             return;
         }
@@ -470,17 +486,18 @@ static NSString *const kProgressFrameName = @"BuildProgress";
         [libInstallTask setEnvironment:[[NSProcessInfo processInfo] environment]];
         @try {
             [libInstallTask launch];
+            self.preparationTask = libInstallTask;
             [libInstallTask waitUntilExit];
         } @catch (NSException *e) {
             NSString *errMsg = [NSString stringWithFormat:@"Failed to install library %@: %@\n", libName, [e reason]];
             [self.buildOutput appendString:errMsg];
-            [_logController appendLog:errMsg];
+            onMain(^{ [_logController appendLog:errMsg]; });
             return;
         }
 
         NSString *doneMsg = [NSString stringWithFormat:@"=== Library %@ built and installed ===\n", libName];
         [self.buildOutput appendString:doneMsg];
-        [_logController appendLog:doneMsg];
+        onMain(^{ [_logController appendLog:doneMsg]; });
         write(STDOUT_FILENO, [doneMsg UTF8String], [doneMsg length]);
     }
 }
@@ -608,6 +625,21 @@ static NSString *const kProgressFrameName = @"BuildProgress";
     NSString *directory = [makefilePath stringByDeletingLastPathComponent];
     if ([directory length] == 0) directory = @".";
 
+    /* Configure, preflight and dependency builds take minutes. On the main
+       thread they would freeze the progress bar, so with a window they run on
+       the build queue. Console mode has no run loop to come back to. */
+    if (_window) {
+        [_row setIndeterminate:YES];
+        dispatch_async(buildQueue(), ^{
+            [self prepareBuildInDirectory:directory];
+        });
+    } else {
+        [self prepareBuildInDirectory:directory];
+    }
+}
+
+- (void)prepareBuildInDirectory:(NSString *)directory
+{
     // If source is read-only, copy to a temp directory for building
     if (access([directory UTF8String], W_OK) != 0) {
         NSString *template = @"/tmp/Build-XXXXXXXX";
@@ -615,7 +647,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
         if (mkdtemp(tmpPath)) {
             _objDir = [[NSString stringWithUTF8String:tmpPath] stringByStandardizingPath];
 
-            if (_row) [_row setStatus:NSLocalizedString(@"Copying source to temp directory…", @"Status: copying source files")];
+            onMain(^{ if (_row) [_row setStatus:NSLocalizedString(@"Copying source to temp directory…", @"Status: copying source files")]; });
 
             NSTask *cpTask = [[NSTask alloc] init];
             [cpTask setLaunchPath:BWToolPath(@"cp")];
@@ -635,8 +667,11 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 
     NSString *makePath = [self resolveMakePath];
     if (!makePath) {
-        if (_row) [_row setStatus:NSLocalizedString(@"Error: neither gmake nor make found in PATH", @"Status: make tool not found")];
-        else fprintf(stderr, "Error: neither gmake nor make found in PATH\n");
+        if (_row) {
+            onMain(^{ [_row setStatus:NSLocalizedString(@"Error: neither gmake nor make found in PATH", @"Status: make tool not found")]; });
+        } else {
+            fprintf(stderr, "Error: neither gmake nor make found in PATH\n");
+        }
         return;
     }
 
@@ -646,8 +681,6 @@ static NSString *const kProgressFrameName = @"BuildProgress";
     _currentProjectIndex = -1;
     [_estimate release];
     _estimate = nil;
-
-    [_row setIndeterminate:YES];
 
     [self runPrebuildStepsInDirectory:directory forceConfigure:NO];
 
@@ -670,6 +703,13 @@ static NSString *const kProgressFrameName = @"BuildProgress";
     // Build bundled Libraries/ from the same repo (detected automatically)
     [self buildLibraryDependenciesInDirectory:directory makePath:makePath repoRoot:nil];
 
+    onMain(^{
+        [self launchBuildInDirectory:directory makePath:makePath];
+    });
+}
+
+- (void)launchBuildInDirectory:(NSString *)directory makePath:(NSString *)makePath
+{
     // Add main project as last progress segment
     NSString *mainTarget = [self productNameFromMakefile];
     NSInteger mainCount = [self countSourceFilesInMakefile:makefilePath
@@ -2333,7 +2373,7 @@ static void closeInheritedDescriptors(int keep)
 {
     NSString *text = [line stringByAppendingString:@"\n"];
     [self.buildOutput appendString:text];
-    [_logController appendLog:text];
+    onMain(^{ [_logController appendLog:text]; });
 }
 
 // Scans the project sources for system headers and installs the packages
@@ -2363,7 +2403,7 @@ static void closeInheritedDescriptors(int keep)
     [preflight setBlacklist:self.blacklist];
     // Same icon the progress window shows for this project, so the consent
     // dialog and the progress window display the product being built.
-    [preflight setIconImage:[self productIconFromMakefile]];
+    onMain(^{ [preflight setIconImage:[self productIconFromMakefile]]; });
 
     __block NSError *preflightError = nil;
 
@@ -2393,30 +2433,32 @@ static void closeInheritedDescriptors(int keep)
 
     NSString *detail = [preflightError localizedDescription] ?: @"Preflight cancelled.";
     [self appendBuildOutputLine:[NSString stringWithFormat:@"Preflight aborted: %@", detail]];
-    if (_row) {
-        [_row setStatus:NSLocalizedString(@"Preflight failed; build aborted",
-                                                       @"Status: preflight aborted build")];
-    }
-    [_row setIndeterminate:NO];
+    onMain(^{
+        if (_row) {
+            [_row setStatus:NSLocalizedString(@"Preflight failed; build aborted",
+                                                           @"Status: preflight aborted build")];
+        }
+        [_row setIndeterminate:NO];
 
-    // Surface the reason to the user instead of crashing mid-build.  The
-    // message already names the missing header(s) so they know what to install.
-    if (_window && preflightError) {
-        NSAlert *alert = [[NSAlert alloc] init];
-        [alert setMessageText:NSLocalizedString(@"Build cannot start",
-                                                @"Alert title: preflight abort")];
-        [alert setInformativeText:detail];
-        [alert setAlertStyle:NSWarningAlertStyle];
-        [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
-        [alert runModal];
-    }
-    /* A build that cannot start is finished like any other: left open, the
-       window would only offer Cancel, and a caller waiting for Build to exit
-       (AppGarden's Get) would wait for good. */
-    if (self.consoleMode) {
-        exit(1);
-    }
-    [self quitCleanly];
+        // Surface the reason to the user instead of crashing mid-build.  The
+        // message already names the missing header(s) so they know what to install.
+        if (_window && preflightError) {
+            NSAlert *alert = [[NSAlert alloc] init];
+            [alert setMessageText:NSLocalizedString(@"Build cannot start",
+                                                    @"Alert title: preflight abort")];
+            [alert setInformativeText:detail];
+            [alert setAlertStyle:NSWarningAlertStyle];
+            [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
+            [alert runModal];
+        }
+        /* A build that cannot start is finished like any other: left open, the
+           window would only offer Cancel, and a caller waiting for Build to exit
+           (AppGarden's Get) would wait for good. */
+        if (self.consoleMode) {
+            exit(1);
+        }
+        [self quitCleanly];
+    });
     return NO;
 }
 
@@ -2569,8 +2611,8 @@ static void closeInheritedDescriptors(int keep)
 
     NSString *depDir = [dir stringByAppendingPathComponent:@"GNUstepDependencies"];
 
-    [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@…", @"Status: downloading dependency"), repo]];
-    [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Downloading %@ from %@ ===\n", @"Log: downloading"), repo, url]];
+    onMain(^{ [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@…", @"Status: downloading dependency"), repo]]; });
+    onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Downloading %@ from %@ ===\n", @"Log: downloading"), repo, url]]; });
 
     [[NSFileManager defaultManager] createDirectoryAtPath:depDir
                               withIntermediateDirectories:YES
@@ -2584,14 +2626,15 @@ static void closeInheritedDescriptors(int keep)
     [gitTask setStandardError:[NSFileHandle fileHandleWithNullDevice]];
     @try {
         [gitTask launch];
+        self.preparationTask = gitTask;
         [gitTask waitUntilExit];
     } @catch (NSException *e) {
-        [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"git clone failed: %@\n", @"Log: git clone failed"), [e reason]]];
+        onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"git clone failed: %@\n", @"Log: git clone failed"), [e reason]]]; });
         return;
     }
 
     if ([gitTask terminationStatus] != 0) {
-        [_logController appendLog:NSLocalizedString(@"git clone failed\n", @"Log: git clone failed")];
+        onMain(^{ [_logController appendLog:NSLocalizedString(@"git clone failed\n", @"Log: git clone failed")]; });
         return;
     }
 
@@ -2643,7 +2686,7 @@ static void closeInheritedDescriptors(int keep)
                             NSString *depCloneDir = [depDir2 stringByAppendingPathComponent:depRepo];
                             NSDictionary *depInfo = [[self gnustepInfo] objectForKey:depRepo];
                             if (depInfo && ![[NSFileManager defaultManager] fileExistsAtPath:depCloneDir]) {
-                                [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Resolving transitive dependency %@ ===\n", @"Log: resolving transitive dep"), depRepo]];
+                                onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Resolving transitive dependency %@ ===\n", @"Log: resolving transitive dep"), depRepo]]; });
                                 [self buildGNUstepRepo:depRepo info:depInfo dir:dir cloneDir:depCloneDir];
                             }
                         }
@@ -2653,13 +2696,13 @@ static void closeInheritedDescriptors(int keep)
         }
     }
 
-    [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Building %@…", @"Status: building dependency"), repo]];
-    [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Building %@ ===\n", @"Log: building dep"), repo]];
+    onMain(^{ [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Building %@…", @"Status: building dependency"), repo]]; });
+    onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Building %@ ===\n", @"Log: building dep"), repo]]; });
 
     // Run configure if it exists
     NSString *configure = [cloneDir stringByAppendingPathComponent:@"configure"];
     if ([[NSFileManager defaultManager] isExecutableFileAtPath:configure]) {
-        [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Running configure in %@ ===\n", @"Log: running configure in dep"), repo]];
+        onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Running configure in %@ ===\n", @"Log: running configure in dep"), repo]]; });
         NSPipe *cOut = [NSPipe pipe];
         NSTask *cfgTask = [[NSTask alloc] init];
         [cfgTask setCurrentDirectoryPath:cloneDir];
@@ -2670,14 +2713,15 @@ static void closeInheritedDescriptors(int keep)
         [cfgTask setStandardError:cOut];
         @try {
             [cfgTask launch];
+            self.preparationTask = cfgTask;
             [cfgTask waitUntilExit];
             NSData *cData = [[cOut fileHandleForReading] readDataToEndOfFile];
             if ([cData length] > 0) {
                 NSString *cStr = [[NSString alloc] initWithData:cData encoding:NSUTF8StringEncoding];
-                [_logController appendLog:cStr];
+                onMain(^{ [_logController appendLog:cStr]; });
             }
         } @catch (NSException *e) {
-            [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"configure failed: %@\n", @"Log: configure failed"), [e reason]]];
+            onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"configure failed: %@\n", @"Log: configure failed"), [e reason]]]; });
         }
     }
 
@@ -2751,16 +2795,17 @@ static void closeInheritedDescriptors(int keep)
     [buildTask2 setStandardError:bErr];
     @try {
         [buildTask2 launch];
+        self.preparationTask = buildTask2;
         [buildTask2 waitUntilExit];
     } @catch (NSException *e) {
-        [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"build failed: %@\n", @"Log: build failed"), [e reason]]];
+        onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"build failed: %@\n", @"Log: build failed"), [e reason]]]; });
         return;
     }
 
     NSData *outData = [[bOut fileHandleForReading] readDataToEndOfFile];
     if ([outData length] > 0) {
         NSString *outStr = [[NSString alloc] initWithData:outData encoding:NSUTF8StringEncoding];
-        [_logController appendLog:outStr];
+        onMain(^{ [_logController appendLog:outStr]; });
         write(STDOUT_FILENO, [outData bytes], [outData length]);
 
         // Count "Compiling file" lines for progress tracking
@@ -2783,12 +2828,12 @@ static void closeInheritedDescriptors(int keep)
     NSData *errData = [[bErr fileHandleForReading] readDataToEndOfFile];
     if ([errData length] > 0) {
         NSString *errStr = [[NSString alloc] initWithData:errData encoding:NSUTF8StringEncoding];
-        [_logController appendLog:errStr];
+        onMain(^{ [_logController appendLog:errStr]; });
         write(STDERR_FILENO, [errData bytes], [errData length]);
     }
 
     if ([buildTask2 terminationStatus] != 0) {
-        [_logController appendLog:NSLocalizedString(@"build failed\n", @"Log: build failed")];
+        onMain(^{ [_logController appendLog:NSLocalizedString(@"build failed\n", @"Log: build failed")]; });
         return;
     }
 
@@ -2813,7 +2858,7 @@ static void closeInheritedDescriptors(int keep)
         }
     }
 
-    [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== %@ built in %@ ===\n", @"Log: dep built at path"), repo, cloneDir]];
+    onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== %@ built in %@ ===\n", @"Log: dep built at path"), repo, cloneDir]]; });
     _dependencyResolved = YES;
 }
 
@@ -2821,7 +2866,7 @@ static void closeInheritedDescriptors(int keep)
 {
     NSWindow *closingWindow = [notification object];
     if (closingWindow == [_logController window]) {
-        BOOL busy = (buildTask && [buildTask isRunning]) || (installTask && [installTask isRunning]);
+        BOOL busy = [self.preparationTask isRunning] || (buildTask && [buildTask isRunning]) || (installTask && [installTask isRunning]);
         if (!busy) {
             [self quitCleanly];
         }

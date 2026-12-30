@@ -71,8 +71,14 @@
       return nil;
     }
 
-  int rc = sqlite3_open_v2([_databasePath UTF8String], &_db,
-                           SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX, NULL);
+  /* The database is a shipped file nobody writes to, and it may sit on a file
+     system whose locks fail (a union mount), which SQLite reports as a locked
+     database on every query.  "immutable" reads it without any lock. */
+  NSString *uri = [[[NSURL fileURLWithPath:_databasePath] absoluteString]
+                    stringByAppendingString:@"?immutable=1"];
+  int rc = sqlite3_open_v2([uri UTF8String], &_db,
+                           SQLITE_OPEN_READONLY | SQLITE_OPEN_FULLMUTEX
+                           | SQLITE_OPEN_URI, NULL);
   if (rc != SQLITE_OK)
     {
       if (error)
@@ -89,8 +95,6 @@
       return nil;
     }
 
-  // Fast lookups for the read-mostly workload.
-  sqlite3_busy_timeout(_db, 3000);
   sqlite3_exec(_db, "PRAGMA query_only = ON;", NULL, NULL, NULL);
 
   NSLog(@"GWHeaderDatabase [OK] opened %@", _databasePath);

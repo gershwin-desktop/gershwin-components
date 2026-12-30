@@ -294,3 +294,12 @@
 
 /* Time left */
 "About %lu hours" = "Etwa %lu Stunden";
+
+/* Catalog fetch error: host name not resolved */
+"Cannot find the server %@. Check that this computer is connected to the network." = "Der Server %@ wurde nicht gefunden. Pr\U00FCfen Sie, ob dieser Computer mit dem Netzwerk verbunden ist.";
+
+/* Catalog fetch error: no connection */
+"Cannot connect to the server %@. Check the network connection and try again." = "Keine Verbindung zum Server %@. Pr\U00FCfen Sie die Netzwerkverbindung und versuchen Sie es erneut.";
+
+/* Catalog fetch error with server and curl status */
+"Could not download the catalog from %@ (curl exit %d)." = "Der Katalog konnte nicht von %@ geladen werden (curl-Status %d).";

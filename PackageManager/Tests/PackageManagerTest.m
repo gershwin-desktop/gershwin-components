@@ -16,6 +16,7 @@
  */
 
 #import <Foundation/Foundation.h>
+#import <sqlite3.h>
 #import "GWOSDetector.h"
 #import "GWPackageInstallSpec.h"
 #import "GWSystemCommandExecutor.h"
@@ -1547,6 +1548,31 @@ void AGRegisterKDEAppImagePickerTests(void);
   return YES;
 }
 
+// The installed database sits where file locks can fail (a union mount).  An
+// exclusive lock stands in for that: a reader of a shipped file needs none.
++ (BOOL)testLookupNeedsNoFileLock
+{
+  NSString *path = [NSTemporaryDirectory()
+    stringByAppendingPathComponent:@"hdr-locked-test.db"];
+  NSFileManager *fm = [NSFileManager defaultManager];
+  [fm removeItemAtPath:path error:nil];
+  TAssertTrue([fm copyItemAtPath:@"../Resources/headers.db" toPath:path error:nil],
+              @"Copy of the database");
+
+  sqlite3 *other = NULL;
+  TAssertTrue(sqlite3_open([path UTF8String], &other) == SQLITE_OK
+              && sqlite3_exec(other, "BEGIN EXCLUSIVE;", NULL, NULL, NULL) == SQLITE_OK,
+              @"Lock the copy");
+
+  NSError *error = nil;
+  GWHeaderDatabase *db = [[GWHeaderDatabase alloc] initWithPath:path error:&error];
+  [db packageForHeader:@"zzdir/zznothing.h" distro:@"debian" error:&error];
+  sqlite3_close(other);
+  [fm removeItemAtPath:path error:nil];
+  TAssertNil(error, @"Lookup in a locked database failed: %@", error);
+  return YES;
+}
+
 + (BOOL)testAmbiguousBasenameStaysUnresolved
 {
   GWHeaderDatabase *db = [self testDatabase];
@@ -2369,6 +2395,9 @@ static BOOL testNearly(float a, float b)
   });
 
   // --- GWHeaderDatabase Tests ---
+  runTest(@"testLookupNeedsNoFileLock", ^{
+    return [GWHeaderDatabaseTestHelper testLookupNeedsNoFileLock];
+  });
   runTest(@"testDatabaseOpens", ^{
     return [GWHeaderDatabaseTestHelper testDatabaseOpens];
   });

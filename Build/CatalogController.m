@@ -211,15 +211,11 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
 
     [_window center];
     [_window setFrameAutosaveName:kWindowAutosaveName];
-    [_window orderFront:nil];
+    [_window makeKeyAndOrderFront:nil];
 
-    /* Give the list keyboard focus so Up/Down navigate rows on the very first
-       keypress.  Without this the initial key event is consumed just to make
-       the table the first responder, and only the second press moves the
-       selection. */
-    if ([_filteredEntries count] > 0) {
-        [_window makeFirstResponder:_tableView];
-    }
+    /* Typing must filter right away. The field editor still hands Up/Down to
+       the list, so the keyboard reaches both. */
+    [_window makeFirstResponder:_searchField];
 
     /* Refresh the catalog from the server in the background the first time the
        window is shown. The list is refreshed (and the spinner hidden) once the

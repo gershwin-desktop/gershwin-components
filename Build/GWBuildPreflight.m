@@ -667,29 +667,38 @@ static NSInteger GWMakeConditionalStep(NSString *line)
         return GWPreflightConsentSkip; // N / default: skip installation
     }
 
-    // GUI: NSAlert with Install (default), Skip, Cancel.
-    NSAlert *alert = [[NSAlert alloc] init];
-    [alert setMessageText:@"Install required development packages?"];
-    NSMutableString *info = [NSMutableString stringWithString:
-        @"The build needs headers from these packages:\n\n"];
-    for (NSString *p in packages) {
-        [info appendFormat:@"    %@\n", p];
-    }
-    [info appendString:@"\nInstall them now?  Without them the build will likely fail."];
-    [alert setInformativeText:info];
-    [alert addButtonWithTitle:@"Install"];
-    [alert addButtonWithTitle:@"Skip"];
-    [alert addButtonWithTitle:@"Cancel"];
-    [alert setAlertStyle:NSInformationalAlertStyle];
-    // Same icon as the progress window (the product being built), so both
-    // dialogs agree on what is being built; fall back to the app icon.
-    NSImage *icon = self.iconImage ?: [NSApp applicationIconImage];
-    if (icon) [alert setIcon:icon];
+    /* The build prepares off the main thread, but the alert must run on it. */
+    __block GWPreflightConsent consent = GWPreflightConsentInstall;
+    dispatch_block_t ask = ^{
+        // GUI: NSAlert with Install (default), Skip, Cancel.
+        NSAlert *alert = [[NSAlert alloc] init];
+        [alert setMessageText:@"Install required development packages?"];
+        NSMutableString *info = [NSMutableString stringWithString:
+            @"The build needs headers from these packages:\n\n"];
+        for (NSString *p in packages) {
+            [info appendFormat:@"    %@\n", p];
+        }
+        [info appendString:@"\nInstall them now?  Without them the build will likely fail."];
+        [alert setInformativeText:info];
+        [alert addButtonWithTitle:@"Install"];
+        [alert addButtonWithTitle:@"Skip"];
+        [alert addButtonWithTitle:@"Cancel"];
+        [alert setAlertStyle:NSInformationalAlertStyle];
+        // Same icon as the progress window (the product being built), so both
+        // dialogs agree on what is being built; fall back to the app icon.
+        NSImage *icon = self.iconImage ?: [NSApp applicationIconImage];
+        if (icon) [alert setIcon:icon];
 
-    NSInteger result = [alert runModal];
-    if (result == NSAlertSecondButtonReturn) return GWPreflightConsentSkip;
-    if (result == NSAlertThirdButtonReturn) return GWPreflightConsentCancel;
-    return GWPreflightConsentInstall;
+        NSInteger result = [alert runModal];
+        if (result == NSAlertSecondButtonReturn) { consent = GWPreflightConsentSkip; return; }
+        if (result == NSAlertThirdButtonReturn) { consent = GWPreflightConsentCancel; return; }
+    };
+    if ([NSThread isMainThread]) {
+        ask();
+    } else {
+        dispatch_sync(dispatch_get_main_queue(), ask);
+    }
+    return consent;
 }
 
 #pragma mark - Verification

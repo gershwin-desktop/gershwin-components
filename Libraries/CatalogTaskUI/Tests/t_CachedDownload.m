@@ -148,7 +148,8 @@ int main(void)
     put(@"list kept", cache);
     put(@"\"kept\"", etag);
     PASS(get(@"/gone", cache, &message) == BWDownloadFailed, "a missing file is an error")
-    PASS_EQUAL(message, @"Could not download the catalog (curl exit 22).", "404 is reported")
+    PASS_EQUAL(message, @"Could not download the catalog from 127.0.0.1 (curl exit 22).",
+               "404 is reported")
     PASS(get(@"/partial", cache, &message) == BWDownloadFailed, "a partial answer is an error")
     PASS_EQUAL(message, @"The catalog server returned an error (HTTP 206).", "206 is reported")
     PASS(get(@"/empty", cache, &message) == BWDownloadFailed, "an empty file is an error")
@@ -169,6 +170,19 @@ int main(void)
     PASS_EQUAL(message, @"The catalog cache directory is unavailable.",
                "a copy that cannot be written is reported")
     PASS(get(@"/invalid", cache, NULL) == BWDownloadFailed, "the message is optional")
+    /* .invalid never resolves (RFC 6761), as without a network. */
+    PASS([BWCachedDownload downloadURLString: @"http://catalog.invalid/list" toCachePath: cache
+                                   validator: isList errorMessage: &message] == BWDownloadFailed,
+         "an unknown server is an error")
+    PASS_EQUAL(message, @"Cannot find the server catalog.invalid. "
+               @"Check that this computer is connected to the network.",
+               "an unknown server is reported")
+    PASS([BWCachedDownload downloadURLString: @"http://127.0.0.1:1/list" toCachePath: cache
+                                   validator: isList errorMessage: &message] == BWDownloadFailed,
+         "a refused connection is an error")
+    PASS_EQUAL(message, @"Cannot connect to the server 127.0.0.1. "
+               @"Check the network connection and try again.",
+               "a refused connection is reported")
   END_SET("errors")
 
   [sentEtag release];

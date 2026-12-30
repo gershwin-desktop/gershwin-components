@@ -174,7 +174,14 @@
 "The download from %@ ended before it was complete. Try again." = "The download from %@ ended before it was complete. Try again.";
 "%@ sent something else than an installer, perhaps a web page or an incomplete file. Try again later." = "%@ sent something else than an installer, perhaps a web page or an incomplete file. Try again later.";
 "The downloaded file could not be stored: %s." = "The downloaded file could not be stored: %s.";
-"Could not download the catalog (curl exit %d)." = "Could not download the catalog (curl exit %d).";
+/* Catalog fetch error: host name not resolved */
+"Cannot find the server %@. Check that this computer is connected to the network." = "Cannot find the server %@. Check that this computer is connected to the network.";
+
+/* Catalog fetch error: no connection */
+"Cannot connect to the server %@. Check the network connection and try again." = "Cannot connect to the server %@. Check the network connection and try again.";
+
+/* Catalog fetch error with server and curl status */
+"Could not download the catalog from %@ (curl exit %d)." = "Could not download the catalog from %@ (curl exit %d).";
 "The catalog server returned an error (HTTP %d)." = "The catalog server returned an error (HTTP %d).";
 "The downloaded catalog is empty." = "The downloaded catalog is empty.";
 "The downloaded catalog is not valid." = "The downloaded catalog is not valid.";

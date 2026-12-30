@@ -27,7 +27,7 @@ ADDITIONAL_LDFLAGS += -Wl,-rpath,$(abspath ../PackageManager.framework/Versions/
 
 # Only needs Foundation and libdispatch for dispatch_once
 PackageManagerTest_FRAMEWORKS_DEPEND_UPON = Foundation
-ADDITIONAL_LDFLAGS += -ldispatch
+ADDITIONAL_LDFLAGS += -ldispatch -lsqlite3
 
 include $(GNUSTEP_MAKEFILES)/tool.make
 
