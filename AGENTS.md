@@ -53,7 +53,8 @@ to the SYSTEM domain unless noted.
   and by Menu's Bluetooth status item.
 - `Libraries/CatalogTaskUI/` holds what an application that installs programs
   from a list needs, linked by `Build`: the list cell (`BWListCell`, for
-  entries that adopt `BWListEntry`), the filter field whose arrow keys lead
+  entries that adopt `BWListEntry`, with their icon when they answer `-icon`),
+  the loader of those icons (`BWIconLoader`), the filter field whose arrow keys lead
   into the list (`BWFilterField`), the download that keeps a cached copy by
   ETag (`BWCachedDownload`, Foundation only), the progress window with its
   row and time

@@ -24,6 +24,28 @@
 }
 @end
 
+@interface TestIconEntry : TestEntry
+@property (retain) NSImage *icon;
+@end
+
+@implementation TestIconEntry
+- (void)dealloc
+{
+  [_icon release];
+  [super dealloc];
+}
+@end
+
+static NSImage *blackSquare(void)
+{
+  NSImage *image = [[[NSImage alloc] initWithSize: NSMakeSize(32, 32)] autorelease];
+  [image lockFocus];
+  [[NSColor blackColor] set];
+  NSRectFill(NSMakeRect(0, 0, 32, 32));
+  [image unlockFocus];
+  return image;
+}
+
 /* A white 200 x 36 image on which the cell drew VALUE. */
 static NSBitmapImageRep *drawnCell(id value)
 {
@@ -113,6 +135,26 @@ int main(void)
          "a text that is too long ends with dots, not with a letter cut off")
     PASS(inkedHalves(@"HHHHHHHH") != 0, "a plain string is drawn like in any cell")
   END_SET("list cell")
+
+  START_SET("list cell with an icon")
+    TestIconEntry *entry = [[TestIconEntry new] autorelease];
+    PASS(!isInk(drawnCell(entry), 18, 18), "an icon that has not arrived draws nothing")
+    entry.icon = blackSquare();
+    PASS(isInk(drawnCell(entry), 18, 18), "the icon is drawn at the left")
+    entry.icon = nil;
+    entry.name = @"HHHHHHHH";
+    NSBitmapImageRep *rep = drawnCell(entry);
+    NSInteger x, y;
+    BOOL leftInk = NO;
+    for (x = 0; x < 36; x++)
+      {
+        for (y = 0; y < [rep pixelsHigh]; y++)
+          {
+            leftInk = leftInk || isInk(rep, x, y);
+          }
+      }
+    PASS(!leftInk, "the text leaves room for an icon that may still arrive")
+  END_SET("list cell with an icon")
 
   [pool release];
   return 0;

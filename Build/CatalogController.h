@@ -7,6 +7,7 @@
 #import <AppKit/AppKit.h>
 
 @class BWFilterFieldEditor;
+@class BWIconLoader;
 @class CatalogEntry;
 
 @interface CatalogController : NSObject <NSWindowDelegate, NSTableViewDataSource, NSTableViewDelegate>
@@ -22,6 +23,7 @@
     NSTextField *_statusLabel;
     NSTextField *_emptyLabel;
     BWFilterFieldEditor *_searchFieldEditor;
+    BWIconLoader *_iconLoader;
 }
 
 - (void)showWindow;

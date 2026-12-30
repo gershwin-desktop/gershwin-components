@@ -165,6 +165,8 @@ static int runTool(NSString *path, NSArray *arguments, NSString *directory)
         entry.name = name;
         entry.gitURL = gitURL;
         entry.desc = [item objectForKey:@"Description"];
+        NSString *iconURL = [item objectForKey:@"IconURL"];
+        entry.iconURL = ([iconURL isKindOfClass:[NSString class]] && [iconURL length] > 0) ? iconURL : nil;
         entry.makefilePath = [item objectForKey:@"MakefilePath"];
         NSString *branch = [item objectForKey:@"Branch"];
         entry.branch = ([branch isKindOfClass:[NSString class]] && [branch length] > 0) ? branch : nil;
