@@ -1342,6 +1342,8 @@
 		<string>Write and format letters and other documents in a word processor</string>
 		<key>Category</key>
 		<string>Office</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/apps-bean/main/Resources/icn-beanapp.png</string>
 	</dict>
 	<dict>
 		<key>Name</key>

@@ -51,6 +51,7 @@ int main(void)
   NSString *catalog = [root stringByAppendingPathComponent: @"Catalog.plist"];
   NSArray *items = @[
     @{@"Name": @"Reader", @"GitURL": @"https://example.invalid/reader",
+      @"IconURL": @"https://example.invalid/reader.png",
       @"Libraries": @[@"https://example.invalid/libs-feeds"]},
     @{@"Name": @"Plain", @"GitURL": @"https://example.invalid/plain",
       @"Libraries": @"not a list"}];
@@ -60,6 +61,9 @@ int main(void)
   CatalogEntry *reader = [entries objectAtIndex: 1];
   PASS([reader.libraries isEqual: @[@"https://example.invalid/libs-feeds"]],
        "Libraries is read from the catalog");
+  PASS([reader.iconURL isEqual: @"https://example.invalid/reader.png"],
+       "IconURL is read from the catalog");
+  PASS(plain.iconURL == nil, "an entry without IconURL has none");
   PASS(plain.libraries == nil, "a Libraries value that is no list is ignored");
   PASS([plain fetchLibrariesIntoDirectory: root output: nil],
        "an entry without libraries fetches nothing and succeeds");

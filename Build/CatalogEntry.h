@@ -12,6 +12,10 @@
 @property (copy) NSString *name;
 @property (copy) NSString *gitURL;
 @property (copy) NSString *desc;
+/* Where the application's icon is; nil when the catalog names none. */
+@property (copy) NSString *iconURL;
+/* The downloaded icon, set by whoever shows the entry. */
+@property (retain) NSImage *icon;
 @property (copy) NSString *makefilePath;
 /* Branch to clone when the application's port is not on the repository's
    default branch.  Nil means the default branch. */

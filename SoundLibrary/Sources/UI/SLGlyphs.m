@@ -325,18 +325,56 @@ static void noteAt(NSRect r)
     }
 }
 
+/* Images drawn into an NSImage keep X server resources until the image is
+   freed, and the views ask for the same glyphs on every refresh. Images are
+   therefore cached by what they show, never created per call. */
+static NSMutableDictionary *glyphImageCache(void)
+{
+    static NSMutableDictionary *cache = nil;
+    if (cache == nil) {
+        cache = [NSMutableDictionary new];
+    }
+    return cache;
+}
+
 + (NSImage *)imageNamed:(NSString *)name size:(CGFloat)side color:(NSColor *)color
 {
+    NSString *colorKey = @"default";
+    if (color != nil) {
+        /* Colors are compared by their components: callers build new NSColor
+           objects with the same value on every refresh. */
+        NSColor *rgb = [color colorUsingColorSpace: [NSColorSpace genericRGBColorSpace]];
+        NSAssert(rgb != nil, @"glyph color must convert to RGB");
+        colorKey = [NSString stringWithFormat: @"%.4f,%.4f,%.4f,%.4f",
+                    [rgb redComponent], [rgb greenComponent], [rgb blueComponent], [rgb alphaComponent]];
+    }
+    NSString *key = [NSString stringWithFormat: @"glyph|%@|%.2f|%@", name, side, colorKey];
+    NSImage *cached = [glyphImageCache() objectForKey: key];
+    if (cached != nil) {
+        return cached;
+    }
+
     NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(side, side)];
     [image lockFocus];
     [(color ?: [NSColor colorWithCalibratedWhite:0.2 alpha:1]) set];
     [self drawGlyph:name inRect:NSMakeRect(0, 0, side, side)];
     [image unlockFocus];
+    [glyphImageCache() setObject: image forKey: key];
     return image;
 }
 
 + (NSImage *)transportImage:(NSString *)name diameter:(CGFloat)d pressed:(BOOL)pressed
 {
+    /* The view refreshes its transport buttons every few seconds. Each newly
+       drawn image keeps X server resources (pixmaps, graphics contexts) alive
+       until it is freed, so the images are created once per glyph, size and
+       state and reused. */
+    NSString *key = [NSString stringWithFormat: @"transport|%@|%.2f|%d", name, d, pressed];
+    NSImage *cached = [glyphImageCache() objectForKey: key];
+    if (cached != nil) {
+        return cached;
+    }
+
     NSImage *image = [[NSImage alloc] initWithSize:NSMakeSize(d, d)];
     [image lockFocus];
     NSRect circle = NSMakeRect(0.5, 0.5, d - 1, d - 1);
@@ -354,6 +392,7 @@ static void noteAt(NSRect r)
     CGFloat inset = d * 0.3;
     [self drawGlyph:name inRect:NSInsetRect(NSMakeRect(0, 0, d, d), inset, inset)];
     [image unlockFocus];
+    [glyphImageCache() setObject: image forKey: key];
     return image;
 }
 

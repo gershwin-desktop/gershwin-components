@@ -10,6 +10,7 @@
 #import "BWCachedDownload.h"
 #import "BWFilterField.h"
 #import "BWListCell.h"
+#import "BWIconLoader.h"
 #import "BWToolPath.h"
 
 /* Layout constants following AppearanceMetrics.h conventions */
@@ -54,6 +55,7 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     [_spinner release];
     [_statusLabel release];
     [_emptyLabel release];
+    [_iconLoader release];
     [super dealloc];
 }
 
@@ -65,6 +67,12 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     }
 
     [self loadEntriesFromLocal];
+
+    _iconLoader = [[BWIconLoader alloc] initWithCacheDirectory:
+        [[[CatalogEntry catalogCachePath] stringByDeletingLastPathComponent]
+            stringByAppendingPathComponent:@"Icons"]];
+    __block CatalogController *controller = self;
+    _iconLoader.didLoad = ^{ [controller->_tableView setNeedsDisplay:YES]; };
 
     CGFloat right = kSideMargin;
     CGFloat bottom = kBottomMargin;
@@ -251,7 +259,9 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
 - (id)tableView:(NSTableView *)tableView objectValueForTableColumn:(NSTableColumn *)tableColumn row:(NSInteger)row
 {
     if (row < 0 || row >= (NSInteger)[_filteredEntries count]) return nil;
-    return [_filteredEntries objectAtIndex:row];
+    CatalogEntry *entry = [_filteredEntries objectAtIndex:row];
+    entry.icon = [_iconLoader iconForURLString:entry.iconURL];
+    return entry;
 }
 
 #pragma mark - Search

@@ -8,6 +8,7 @@
 #import "BWListEntry.h"
 
 static const CGFloat kTextInset = 6.0;
+static const CGFloat kIconSize = 32.0;
 
 /* The drawing clips a line that is too long wherever the edge is and ignores
    a truncating line break mode, so the text is shortened before. */
@@ -58,7 +59,21 @@ static NSString *TextFittingWidth(NSString *text, NSDictionary *attributes, CGFl
         NSForegroundColorAttributeName: descColor
     };
 
-    CGFloat textWidth = NSWidth(cellFrame) - kTextInset * 2;
+    CGFloat textLeft = NSMinX(cellFrame) + kTextInset;
+    if ([(id)entry respondsToSelector:@selector(icon)]) {
+        NSRect iconRect = NSMakeRect(textLeft,
+                                     floor(NSMidY(cellFrame) - kIconSize / 2),
+                                     kIconSize, kIconSize);
+        [[entry icon] drawInRect:iconRect
+                        fromRect:NSZeroRect
+                       operation:NSCompositeSourceOver
+                        fraction:1.0
+                  respectFlipped:YES
+                           hints:nil];
+        textLeft = NSMaxX(iconRect) + kTextInset;
+    }
+
+    CGFloat textWidth = NSMaxX(cellFrame) - kTextInset - textLeft;
     NSString *name = TextFittingWidth([entry name] ?: @"", nameAttrs, textWidth);
     NSString *desc = TextFittingWidth([entry desc] ?: @"", descAttrs, textWidth);
     NSSize nameSize = [name sizeWithAttributes:nameAttrs];
@@ -67,7 +82,7 @@ static NSString *TextFittingWidth(NSString *text, NSDictionary *attributes, CGFl
     CGFloat top = NSMinY(cellFrame) + floor((NSHeight(cellFrame) - textHeight) / 2);
     BOOL flipped = [controlView isFlipped];
 
-    NSRect nameRect = NSMakeRect(NSMinX(cellFrame) + kTextInset,
+    NSRect nameRect = NSMakeRect(textLeft,
                                  flipped ? top : NSMaxY(cellFrame) - (top - NSMinY(cellFrame)) - nameSize.height,
                                  textWidth, nameSize.height);
     [name drawInRect:nameRect withAttributes:nameAttrs];
