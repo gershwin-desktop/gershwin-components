@@ -60,6 +60,11 @@ GSAssistantFramework_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 # Required frameworks and libraries
 GSAssistantFramework_FRAMEWORKS_DEPEND_UPON = AppKit Foundation
+# The framework's classes inherit from AppKit and Foundation classes, so its
+# library has to name theirs as needed. Without that the run-time linker of
+# NetBSD initializes this library before libgnustep-gui, and the Objective-C
+# runtime then loses the link between a class here and its superclass there.
+GSAssistantFramework_LIBRARIES_DEPEND_UPON += $(GUI_LIBS) $(FND_LIBS) $(OBJC_LIBS)
 
 # Compiler and linker flags
 GSAssistantFramework_CPPFLAGS += -Wall -Wextra -fobjc-arc -Werror -Wno-unused-parameter -O2 -I/usr/include
