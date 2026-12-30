@@ -9,6 +9,7 @@
 #import "NetworkController.h"
 #import "NMBackend.h"
 #import "BSDBackend.h"
+#import "NativeBSDBackend.h"
 #import "NextBSDNetworkBackend.h"
 #import "NetworkAccessPointSettings.h"
 #import "NetworkAccessPointPanel.h"
@@ -286,6 +287,9 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
                ipconfigd own the network; BSDBackend would fight them. */
             NSDebugLLog(@"gwcomp", @"[Network] Detected NextBSD, using NextBSD backend");
             backend = [[NextBSDNetworkBackend alloc] init];
+        } else if ([NativeBSDBackend isSupportedSystem]) {
+            NSDebugLLog(@"gwcomp", @"[Network] Detected OpenBSD or NetBSD, using their base system");
+            backend = [[NativeBSDBackend alloc] init];
         } else if (isFreeBSD) {
             NSDebugLLog(@"gwcomp", @"[Network] Detected FreeBSD, using BSD backend");
             backend = [[BSDBackend alloc] init];
@@ -2571,6 +2575,9 @@ static NSString *TrimmedField(NSTextField *field)
 {
     @try {
         if (!clonedMacPopup) return;
+        if ([NativeBSDBackend isSupportedSystem]) {
+            return;     /* stays off: only the card's own address there */
+        }
         NSString *ssid = nil;
         NSInteger row = [wlanTable selectedRow];
         if (wlanNetworks && row >= 0 && row < (NSInteger)[wlanNetworks count]) {

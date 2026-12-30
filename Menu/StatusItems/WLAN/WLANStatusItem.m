@@ -19,6 +19,7 @@
 #import "NetworkBackend.h"
 #import "NMBackend.h"
 #import "BSDBackend.h"
+#import "NativeBSDBackend.h"
 #import "NextBSDNetworkBackend.h"
 #import "CaptivePortalDetector.h"
 #import "NetworkAccessPointPanel.h"
@@ -51,9 +52,7 @@ static BOOL HasWLANDevice(void)
 
 static BOOL UsesBSDBackend(void)
 {
-#if defined(__OpenBSD__) || defined(__NetBSD__)
-    return YES;
-#elif defined(__FreeBSD__) || defined(__DragonFly__)
+#if defined(__FreeBSD__) || defined(__DragonFly__)
     char type[64] = {0};
     size_t length = sizeof(type) - 1;
     struct utsname names;
@@ -73,6 +72,9 @@ static id<NetworkBackend> CreateBackend(void)
 {
     if ([NextBSDNetworkBackend isSupportedSystem]) {
         return [[NextBSDNetworkBackend alloc] init];
+    }
+    if ([NativeBSDBackend isSupportedSystem]) {
+        return [[NativeBSDBackend alloc] init];
     }
     if (UsesBSDBackend()) {
         return [[BSDBackend alloc] init];

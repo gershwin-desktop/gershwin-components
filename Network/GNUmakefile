@@ -44,12 +44,18 @@ include $(GNUSTEP_MAKEFILES)/bundle.make
 
 # Build the network-helper as a standalone C program (no GNUstep dependency)
 # This allows it to run with elevated privileges without needing GNUstep libraries in the path
-HELPER_SRC = network-helper.c NetworkHelperValidation.c
+# bsd-wlan.c and network-helper-bsd.c are empty shells except on OpenBSD and
+# NetBSD. OpenBSD has the function that makes a WPA key in libutil.
+HELPER_SRC = network-helper.c network-helper-bsd.c bsd-wlan.c NetworkHelperValidation.c
+HELPER_HEADERS = network-helper-bsd.h bsd-wlan.h NetworkHelperValidation.h
+ifeq ($(NETWORK_UNAME_S),OpenBSD)
+HELPER_LIBS = -lutil
+endif
 HELPER_BIN = obj/network-helper
 
-$(HELPER_BIN): $(HELPER_SRC) NetworkHelperValidation.h
+$(HELPER_BIN): $(HELPER_SRC) $(HELPER_HEADERS)
 	@mkdir -p obj
-	$(CC) -O2 -Wall -Wextra -Werror -o $@ $(HELPER_SRC)
+	$(CC) -O2 -Wall -Wextra -Werror -o $@ $(HELPER_SRC) $(HELPER_LIBS)
 
 all:: $(HELPER_BIN)
 
