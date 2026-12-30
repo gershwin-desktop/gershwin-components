@@ -50,33 +50,50 @@ static BOOL Resting(SWProgressWindowController *controller, BOOL open,
          && [controller valueForKey:@"_detailsAnimTimer"] == nil;
 }
 
-/* How much of the part of the box already inside the window, left of the
-   Stop button and away from its border and scroller, is drawn white, as the
-   box's list is: from the window's own buffer, so this is what is on the
-   screen.  -1 when none of the box is inside the window yet. */
-static double WhiteShareOfBox(SWProgressWindowController *controller)
+/* The top of the box, its first rows, left of the Stop button and away
+   from its border and scroller, as the window's own buffer holds it: what
+   is on the screen, in whatever colors the theme draws the list.  One
+   brightness per pixel.  nil while that part is not all inside the window
+   yet. */
+static NSData *TopOfBox(SWProgressWindowController *controller)
 {
   NSView *content = [[controller window] contentView];
   NSScrollView *box = [controller valueForKey:@"_phasesScroll"];
   NSButton *stop = [controller valueForKey:@"_stopButton"];
-  NSRect area = NSIntersectionRect(NSInsetRect([box frame], 6, 6), [content bounds]);
-  area.size.width = MIN(NSWidth(area), NSMinX([stop frame]) - 6 - NSMinX(area));
-  if (NSHeight(area) < 4 || NSWidth(area) < 4) {
-    return -1;
+  NSRect frame = [box frame];
+  NSRect area = NSMakeRect(NSMinX(frame) + 6, NSMaxY(frame) - 46,
+                           NSMinX([stop frame]) - 12 - NSMinX(frame), 40);
+  if (!NSContainsRect([content bounds], area) || NSIntersectsRect(area, [stop frame])) {
+    return nil;
   }
   NSBitmapImageRep *rep = [content bitmapImageRepForCachingDisplayInRect:area];
   [content cacheDisplayInRect:area toBitmapImageRep:rep];
-  NSInteger white = 0, all = 0;
-  for (NSInteger y = 0; y < [rep pixelsHigh]; y += 2) {
-    for (NSInteger x = 0; x < [rep pixelsWide]; x += 2) {
+  NSMutableData *pixels = [NSMutableData data];
+  for (NSInteger y = 0; y < [rep pixelsHigh]; y++) {
+    for (NSInteger x = 0; x < [rep pixelsWide]; x++) {
       NSColor *color = [[rep colorAtX:x y:y] colorUsingColorSpaceName:NSCalibratedRGBColorSpace];
-      all++;
-      if ([color redComponent] > 0.95 && [color greenComponent] > 0.95 && [color blueComponent] > 0.95) {
-        white++;
-      }
+      float brightness = ([color redComponent] + [color greenComponent] + [color blueComponent]) / 3;
+      [pixels appendBytes:&brightness length:sizeof brightness];
     }
   }
-  return all > 0 ? (double)white / all : -1;
+  return pixels;
+}
+
+/* How far apart two such pictures are on average, per pixel; 1 when they
+   cannot be compared. */
+static double Apart(NSData *a, NSData *b)
+{
+  if (a == nil || b == nil || [a length] != [b length] || [a length] == 0) {
+    return 1;
+  }
+  const float *pa = [a bytes];
+  const float *pb = [b bytes];
+  NSUInteger count = [a length] / sizeof(float);
+  double sum = 0;
+  for (NSUInteger i = 0; i < count; i++) {
+    sum += fabs(pa[i] - pb[i]);
+  }
+  return sum / count;
 }
 
 int main(void)
@@ -159,20 +176,30 @@ int main(void)
   END_SET("opening and closing")
 
   START_SET("what is drawn while it moves")
-    /* Closed now.  Partway through opening, and partway through opening
-       again after a click that turned it around: the box rolls in as the
-       box.  The fade it once had showed a picture of whatever the window
-       held where the box would be, the Stop button, stretched. */
+    /* Closed now.  The top of the box as it looks open and at rest, then
+       partway through opening, and partway through opening again after a
+       click that turned it around: the box rolls in as the box.  The fade
+       it once had showed a picture of whatever the window held where the
+       box would be, the Stop button, stretched. */
+    [arrow performClick:nil];
+    Settle();
+    NSData *atRest = TopOfBox(controller);
+    PASS(atRest != nil, "the top of the open box is read");
+    [arrow performClick:nil];
+    Settle();
+
     [arrow performClick:nil];
     Spin(0.1);
-    double share = WhiteShareOfBox(controller);
-    PASS(share > 0.9, "opening: the box rolls in as its white list (%.2f white)", share);
+    NSData *moving = TopOfBox(controller);
+    PASS(Apart(moving, atRest) < 0.005,
+         "opening: the box rolls in as itself (%.4f apart)", Apart(moving, atRest));
     [arrow performClick:nil];
     Spin(0.05);
     [arrow performClick:nil];
     Spin(0.06);
-    share = WhiteShareOfBox(controller);
-    PASS(share > 0.9, "turned around and opening again: still the list (%.2f white)", share);
+    moving = TopOfBox(controller);
+    PASS(Apart(moving, atRest) < 0.005,
+         "turned around and opening again: still itself (%.4f apart)", Apart(moving, atRest));
     Settle();
   END_SET("what is drawn while it moves")
 
