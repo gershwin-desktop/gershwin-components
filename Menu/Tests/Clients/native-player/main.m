@@ -5,17 +5,17 @@
  */
 
 /* A stand-in for a native player (Player): it serves GSMediaPlayer2 over
- * Distributed Objects under a name, takes the transport commands, and
+ * Distributed Objects with GSMediaPlayer2Server, as players do, takes the transport commands, and
  * tells the watcher a hub subscribed by name of every change.  It makes no
  * sound.  Switches are user defaults, given as -name VALUE:
  *
- *   -serviceName NAME   the name it registers (Player's by default)
+ *   -control NAME       the media control service it tells it runs
+ *                       (Menu's by default); it serves under the name
+ *                       GSMediaPlayer2Server picks, with its process id
  *   -identity TEXT      what it calls itself ("Native Player")
  *   -status S           Playing, Paused or Stopped (Stopped)
  *   -old YES            a player from before subscribeWatcher:, which it
  *                       does not have
- *   -announce YES       asks the media control service for a refresh once
- *                       it serves, as Player does
  *
  * stdout, one line each: "ready", "command METHOD", "subscribed NAME",
  * "told NAME".  stdin, one line each: "status S", "quit".
@@ -166,11 +166,10 @@ int main(void)
                                                              : [[SubscribingPlayer alloc] init];
         player.name = [defaults stringForKey:@"identity"] ?: @"Native Player";
         player.status = [defaults stringForKey:@"status"] ?: GSMediaPlayer2Stopped;
-        NSString *name = [defaults stringForKey:@"serviceName"] ?: GSMediaPlayer2PlayerServiceName;
-        NSConnection *connection = [[NSConnection alloc] init];
-        [connection setRootObject:player];
-        if (![connection registerName:name]) {
-            fprintf(stderr, "native-player: cannot register %s\n", [name UTF8String]);
+        GSMediaPlayer2Server *server = [[GSMediaPlayer2Server alloc] initWithPlayer:player];
+        [server setControlServiceName:[defaults stringForKey:@"control"]];
+        if (![server start]) {
+            fprintf(stderr, "native-player: cannot register\n");
             return 1;
         }
         Input *input = [[Input alloc] init];
@@ -180,13 +179,6 @@ int main(void)
                                                      name:NSFileHandleReadCompletionNotification
                                                    object:stdinHandle];
         [stdinHandle readInBackgroundAndNotify];
-        if ([defaults boolForKey:@"announce"]) {
-            @try {
-                [GSMediaControlProxy() refresh];
-            } @catch (NSException *e) {
-                Say(@"no media control service");
-            }
-        }
         Say(@"ready");
         [[NSRunLoop currentRunLoop] run];
     }

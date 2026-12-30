@@ -131,11 +131,13 @@ NAME`, `ready`, `command METHOD`; stdin: `status S`, `title T`, `quit`.
 ## native-player (GNUstep tool, `obj/native-player`)
 
 A native player as Player is one: GSMediaPlayer2 over Distributed Objects
-under a name, the transport commands, and a push to the watcher a hub
+through GSMediaPlayer2Server (under `io.github.gershwin-desktop.MediaPlayer2.native-player.PID`,
+told to the media control service, and told again when that service
+starts), the transport commands, and a push to the watcher a hub
 subscribed by name. It makes no sound. Switches are user defaults
-(`-serviceName NAME`, default Player's; `-identity TEXT`; `-status S`;
-`-old YES`, a player without `subscribeWatcher:`; `-announce YES`, asks the
-media control service for a refresh once it serves, as Player does).
+(`-control NAME`, the media control service to tell, default Menu's;
+`-identity TEXT`; `-status S`; `-old YES`, a player without
+`subscribeWatcher:`).
 stdout: `ready`, `command METHOD`, `subscribed NAME`, `told NAME`; stdin:
 `status S`, `quit`.
 

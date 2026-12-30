@@ -21,23 +21,24 @@ NSDictionary *MBMediaCurrentPlayer(NSArray *players, NSString *picked);
 NSString *MBMediaPlayersText(NSArray *players);
 
 /* The media hub (Module "Media"): every player of the session, the MPRIS
- * ones and the native one over Distributed Objects, in one list (players
- * as GSMediaControl.h describes them, the native one last), and
- * GSMediaControl served under its name for programs, whether a status
- * item shows (Q337).  The list is kept on the main thread and handed to
- * the DO thread as an immutable value; it changes, and the change is
- * posted, only when something a user sees differs (Q361).  The native
- * player is asked on the DO thread, never on the main one (Q355, Q358):
- * once at start, when a program asks for a refresh (Player does when it
- * starts) and when the player pushes a change to the subscription it gets
- * by name (Q357); it is gone when its connection dies or a call fails, so
- * nothing polls (Q356). */
+ * ones and the native ones over Distributed Objects, in one list (players
+ * as GSMediaControl.h describes them, the native ones last, in the order
+ * they announced themselves), and GSMediaControl served under its name for
+ * programs, whether a status item shows (Q337).  Menu knows no player by
+ * name: a native player tells it the name it serves under (-addPlayer:,
+ * GSMediaPlayer2Server does), and Menu asks the ones that run to do so
+ * again when it starts (GSMediaControlDidStartNotification).  The list is
+ * kept on the main thread and handed to the DO thread as an immutable
+ * value; it changes, and the change is posted, only when something a user
+ * sees differs (Q361).  Native players are asked on the DO thread, never on
+ * the main one (Q355, Q358): when one announces itself, when a program asks
+ * for a refresh and when a player pushes a change to the subscription it
+ * gets by name (Q357); one is gone when its connection dies or a call
+ * fails, so nothing polls (Q356). */
 @interface MBMediaHub : NSObject <GSMediaControl>
 
-/* mpris may be nil (no session bus); name: the native player's
-   (GSMediaPlayer2PlayerServiceName, the tests use their own). */
-- (instancetype)initWithMPRIS:(MBMPRIS *)mpris thread:(MBDOThread *)thread
-                   nativeName:(NSString *)name;
+/* mpris may be nil (no session bus). */
+- (instancetype)initWithMPRIS:(MBMPRIS *)mpris thread:(MBDOThread *)thread;
 
 /* The main run loop modes the hub's main-thread work runs in (default:
    the default mode); set before start. */

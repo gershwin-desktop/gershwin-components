@@ -224,9 +224,19 @@ static BOOL StatusIs(NSString *status, NSString *want)
     return [player mediaRemotePlaybackStatus];
 }
 
+/* The name of the program serving it, so every program that uses this
+   class is told apart in the menu bar. */
 - (bycopy NSString *)identity
 {
-    return @"Player";
+    NSDictionary *info = [[NSBundle mainBundle] infoDictionary];
+    for (NSString *key in [NSArray arrayWithObjects:@"CFBundleDisplayName", @"ApplicationName",
+                                                    @"CFBundleName", nil]) {
+        NSString *name = [info objectForKey:key];
+        if ([name isKindOfClass:[NSString class]] && [name length] > 0) {
+            return name;
+        }
+    }
+    return [[NSProcessInfo processInfo] processName];
 }
 
 #pragma mark - GSMediaPlayer2: pausing for one client

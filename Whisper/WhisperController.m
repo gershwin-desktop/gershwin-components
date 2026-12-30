@@ -1136,19 +1136,21 @@ static const unsigned long long modelMinSizes[] = {
     [self fireUserEvent:WDEventUserToggle];
 }
 
-/* Ask Player to fall silent for us before the microphone opens, and
-   remember that it did, so -resumePlayerIfPaused can tell our pause apart
-   from one the user asked for in Player directly.  A Player that is not
-   running, is busy or is already paused does not pause; recording goes
-   ahead either way. */
+/* Ask the players that play (Player, SoundLibrary, any that told Menu
+   its name) to fall silent for us before the microphone opens, and
+   remember that one did, so -resumePlayerIfPaused can tell our pause apart
+   from one the user asked for in the player directly.  A player that is
+   not running, is busy or is already paused does not pause; recording
+   goes ahead either way. */
 - (void)pausePlayerForRecording
 {
     playerPausedForRecording = [GSMediaPlayer2Client pausePlayer];
 }
 
-/* Undo -pausePlayerForRecording: Player plays again if it can.  A pause
-   the user took themselves, or one Player already dropped because it moved
-   on, is not ours to give back, and the Player side says so. */
+/* Undo -pausePlayerForRecording: the players we paused play again if
+   they can.  A pause the user took themselves, or one a player already
+   dropped because it moved on, is not ours to give back, and the player
+   says so. */
 - (void)resumePlayerIfPaused
 {
     if (!playerPausedForRecording)

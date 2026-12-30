@@ -317,7 +317,8 @@ int main(void)
 
         PASS_EQUAL([r playbackStatus], @"Playing",
                    "playbackStatus passes on what plays");
-        PASS_EQUAL([r identity], @"Player", "identity names the player");
+        PASS_EQUAL([r identity], [[NSProcessInfo processInfo] processName],
+                   "identity names the program, here the test without a bundle name");
         [f setStatus:GSMediaPlayer2Stopped];
         PASS_EQUAL([r playbackStatus], @"Stopped",
                    "playbackStatus follows the player");

@@ -267,8 +267,7 @@ static const NSTimeInterval MBQuietMemoryDelay = 3.0;
     /* The media hub: MPRIS on the D-Bus connection, the native
        player and the media control service on the DO thread. */
     MBMPRIS *mpris = self.dbus != nil ? [[MBMPRIS alloc] initWithBus:self.dbus] : nil;
-    self.mediaHub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:self.doThread
-                                           nativeName:GSMediaPlayer2PlayerServiceName];
+    self.mediaHub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:self.doThread];
     self.mediaHub.runLoopModes = MBRunLoopModes();
     [self.mediaHub startServing:GSMediaControlServiceName];
     MBMediaHub *hub = self.mediaHub;

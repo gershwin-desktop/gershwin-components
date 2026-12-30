@@ -39,7 +39,7 @@
     SLPreferencesWindow *_preferences;
     SLComingUpWindow *_comingUp;
     PlayerMediaRemote *_mediaRemote;
-    NSConnection *_mediaRemoteConnection;
+    GSMediaPlayer2Server *_mediaRemoteServer;
     NSArray *_pendingFiles;
     NSMenu *_chaptersMenu;
     BOOL _launched;
@@ -519,7 +519,7 @@ static const NSUInteger kMovedFileScanDepth = 8;
     [_loudness stop];
     [_playback stop];
     [_store pruneArtwork];
-    [_mediaRemoteConnection invalidate];
+    [_mediaRemoteServer stop];
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender
@@ -996,24 +996,15 @@ static BOOL fileExists(NSString *path)
 #pragma mark - Media remote
 
 // Serve the session's media remote (the menu bar's playback control, and
-// programs that need silence for a moment) unless another player has it
+// programs that need silence for a moment) under a name of its own, so it
+// runs beside Player and any other player
 - (void)serveMediaRemote
 {
     _mediaRemote = [[PlayerMediaRemote alloc] initWithPlayer:self];
-    NSConnection *conn = [[NSConnection alloc] init];
-    [conn setRootObject:_mediaRemote];
-    @try {
-        if ([conn registerName:GSMediaPlayer2PlayerServiceName]) {
-            [conn addRequestMode:NSModalPanelRunLoopMode];
-            [conn addRequestMode:NSEventTrackingRunLoopMode];
-            _mediaRemoteConnection = conn;
-        } else {
-            NSLog(@"SoundLibrary: %@ is taken, the remote control is off",
-                  GSMediaPlayer2PlayerServiceName);
-            _mediaRemote = nil;
-        }
-    } @catch (NSException *e) {
-        NSLog(@"SoundLibrary: cannot register %@: %@", GSMediaPlayer2PlayerServiceName, e);
+    _mediaRemoteServer = [[GSMediaPlayer2Server alloc] initWithPlayer:_mediaRemote];
+    if (![_mediaRemoteServer start]) {
+        NSLog(@"SoundLibrary: cannot register the media remote, remote control is off");
+        _mediaRemoteServer = nil;
         _mediaRemote = nil;
     }
 }

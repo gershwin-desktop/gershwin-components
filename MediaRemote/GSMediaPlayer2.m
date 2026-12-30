@@ -5,6 +5,7 @@
  */
 
 #import "GSMediaPlayer2.h"
+#import "GSMediaControl.h"
 
 #include <unistd.h>
 
@@ -13,10 +14,118 @@
 // doing (Whisper's dictation service blocks on this call).
 static const NSTimeInterval kRequestTimeout = 3.0;
 
-// The one proxy kept for Player, so the connection to it is built once.
-// A player that died in the meantime is found again after +forgetPlayer,
-// which the retry below does.
-static id<GSMediaPlayer2> cachedPlayerProxy = nil;
+// The players this process paused, by name, until +resumePlayer.
+static NSMutableArray *pausedServices = nil;
+
+@implementation GSMediaPlayer2Server
+
++ (NSString *)serviceNameForThisProcess
+{
+    return [NSString stringWithFormat:@"%@%@.%d", GSMediaPlayer2ServicePrefix,
+            [[NSProcessInfo processInfo] processName], (int)getpid()];
+}
+
+- (id)initWithPlayer:(id<GSMediaPlayer2>)aPlayer
+{
+    if ((self = [super init]) != nil) {
+        player = aPlayer;
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [self stop];
+    [controlName release];
+    [super dealloc];
+}
+
+- (void)setControlServiceName:(NSString *)name
+{
+    [controlName autorelease];
+    controlName = [name copy];
+}
+
+- (NSString *)serviceName
+{
+    return serviceName;
+}
+
+- (BOOL)start
+{
+    if (connection != nil) {
+        return YES;
+    }
+    NSString *name = [[self class] serviceNameForThisProcess];
+    NSConnection *served = [[NSConnection alloc] init];
+    [served setRootObject:player];
+    BOOL registered = NO;
+    @try {
+        registered = [served registerName:name];
+    } @catch (NSException *e) {
+        NSLog(@"GSMediaPlayer2: cannot register %@: %@", name, e);
+    }
+    if (!registered) {
+        [served invalidate];
+        [served release];
+        return NO;
+    }
+    /* Also while an alert or a menu is open, so neither stalls Menu or a
+       client that asked for silence.  NSRunLoopCommonModes would not do
+       it: GNUstep runs no loop in that mode.  The modes by their values
+       (NSModalPanelRunLoopMode, NSEventTrackingRunLoopMode), so a player
+       without AppKit can use this too. */
+    [served addRequestMode:@"NSModalPanelRunLoopMode"];
+    [served addRequestMode:@"NSEventTrackingRunLoopMode"];
+    connection = served;
+    serviceName = [name copy];
+    [[NSDistributedNotificationCenter defaultCenter] addObserver:self
+                                                        selector:@selector(controlDidStart:)
+                                                            name:GSMediaControlDidStartNotification
+                                                          object:nil];
+    [self announce];
+    return YES;
+}
+
+- (void)stop
+{
+    if (connection == nil) {
+        return;
+    }
+    [[NSDistributedNotificationCenter defaultCenter] removeObserver:self];
+    @try {
+        [connection registerName:nil];
+    } @catch (NSException *e) {
+    }
+    [connection invalidate];
+    [connection release];
+    connection = nil;
+    [serviceName release];
+    serviceName = nil;
+}
+
+- (void)controlDidStart:(NSNotification *)note
+{
+    [self announce];
+}
+
+- (void)announce
+{
+    if (serviceName == nil) {
+        return;
+    }
+    @try {
+        id<GSMediaControl> control = GSMediaControlProxyNamed(controlName ?: GSMediaControlServiceName);
+        if ([(id)control respondsToSelector:@selector(addPlayer:)]) {
+            [control addPlayer:serviceName];
+        }
+    } @catch (NSException *e) {
+        /* Menu is not running or went away; it asks again when it
+           starts (GSMediaControlDidStartNotification). */
+    }
+}
+
+@end
 
 @implementation GSMediaPlayer2Client
 
@@ -55,62 +164,63 @@ static id<GSMediaPlayer2> cachedPlayerProxy = nil;
     }
 }
 
-+ (id<GSMediaPlayer2>)playerProxy
++ (NSArray *)playerServiceNames
 {
-    if (cachedPlayerProxy == nil) {
-        cachedPlayerProxy =
-            [[self proxyForService:GSMediaPlayer2PlayerServiceName] retain];
-    }
-    return cachedPlayerProxy;
-}
-
-+ (void)forgetPlayer
-{
-    [cachedPlayerProxy release];
-    cachedPlayerProxy = nil;
-}
-
-// Runs one question against Player, looking Player up once more when the
-// answer never came because the player went away in between.
-+ (BOOL)askPlayer:(BOOL (^)(id<GSMediaPlayer2> remote))question
-{
-    id<GSMediaPlayer2> remote = [self playerProxy];
-    if (remote == nil) {
-        return NO;
-    }
+    NSMutableArray *names = [NSMutableArray array];
+    NSArray *players = nil;
     @try {
-        return question(remote);
+        players = GSMediaControlPlayers(GSMediaControlProxy());
     } @catch (NSException *e) {
-        NSLog(@"GSMediaPlayer2: %@ - looking Player up again", e);
-        [self forgetPlayer];
+        return names;
     }
-    remote = [self playerProxy];
-    if (remote == nil) {
-        return NO;
+    for (NSDictionary *each in players) {
+        NSString *identifier = [each objectForKey:@"identifier"];
+        if ([[each objectForKey:@"native"] boolValue] && [identifier isKindOfClass:[NSString class]]
+            && [identifier hasPrefix:GSMediaPlayer2ServicePrefix]) {
+            [names addObject:identifier];
+        }
     }
-    @try {
-        return question(remote);
-    } @catch (NSException *e) {
-        NSLog(@"GSMediaPlayer2: %@", e);
-        [self forgetPlayer];
-        return NO;
-    }
+    return names;
 }
 
 + (BOOL)pausePlayer
 {
     NSString *token = [self clientToken];
-    return [self askPlayer:^BOOL(id<GSMediaPlayer2> remote) {
-        return [remote pauseForClient:token];
-    }];
+    if (pausedServices == nil) {
+        pausedServices = [[NSMutableArray alloc] init];
+    }
+    for (NSString *name in [self playerServiceNames]) {
+        if ([pausedServices containsObject:name]) {
+            continue;
+        }
+        @try {
+            id<GSMediaPlayer2> remote = [self proxyForService:name];
+            if (remote != nil && [remote pauseForClient:token]) {
+                [pausedServices addObject:name];
+            }
+        } @catch (NSException *e) {
+            NSLog(@"GSMediaPlayer2: %@ did not answer: %@", name, e);
+        }
+    }
+    return [pausedServices count] > 0;
 }
 
 + (BOOL)resumePlayer
 {
     NSString *token = [self clientToken];
-    return [self askPlayer:^BOOL(id<GSMediaPlayer2> remote) {
-        return [remote resumeForClient:token];
-    }];
+    BOOL resumed = NO;
+    for (NSString *name in pausedServices) {
+        @try {
+            id<GSMediaPlayer2> remote = [self proxyForService:name];
+            if (remote != nil && [remote resumeForClient:token]) {
+                resumed = YES;
+            }
+        } @catch (NSException *e) {
+            NSLog(@"GSMediaPlayer2: %@ did not answer: %@", name, e);
+        }
+    }
+    [pausedServices removeAllObjects];
+    return resumed;
 }
 
 @end

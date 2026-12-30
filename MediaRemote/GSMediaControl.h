@@ -29,8 +29,8 @@
  * Menu.app is the one that serves this, and it is the one extra in the menu
  * bar that shows what plays.  The extra is the only part that needs a bus:
  * where libdbus is missing, the extra is not built, and this interface keeps
- * answering - it simply reports that no player is running, and that the
- * native Gershwin player, if any, is the one it steers.
+ * answering - it simply reports no MPRIS player, and steers the native
+ * Gershwin players that told it their names.
  *
  * This header is all a client needs: it declares the interface, the name
  * Menu registers it under and GSMediaControlProxy(), which looks that name
@@ -59,6 +59,13 @@
  * never changes.
  */
 #define GSMediaControlServiceName @"io.github.gershwin-desktop.MediaControl"
+
+/**
+ * The distributed notification Menu posts once it serves this interface,
+ * so the native players that run already tell it their names again
+ * (GSMediaPlayer2Server does).
+ */
+#define GSMediaControlDidStartNotification @"io.github.gershwin-desktop.MediaControl.DidStart"
 
 /**
  * The interface Menu.app serves.  The proxy carries this protocol, so both
@@ -143,6 +150,17 @@
  */
 - (void)refresh;
 
+@optional
+
+/**
+ * A native player says it runs, under the name it registered its
+ * GSMediaPlayer2 interface under (GSMediaPlayer2ServicePrefix and its own
+ * part).  Menu adds it to its players and drops it when its connection
+ * dies.  Saying it again changes nothing.  GSMediaPlayer2Server sends this;
+ * optional, so a player asks with -respondsToSelector: first.
+ */
+- (oneway void)addPlayer:(bycopy NSString *)serviceName;
+
 @end
 
 /**
@@ -154,9 +172,9 @@
  * restarted at any time, and a cached proxy to a program that is gone would
  * keep answering NO forever.
  */
-static inline id<GSMediaControl> GSMediaControlProxy(void)
+static inline id<GSMediaControl> GSMediaControlProxyNamed(NSString *name)
 {
-    NSDistantObject *proxy = [NSConnection rootProxyForConnectionWithRegisteredName:GSMediaControlServiceName
+    NSDistantObject *proxy = [NSConnection rootProxyForConnectionWithRegisteredName:name
                                                                               host:nil];
     if (proxy == nil) {
         return nil;   // Menu.app is not running
@@ -166,6 +184,11 @@ static inline id<GSMediaControl> GSMediaControlProxy(void)
     [connection setRequestTimeout:2.0];
     [connection setReplyTimeout:2.0];
     return (id<GSMediaControl>)proxy;
+}
+
+static inline id<GSMediaControl> GSMediaControlProxy(void)
+{
+    return GSMediaControlProxyNamed(GSMediaControlServiceName);
 }
 
 /**

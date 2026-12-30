@@ -34,8 +34,8 @@
 
 /**
  * The server side of the Gershwin media remote: Player's implementation
- * of GSMediaPlayer2, registered under GSMediaPlayer2PlayerServiceName
- * (see MediaRemote/PROTOCOL.md).
+ * of GSMediaPlayer2, which SoundLibrary uses too; a GSMediaPlayer2Server
+ * serves it (see MediaRemote/PROTOCOL.md).
  *
  * Requests arrive on the run loop the connection was registered on - the
  * main thread - so these methods talk to the player directly.

@@ -12,10 +12,10 @@ not need: a *pause with an owner*, for the client that must silence the
 player for a while - Whisper, while its microphone is open.
 
     MediaRemote/GSMediaPlayer2.h    the interface and the client
-    MediaRemote/GSMediaPlayer2.m    the client and the service name
+    MediaRemote/GSMediaPlayer2.m    the server, which any player uses, and the client
     MediaRemote/GSMediaControl.h    what Menu serves, for programs with no bus
     Player/PlayerMediaRemote.m      Player's server side
-    Menu/MediaHub.m                 Menu's side of both
+    Menu/Sources/Media/MBMediaHub.m Menu's side of both
     MediaRemote/PROTOCOL.md         this file
 
 ## The two directions
@@ -35,14 +35,14 @@ wherever it is written.
 
 | | MPRIS2 | GSMediaPlayer2 | GSMediaControl |
 | --- | --- | --- | --- |
-| **served by** | VLC, mpv, ... | Player | Menu |
+| **served by** | VLC, mpv, ... | Player, SoundLibrary, any program with GSMediaPlayer2Server | Menu |
 | **transport** | over D-Bus | over DO | over DO |
 | **client** | any D-Bus program | Whisper | any program |
 | **can say what plays** | yes | no | yes, from either side |
 
 A native Gershwin player has no MPRIS metadata and no D-Bus, so
 `GSMediaControl` is where the two halves meet: `MediaHub` in Menu keeps the
-MPRIS players and the native one in a single list, shows the first playing
+MPRIS players and the native ones in a single list, shows the first playing
 one, and sends each command to whichever kind it is.
 
 ## Using GSMediaControl
@@ -92,39 +92,45 @@ binary.
 #import "GSMediaPlayer2.h"
 
 if ([GSMediaPlayer2Client pausePlayer]) {
-    /* Player is silent; go ahead */
+    /* the players are silent; go ahead */
 }
 /* Later, when done - and always before quitting: */
 [GSMediaPlayer2Client resumePlayer];
 ```
 
-`GSMediaPlayer2Client` wraps a lookup of
-`GSMediaPlayer2PlayerServiceName`, sets `@protocol GSMediaPlayer2` on
-the proxy, sends one message and drops the proxy again.  Every call
-takes at most 3 seconds; a player that does not answer counts as
-absent, so a client never blocks on a player that is not there.
+`GSMediaPlayer2Client` asks Menu for the native players it knows
+(`+playerServiceNames`), pauses every one that plays and gives back
+exactly the pauses it took.  Every call takes at most 3 seconds; a
+player that does not answer counts as absent, so a client never blocks
+on a player that is not there.  Without Menu there is no list of
+players, and nothing is paused.
 
 ## Serving (player)
 
+Any program that plays media can be steered from the menu bar.  It
+implements `GSMediaPlayer2` on one object and hands that to a
+`GSMediaPlayer2Server`:
+
 ```objc
-mediaRemote = [[PlayerMediaRemote alloc] initWithPlayer:self];
-mediaRemoteConnection = [[NSConnection alloc] init];
-[mediaRemoteConnection setRootObject:mediaRemote];
-[mediaRemoteConnection registerName:GSMediaPlayer2PlayerServiceName];
-NSPort *receivePort = [mediaRemoteConnection receivePort];
-[[NSRunLoop currentRunLoop] addPort:receivePort forMode:NSRunLoopCommonModes];
+server = [[GSMediaPlayer2Server alloc] initWithPlayer:remote];
+[server start];
 ```
 
-Requests are served on the run loop that registered the connection, so
-the server may talk to the player's own objects directly.  Adding the
-receive port to the common modes answers requests even while a panel is
-up; a client that still times out treats the player as absent.
+The server registers the object under a name of its own,
+`io.github.gershwin-desktop.MediaPlayer2.<program>.<pid>`, so any number
+of players run side by side, and tells Menu that name with
+`GSMediaControl`'s `-addPlayer:`.  When Menu starts later, or again, it
+posts the distributed notification `GSMediaControlDidStartNotification`
+and every server tells it once more.  Menu knows no player by name and
+drops one when its connection dies.
 
-One registered name per player: several players may run, each under
-its own name of its own choosing.  This document and
-`GSMediaPlayer2PlayerServiceName` cover the one Player registers.  Menu
-looks that name up to steer Player from the menu bar; see the two
-directions above.
+Requests are served on the run loop that called `-start`, also while a
+panel or a menu is open there, so the server may talk to the player's own
+objects directly; a client that still times out treats the player as
+absent.  `-stop` (or releasing the server) ends it.
+
+Player and SoundLibrary serve `Player/PlayerMediaRemote`, which keeps the
+pause bookkeeping and names the program as its `-identity`.
 
 ## Interface
 
@@ -144,7 +150,7 @@ directions above.
 | method | answers |
 | --- | --- |
 | `-playbackStatus` | `GSMediaPlayer2Playing`, `GSMediaPlayer2Paused` or `GSMediaPlayer2Stopped` (spelled strings, bycopy) |
-| `-identity` | A short stable name for this player, `@"Player"` |
+| `-identity` | A short stable name for this player, the program's name, e.g. `@"Player"` |
 
 ### Pausing for one client
 
@@ -186,6 +192,7 @@ command.
 | `-playersPropertyList` | the list of players as a property list in a string: one dictionary per player, with `identifier`, `identity`, `playbackStatus`, `title`, `artist`, `native`. Read it with `GSMediaControlPlayers()`, which is what a program should call |
 | `-usePlayer:` | `YES` when that player is running, and it is steered from now on |
 | `-refresh` | nothing; the request is queued |
+| `-addPlayer:` | nothing; a native player says it runs under that name (`GSMediaPlayer2Server` sends it) |
 
 The player the transport methods act on is the one the user picked, or else
 the first one playing, or else the first one running.  A player that is
@@ -214,6 +221,6 @@ A client that got `NO` owes nothing: the player is not silent for it,
 and it must not assume the player is playing either - only that it is
 not this client's pause to give back.
 
-Whisper pauses Player before the microphone opens and resumes it when
-the recording is over or when Whisper quits, so Player is never audible
-while Whisper listens, and never left silent by Whisper either.
+Whisper pauses the native players before the microphone opens and
+resumes them when the recording is over or when Whisper quits, so none is
+audible while Whisper listens, and none is left silent by Whisper either.

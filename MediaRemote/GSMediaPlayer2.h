@@ -36,14 +36,12 @@
 #define GSMediaPlayer2Paused  @"Paused"
 #define GSMediaPlayer2Stopped @"Stopped"
 
-/// The name Player registers its interface under.  Another player
-/// registers its own name the same way, as MPRIS players register
-/// org.mpris.MediaPlayer2.<identity>.
-///
-/// A macro for the reason the states above are: Menu looks this name up to
-/// steer Player, and it does not link the client below.  The name is the
-/// wire name of the service and never changes.
-#define GSMediaPlayer2PlayerServiceName @"io.github.gershwin-desktop.MediaPlayer2.Player"
+/// What the name a player registers its interface under begins with.  Each
+/// player has a name of its own (GSMediaPlayer2Server picks it), as MPRIS
+/// players register org.mpris.MediaPlayer2.<name>, so any number of them
+/// can run, and each tells Menu its name (GSMediaControl's -addPlayer:).
+/// Nobody looks a player up by a name known in advance.
+#define GSMediaPlayer2ServicePrefix @"io.github.gershwin-desktop.MediaPlayer2."
 
 /**
  * The remote interface itself.  The server class declares conformance
@@ -157,8 +155,50 @@
 @end
 
 /**
- * The client side: looks the player up over Distributed Objects and
- * pairs -pauseForClient: with -resumeForClient: for this process.
+ * The server side, for any program that plays media: serves a
+ * GSMediaPlayer2 object under a name of its own and tells Menu about it, so
+ * the menu bar steers it, and tells Menu again whenever Menu starts.  A
+ * program needs nothing else:
+ *
+ *     server = [[GSMediaPlayer2Server alloc] initWithPlayer:remote];
+ *     [server start];
+ *
+ * Requests arrive on the run loop that called -start, also while a panel
+ * or a menu is open there.
+ */
+@interface GSMediaPlayer2Server : NSObject
+{
+    id<GSMediaPlayer2> player;  // not retained: the program owns it
+    NSConnection *connection;   // retained while serving
+    NSString *serviceName;      // retained
+    NSString *controlName;      // retained, nil for Menu's
+}
+
+/// The name this process serves under: the prefix, the program's name and
+/// its process id, so two players, or two copies of one, never collide.
++ (NSString *)serviceNameForThisProcess;
+
+- (id)initWithPlayer:(id<GSMediaPlayer2>)aPlayer;
+/// Registers the player and tells Menu.  NO when the name could not be
+/// registered (no name server).
+- (BOOL)start;
+/// Stops serving and forgets Menu; Menu drops the player as its
+/// connection goes.
+- (void)stop;
+/// The name it serves under, nil before -start.
+- (NSString *)serviceName;
+/// Tells Menu about the player now (done by -start and whenever Menu
+/// starts).
+- (void)announce;
+/// The name of the media control service it tells, nil (the default) for
+/// Menu's, GSMediaControlServiceName; the tests use one of their own.
+- (void)setControlServiceName:(NSString *)name;
+
+@end
+
+/**
+ * The client side: finds the players Menu knows over Distributed Objects
+ * and pairs -pauseForClient: with -resumeForClient: for this process.
  */
 @interface GSMediaPlayer2Client : NSObject
 {
@@ -169,24 +209,22 @@
 + (NSString *)clientToken;
 
 /// A proxy for the player registered under `name`, or nil when no such
-/// player runs.  The proxy carries this protocol and short timeouts, and
-/// a call on it that fails because the player went away is retried once
-/// against a fresh lookup by +pausePlayer and +resumePlayer.
+/// player runs.  The proxy carries this protocol and short timeouts.
 + (id<GSMediaPlayer2>)proxyForService:(NSString *)name;
 
-/// Player's proxy, or nil when Player does not run.  Kept until
-/// +forgetPlayer, so a player that quits and starts again is found again.
-+ (id<GSMediaPlayer2>)playerProxy;
-+ (void)forgetPlayer;
+/// The names of the native players Menu knows, in its order; empty when
+/// Menu does not run.
++ (NSArray *)playerServiceNames;
 
-/// Asks Player to fall silent for this process.  YES means Player is
-/// silent because of this call, which obliges the caller to send
-/// +resumePlayer as soon as it needs the sound back - including when it
-/// quits.  NO means there was nothing to give back later.
+/// Asks every native player that plays to fall silent for this process.
+/// YES means at least one is silent because of this call, which obliges
+/// the caller to send +resumePlayer as soon as it needs the sound back -
+/// including when it quits.  NO means there was nothing to give back
+/// later.
 + (BOOL)pausePlayer;
 
-/// Gives back the pause +pausePlayer took.  YES when the pause was held
-/// by this process and released.
+/// Gives back the pauses +pausePlayer took.  YES when at least one was
+/// held by this process and released.
 + (BOOL)resumePlayer;
 
 @end

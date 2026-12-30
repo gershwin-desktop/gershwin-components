@@ -10,9 +10,11 @@
    the hub, one that starts later, odd values, invalidated properties,
    refused commands and names Q345, a player that quits, a picked player
    forgotten, no change no notification Q361, a lost bus Q350) and over
-   Distributed Objects against Tests/Clients/native-player (found on a
-   refresh, subscribed by name Q357, commands, pushed changes without a
-   poll Q356, gone when it quits, a player without subscribeWatcher:),
+   Distributed Objects against Tests/Clients/native-player, which serves
+   with GSMediaPlayer2Server (found when it announces itself, names of
+   other protocols refused, subscribed by name Q357, commands, pushed
+   changes without a poll Q356, two players at once, gone when it quits, a
+   player without subscribeWatcher:, a player that runs before the hub),
    and GSMediaControl as a program sees it (the media status item on the
    hub is t_MediaStatusItem's).
    Every name carries the test's pid, so nothing of a running Menu is
@@ -61,6 +63,14 @@
 @end
 
 static NSString *ClientsDir;
+
+/* The name a native-player serves under (GSMediaPlayer2Server's, with its
+   process id). */
+static NSString *NativeName(Client *client)
+{
+    return [NSString stringWithFormat:@"%@native-player.%d", GSMediaPlayer2ServicePrefix,
+            [client.task processIdentifier]];
+}
 static int Notifications;
 
 @interface Counter : NSObject
@@ -218,7 +228,6 @@ int main(int argc, char **argv)
         [pool release];
         return 0;
     }
-    NSString *nativeName = [NSString stringWithFormat:@"t_MediaHub.Player.%d", (int)getpid()];
     NSString *controlName = [NSString stringWithFormat:@"t_MediaHub.Control.%d", (int)getpid()];
     Counter *counter = [[Counter new] autorelease];
     [[NSNotificationCenter defaultCenter] addObserver:counter selector:@selector(changed:)
@@ -232,7 +241,7 @@ int main(int argc, char **argv)
     [dbus start];
     MBMPRIS *mpris = [[[MBMPRIS alloc] initWithBus:dbus] autorelease];
     MBDOThread *thread = [[MBDOThread alloc] init];
-    MBMediaHub *hub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:thread nativeName:nativeName];
+    MBMediaHub *hub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:thread];
     [hub startServing:controlName];
     NSString *firstName = @"org.mpris.MediaPlayer2.first";
 
@@ -296,12 +305,12 @@ int main(int argc, char **argv)
         PASS(![hub send:@"Play"] && hub.current == nil, "and nothing to send to");
     END_SET("MPRIS players")
 
-    START_SET("the native player")
-        Client *native = Start(@"native-player", @[ @"-serviceName", nativeName, @"-identity",
+    START_SET("native players")
+        Client *native = Start(@"native-player", @[ @"-control", controlName, @"-identity",
                                                     @"Native Stand-in", @"-status", @"Paused" ]);
-        /* As Player asks when it starts. */
-        [hub refresh];
-        PASS(Wait(^BOOL { return Player(hub, nativeName) != nil; }, 5), "found on a refresh");
+        NSString *nativeName = NativeName(native);
+        PASS(Wait(^BOOL { return Player(hub, nativeName) != nil; }, 5),
+             "a native player that announces itself is found: %s", [nativeName UTF8String]);
         PASS(([Player(hub, nativeName) isEqual:@{ @"identifier": nativeName,
                                                  @"identity": @"Native Stand-in",
                                                  @"playbackStatus": @"Paused", @"title": @"",
@@ -334,27 +343,63 @@ int main(int argc, char **argv)
         PASS(Wait(^BOOL { return [native said:@"command next"]; }, 5), "reaches the player");
         PASS(![control usePlayer:@"nobody"], "an unknown player cannot be picked over DO");
 
+        [control addPlayer:@"org.example.NotAPlayer"];
+        [control addPlayer:GSMediaPlayer2ServicePrefix];
+        Wait(^BOOL { return NO; }, 0.5);
+        PASS([hub.playerList count] == 1, "only names of the native protocol are taken");
+
+        Client *second = Start(@"native-player", @[ @"-control", controlName, @"-identity",
+                                                    @"Second Stand-in", @"-status", @"Playing" ]);
+        NSString *secondName = NativeName(second);
+        PASS(Wait(^BOOL { return Player(hub, secondName) != nil; }, 5),
+             "a second native player runs beside the first");
+        PASS(([[hub.playerList valueForKey:@"identifier"] isEqual:@[ nativeName, secondName ]]),
+             "in the order they announced themselves");
+        PASS([hub.current[@"identifier"] isEqual:secondName], "the playing one is current");
+        [hub pause];
+        PASS(Wait(^BOOL { return [second said:@"command pause"]; }, 5), "and gets the commands");
+        PASS([hub usePlayer:nativeName] && [hub previous]
+             && Wait(^BOOL { return [native said:@"command previous"]; }, 5),
+             "the other one can be picked and steered");
+        PASS(![second said:@"command previous"], "and only it");
+
         PASS([MediaHub sharedHub] == hub, "the media status item finds the hub");
         MediaPlayerEntry *entry = [hub currentPlayer];
         PASS([entry.identity isEqual:@"Native Stand-in"] && entry.native
-             && [[hub knownPlayers] count] == 1,
+             && [[hub knownPlayers] count] == 2,
              "with its players as entries");
 
-        Stop(native);
-        PASS(Wait(^BOOL { return Player(hub, nativeName) == nil; }, 5),
+        Stop(second);
+        PASS(Wait(^BOOL { return Player(hub, secondName) == nil; }, 5),
              "a native player that quits is gone (its connection died)");
+        PASS(Player(hub, nativeName) != nil, "the other one stays");
+        Stop(native);
+        PASS(Wait(^BOOL { return Player(hub, nativeName) == nil; }, 5), "and goes when it quits");
 
-        Client *old = Start(@"native-player", @[ @"-serviceName", nativeName, @"-old", @"YES" ]);
-        [hub refresh];
-        PASS(Wait(^BOOL { return Player(hub, nativeName) != nil; }, 5),
+        Client *old = Start(@"native-player", @[ @"-control", controlName, @"-old", @"YES" ]);
+        NSString *oldName = NativeName(old);
+        PASS(Wait(^BOOL { return Player(hub, oldName) != nil; }, 5),
              "a player without subscribeWatcher: is found");
         PASS([hub stop], "and steered");
         PASS(Wait(^BOOL { return [old said:@"command stop"]; }, 5), "without raising");
         PASS(![old said:[@"subscribed " stringByAppendingString:controlName]],
              "and is not asked to subscribe");
         Stop(old);
-        PASS(Wait(^BOOL { return Player(hub, nativeName) == nil; }, 5), "gone again");
-    END_SET("the native player")
+        PASS(Wait(^BOOL { return Player(hub, oldName) == nil; }, 5), "gone again");
+    END_SET("native players")
+
+    START_SET("a player that runs before Menu")
+        NSString *laterName = [NSString stringWithFormat:@"t_MediaHub.Later.%d", (int)getpid()];
+        Client *early = Start(@"native-player", @[ @"-control", laterName, @"-identity", @"Early" ]);
+        NSString *earlyName = NativeName(early);
+        MBDOThread *laterThread = [[MBDOThread alloc] init];
+        MBMediaHub *later = [[MBMediaHub alloc] initWithMPRIS:nil thread:laterThread];
+        [later startServing:laterName];
+        PASS(Wait(^BOOL { return Player(later, earlyName) != nil; }, 5),
+             "tells a hub that starts later its name (GSMediaControlDidStartNotification)");
+        Stop(early);
+        PASS(Wait(^BOOL { return Player(later, earlyName) == nil; }, 5), "and is gone when it quits");
+    END_SET("a player that runs before Menu")
 
     START_SET("a lost bus")
         Client *last = Start(@"mpris-client", @[ @"--name", @"last" ]);

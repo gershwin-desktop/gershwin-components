@@ -172,7 +172,7 @@
     // Remote control for other programs in this session (GSMediaPlayer2,
     // MediaRemote/PROTOCOL.md): Whisper pauses us while its mic is open
     PlayerMediaRemote *mediaRemote;
-    NSConnection *mediaRemoteConnection;
+    GSMediaPlayer2Server *mediaRemoteServer;
 }
 
 @property (nonatomic, readonly) NSWindow *mainWindow;

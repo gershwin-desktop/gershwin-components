@@ -181,8 +181,7 @@ int main(int argc, char **argv)
         item = [SBStatusBarItems([NSStatusBar systemStatusBar]) lastObject];
         MBMPRIS *mpris = [[[MBMPRIS alloc] initWithBus:dbus] autorelease];
         MBDOThread *thread = [[MBDOThread alloc] init];
-        hub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:thread
-            nativeName:[NSString stringWithFormat:@"t_MediaStatusItem.Player.%d", (int)getpid()]];
+        hub = [[MBMediaHub alloc] initWithMPRIS:mpris thread:thread];
         [hub startServing:[NSString stringWithFormat:@"t_MediaStatusItem.Control.%d", (int)getpid()]];
         PASS(media != nil && item != nil, "it finds the hub of the program, started after the item");
         PASS([item length] == 0 && [[item button] image] == nil && [item isVisible],

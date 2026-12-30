@@ -8,6 +8,7 @@
 #import "MBMPRIS.h"
 #import "MBDOThread.h"
 #import "GSMediaPlayer2.h"
+#import "GSMediaControl.h"
 #import <objc/message.h>
 
 NSString *const MediaHubChangedNotification = @"MediaHubChangedNotification";
@@ -60,29 +61,39 @@ NSString *MBMediaPlayersText(NSArray *players)
 
 static __weak MBMediaHub *MBSharedHub;
 
+/* A native player's connection, on the DO thread. */
+@interface MBNativeLink : NSObject
+@property (nonatomic, strong) NSConnection *connection;
+@property (nonatomic, strong) id proxy;
+@property (nonatomic) BOOL subscribed;
+@end
+
+@implementation MBNativeLink
+@end
+
 @implementation MBMediaHub
 {
     MBMPRIS *_mpris;
     MBDOThread *_thread;
-    NSString *_nativeName;
     NSString *_serviceName;
-    /* Main thread only. */
-    NSDictionary *_native;
+    /* Main thread only: the native players' entries by name, and their
+       names in the order they announced themselves. */
+    NSMutableDictionary *_natives;
+    NSMutableArray *_nativeOrder;
     NSString *_picked;
-    /* DO thread only. */
-    NSConnection *_nativeConnection;
-    id _nativeProxy;
-    BOOL _subscribed;
+    /* DO thread only: the native players announced and not gone. */
+    NSMutableDictionary *_links;
 }
 
 - (instancetype)initWithMPRIS:(MBMPRIS *)mpris thread:(MBDOThread *)thread
-                   nativeName:(NSString *)name
 {
     self = [super init];
     if (self) {
         _mpris = mpris;
         _thread = thread;
-        _nativeName = [name copy];
+        _natives = [NSMutableDictionary dictionary];
+        _nativeOrder = [NSMutableArray array];
+        _links = [NSMutableDictionary dictionary];
         _runLoopModes = @[ NSDefaultRunLoopMode ];
         _playerList = @[];
     }
@@ -98,8 +109,15 @@ static __weak MBMediaHub *MBSharedHub;
         [weakSelf rebuild];
     };
     [_mpris start];
-    [_thread serve:self name:serviceName registered:nil];
-    [self readNativeSoon];
+    /* The native players that run already say their names again once
+       the service answers (GSMediaControlDidStartNotification). */
+    [_thread serve:self name:serviceName registered:^{
+        [[NSDistributedNotificationCenter defaultCenter]
+            postNotificationName:GSMediaControlDidStartNotification
+                          object:nil
+                        userInfo:nil
+              deliverImmediately:YES];
+    }];
 }
 
 /* Main-thread work: at once on the main thread (the status item reads
@@ -122,8 +140,8 @@ static __weak MBMediaHub *MBSharedHub;
 - (void)rebuild
 {
     NSMutableArray *players = [NSMutableArray arrayWithArray:_mpris.players];
-    if (_native != nil) {
-        [players addObject:_native];
+    for (NSString *name in _nativeOrder) {
+        [players addObject:_natives[name]];
     }
     NSDictionary *current = MBMediaCurrentPlayer(players, _picked);
     /* A picked player that is gone is not waited for. */
@@ -146,12 +164,12 @@ static __weak MBMediaHub *MBSharedHub;
     if (player == nil || ![MBMPRISCommands() containsObject:command]) {
         return NO;
     }
+    NSString *name = player[@"identifier"];
     if ([player[@"native"] boolValue]) {
         [_thread perform:^{
-            [self tellNative:command];
+            [self tell:command native:name];
         }];
     } else {
-        NSString *name = player[@"identifier"];
         [self onMain:^{
             [self->_mpris send:command to:name];
         }];
@@ -159,93 +177,133 @@ static __weak MBMediaHub *MBSharedHub;
     return YES;
 }
 
-#pragma mark The native player, on the DO thread
+#pragma mark The native players, on the DO thread
 
-- (void)readNativeSoon
+- (void)readNativesSoon
 {
     [_thread perform:^{
-        [self readNative];
+        for (NSString *name in [self->_links allKeys]) {
+            [self readNative:name];
+        }
     }];
 }
 
-- (id)nativeProxy
+- (id)proxyForNative:(NSString *)name
 {
-    __weak MBMediaHub *weakSelf = self;
-    NSConnection *connection = [_thread connectionTo:_nativeName died:^{
-        [weakSelf nativeGone];
-    }];
-    if (connection != _nativeConnection) {
-        _nativeConnection = connection;
-        _nativeProxy = [connection rootProxy];
-        [_nativeProxy setProtocolForProxy:@protocol(GSMediaPlayer2)];
-        _subscribed = NO;
+    MBNativeLink *link = _links[name];
+    if (link == nil) {
+        return nil;
     }
-    return _nativeProxy;
+    __weak MBMediaHub *weakSelf = self;
+    NSConnection *connection = [_thread connectionTo:name died:^{
+        [weakSelf nativeGone:name];
+    }];
+    if (connection == nil) {
+        return nil;
+    }
+    if (connection != link.connection) {
+        link.connection = connection;
+        link.proxy = [connection rootProxy];
+        [link.proxy setProtocolForProxy:@protocol(GSMediaPlayer2)];
+        link.subscribed = NO;
+    }
+    return link.proxy;
 }
 
-- (void)nativeGone
+- (void)nativeGone:(NSString *)name
 {
-    [_thread dropConnectionTo:_nativeName];
-    _nativeConnection = nil;
-    _nativeProxy = nil;
-    [self takeNative:nil];
+    [_thread dropConnectionTo:name];
+    [_links removeObjectForKey:name];
+    [self take:nil native:name];
 }
 
-- (void)readNative
+- (void)readNative:(NSString *)name
 {
     NSDictionary *entry = nil;
     @try {
-        id<GSMediaPlayer2> player = [self nativeProxy];
-        if (player != nil) {
-            NSString *identity = [player identity];
-            NSString *status = [player playbackStatus];
-            if (![@[ GSMediaPlayer2Playing, GSMediaPlayer2Paused ] containsObject:status]) {
-                status = GSMediaPlayer2Stopped;
-            }
-            entry = @{ @"identifier": _nativeName,
-                       @"identity": [identity length] > 0 ? identity : @"Player",
-                       @"playbackStatus": status, @"title": @"", @"artist": @"",
-                       @"native": @YES };
-            /* By name: a connection cannot be sent over Distributed
-               Objects here (Q357).  A player without the method would
-               raise, so it is asked first. */
-            if (!_subscribed && [(id)player respondsToSelector:@selector(subscribeWatcher:)]) {
-                _subscribed = [player subscribeWatcher:_serviceName];
-            }
+        id<GSMediaPlayer2> player = [self proxyForNative:name];
+        if (player == nil) {
+            [self nativeGone:name];
+            return;
+        }
+        NSString *identity = [player identity];
+        NSString *status = [player playbackStatus];
+        if (![@[ GSMediaPlayer2Playing, GSMediaPlayer2Paused ] containsObject:status]) {
+            status = GSMediaPlayer2Stopped;
+        }
+        entry = @{ @"identifier": name,
+                   @"identity": [identity length] > 0 ? identity : name,
+                   @"playbackStatus": status, @"title": @"", @"artist": @"",
+                   @"native": @YES };
+        /* By name: a connection cannot be sent over Distributed Objects
+           here (Q357).  A player without the method would raise, so it is
+           asked first. */
+        MBNativeLink *link = _links[name];
+        if (!link.subscribed && [(id)player respondsToSelector:@selector(subscribeWatcher:)]) {
+            link.subscribed = [player subscribeWatcher:_serviceName];
         }
     } @catch (NSException *e) {
-        [self nativeGone];
+        [self nativeGone:name];
         return;
     }
-    [self takeNative:entry];
+    [self take:entry native:name];
 }
 
-- (void)tellNative:(NSString *)command
+- (void)tell:(NSString *)command native:(NSString *)name
 {
     NSString *method = [[[command substringToIndex:1] lowercaseString]
                            stringByAppendingString:[command substringFromIndex:1]];
     SEL selector = NSSelectorFromString(method);
     @try {
-        id player = [self nativeProxy];
+        id player = [self proxyForNative:name];
         if (player == nil) {
-            [self takeNative:nil];
+            [self nativeGone:name];
             return;
         }
         /* One of the six commands without arguments (send:). */
         ((void (*)(id, SEL))(void (*)(void))objc_msgSend)(player, selector);
     } @catch (NSException *e) {
         /* The player quit meanwhile: the command is dropped (Q358). */
-        [self nativeGone];
+        [self nativeGone:name];
     }
 }
 
-- (void)takeNative:(NSDictionary *)entry
+- (void)take:(NSDictionary *)entry native:(NSString *)name
 {
     [self onMain:^{
-        if (entry != self->_native && ![entry isEqual:self->_native]) {
-            self->_native = entry;
-            [self rebuild];
+        NSDictionary *was = self->_natives[name];
+        if (entry == was || [entry isEqual:was]) {
+            return;
         }
+        if (entry == nil) {
+            [self->_natives removeObjectForKey:name];
+            [self->_nativeOrder removeObject:name];
+        } else {
+            if (was == nil) {
+                [self->_nativeOrder addObject:name];
+            }
+            self->_natives[name] = entry;
+        }
+        [self rebuild];
+    }];
+}
+
+/* A native player's announcement (GSMediaControl's -addPlayer:), on the
+   DO thread: only names of the native protocol, so a stray caller cannot
+   make Menu connect anywhere else. */
+- (oneway void)addPlayer:(bycopy NSString *)serviceName
+{
+    if (![serviceName isKindOfClass:[NSString class]]
+        || ![serviceName hasPrefix:GSMediaPlayer2ServicePrefix]
+        || [serviceName length] == [GSMediaPlayer2ServicePrefix length]) {
+        return;
+    }
+    NSString *name = [serviceName copy];
+    [_thread perform:^{
+        if (self->_links[name] == nil) {
+            self->_links[name] = [[MBNativeLink alloc] init];
+        }
+        [self readNative:name];
     }];
 }
 
@@ -324,13 +382,14 @@ static __weak MBMediaHub *MBSharedHub;
     [self onMain:^{
         [self->_mpris refresh];
     }];
-    [self readNativeSoon];
+    [self readNativesSoon];
 }
 
-/* The native player's push (GSMediaPlayer2's stateDidChange). */
+/* A native player's push (GSMediaPlayer2's stateDidChange); it does not
+   say which, and asking all of them is cheap. */
 - (oneway void)stateDidChange
 {
-    [self readNativeSoon];
+    [self readNativesSoon];
 }
 
 - (NSArray *)knownPlayers

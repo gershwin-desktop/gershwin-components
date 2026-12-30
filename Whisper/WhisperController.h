@@ -74,7 +74,7 @@
 
     // Recording state
     void *captureHandle;
-    // YES while Player is paused because this recording needs the sound
+    // YES while a player is paused because this recording needs the sound
     BOOL playerPausedForRecording;
     NSString *currentLangCode;
     NSTimer *recordTimer;
@@ -117,8 +117,8 @@
 /// The one record button: starts a recording, or stops the one that is
 /// running, whichever applies when it is pressed.
 - (IBAction)toggleRecording:(id)sender;
-/// Gives Player back the pause -pausePlayerForRecording took, if it is
-/// still ours to give (never resumes a pause the user took themselves).
+/// Gives the players back the pauses -pausePlayerForRecording took, if
+/// they are still ours to give (never a pause the user took themselves).
 - (void)resumePlayerIfPaused;
 - (IBAction)openFile:(id)sender;
 - (IBAction)modelSelected:(id)sender;

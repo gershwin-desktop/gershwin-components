@@ -26,7 +26,8 @@ dbusmenu-client_TOOL_LIBS = -lX11 -ldbus-1
 # Objects with the interface Player serves.
 mpris-client_C_FILES = mpris-client.c
 mpris-client_TOOL_LIBS = -ldbus-1
-native-player_OBJC_FILES = native-player/main.m
+native-player_OBJC_FILES = native-player/main.m ../../../MediaRemote/GSMediaPlayer2.m
+../../../MediaRemote/GSMediaPlayer2.m_FILE_FLAGS += -fno-objc-arc
 native-player_INCLUDE_DIRS = -I../../../MediaRemote
 # A program with status items of its own (StatusItems.bundle sends them to
 # Menu); the toolkit's GUI library is linked by NSApplication use.

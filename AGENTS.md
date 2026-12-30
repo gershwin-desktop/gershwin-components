@@ -43,6 +43,11 @@ to the SYSTEM domain unless noted.
   icons and `Tools/tiffpages` the helper that renders them.
 - `Libraries/` holds shared backends (`SoundBackend`, `NetworkBackend`) that
   `Menu`, `Network`, `Sound`, `Whisper` link against.
+- `MediaRemote/` is how the menu bar and programs steer media players over
+  Distributed Objects (`PROTOCOL.md`). A program that plays media serves
+  `GSMediaPlayer2` with `GSMediaPlayer2Server` (Player and SoundLibrary
+  do), which registers a name of its own and tells Menu (`GSMediaControl`,
+  `-addPlayer:`); Menu keeps no list of programs, so never add one there.
 - `Libraries/BluetoothBackend/` packages the Bluetooth pane's backends
   (sources stay in `Bluetooth/`) as libBluetoothBackend, linked by the pane
   and by Menu's Bluetooth status item.

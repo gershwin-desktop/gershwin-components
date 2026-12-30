@@ -10,7 +10,6 @@
 #import "AppearanceMetrics.h"
 #import "PlayerMediaInfo.h"
 #import "PlayerAsync.h"
-#import "GSMediaControl.h"
 #import "Podcast.h"
 #import "AudiobookLibrary.h"
 #import "AudiobookPlayback.h"
@@ -152,7 +151,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [ytdlpBackend release];
     [preferencesController release];
     [fadeStartDate release];
-    [mediaRemoteConnection release];
+    [mediaRemoteServer stop];
+    [mediaRemoteServer release];
     [mediaRemote release];
     [mainWindow setToolbar:nil];
     [toolbars invalidate];
@@ -185,29 +185,11 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     // playback while they need the sound (Whisper, while recording).
     // Requests arrive on this run loop, so they may talk to us directly.
     mediaRemote = [[PlayerMediaRemote alloc] initWithPlayer:self];
-    NSConnection *conn = [[NSConnection alloc] init];
-    [conn setRootObject:mediaRemote];
-    @try {
-        if ([conn registerName:GSMediaPlayer2PlayerServiceName]) {
-            // Also while an alert or a menu is open, so neither stalls a
-            // client that asked for silence. NSRunLoopCommonModes would not
-            // do it: GNUstep runs no loop in that mode. Connections from
-            // clients take over these modes.
-            [conn addRequestMode:NSModalPanelRunLoopMode];
-            [conn addRequestMode:NSEventTrackingRunLoopMode];
-            mediaRemoteConnection = conn;
-            // Menu looks for a player only now and then while none
-            // runs, so it is told that one is there now.
-            [GSMediaControlProxy() refresh];
-        } else {
-            NSLog(@"Player: cannot register %@, remote control is off",
-                  GSMediaPlayer2PlayerServiceName);
-            [conn release];
-        }
-    } @catch (NSException *e) {
-        NSLog(@"Player: cannot register %@: %@",
-              GSMediaPlayer2PlayerServiceName, e);
-        [conn release];
+    // Under a name of its own, told to Menu, which steers it from the menu
+    // bar; also while a panel or a menu is open
+    mediaRemoteServer = [[GSMediaPlayer2Server alloc] initWithPlayer:mediaRemote];
+    if (![mediaRemoteServer start]) {
+        NSLog(@"Player: cannot register the media remote, remote control is off");
     }
 
     // Files given at launch were opened already and take precedence over

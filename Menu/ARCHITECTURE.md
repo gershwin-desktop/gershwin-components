@@ -50,7 +50,7 @@ is a bug.
 |---|---|---|
 | main | AppKit (bar window, dropdowns, panels, status items), the core, D-Bus (libdbus watch, timeout and dispatch-status callbacks added to the main run loop), every timer | posting events to itself; commands to the X and DO threads through their queues |
 | X | Menu's own X connection: window tracking (`_NET_ACTIVE_WINDOW`, `_NET_CLIENT_LIST`, properties, StructureNotify and DestroyNotify), key grabs and key events, the hardware keys, sending activation client messages | one `MBEventQueue` to main (a pipe wakes the main run loop); a command queue drained between X events |
-| DO | every NSConnection of the native protocol: the server's receive port (`updateMenuForWindow:` and the rest) and the requests Menu sends (`requestMenuUpdateForWindow:`, `activateMenuItemAtPath:`, `validateMenuStateForWindow:`, `refreshedMenuDataForWindow:`, `menuBarDidBeginTracking`), and the media hub's (GSMediaControl served, the native player asked and told) | the same event queue to main; a command queue it runs one after another |
+| DO | every NSConnection of the native protocol: the server's receive port (`updateMenuForWindow:` and the rest) and the requests Menu sends (`requestMenuUpdateForWindow:`, `activateMenuItemAtPath:`, `validateMenuStateForWindow:`, `refreshedMenuDataForWindow:`, `menuBarDidBeginTracking`), and the media hub's (GSMediaControl served, the native players asked and told) | the same event queue to main; a command queue it runs one after another |
 | media hardware | the sound, backlight and radio backends of the media keys (`MBMediaKeys`, an `NSOperationQueue` of width 1): probing the sound devices takes seconds and the mixer tools are not thread safe, so they run one at a time and never on main, X or DO (Q338, Q339) | its own queue; the change notifications go to main with `performSelectorOnMainThread:` |
 
 Rules that follow from it:
@@ -277,7 +277,7 @@ Menu/
     System/      MBSystemMenu, MBSystemHost, MBSystemCommands (shutdown,
                  restart, sleep), MBAboutPanel, MBPowerKeyDevice,
                  MBTakeover, MBCrashHandler, MBLifecycle
-    Media/       MBMediaKeys, MBMPRIS, MBMediaHub (native player,
+    Media/       MBMediaKeys, MBMPRIS, MBMediaHub (native players,
                  GSMediaControl)
     Common/      the pure, tested parts that other components share or
                  keep in step with: PrimaryMonitor (also kept in step with
