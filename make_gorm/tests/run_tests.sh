@@ -84,8 +84,8 @@ test_5() {
 
 # Test 6: Binary blobs - round trip preserves data
 test_6() {
-  local f="$GORM_ROOT/Workspace.app/Resources/English.lproj/Finder.gorm"
-  [ -d "$f" ] || { fail "Test 6: Finder.gorm not found"; return; }
+  local f="$GORM_ROOT/TextEdit.app/Resources/English.lproj/Edit.gorm"
+  [ -d "$f" ] || { fail "Test 6: Edit.gorm not found"; return; }
   $TOOL decompile "$f" /tmp/_test6t.gormt >/dev/null 2>&1 || { fail "Test 6a: decompile"; return; }
   grep -q "<data>" /tmp/_test6t.gormt || { fail "Test 6b: no binary data"; return; }
   pass "Test 6: Binary blobs (contains <data> blocks)"

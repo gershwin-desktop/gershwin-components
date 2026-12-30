@@ -19,22 +19,22 @@ main()
   CREATE_AUTORELEASE_POOL(pool);
   NSString *tool = @"../obj/make_gorm";
   NSString *finder =
-    @"/System/Applications/Workspace.app/Resources/English.lproj/Finder.gorm";
+    @"/System/Applications/TextEdit.app/Resources/English.lproj/Edit.gorm";
   NSString *terminal =
     @"/System/Applications/Terminal.app/Resources/English.lproj/Terminal.gorm";
   NSString *tmpText = @"/tmp/_test_t2g_text.gormt";
   NSString *tmpGorm = @"/tmp/_test_t2g_binary.gorm";
   NSFileManager *fm = [NSFileManager defaultManager];
 
-  START_SET("txt2gorm - compile text to binary (Finder.gorm)")
+  START_SET("txt2gorm - compile text to binary (Edit.gorm)")
   {
     int status;
 
     PASS([fm fileExistsAtPath:finder],
-      "Finder.gorm exists");
+      "Edit.gorm exists");
     status = run_cmd([NSString stringWithFormat:
       @"%@ decompile \"%@\" \"%@\" >/dev/null 2>&1", tool, finder, tmpText]);
-    PASS(status == 0, "decompile Finder.gorm to text");
+    PASS(status == 0, "decompile Edit.gorm to text");
 
     status = run_cmd([NSString stringWithFormat:
       @"%@ compile \"%@\" \"%@\" >/dev/null 2>&1", tool, tmpText, tmpGorm]);
@@ -71,7 +71,7 @@ main()
       "compiled binary is non-empty (%lu bytes)",
       (unsigned long)[binary length]);
   }
-  END_SET("txt2gorm - compile text to binary (Finder.gorm)");
+  END_SET("txt2gorm - compile text to binary (Edit.gorm)");
 
   START_SET("txt2gorm - compile text to binary (Terminal.gorm)")
   {

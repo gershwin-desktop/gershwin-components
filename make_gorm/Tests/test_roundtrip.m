@@ -19,12 +19,12 @@ main()
   CREATE_AUTORELEASE_POOL(pool);
   NSString *tool = @"../obj/make_gorm";
   NSString *finder =
-    @"/System/Applications/Workspace.app/Resources/English.lproj/Finder.gorm";
+    @"/System/Applications/TextEdit.app/Resources/English.lproj/Edit.gorm";
   NSString *terminal =
     @"/System/Applications/Terminal.app/Resources/English.lproj/Terminal.gorm";
 
 
-  START_SET("roundtrip - Finder.gorm decompile->compile->decompile")
+  START_SET("roundtrip - Edit.gorm decompile->compile->decompile")
   {
     NSString *t1 = @"/tmp/_test_rt_f1.gormt";
     NSString *b1 = @"/tmp/_test_rt_f.gorm";
@@ -50,7 +50,7 @@ main()
     PASS([text1 isEqualToString:text2],
       "decompiled text is identical after round-trip");
   }
-  END_SET("roundtrip - Finder.gorm decompile->compile->decompile");
+  END_SET("roundtrip - Edit.gorm decompile->compile->decompile");
 
   START_SET("roundtrip - Terminal.gorm decompile->compile->decompile")
   {

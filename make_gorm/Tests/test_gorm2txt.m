@@ -19,7 +19,7 @@ main()
   CREATE_AUTORELEASE_POOL(pool);
   NSString *tool = @"../obj/make_gorm";
   NSString *finder =
-    @"/System/Applications/Workspace.app/Resources/English.lproj/Finder.gorm";
+    @"/System/Applications/TextEdit.app/Resources/English.lproj/Edit.gorm";
   NSString *tmp = @"/tmp/_test_decompile.gormt";
 
   START_SET("gorm2txt - decompile binary to text")
@@ -28,18 +28,18 @@ main()
     int status;
 
     PASS([fm fileExistsAtPath:finder],
-      "Finder.gorm exists at %s", [finder UTF8String]);
+      "Edit.gorm exists at %s", [finder UTF8String]);
     PASS([[NSData dataWithContentsOfFile:
       [finder stringByAppendingPathComponent:@"objects.gorm"]] length] > 0,
-      "Finder.gorm/objects.gorm is non-empty");
+      "Edit.gorm/objects.gorm is non-empty");
 
     status = run_cmd([NSString stringWithFormat:
       @"%@ verify \"%@\" >/dev/null 2>&1", tool, finder]);
-    PASS(status == 0, "make_gorm verify succeeds on Finder.gorm");
+    PASS(status == 0, "make_gorm verify succeeds on Edit.gorm");
 
     status = run_cmd([NSString stringWithFormat:
       @"%@ decompile \"%@\" \"%@\" >/dev/null 2>&1", tool, finder, tmp]);
-    PASS(status == 0, "make_gorm decompile succeeds on Finder.gorm");
+    PASS(status == 0, "make_gorm decompile succeeds on Edit.gorm");
 
     PASS([fm fileExistsAtPath:tmp],
       "decompiled file exists at %s", [tmp UTF8String]);
