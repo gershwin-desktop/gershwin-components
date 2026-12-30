@@ -15,6 +15,7 @@
 @interface ColorController : NSObject <PaneTab>
 {
     NSView *_mainView;
+    CGFloat _labelWidth;
     DisplayManager *_displayManager;
     ProfileParser *_profileParser;
     ProfileApplier *_profileApplier;

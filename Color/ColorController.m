@@ -16,7 +16,8 @@
    theirs from the bottom edge. */
 static const CGFloat kColorPaneWidth = 500.0;
 static const CGFloat kColorPaneHeight = 340.0;
-static const CGFloat kColorLabelWidth = 120.0;
+/* The labels get more where a language needs it. */
+static const CGFloat kColorLabelMinWidth = 120.0;
 
 @implementation ColorController
 
@@ -71,10 +72,24 @@ static const CGFloat kColorLabelWidth = 120.0;
     [super dealloc];
 }
 
+/* The column all labels share, wide enough for the longest of them. */
+- (CGFloat)widthOfLabels:(NSArray *)titles
+{
+    CGFloat width = kColorLabelMinWidth;
+    NSTextFieldCell *cell = [[NSTextFieldCell alloc] initTextCell:@""];
+    [cell setFont:METRICS_FONT_SYSTEM_REGULAR_13];
+    for (NSString *title in titles) {
+        [cell setStringValue:title];
+        width = MAX(width, ceil([cell cellSize].width));
+    }
+    [cell release];
+    return width;
+}
+
 - (NSTextField *)addLabel:(NSString *)title atY:(CGFloat)y
 {
     NSTextField *label = [[NSTextField alloc] initWithFrame:
-        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y, kColorLabelWidth,
+        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, y, _labelWidth,
                    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [label setStringValue:title];
     [label setAlignment:NSRightTextAlignment];
@@ -92,7 +107,7 @@ static const CGFloat kColorLabelWidth = 120.0;
 /* Returns a retained field; the pane keeps it to show profile details. */
 - (NSTextField *)newValueFieldAtY:(CGFloat)y
 {
-    CGFloat x = METRICS_CONTENT_SIDE_MARGIN + kColorLabelWidth + METRICS_SPACE_8;
+    CGFloat x = METRICS_CONTENT_SIDE_MARGIN + _labelWidth + METRICS_SPACE_8;
     NSTextField *field = [[NSTextField alloc] initWithFrame:
         NSMakeRect(x, y, kColorPaneWidth - x - METRICS_CONTENT_SIDE_MARGIN,
                    METRICS_TEXT_INPUT_FIELD_HEIGHT)];
@@ -131,8 +146,14 @@ static const CGFloat kColorLabelWidth = 120.0;
         return _mainView;
     }
 
+    _labelWidth = [self widthOfLabels:@[PPLocalizedString(@"Display:"),
+                                        PPLocalizedString(@"Profile:"),
+                                        PPLocalizedString(@"Device Class:"),
+                                        PPLocalizedString(@"Copyright:"),
+                                        PPLocalizedString(@"Calibration Curve:")]];
+
     const CGFloat rowH = METRICS_TEXT_INPUT_FIELD_HEIGHT;
-    const CGFloat fieldX = METRICS_CONTENT_SIDE_MARGIN + kColorLabelWidth + METRICS_SPACE_8;
+    const CGFloat fieldX = METRICS_CONTENT_SIDE_MARGIN + _labelWidth + METRICS_SPACE_8;
     const CGFloat right = kColorPaneWidth - METRICS_CONTENT_SIDE_MARGIN;
 
     _mainView = [[NSView alloc] initWithFrame:

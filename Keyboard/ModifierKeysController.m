@@ -7,6 +7,7 @@
 #import "PaneL10n.h"
 #import "ModifierKeysController.h"
 #import "ModifierKeySettings.h"
+#import "WrappedText.h"
 #import "AppearanceMetrics.h"
 
 /* What a pop-up button needs beside its title: the inset of the text and the
@@ -72,8 +73,7 @@ static const CGFloat kViewHeight = 380.0;
     const CGFloat width = kViewWidth - 2 * METRICS_CONTENT_SIDE_MARGIN;
     NSTextField *label = [self labelWithText:text font:font];
     [[label cell] setWraps:YES];
-    const CGFloat height = ceil([[label cell] cellSizeForBounds:
-        NSMakeRect(0, 0, width, kViewHeight)].height);
+    const CGFloat height = WrappedTextHeight(text, font, width);
     [label setAlignment:NSCenterTextAlignment];
     [label setFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, kViewHeight - top - height,
                                width, height)];

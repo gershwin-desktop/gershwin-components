@@ -7,6 +7,7 @@
 
 #import "PaneL10n.h"
 #import "KeyboardController.h"
+#import "WrappedText.h"
 #import "KeyboardBackend.h"
 #import "KeyboardSettings.h"
 #import "AppearanceMetrics.h"
@@ -226,16 +227,19 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
     {
         const CGFloat gap = METRICS_SPACE_8;
         const CGFloat tryFieldY = bottomMargin + statusH + METRICS_SPACE_8;
-        const CGFloat hintH = 16;
+        /* Two lines where the language needs them; the tables give way. */
+        NSTextField *hintLabel = [self labelWithText:PPLocalizedString(@"Click a layout to use it. Select its checkbox to show it in the Keyboard menu.")
+                                               frame:NSZeroRect
+                                           alignment:NSTextAlignmentLeft];
+        [[hintLabel cell] setWraps:YES];
+        const CGFloat hintH = WrappedTextHeight([hintLabel stringValue], [hintLabel font], contentW);
         const CGFloat hintY = winH - topMargin - keyboardTypeBoxH - boxGap - hintH;
         const CGFloat tablesBottom = tryFieldY + tryFieldH + boxGap;
         const CGFloat tablesTop = hintY - METRICS_SPACE_8;
         const CGFloat tablesH = tablesTop - tablesBottom;
         const CGFloat halfW = (boxW - gap) / 2.0;
 
-        NSTextField *hintLabel = [self labelWithText:PPLocalizedString(@"Click a layout to use it. Select its checkbox to show it in the Keyboard menu.")
-                                               frame:NSMakeRect(sideMargin, hintY, contentW, hintH)
-                                           alignment:NSTextAlignmentLeft];
+        [hintLabel setFrame:NSMakeRect(sideMargin, hintY, contentW, hintH)];
         [hintLabel setAutoresizingMask:(NSViewWidthSizable | NSViewMinYMargin)];
         [mainView addSubview:hintLabel];
 
