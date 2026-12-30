@@ -24,6 +24,7 @@ GSAssistantFramework_OBJC_FILES = \
 	GSSelectionStep.m \
 	GSEnhancedProgressStep.m \
 	GSStepBulletView.m \
+	GSStepViewLayout.m \
 	GSLocaleHelper.m \
 	KeyboardConfiguration.m \
 	KeyboardManager.m
@@ -37,6 +38,7 @@ GSAssistantFramework_HEADER_FILES = \
 	GSSelectionStep.h \
 	GSEnhancedProgressStep.h \
 	GSStepBulletView.h \
+	GSStepViewLayout.h \
 	GSLocaleHelper.h \
 	KeyboardManager.h \
 	AppearanceMetrics.h

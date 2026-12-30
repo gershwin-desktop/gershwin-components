@@ -144,6 +144,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
 @end
 
 #import "GSStepBulletView.h"
+#import "GSStepViewLayout.h"
 
 @interface GSAssistantWindow ()
 
@@ -1355,6 +1356,7 @@ static const CGFloat GSAssistantWindowMinHeight = 450.0;
                 frame.size.height = height;
             }
             [stepContentView setFrame:frame];
+            GSStepViewFitWidth(stepContentView);
             [_installerContentCardView addSubview:stepContentView];
         }
     }
