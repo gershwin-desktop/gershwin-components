@@ -38,7 +38,7 @@
 "Continue" = "Continue";
 
 /* ./Controllers/SWStashAlertController.m:58 */
-"Show in Workspace" = "Show in Workspace";
+"Show in Filer" = "Show in Filer";
 
 /* ./Controllers/SWMainWindowController.m:192 */
 "Updates are available" = "Updates are available";

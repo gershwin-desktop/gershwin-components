@@ -272,4 +272,4 @@
 "Install rclone to use Cloud Storage." = "Install rclone to use Cloud Storage.";
 
 /* Cloud Storage */
-"Your cloud storages are in the Cloud menu of files in Workspace." = "Your cloud storages are in the Cloud menu of files in Workspace.";
+"Your cloud storages are in the Cloud menu of files in Filer." = "Your cloud storages are in the Cloud menu of files in Filer.";

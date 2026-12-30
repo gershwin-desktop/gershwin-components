@@ -38,7 +38,7 @@ BOOL MenuQuitSkipsApplication(NSString *instanceName, NSString *className);
    and those MenuQuitFallbackName reads): not for terminals and Emacs, not
    for a window nothing names (MenuQuitFallbackName), and not
    for GNUstep programs, whose menus are their own: one without Quit, such
-   as the Workspace, has none on purpose. */
+   as Filer, has none on purpose. */
 BOOL MenuQuitAddsQuitForRecord(NSDictionary *record);
 
 /* Whether Menu adds an application menu for the program of a window
@@ -109,7 +109,7 @@ NSString *MenuQuitProgramTitleOfItem(NSMenuItem *item, NSArray *taken);
 NSMenu *MenuQuitProgramMenuOfItem(NSMenuItem *item, NSArray *taken);
 
 /* A window class or bundle name without case, spaces, hyphens and
-   underscores, as Workspace's Dock compares them: "brave-origin" and
+   underscores, as Filer's Dock compares them: "brave-origin" and
    "Brave Origin" fold alike. */
 NSString *MenuQuitFoldedName(NSString *name);
 

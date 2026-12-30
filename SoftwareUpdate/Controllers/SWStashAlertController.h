@@ -22,7 +22,7 @@
 
 // Shows the alert modally if conflicts is non-empty (returns immediately,
 // doing nothing, if it is empty - callers do not need to check first).
-// "Show in Workspace" acts on the first repository named in the message and
+// "Show in Filer" acts on the first repository named in the message and
 // can be clicked repeatedly; "Continue" ends the modal session.
 + (void)presentIfNeededForConflicts:(NSArray<SWStashConflict *> *)conflicts;
 

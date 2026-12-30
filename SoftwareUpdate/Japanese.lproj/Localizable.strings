@@ -38,7 +38,7 @@
 "Continue" = "\U7D9A\U3051\U308B";
 
 /* ./Controllers/SWStashAlertController.m:58 */
-"Show in Workspace" = "Workspace\U3067\U8868\U793A";
+"Show in Filer" = "Filer\U3067\U8868\U793A";
 
 /* ./Controllers/SWMainWindowController.m:192 */
 "Updates are available" = "\U30A2\U30C3\U30D7\U30C7\U30FC\U30C8\U304C\U3042\U308A\U307E\U3059";

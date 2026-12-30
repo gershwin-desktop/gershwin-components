@@ -1498,7 +1498,7 @@ SCPageSizes(void)
                 [_lastSavedPath lastPathComponent], folder]
     : [NSString stringWithFormat: NSLocalizedString(@"Saved %lu files in %@.", nil),
                 (unsigned long)[paths count], folder]];
-  /* Mail comes to the front then, Workspace must not cover it */
+  /* Mail comes to the front then, Filer must not cover it */
   if (!_mailAfterSave)
     {
       [self showSavedFile: nil];
@@ -1510,7 +1510,7 @@ SCPageSizes(void)
   if (_lastSavedPath != nil && !SCShowInWorkspace(@"Workspace", _lastSavedPath))
     {
       [_status setStringValue:
-        NSLocalizedString(@"Workspace could not show the saved file.", nil)];
+        NSLocalizedString(@"Filer could not show the saved file.", nil)];
     }
 }
 

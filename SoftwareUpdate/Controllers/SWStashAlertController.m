@@ -55,7 +55,7 @@
     // Cocoa/GNUstep render the first-added button rightmost and default, so
     // Continue is added first to land on the right as the default action.
     [alert addButtonWithTitle:NSLocalizedString(@"Continue", nil)];
-    [alert addButtonWithTitle:NSLocalizedString(@"Show in Workspace", nil)];
+    [alert addButtonWithTitle:NSLocalizedString(@"Show in Filer", nil)];
 
     NSInteger response = [alert runModal];
     if (response == NSAlertSecondButtonReturn) {

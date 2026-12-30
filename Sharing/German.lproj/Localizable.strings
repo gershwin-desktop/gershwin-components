@@ -28,4 +28,4 @@
 "Install rclone to use Cloud Storage." = "Installieren Sie rclone, um Cloud-Speicher zu verwenden.";
 
 /* Cloud Storage */
-"Your cloud storages are in the Cloud menu of files in Workspace." = "Ihre Cloud-Speicher finden Sie im Cloud-Men\U00FC von Dateien in Workspace.";
+"Your cloud storages are in the Cloud menu of files in Filer." = "Ihre Cloud-Speicher finden Sie im Cloud-Men\U00FC von Dateien in Filer.";

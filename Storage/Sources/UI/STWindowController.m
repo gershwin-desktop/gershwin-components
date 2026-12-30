@@ -199,7 +199,7 @@ static const int kRefreshTicks = 4;
      * scan, stands apart as a group of its own. */
     NSView *bottom = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, W, ST_BOTTOM_BAR_HEIGHT)];
     [bottom setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
-    _revealButton = STButton(NSLocalizedString(@"Show in Workspace", @"button"), self, @selector(showInWorkspace:));
+    _revealButton = STButton(NSLocalizedString(@"Show in Filer", @"button"), self, @selector(showInWorkspace:));
     _trashButton = STButton(NSLocalizedString(@"Move to Trash", @"button"), self, @selector(moveToTrash:));
     _rescanButton = STButton(NSLocalizedString(@"Rescan", @"button"), self, @selector(rescan:));
     NSArray *buttons = @[ _revealButton, _trashButton, _rescanButton ];
@@ -817,7 +817,7 @@ static const int kRefreshTicks = 4;
                      ? NSLocalizedString(@"These items are in the Trash already.", @"alert")
                      : [NSString stringWithFormat:NSLocalizedString(@"\"%@\" is in the Trash already.", @"alert"),
                                                   item.name]];
-        [already setInformativeText:NSLocalizedString(@"Empty the Trash in Workspace to free this space.", @"alert")];
+        [already setInformativeText:NSLocalizedString(@"Empty the Trash in Filer to free this space.", @"alert")];
         [already addButtonWithTitle:NSLocalizedString(@"OK", @"button")];
         [already runModal];
         return;

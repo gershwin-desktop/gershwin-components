@@ -101,7 +101,7 @@ int main(void)
 
   [cloud turnOff];
   PASS(![cloud isOn] && ![fm fileExistsAtPath: settingsPath],
-       "turned off, the settings are gone, and with them the Cloud menu of Workspace");
+       "turned off, the settings are gone, and with them the Cloud menu of Filer");
 
   {
     SharingCloud *without = [[[SharingCloud alloc] initWithSettingsPath: settingsPath rclone: nil]

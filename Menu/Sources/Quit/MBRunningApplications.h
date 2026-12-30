@@ -9,7 +9,7 @@
 
 /* The programs that own windows, which both Force Quit and the power
  * actions need: found from the window manager's client list, never by
- * asking the Workspace, which may be the program that hangs (Q294). */
+ * asking Filer, which may be the program that hangs (Q294). */
 
 /* One {"name": WM_CLASS class, "pid": NSNumber} per process among the
    window records (MBXWindowRecord's keys), for those that tell both. */

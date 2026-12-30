@@ -99,7 +99,7 @@ include $(GNUSTEP_MAKEFILES)/application.make
 # Utilities used to land. make_services scans /System/Applications before it
 # descends into Utilities and keeps the *first* app of a given name, so a
 # leftover copy here is not merely wasted disk - it is the one the menu, the
-# Dock and Workspace all launch. Software Update then installs itself into
+# Dock and Filer all launch. Software Update then installs itself into
 # Utilities forever without ever being the build that runs, which is how a
 # Sep 26 04:45 binary kept answering checks long after the fixes for them had
 # been committed. Every install clears the old path, so the app can update
@@ -118,7 +118,7 @@ remove-legacy-install:
 # keeps naming whatever was on disk the last time some component remembered to
 # register itself - which is how a freshly installed build can sit on disk and
 # never be the one that launches. It writes into the desktop user's
-# ~/Library/Services, the copy Workspace actually reads, so it has to run as
+# ~/Library/Services, the copy Filer actually reads, so it has to run as
 # that user rather than as the root that installed the app. Same reason, and
 # same shape, as Books.
 MAKE_SERVICES := /System/Library/Tools/make_services

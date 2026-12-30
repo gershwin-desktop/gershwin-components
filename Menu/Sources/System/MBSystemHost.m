@@ -142,7 +142,7 @@ static NSString *const MBPMSetPath = @"/usr/bin/pmset";
 }
 
 /* terminate: over the program's own Distributed Objects name, as the
-   Workspace's log out does; one request after another, each within the
+   Filer's log out does; one request after another, each within the
    thread's bound (Q403). */
 - (void)askToQuit:(NSArray *)applications answered:(void (^)(NSArray *asked))answered
 {

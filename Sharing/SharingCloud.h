@@ -7,13 +7,13 @@
 #import <Foundation/Foundation.h>
 
 /* Cloud Storage: rclone's remote control daemon ("rclone rcd"), through
- * which Workspace's Cloud context menu reaches cloud services.
+ * which Filer's Cloud context menu reaches cloud services.
  *
  * The daemon holds the passwords of every storage the user set up, so it
  * listens on localhost only and answers only to a user and password made
  * up when Cloud Storage is turned on.  They are kept in the settings file,
- * readable by its owner only, which also tells Workspace that Cloud
- * Storage is on: Workspace reads it, and starts the daemon again after the
+ * readable by its owner only, which also tells Filer that Cloud
+ * Storage is on: Filer reads it, and starts the daemon again after the
  * next login.  Turning Cloud Storage off stops the daemon and removes the
  * file.  The settings file is a property list:
  *

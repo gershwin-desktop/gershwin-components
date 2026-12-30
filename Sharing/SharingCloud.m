@@ -151,7 +151,7 @@ static NSString *SharingCloudNewPassword(void)
     *problem = @"rclone is not installed.";
     return NO;
   }
-  /* Kept settings keep a daemon that Workspace started with them usable. */
+  /* Kept settings keep a daemon that Filer started with them usable. */
   if (settings == nil) {
     NSString *password = SharingCloudNewPassword();
 

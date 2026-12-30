@@ -8,11 +8,11 @@
 #import <AppKit/AppKit.h>
 
 /*
- * Workspace registers its services connection under its own name, and
+ * Filer registers its services connection under the name Workspace, and
  * the root object there forwards to the application delegate, which
  * answers -selectFile:inFileViewerRootedAtPath:.  The method is declared
- * here because Workspace installs no header for it; the signature must
- * match Workspace's exactly for the reply to decode.
+ * here because Filer installs no header for it; the signature must
+ * match Filer's exactly for the reply to decode.
  */
 @protocol STWorkspaceRevealing <NSObject>
 - (BOOL)selectFile:(NSString *)fullPath inFileViewerRootedAtPath:(NSString *)rootFullpath;

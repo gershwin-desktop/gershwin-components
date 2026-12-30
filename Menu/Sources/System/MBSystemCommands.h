@@ -25,7 +25,7 @@ extern NSString *const MBPowerActionLogOut;
 - (BOOL)fileExistsAtPath:(NSString *)path;
 - (NSString *)environmentValue:(NSString *)name;
 /* The session's workspace application, which Log Out ends when no session
-   supervisor runs: Workspace, or the one the session or the user picked
+   supervisor runs: Filer, or the one the session or the user picked
    (MenuWorkspaceApplication.h). */
 - (NSString *)workspaceApplicationName;
 /* kill(2): 0 on success, else errno.  Signal 0 asks whether pid lives. */
@@ -58,7 +58,7 @@ extern NSString *const MBPowerActionLogOut;
 /* The command that performs action on the system host describes, nil when
    it has none (Q400, Q401): systemctl only where systemd booted the
    machine, else poweroff and reboot; shutdown -p or -r on the BSDs; log out
-   sends TERM to the session supervisor, else stops Workspace. */
+   sends TERM to the session supervisor, else stops Filer. */
 NSArray *MBPowerCommand(NSString *action, id<MBSystemHost> host);
 
 @interface MBSystemCommands : NSObject

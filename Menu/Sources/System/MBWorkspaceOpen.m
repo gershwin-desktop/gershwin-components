@@ -84,15 +84,15 @@ NSString *MBWorkspaceFailureTitle(MBWorkspaceOpenResult result, id target)
         case MBWorkspaceOpened:
             return nil;
         case MBWorkspaceNotRunning:
-            return NSLocalizedString(@"The Workspace is not running.", nil);
+            return NSLocalizedString(@"Filer is not running.", nil);
         case MBWorkspaceNoAnswer:
-            return NSLocalizedString(@"The Workspace did not answer.", nil);
+            return NSLocalizedString(@"Filer did not answer.", nil);
         case MBWorkspaceRefused:
             break;
     }
     return [target isKindOfClass:[NSURL class]]
-        ? NSLocalizedString(@"The Workspace could not open this page.", nil)
-        : NSLocalizedString(@"The Workspace could not open this folder.", nil);
+        ? NSLocalizedString(@"Filer could not open this page.", nil)
+        : NSLocalizedString(@"Filer could not open this folder.", nil);
 }
 
 /* The alert, on the main thread.  A page gets Copy Address: its address is

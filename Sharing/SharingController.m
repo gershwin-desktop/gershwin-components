@@ -1040,7 +1040,7 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
         }
     }
     if (problem != nil) {
-        /* Half turned on would leave a settings file that tells Workspace
+        /* Half turned on would leave a settings file that tells Filer
          * Cloud Storage is on while nothing answers. */
         [cloud turnOff];
         [cloudCheckbox setState:NSOffState];
@@ -1657,7 +1657,7 @@ static NSString *SharingHostWithoutLocalDomain(NSString *hostname)
             [cloudStatusLabel setStringValue:PPLocalizedString(@"On")];
             [cloudStatusLabel setTextColor:[NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]];
 
-            [cloudInfoLabel setStringValue:PPLocalizedString(@"Your cloud storages are in the Cloud menu of files in Workspace.")];
+            [cloudInfoLabel setStringValue:PPLocalizedString(@"Your cloud storages are in the Cloud menu of files in Filer.")];
             [cloudInfoLabel setHidden:NO];
         } else {
             [cloudStatusLabel setStringValue:PPLocalizedString(@"Off")];

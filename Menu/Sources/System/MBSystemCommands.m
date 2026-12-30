@@ -14,7 +14,7 @@ NSString *const MBPowerActionShutDown = @"shutdown";
 NSString *const MBPowerActionRestart = @"restart";
 NSString *const MBPowerActionLogOut = @"logout";
 
-/* Programs get as long to quit as the Workspace's log out gives them
+/* Programs get as long to quit as Filer's log out gives them
    (Q404), looked at every half second: a pid's end is no event Menu can
    wait for on every system. */
 static const NSTimeInterval MBQuitPollInterval = 0.5;
@@ -239,7 +239,7 @@ static NSString *ActionTitle(NSString *action)
     }
     _powerActionRunning = YES;
     /* Up front for every action, even with no program open: the supervisor
-       must not revive Workspace or the window manager during the
+       must not revive Filer or the window manager during the
        system's own teardown. */
     [self signalSupervisor:SIGUSR1];
     NSString *ownName = [[NSProcessInfo processInfo] processName];
@@ -287,7 +287,7 @@ static NSString *ActionTitle(NSString *action)
     }
 }
 
-/* As the Workspace's log out does (Q404): the action must not happen while
+/* As Filer's log out does (Q404): the action must not happen while
    a program still runs, unless the user says to kill it. */
 - (void)offerToKill:(NSArray *)applications action:(NSString *)action
 {

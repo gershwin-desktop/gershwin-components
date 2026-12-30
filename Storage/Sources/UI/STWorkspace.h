@@ -5,11 +5,11 @@
  */
 
 /*
- * Showing a file in the desktop's file manager, Workspace.
+ * Showing a file in the desktop's file manager, Filer.
  */
 
 #import <Foundation/Foundation.h>
 
-/// Asks Workspace to open a viewer with the file selected.  Returns NO,
+/// Asks Filer to open a viewer with the file selected.  Returns NO,
 /// with a reason for the user, when that did not happen.
 BOOL STShowInWorkspace(NSString *path, NSString **reason);

@@ -682,7 +682,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
 }
 
 /* An application, folder or file opens in a process of its own (gopen),
-   so Menu never waits for the program or the Workspace (Q393); a program
+   so Menu never waits for the program or Filer (Q393); a program
    that runs already without a window comes forward with its menus
    (Q016). */
 - (void)openPath:(NSString *)path
@@ -702,7 +702,7 @@ static void MBNoteSources(NSMenu *bar, NSArray *nodes, NSString *source)
 }
 
 /* A folder opens in a viewer of its own, as a double click on it in the
-   Workspace opens it; gopen does not show a plain folder as one. */
+   Filer opens it; gopen does not show a plain folder as one. */
 - (void)openFolder:(NSString *)path
 {
     MBWorkspaceOpenFolder(path);

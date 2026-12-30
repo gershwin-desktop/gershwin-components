@@ -345,7 +345,7 @@ static NSTextField *Label(NSRect frame, NSString *text, NSFont *font)
 }
 
 /* Looked up by name in the application folders and kept, misses too
-   (Q295); -launchedApplications would ask the Workspace, which may be the
+   (Q295); -launchedApplications would ask Filer, which may be the
    program that hangs. */
 - (NSImage *)iconForRow:(NSDictionary *)row
 {

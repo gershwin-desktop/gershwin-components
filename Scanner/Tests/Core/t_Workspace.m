@@ -8,7 +8,7 @@
 #import "Testing.h"
 #import "SCWorkspace.h"
 
-/* Stands in for Workspace under a name of its own */
+/* Stands in for Filer under a name of its own */
 @interface FakeWorkspace : NSObject
 {
 @public

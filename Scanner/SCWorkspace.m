@@ -6,9 +6,9 @@
 
 #import "SCWorkspace.h"
 
-/* Workspace installs no header for this; the signature has to match its own,
+/* Filer installs no header for this; the signature has to match its own,
  * or the reply cannot be decoded. Only the single-file form is answered by
- * every Workspace. */
+ * every version of it. */
 @protocol SCWorkspaceRevealing
 - (BOOL) selectFile: (NSString *)fullPath inFileViewerRootedAtPath: (NSString *)rootFullpath;
 @end
