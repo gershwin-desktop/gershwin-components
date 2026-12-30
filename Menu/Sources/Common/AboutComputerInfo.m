@@ -384,8 +384,11 @@ NSArray *AboutSerialNumberRootCommand(void)
 #elif defined(__FreeBSD__) || defined(__DragonFly__)
     NSString *kenv = ToolPath(@"kenv");
     return kenv ? @[kenv, @"-q", @"smbios.system.serial"] : nil;
+#elif defined(__NetBSD__)
+    NSString *sysctl = ToolPath(@"sysctl");
+    return sysctl ? @[sysctl, @"-n", @"machdep.dmi.system-serial"] : nil;
 #else
-    /* OpenBSD and NetBSD tell every user through sysctl. */
+    /* OpenBSD tells every user through sysctl. */
     return nil;
 #endif
 }
@@ -597,6 +600,12 @@ NSDictionary *AboutComputerCurrentInfo(void)
         core = AboutCoreFromModel(RunTool(@"sysctl", @[@"-n", @"hw.model"]));
         serial = AboutUsableSerial(RunTool(@"sysctl", @[@"-n", @"hw.fdt.serial-number"]));
     } else {
+#ifdef __NetBSD__
+        /* Root only, as on Linux: see AboutSerialNumberRootCommand. */
+        serial = AboutUsableSerial(SMBIOSValue(nil, @"machdep.dmi.system-serial", nil));
+        product = SMBIOSValue(nil, @"machdep.dmi.system-product", nil);
+        manufacturer = SMBIOSValue(nil, @"machdep.dmi.system-vendor", nil);
+#else
         serial = AboutUsableSerial(SMBIOSValue(nil, @"hw.serialno", @"smbios.system.serial"));
 #ifdef __OpenBSD__
         product = SMBIOSValue(nil, @"hw.product", nil);
@@ -605,8 +614,15 @@ NSDictionary *AboutComputerCurrentInfo(void)
         product = SMBIOSValue(nil, @"hw.smbios.product", @"smbios.system.product");
         manufacturer = SMBIOSValue(nil, @"hw.smbios.maker", @"smbios.system.maker");
 #endif
+#endif
     }
     processor = AboutProcessorDescription(soc, core, cores);
+#ifdef __NetBSD__
+    /* hw.model is only the class there, such as "Intel 686-class". */
+    if (processor == nil) {
+        processor = RunTool(@"sysctl", @[@"-n", @"machdep.cpu_brand"]);
+    }
+#endif
     if (processor == nil) {
         processor = RunTool(@"sysctl", @[@"-n", @"hw.model"]);
     }
