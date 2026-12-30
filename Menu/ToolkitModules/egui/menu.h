@@ -31,6 +31,11 @@ uint32_t GadEguiRedundantTop(const GadEguiProgram *program, id result);
    A request is a dictionary with "method" and "params". */
 NSDictionary *GadEguiListRequest(const GadEguiProgram *program);
 NSArray *GadEguiStateRequests(const GadEguiProgram *program);
+/* What to ask for once when the program was started without a file, nil for
+   nothing: with its server on, a program can leave out its start screen. */
+NSDictionary *GadEguiStartRequest(const GadEguiProgram *program);
+/* NO for a server that refuses to be given a token. */
+BOOL GadEguiNeedsToken(const GadEguiProgram *program);
 
 /* The menu tree for the rows of the reply to the list request, NULL when they
    are no menu.  states holds the results of the state requests in their order,

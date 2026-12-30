@@ -44,6 +44,11 @@ static NSDictionary *Shortcut(NSString *text)
   return @{ @"id" : @"x", @"shortcut" : text };
 }
 
+static const GadEguiProgram *deck_program(void)
+{
+  return GadEguiProgramNamed("deckcraft");
+}
+
 int main(void)
 {
   @autoreleasepool
@@ -110,6 +115,8 @@ int main(void)
              && mods == GAD_GDK_SHIFT_MASK, "a function key with a modifier");
         PASS(!GadEguiShortcut(Shortcut(@""), &key, &mods) && !GadEguiShortcut(@{}, &key, &mods)
              && !GadEguiShortcut(@{ @"shortcut" : [NSNull null] }, &key, &mods), "none");
+        PASS(!GadEguiShortcut(Shortcut(@"Cmd+Ctrl+X"), &key, &mods),
+             "Cmd and Ctrl together would be the same keys as Cmd alone");
       END_SET("shortcuts")
 
       START_SET("how an item is chosen")
@@ -240,6 +247,111 @@ int main(void)
              "a shortcut is pressed");
         gad_node_free(root);
       END_SET("GridCraft")
+
+      START_SET("SoundCraft")
+        const GadEguiProgram *sound = GadEguiProgramNamed("soundcraft");
+        NSArray *rows = Rows(@"["
+          "{\"command\":\"session.open\",\"path\":\"File > Open > Session...\"},"
+          "{\"command\":null,\"path\":\"File > Dashboard...\"},"
+          "{\"command\":\"session.save\",\"path\":\"File > Save Session\"},"
+          "{\"command\":\"view.zoom_preset\",\"path\":\"View > Zoom > 1\"},"
+          "{\"command\":\"clip.trim\",\"path\":\"View > Trim > Start\"},"
+          "{\"command\":\"clip.trim\",\"path\":\"View > Trim > End\"},"
+          "{\"command\":\"window.mix\",\"path\":\"Window > Mix\"},"
+          "{\"command\":\"window.edit\",\"path\":\"Window > Edit\"},"
+          "{\"command\":\"window.transport\",\"path\":\"Window > Transport\"},"
+          "{\"command\":\"window.video\",\"path\":\"Window > Video\"}]");
+        NSArray *commands = Rows(@"["
+          "{\"id\":\"session.open\",\"shortcut\":\"Cmd+O\",\"enabled\":true},"
+          "{\"id\":\"session.save\",\"shortcut\":\"Cmd+S\",\"enabled\":false},"
+          "{\"id\":\"view.zoom_preset\",\"shortcut\":\"Cmd+Ctrl+1-5\",\"enabled\":true},"
+          "{\"id\":\"clip.trim\",\"shortcut\":\"Cmd+T\",\"enabled\":true},"
+          "{\"id\":\"window.mix\",\"shortcut\":null,\"enabled\":true},"
+          "{\"id\":\"window.edit\",\"shortcut\":null,\"enabled\":true},"
+          "{\"id\":\"window.transport\",\"shortcut\":null,\"enabled\":true},"
+          "{\"id\":\"window.video\",\"shortcut\":null,\"enabled\":true}]");
+        NSDictionary *inspect = @{ @"ui" : @{ @"window" : @"Mix", @"show_transport" : @YES, @"show_video" : @NO } };
+        GadNode *root = Tree("soundcraft", rows, @[ commands, inspect ]);
+        GadNode *file = root ? root->children[0] : NULL, *window = Named(root, "Window");
+        GadNode *open = Named(Named(file, "Open"), "Session...");
+        PASS(!GadEguiNeedsToken(sound) && GadEguiNeedsToken(GadEguiProgramNamed("photocraft")), "asks for no token");
+        PASS_EQUAL(GadEguiStateRequests(sound),
+                   (@[ @{ @"method" : @"engine.commands", @"params" : @{} },
+                       @{ @"method" : @"ui.inspect", @"params" : @{} } ]), "what the list does not tell is asked for");
+        PASS(root && root->nchildren == 3 && file->nchildren == 3 && open != NULL, "the path is the menus and the title");
+        PASS(open && open->enabled && strcmp(open->key, "o") == 0 && !Named(file, "Save Session")->enabled,
+             "state and shortcut are those of the command");
+        PASS(file && !Named(file, "Dashboard...")->enabled, "an item without a command does nothing and is disabled");
+        PASS(root && Named(Named(Named(root, "View"), "Trim"), "Start")->key[0] == '\0'
+             && Named(Named(Named(root, "View"), "Trim"), "End")->key[0] == '\0'
+             && Named(Named(Named(root, "View"), "Zoom"), "1")->key[0] == '\0',
+             "no shortcut that would mean several items");
+        PASS(window && Named(window, "Mix")->state == 1 && Named(window, "Edit")->state == 0
+             && Named(window, "Transport")->state == 1 && Named(window, "Video")->state == 0, "the open windows are checked");
+        PASS(open && GadEguiRouteForRow(GadEguiRowForWidget(open->widget)) == GadEguiRunCommand, "the server runs it");
+        PASS_EQUAL(open ? GadEguiRunRequest(sound, GadEguiRowForWidget(open->widget)) : nil,
+                   (@{ @"method" : @"ui.menu.invoke", @"params" : @{ @"path" : @"File > Open > Session..." } }),
+                   "by its place, as several items share a command");
+        gad_node_free(root);
+      END_SET("SoundCraft")
+
+      START_SET("DeckCraft")
+        const GadEguiProgram *deck = GadEguiProgramNamed("deckcraft");
+        GadNode *root = Tree("deckcraft", Rows(@"["
+          "{\"id\":\"file.open\",\"label\":\"Open\u2026\",\"menu\":[\"File\"],\"shortcut\":\"Cmd+O\",\"params\":\"{path}\",\"enabled\":true},"
+          "{\"id\":\"file.export\",\"label\":\"Export\u2026\",\"menu\":[\"File\"],\"shortcut\":null,\"params\":\"{path, format: png}\",\"enabled\":true},"
+          "{\"id\":\"shape.insert\",\"label\":\"Shapes\",\"menu\":[\"Insert\",\"Illustrations\"],\"shortcut\":null,\"params\":\"{preset: rect}\",\"enabled\":true},"
+          "{\"id\":\"arrange.bringForward\",\"label\":\"Bring Forward\",\"menu\":[\"Arrange\"],\"shortcut\":\"Cmd+]\",\"params\":\"{ids?}\",\"enabled\":true},"
+          "{\"id\":\"arrange.flipVertical\",\"label\":\"Flip Vertical\",\"menu\":[\"Arrange\",\"Rotate or Flip\"],\"shortcut\":null,\"params\":\"{ids?}\",\"enabled\":true},"
+          "{\"id\":\"review.accessibility\",\"label\":\"Check\",\"menu\":[\"Review\",\"Accessibility\"],\"shortcut\":null,\"params\":\"{} \u2192 [{slide}]\",\"enabled\":true},"
+          "{\"id\":\"slide.next\",\"label\":\"Next Slide\",\"menu\":[],\"shortcut\":\"PageDown\",\"params\":\"{}\",\"enabled\":true},"
+          "{\"id\":\"view.sorter\",\"label\":\"Slide Sorter\",\"shortcut\":null,\"params\":\"{}\",\"enabled\":true,\"ui\":true},"
+          "{\"id\":\"view.ruler\",\"label\":\"Ruler\",\"shortcut\":null,\"params\":\"{on?: bool}\",\"enabled\":true,\"ui\":true},"
+          "{\"id\":\"app.exportDialog\",\"label\":\"Export\u2026\",\"shortcut\":null,\"params\":\"{}\",\"enabled\":true,\"ui\":true},"
+          "{\"id\":\"app.dialog\",\"label\":\"Open Dialog\",\"shortcut\":null,\"params\":\"{id}\",\"enabled\":true,\"ui\":true}]"),
+          @[ @{ @"ui" : @{ @"view" : @"sorter", @"ruler" : @YES } } ]);
+        GadNode *file = Named(root, "File"), *arrange = Named(root, "Arrange"), *view = Named(root, "View");
+        GadNode *forward = Named(arrange, "Bring Forward"), *export = Named(file, "Export\u2026");
+        PASS(!GadEguiNeedsToken(deck), "asks for no token");
+        PASS(root && root->nchildren == 3 && file && arrange && view, "no menu for answers, choices and what has no place");
+        PASS(file && file->nchildren == 2 && export, "the item that asks for the file, not the one that needs its name");
+        PASS_EQUAL(export ? GadEguiRunRequest(deck, GadEguiRowForWidget(export->widget)) : nil,
+                   (@{ @"method" : @"ui.menu.invoke", @"params" : @{ @"command" : @"app.exportDialog" } }),
+                   "commands of the window run as menu items");
+        PASS(view && Named(view, "Slide Sorter")->state == 1 && Named(view, "Ruler")->state == 1, "what the window shows is checked");
+        PASS(file && GadEguiRouteForRow(GadEguiRowForWidget(Named(file, "Open\u2026")->widget)) == GadEguiPressKeys,
+             "a shortcut is pressed");
+        PASS(forward && GadEguiRouteForRow(GadEguiRowForWidget(forward->widget)) == GadEguiRunCommand,
+             "one that many keyboards have no key for is not");
+        PASS(Named(arrange, "Flip Vertical") != NULL, "acts on the selected objects");
+        gad_node_free(root);
+      END_SET("DeckCraft")
+
+      START_SET("SolveCraft")
+        const GadEguiProgram *solve = GadEguiProgramNamed("solvecraft");
+        GadNode *root = Tree("solvecraft", Rows(@"["
+          "{\"id\":\"sketch.create\",\"label\":\"Create Sketch\",\"tab\":\"SOLID\",\"panel\":\"CREATE\",\"params\":\"plane: XY\",\"shortcut\":null,\"enabled\":true},"
+          "{\"id\":\"sketch.finish\",\"label\":\"Finish Sketch\",\"tab\":\"SKETCH\",\"panel\":\"FINISH SKETCH\",\"params\":\"\",\"shortcut\":null,\"enabled\":false},"
+          "{\"id\":\"solid.extrude\",\"label\":\"Extrude\",\"tab\":\"SOLID\",\"panel\":\"CREATE\",\"params\":\"distance: expr\",\"shortcut\":\"E\",\"enabled\":true},"
+          "{\"id\":\"solid.fillet\",\"label\":\"Fillet\",\"tab\":\"SOLID\",\"panel\":\"MODIFY\",\"params\":\"edges: x\",\"shortcut\":\"F\",\"enabled\":true},"
+          "{\"id\":\"component.list\",\"label\":\"List Components\",\"tab\":\"\",\"panel\":\"\",\"params\":\"\",\"shortcut\":null,\"enabled\":true},"
+          "{\"id\":\"doc.open\",\"label\":\"Open\",\"tab\":\"\",\"panel\":\"\",\"params\":\"path: x\",\"shortcut\":\"Ctrl+O\",\"enabled\":true},"
+          "{\"id\":\"select.clear\",\"label\":\"Clear Selection\",\"tab\":\"\",\"panel\":\"\",\"params\":\"\",\"shortcut\":null,\"enabled\":true}]"), nil);
+        GadNode *solid = Named(root, "Solid"), *extrude = Named(solid, "Extrude"), *open = Named(Named(root, "File"), "Open");
+        PASS(!GadEguiNeedsToken(solve), "asks for no token");
+        PASS(root && root->nchildren == 4 && strcmp(root->children[0]->title, "File") == 0
+             && strcmp(root->children[1]->title, "Edit") == 0 && solid && Named(root, "Sketch"), "tabs become menus");
+        PASS(solid && solid->nchildren == 3 && solid->children[1]->separator, "a line between the panels");
+        PASS(extrude && strcmp(extrude->key, "e") == 0 && extrude->key_is_own && open && !open->key_is_own,
+             "a letter alone stays the program's key, or nobody could type it");
+        PASS(extrude && GadEguiRouteForRow(GadEguiRowForWidget(extrude->widget)) == GadEguiPressKeys, "it is pressed");
+        PASS_EQUAL(root ? GadEguiRunRequest(solve, GadEguiRowForWidget(Named(Named(root, "Edit"), "Clear Selection")->widget)) : nil,
+                   (@{ @"method" : @"engine.execute", @"params" : @{ @"command" : @"select.clear" } }), "by name without one");
+        PASS_EQUAL(GadEguiStartRequest(solve), (@{ @"method" : @"ui.home", @"params" : @{ @"open" : @YES } }),
+                   "its start screen is brought back");
+        PASS(GadEguiStartRequest(deck_program()) == nil, "the others show theirs");
+        gad_node_free(root);
+      END_SET("SolveCraft")
     }
   return 0;
 }

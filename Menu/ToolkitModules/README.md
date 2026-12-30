@@ -57,7 +57,7 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java a
 - `core/preload.c` and `core/xwindows.c`: what egui and Java share, the waiting thread of a
   preload and the windows of the process as the window manager lists them.
 - `java/`: Java programs with a Swing menu bar. See below.
-- `egui/`: PhotoCraft, VectorCraft, WordCraft and GridCraft, as released. See below.
+- `egui/`: PhotoCraft, VectorCraft, WordCraft, GridCraft, SoundCraft, DeckCraft and SolveCraft, as released. See below.
 - `tk/`: programs with a Tk menu bar (IDLE, git gui, gitk), as released. See below.
 
 ## File dialogs
@@ -205,6 +205,10 @@ server; the programs run as they were published.
   GridCraft makes a token of its own and writes it to a file of mode 0600 in the directory
   of the login (`XDG_RUNTIME_DIR`), or in the cache where there is none, so that one is
   read, and deleted in the same way.
+- SoundCraft, DeckCraft and SolveCraft ask for no token and refuse one. While one of them
+  runs, every user of the computer who finds the port can control it. Their menus are not
+  to be had without the server, and that is accepted for these three. The port is a free
+  one that changes with every start.
 - Nothing happens when the user gave the program a port or a `--control` option, and there
   is no menu when the user forbade the server in the program's settings.
 - `egui/menu.m` turns the answers into the menu tree, without any connection.
@@ -213,6 +217,12 @@ server; the programs run as they were published.
   commands that need a value (a font, a color) stay in the ribbon.
   GridCraft is built the same way. Commands that open a dialog in its ribbon open the same
   one from the menu (`ui.dialog`), and commands that only return an answer are left out.
+  DeckCraft and SolveCraft are built the same way. Where a command of theirs belongs that
+  the program lists without a place (View > Ruler, File > New) is in `egui/menu.m`. In
+  SolveCraft most tools need a choice in the ribbon, so only those with a shortcut are there.
+  SoundCraft lists its menus (`ui.menu.list`) and tells shortcuts and state with its commands.
+- SolveCraft leaves out its start screen when the server is on. The module opens it again
+  (`ui.home`) unless the program was started with a file.
 - In PhotoCraft the row of the menu bar holds nothing else that the title bar does not show
   too, so it is hidden while Menu.app shows the menus: the module puts its height, at the
   scale PhotoCraft reports, into `_GERSHWIN_CROP_TOP` (CARDINAL, pixels) of the main window,
@@ -221,7 +231,7 @@ server; the programs run as they were published.
   (search, undo, sharing) and stays.
 - Only PhotoCraft lists what is checked. For the others the module asks what they tell about
   their state (VectorCraft `ui.inspect` and `ui.docking`, WordCraft `format.state` and
-  `view.state`, GridCraft `cell.get`), which changes nothing in the program. An item whose
+  `view.state`, GridCraft `cell.get`, SoundCraft and DeckCraft `ui.inspect`), which changes nothing in the program. An item whose
   state is not told gets no mark.
 - `egui/egui.m` is the connection. It has a thread and a loop of its own, on which
   `core/poller.c` runs, and finds the windows of the process with xcb.
@@ -237,14 +247,16 @@ An item is chosen with `ui.menu.invoke` or `engine.execute`. Two kinds of items 
   itself. An item without a shortcut (Place Embedded) opens the menu inside the window,
   where the user picks it.
 - WordCraft commands with a shortcut are sent as that shortcut too, since the command by
-  name acts with default values where the shortcut shows a dialog.
+  name acts with default values where the shortcut shows a dialog. The same goes for
+  GridCraft, DeckCraft and SolveCraft, except for DeckCraft's shortcuts with a sign such as
+  a bracket, which many keyboards have on no key of its own.
 
 To add a program with the same server, add its name to `kPrograms` in both files and test
 the released program: one that does not accept the variables may refuse to start, and one
-that behaves differently with the server on stays out. These do:
+that behaves differently with the server on stays out. One whose server asks for no token
+needs a decision first. These stay out:
 
-- DesignCraft 0.23.0: its server asks for no token, so every user of the computer could
-  control the program.
+- DesignCraft 0.23.0: its server asks for no token.
 - FigCraft 0.21.0: with the server on it opens an empty file instead of its home screen.
 
 ## Firefox and Thunderbird
@@ -398,8 +410,11 @@ answers for programs that ask more than once).
 - egui: VectorCraft does not list separators, so none are shown.
 - egui: GridCraft has no menu for Automate and for the tabs of a selected chart or table, and
   charts, colors and number formats are only in the ribbon.
-- egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0, WordCraft 0.21.0 and GridCraft
-  0.20.0 on Linux.
+- egui: checked with PhotoCraft 0.24.6, VectorCraft 0.27.0, WordCraft 0.21.0, GridCraft
+  0.20.0, SoundCraft 0.3.0, DeckCraft 0.3.0 and SolveCraft 0.3.2 on Linux.
+- egui: DeckCraft does not tell what is bold or centered, so the Home menu has no check
+  marks. In SoundCraft an item shows no shortcut when it shares its command with others or
+  the shortcut has both Command and Control.
   A sandboxed copy (Flatpak) does not load the preload. Written for the BSDs too, not
   tested there.
 - Java: only `JMenuBar` of a `JFrame` or `JDialog`. Not `java.awt.MenuBar`, menu bars of

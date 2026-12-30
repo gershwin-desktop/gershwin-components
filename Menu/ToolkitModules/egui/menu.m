@@ -11,12 +11,16 @@
  *   photocraft   id, label, path, shortcut, enabled, checked, mixed;
  *                separators have the label "---" and no id
  *   vectorcraft  command, params, label, path, shortcut, enabled
+ *   soundcraft   command, path ("File > Open > Session..."); the rest is told
+ *                by engine.commands, and several items share a command
  *
  * A program with a ribbon has no menus.  engine.commands lists what its ribbon
  * can do, so the tabs become menus and their groups are set apart by lines:
  *   wordcraft    id, label, location ("Home \u203a Font"), shortcut, enabled,
  *                params (a description for people: {"value"?: bool})
  *   gridcraft    the same with menu (["Home", "Cells", "Format"]) for location
+ *   deckcraft    like gridcraft; what belongs to the window has no menu
+ *   solvecraft   the same with tab and panel ("SOLID", "CREATE") for location
  *
  * Only PhotoCraft says in its rows what is checked.  The others tell the state
  * behind some of their items elsewhere, and the tables of marks say where.  An item that is
@@ -43,12 +47,116 @@ struct GadEguiProgram
   const char *const *states; /* what to ask for the marks: a method, or a command to execute */
   const Mark *marks;
   int redundantTop; /* points, see GadEguiRedundantTop */
+  int tokenless;
+  int pathRows;    /* the rows are soundcraft's */
+  int invokesByName; /* ui.menu.invoke takes commands, which act on the selection when given nothing */
+  const struct Place *places;
+  const char *start; /* the method that opens the start screen its server suppresses */
+};
+
+/* Where a command belongs that the program lists without a place. */
+struct Place
+{
+  const char *command, *menu, *group;
 };
 
 static const char *const kWordTabs[] = { "File", "Edit", "Home", "Insert", "Draw", "Design",
   "Layout", "References", "Mailings", "Review", "View", "Developer", NULL };
 static const char *const kGridTabs[] = { "File", "Edit", "Home", "Insert", "Draw", "Page Layout",
   "Formulas", "Data", "Review", "View", "Automate", NULL };
+
+static const char *const kDeckTabs[] = { "File", "Edit", "Home", "Insert", "Arrange", "Design",
+  "Transitions", "Animations", "Slide Show", "Review", "View", "Help", NULL };
+static const char *const kSolveTabs[] = { "File", "Edit", "Sketch", "Solid", "Surface", "Sheet Metal",
+  "Plastic", NULL };
+
+/* The dialogs for opening and saving are left out: Open and Save As have a
+   shortcut and ask by themselves. */
+static const struct Place kDeckPlaces[] = {
+  { "app.exportDialog", "File", "" },
+  { "app.preferences", "Edit", "Preferences" },
+  { "app.insertPictureDialog", "Insert", "Images" },
+  { "app.insertAudioDialog", "Insert", "Media" },
+  { "app.insertVideoDialog", "Insert", "Media" },
+  { "show.presenter", "Slide Show", "Set Up" },
+  { "show.end", "Slide Show", "Start Slide Show" },
+  { "view.normal", "View", "Views" },
+  { "view.outline", "View", "Views" },
+  { "view.sorter", "View", "Views" },
+  { "view.notesPage", "View", "Views" },
+  { "view.reading", "View", "Views" },
+  { "view.notes", "View", "Show" },
+  { "view.ruler", "View", "Show" },
+  { "view.gridlines", "View", "Show" },
+  { "view.guides", "View", "Show" },
+  { "view.zoomIn", "View", "Zoom" },
+  { "view.zoomOut", "View", "Zoom" },
+  { "view.fit", "View", "Zoom" },
+  { "view.collapseRibbon", "View", "Window" },
+  { "view.dark", "View", "Window" },
+  { "view.grayscale", "View", "Window" },
+  { "app.palette", "Help", "" },
+  { "app.links", "Help", "" },
+  { "app.about", "Help", "" },
+  { NULL, NULL, NULL }
+};
+static const struct Place kSolvePlaces[] = {
+  { "file.new", "File", "" },
+  { "doc.open", "File", "" },
+  { "file.save", "File", "" },
+  { "edit.undo", "Edit", "Undo" },
+  { "edit.redo", "Edit", "Undo" },
+  { "select.clear", "Edit", "Select" },
+  { NULL, NULL, NULL }
+};
+
+static const char *const kSoundStates[] = { "engine.commands", "ui.inspect", NULL };
+#define SOUND_COMMANDS 0
+static const Mark kSoundMarks[] = {
+  { "window.mix", 1, "ui.window", "Mix" },
+  { "window.edit", 1, "ui.window", "Edit" },
+  { "window.narrow_mix", 1, "ui.narrow_mix", NULL },
+  { "window.universe", 1, "ui.show_universe", NULL },
+  { "window.track_list", 1, "ui.show_tracks_list", NULL },
+  { "window.clip_list_view", 1, "ui.show_clip_list", NULL },
+  { "window.clip_list", 1, "ui.show_clip_list", NULL },
+  { "window.midi_editor", 1, "ui.show_midi_editor", NULL },
+  { "window.score", 1, "ui.show_score", NULL },
+  { "window.event_list", 1, "ui.show_event_list", NULL },
+  { "window.midi_keyboard", 1, "ui.show_midi_keyboard", NULL },
+  { "window.clip_effects", 1, "ui.show_clip_effects", NULL },
+  { "window.task_manager", 1, "ui.show_task_manager", NULL },
+  { "window.transport", 1, "ui.show_transport", NULL },
+  { "window.big_counter", 1, "ui.show_big_counter", NULL },
+  { "window.automation", 1, "ui.show_automation", NULL },
+  { "window.memory_locations", 1, "ui.show_memory_locations", NULL },
+  { "window.video_universe", 1, "ui.show_video_universe", NULL },
+  { "window.video", 1, "ui.show_video", NULL },
+  { "window.color_palette", 1, "ui.show_color_palette", NULL },
+  { "window.metadata", 1, "ui.show_metadata", NULL },
+  { "window.undo_history", 1, "ui.show_undo_history", NULL },
+  { "window.search", 1, "ui.show_search", NULL },
+  { "window.disk_usage", 1, "ui.show_disk_usage", NULL },
+  { "window.system_usage", 1, "ui.show_system_usage", NULL },
+  { NULL, 0, NULL, NULL }
+};
+
+static const char *const kDeckStates[] = { "ui.inspect", NULL };
+static const Mark kDeckMarks[] = {
+  { "view.normal", 0, "ui.view", "normal" },
+  { "view.outline", 0, "ui.view", "outline" },
+  { "view.sorter", 0, "ui.view", "sorter" },
+  { "view.notesPage", 0, "ui.view", "notesPage" },
+  { "view.notes", 0, "ui.notes", NULL },
+  { "view.ruler", 0, "ui.ruler", NULL },
+  { "view.gridlines", 0, "ui.gridlines", NULL },
+  { "view.guides", 0, "ui.guides", NULL },
+  { "view.collapseRibbon", 0, "ui.ribbonCollapsed", NULL },
+  { "view.dark", 0, "ui.brightness", "dark" },
+  { "view.grayscale", 0, "ui.grayscale", NULL },
+  { "show.presenter", 0, "ui.presenterView", NULL },
+  { NULL, 0, NULL, NULL }
+};
 
 static const char *const kVectorStates[] = { "ui.inspect", "ui.docking", NULL };
 static const Mark kVectorMarks[] = {
@@ -133,10 +241,15 @@ static const Mark kGridMarks[] = {
 };
 
 static const GadEguiProgram kPrograms[] = {
-  { "photocraft", 0, NULL, NULL, NULL, 32 },
-  { "vectorcraft", 0, NULL, kVectorStates, kVectorMarks, 0 },
-  { "wordcraft", 1, kWordTabs, kWordStates, kWordMarks, 0 },
-  { "gridcraft", 1, kGridTabs, kGridStates, kGridMarks, 0 },
+  { .name = "photocraft", .redundantTop = 32 },
+  { .name = "vectorcraft", .states = kVectorStates, .marks = kVectorMarks },
+  { .name = "wordcraft", .ribbon = 1, .tabs = kWordTabs, .states = kWordStates, .marks = kWordMarks },
+  { .name = "gridcraft", .ribbon = 1, .tabs = kGridTabs, .states = kGridStates, .marks = kGridMarks },
+  { .name = "soundcraft", .states = kSoundStates, .marks = kSoundMarks, .tokenless = 1, .pathRows = 1 },
+  { .name = "deckcraft", .ribbon = 1, .tabs = kDeckTabs, .states = kDeckStates, .marks = kDeckMarks,
+    .tokenless = 1, .invokesByName = 1, .places = kDeckPlaces },
+  { .name = "solvecraft", .ribbon = 1, .tabs = kSolveTabs, .tokenless = 1, .places = kSolvePlaces,
+    .start = "ui.home" },
 };
 
 /* GridCraft commands that act at once or refuse when run without values, while
@@ -193,7 +306,7 @@ static const char *const kAnswers[] = {
   "formulas.dateTime", "formulas.financial", "formulas.logical", "formulas.lookupReference",
   "formulas.mathTrig", "formulas.recentlyUsed", "formulas.removeArrows", "formulas.text",
   "formulas.traceDependents", "formulas.traceError", "formulas.tracePrecedents", "home.addIns",
-  "pageLayout.printTitles", "view.switchWindows",
+  "pageLayout.printTitles", "review.accessibility", "view.switchWindows",
 };
 
 const GadEguiProgram *GadEguiProgramNamed(const char *name)
@@ -208,6 +321,17 @@ const GadEguiProgram *GadEguiProgramNamed(const char *name)
   return NULL;
 }
 
+BOOL GadEguiNeedsToken(const GadEguiProgram *program)
+{
+  return !program->tokenless;
+}
+
+NSDictionary *GadEguiStartRequest(const GadEguiProgram *program)
+{
+  return program->start ? @{ @"method" : [NSString stringWithUTF8String:program->start],
+                             @"params" : @{ @"open" : @YES } } : nil;
+}
+
 NSDictionary *GadEguiListRequest(const GadEguiProgram *program)
 {
   return @{ @"method" : program->ribbon ? @"engine.commands" : @"ui.menu.list", @"params" : @{} };
@@ -219,7 +343,7 @@ NSArray *GadEguiStateRequests(const GadEguiProgram *program)
   for (const char *const *name = program->states; name != NULL && *name != NULL; name++)
     {
       NSString *what = [NSString stringWithUTF8String:*name];
-      [requests addObject:program->ribbon
+      [requests addObject:program->ribbon && ![what hasPrefix:@"ui."]
           ? @{ @"method" : @"engine.execute", @"params" : @{ @"command" : what, @"params" : @{} } }
           : @{ @"method" : what, @"params" : @{} }];
     }
@@ -267,6 +391,12 @@ int GadEguiShortcut(NSDictionary *row, unsigned *keyval, unsigned *mods)
   /* Several shortcuts for one command are separated by " / ". */
   NSString *shortcut = [[Value(row, @"shortcut", [NSString class])
       componentsSeparatedByString:@" / "] firstObject];
+  /* SoundCraft has Cmd+Ctrl+X beside Cmd+X.  There is only one such key here. */
+  if ([shortcut rangeOfString:@"Cmd+"].location != NSNotFound
+      && [shortcut rangeOfString:@"Ctrl+"].location != NSNotFound)
+    {
+      return 0;
+    }
   /* The programs write Cmd or Mod for the primary modifier. */
   for (NSString *primary in @[ @"Cmd+", @"Mod+" ])
     {
@@ -411,6 +541,65 @@ static NSArray *RowsWithMarks(const GadEguiProgram *program, NSArray *rows, NSAr
   return marked;
 }
 
+static NSString *CommandOfRow(NSDictionary *row)
+{
+  return Value(row, @"id", [NSString class]) ?: Value(row, @"command", [NSString class]);
+}
+
+/* The rows of SoundCraft with what its commands tell about them. */
+static NSArray *RowsForPaths(NSArray *rows, NSArray *commands)
+{
+  NSMutableDictionary *told = [NSMutableDictionary dictionary];
+  NSCountedSet *uses = [NSCountedSet set];
+  NSMutableArray *items = [NSMutableArray array];
+
+  if ([commands isKindOfClass:[NSArray class]])
+    {
+      for (NSDictionary *command in commands)
+        {
+          NSString *name = [command isKindOfClass:[NSDictionary class]] ? CommandOfRow(command) : nil;
+          if (name != nil)
+            {
+              [told setObject:command forKey:name];
+            }
+        }
+    }
+  for (NSDictionary *row in rows)
+    {
+      NSString *name = [row isKindOfClass:[NSDictionary class]] ? CommandOfRow(row) : nil;
+      if (name != nil)
+        {
+          [uses addObject:name];
+        }
+    }
+  for (NSDictionary *row in rows)
+    {
+      NSString *place = [row isKindOfClass:[NSDictionary class]] ? Value(row, @"path", [NSString class]) : nil;
+      NSArray *titles = [place componentsSeparatedByString:@" > "];
+      NSString *name = place ? CommandOfRow(row) : nil;
+      NSDictionary *command = name ? [told objectForKey:name] : nil;
+      NSMutableDictionary *item;
+      if ([titles count] < 2)
+        {
+          continue;
+        }
+      item = [@{ @"label" : [titles lastObject], @"invoke" : place,
+                 @"path" : [titles subarrayWithRange:NSMakeRange(0, [titles count] - 1)],
+                 @"enabled" : @(command != nil && Flag(command, @"enabled")) } mutableCopy];
+      if (name != nil)
+        {
+          [item setObject:name forKey:@"command"];
+        }
+      /* The shortcut of a command belongs to none of the items that share it. */
+      if ([command objectForKey:@"shortcut"] != nil && [uses countForObject:name] == 1)
+        {
+          [item setObject:[command objectForKey:@"shortcut"] forKey:@"shortcut"];
+        }
+      [items addObject:item];
+    }
+  return items;
+}
+
 /* Where the row belongs as titles from the menu bar down, nil when nowhere.
    *group is the part of the menu that lines set apart. */
 static NSArray *PathForRow(NSDictionary *row, NSString **group)
@@ -445,6 +634,27 @@ static NSArray *PathForRow(NSDictionary *row, NSString **group)
   return [parts count] > 2 ? @[ menu, [parts objectAtIndex:2] ] : @[ menu ];
 }
 
+/* The same for a command of a ribbon. */
+static NSArray *PlaceForCommand(const GadEguiProgram *program, NSDictionary *row, NSString **group)
+{
+  NSString *command = Value(row, @"id", [NSString class]);
+  NSString *tab = Value(row, @"tab", [NSString class]);
+  for (const struct Place *place = program->places; place != NULL && place->command != NULL; place++)
+    {
+      if ([command isEqualToString:[NSString stringWithUTF8String:place->command]])
+        {
+          *group = [NSString stringWithUTF8String:place->group];
+          return @[ [NSString stringWithUTF8String:place->menu] ];
+        }
+    }
+  if ([tab length] > 0)
+    {
+      *group = Value(row, @"panel", [NSString class]) ?: @"";
+      return @[ [tab capitalizedString] ];
+    }
+  return PathForRow(row, group);
+}
+
 static BOOL IsAnswer(NSString *command)
 {
   for (size_t i = 0; i < sizeof kAnswers / sizeof kAnswers[0]; i++)
@@ -474,7 +684,7 @@ static NSString *DialogForCommand(NSString *command)
    {range?, on?: bool}.  Leaving out what it acts on means the selection, and
    leaving out "on" switches it.  Any other value is a choice (a color, a kind
    of chart), and without it the command would do nothing or guess. */
-static BOOL NeedsNoValues(NSString *params)
+static BOOL NeedsNoValues(const GadEguiProgram *program, NSString *params)
 {
   static NSSet *targets;
   NSString *key = nil;
@@ -514,7 +724,7 @@ static BOOL NeedsNoValues(NSString *params)
             }
           key = mark.location == NSNotFound ? @"" : [part substringToIndex:mark.location];
           key = [key stringByTrimmingCharactersInSet:[NSCharacterSet characterSetWithCharactersInString:@" \""]];
-          if (![targets containsObject:key])
+          if (![targets containsObject:key] && !(program->invokesByName && [key isEqualToString:@"ids"]))
             {
               return NO;
             }
@@ -530,7 +740,7 @@ static BOOL NeedsNoValues(NSString *params)
 
 /* A ribbon command that needs a value (a font, a color) has its own control in
    the ribbon and cannot be a menu item. */
-static BOOL CanRun(NSDictionary *row)
+static BOOL CanRun(const GadEguiProgram *program, NSDictionary *row)
 {
   NSString *command = Value(row, @"id", [NSString class]);
   NSString *params = Value(row, @"params", [NSString class]);
@@ -546,7 +756,16 @@ static BOOL CanRun(NSDictionary *row)
   /* WordCraft puts warnings behind the values: {} - deletes the template. */
   return [row objectForKey:@"location"] != nil
       ? [params isEqualToString:@"{}"] || [params isEqualToString:@"{\"value\"?: bool}"]
-      : NeedsNoValues(params);
+      : ([row objectForKey:@"tab"] != nil && [params isEqualToString:@""]) || NeedsNoValues(program, params);
+}
+
+/* Brackets and the like are on no key of their own on many keyboards, so that
+   pressing them for the user fails there. */
+static BOOL HasHardShortcut(NSDictionary *row)
+{
+  unsigned keyval, mods;
+  return GadEguiShortcut(row, &keyval, &mods) && keyval > 0x20 && keyval <= 0x7e
+      && ![[NSCharacterSet alphanumericCharacterSet] characterIsMember:(unichar)keyval];
 }
 
 static GadNode *NewItem(NSDictionary *row, NSString *label)
@@ -571,6 +790,12 @@ static GadNode *NewItem(NSDictionary *row, NSString *label)
       /* F5 and Shift+Delete are the same keys on this desktop; the program
          takes them itself. */
       node->key_is_own = keyval > 0x7e && !(mods & GAD_GDK_CONTROL_MASK);
+      /* A letter alone chooses a tool in SolveCraft.  Taken from the whole
+         window, it could not be typed into its fields any more. */
+      if (keyval <= 0x7e && (mods & ~GAD_GDK_SHIFT_MASK) == 0)
+        {
+          node->key_is_own = 1;
+        }
     }
   node->widget = (__bridge_retained void *)row;
   node->widget_free = ReleaseRow;
@@ -596,9 +821,9 @@ static NSArray *MenuRowsForCommands(const GadEguiProgram *program, NSArray *comm
       for (NSDictionary *row in commands)
         {
           NSString *group;
-          NSArray *path = [row isKindOfClass:[NSDictionary class]] ? PathForRow(row, &group) : nil;
+          NSArray *path = [row isKindOfClass:[NSDictionary class]] ? PlaceForCommand(program, row, &group) : nil;
           NSMutableDictionary *item;
-          if (![[path firstObject] isEqual:tab] || !CanRun(row))
+          if (![[path firstObject] isEqual:tab] || !CanRun(program, row))
             {
               continue;
             }
@@ -612,6 +837,11 @@ static NSArray *MenuRowsForCommands(const GadEguiProgram *program, NSArray *comm
           [item removeObjectForKey:@"menu"];
           [item setObject:path forKey:@"path"];
           [item setObject:@YES forKey:@"ribbon"];
+          if (program->invokesByName && HasHardShortcut(row)
+              && NeedsNoValues(program, Value(row, @"params", [NSString class])))
+            {
+              [item setObject:@YES forKey:@"byName"];
+            }
           [[groups objectForKey:group] addObject:item];
         }
       for (NSString *group in names)
@@ -635,6 +865,10 @@ GadNode *GadEguiTreeForRows(const GadEguiProgram *program, NSArray *rows, NSArra
       return NULL;
     }
   root->has_submenu = 1;
+  if (program->pathRows)
+    {
+      rows = RowsForPaths(rows, [states count] > SOUND_COMMANDS ? [states objectAtIndex:SOUND_COMMANDS] : nil);
+    }
   rows = RowsWithMarks(program, rows, states);
   if (program->ribbon)
     {
@@ -685,6 +919,10 @@ GadEguiRoute GadEguiRouteForRow(NSDictionary *row)
   BOOL file = [Value(row, @"id", [NSString class]) hasPrefix:@"file."];
   /* A ribbon command run by name acts at once with default values, where the
      same command by its shortcut asks the user in a dialog. */
+  if (Flag(row, @"byName"))
+    {
+      return GadEguiRunCommand;
+    }
   if (Flag(row, @"ribbon") && DialogForCommand(Value(row, @"id", [NSString class])) != nil)
     {
       return GadEguiRunCommand;
@@ -700,7 +938,16 @@ NSDictionary *GadEguiRunRequest(const GadEguiProgram *program, NSDictionary *row
 {
   NSString *identifier = Value(row, @"id", [NSString class]);
   NSString *command = Value(row, @"command", [NSString class]);
+  NSString *place = Value(row, @"invoke", [NSString class]);
   NSDictionary *params;
+  if (place != nil)
+    {
+      return @{ @"method" : @"ui.menu.invoke", @"params" : @{ @"path" : place } };
+    }
+  if (program->invokesByName)
+    {
+      return @{ @"method" : @"ui.menu.invoke", @"params" : @{ @"command" : identifier } };
+    }
   if (program->ribbon)
     {
       NSString *dialog = DialogForCommand(identifier);

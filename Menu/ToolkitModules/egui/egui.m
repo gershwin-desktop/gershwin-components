@@ -124,6 +124,7 @@ static int gPort;
 static const GadEguiProgram *gProgram;
 static const char *gToken;
 static void (*gAuthenticated)(void);
+static int gShowsStart;
 static int gSocket = -1;
 static long gRequest;
 static NSMutableData *gInput;
@@ -165,14 +166,18 @@ static NSData *read_line(void)
    up, so that a late reply is never taken for the next one. */
 static NSDictionary *call(NSString *method, NSDictionary *params)
 {
-  NSDictionary *request = @{ @"id" : @(++gRequest), @"method" : method, @"params" : params,
-                             @"token" : [NSString stringWithUTF8String:gToken] };
-  NSMutableData *line = [[NSJSONSerialization dataWithJSONObject:request options:0 error:NULL] mutableCopy];
+  NSMutableDictionary *request = [@{ @"id" : @(++gRequest), @"method" : method, @"params" : params } mutableCopy];
+  NSMutableData *line;
   const char *bytes;
   size_t left;
   NSData *answer;
   id reply;
 
+  if (GadEguiNeedsToken(gProgram))
+    {
+      [request setObject:[NSString stringWithUTF8String:gToken] forKey:@"token"];
+    }
+  line = [[NSJSONSerialization dataWithJSONObject:request options:0 error:NULL] mutableCopy];
   [line appendBytes:"\n" length:1];
   bytes = [line bytes];
   left = [line length];
@@ -224,7 +229,7 @@ static BOOL connected(void)
   setsockopt(gSocket, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof timeout);
   gInput = [NSMutableData data];
   if (connect(gSocket, (struct sockaddr *)&address, sizeof address) != 0
-      || !succeeded(call(@"auth", @{ @"token" : [NSString stringWithUTF8String:gToken] })))
+      || (GadEguiNeedsToken(gProgram) && !succeeded(call(@"auth", @{ @"token" : [NSString stringWithUTF8String:gToken] }))))
     {
       hang_up();
       return NO;
@@ -246,6 +251,17 @@ static void report(NSDictionary *request, NSDictionary *reply)
       fprintf(stderr, "egui-appmenu-do: %s %s: %s\n", [[request objectForKey:@"method"] UTF8String],
               [[[request objectForKey:@"params"] description] UTF8String], [[[reply objectForKey:@"error"] description] UTF8String]);
     }
+}
+
+/* Once, before the user can have done anything in the window. */
+static void show_start(void)
+{
+  NSDictionary *request = gShowsStart ? GadEguiStartRequest(gProgram) : nil;
+  if (request != nil && connected())
+    {
+      report(request, ask(request));
+    }
+  gShowsStart = 0;
 }
 
 #pragma mark Windows
@@ -488,6 +504,7 @@ static GadNode *build(void *bar, void *window, int mode, int *dynamic)
   if (gRows == nil || mode != GAD_BUILD_PROBE || worth_asking())
     {
       NSDictionary *request = GadEguiListRequest(gProgram);
+      show_start();
       NSDictionary *reply = connected() ? ask(request) : nil;
       if (succeeded(reply))
         {
@@ -564,7 +581,8 @@ static const GadToolkit gToolkit = { enumerate, build, is_shown, set_shown, acti
 
 /* Runs on the thread the preload made for it and does not return. */
 __attribute__((visibility("default")))
-void gad_egui_start(int port, const char *program, const char *token, void (*authenticated)(void))
+void gad_egui_start(int port, const char *program, const char *token, void (*authenticated)(void),
+                    int shows_start)
 {
   gPort = port;
   gProgram = GadEguiProgramNamed(program);
@@ -575,6 +593,7 @@ void gad_egui_start(int port, const char *program, const char *token, void (*aut
     }
   gToken = token;
   gAuthenticated = authenticated;
+  gShowsStart = shows_start;
   gX = gad_x_connect(&gRoot);
   if (gX == NULL)
     {

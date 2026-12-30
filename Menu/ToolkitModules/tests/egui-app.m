@@ -6,8 +6,8 @@
 
 /* Stands in for a program with a control server: one X window, no toolkit, and
    the requests the egui module makes.  Its file name decides which program it
-   is: "wordcraft" and "gridcraft" list ribbon commands, "photocraft" menus, any
-   other name is a program the preload has to leave alone.  "gridcraft" writes its
+   is: "wordcraft" and "gridcraft" list ribbon commands, "photocraft" menus, "soundcraft" and "solvecraft"
+   ask for no token, any other name is a program the preload has to leave alone.  "gridcraft" writes its
    token to a file of its own, as GridCraft does. */
 
 #import <Foundation/Foundation.h>
@@ -114,6 +114,24 @@ static NSArray *GridCommands(void)
   ];
 }
 
+static NSArray *SoundMenus(void)
+{
+  return @[ @{ @"command" : @"session.open", @"path" : @"File > Open > Session..." },
+            @{ @"command" : @"window.transport", @"path" : @"Window > Transport" } ];
+}
+
+static NSArray *SoundCommands(void)
+{
+  return @[ @{ @"id" : @"session.open", @"shortcut" : @"Cmd+O", @"enabled" : @YES },
+            @{ @"id" : @"window.transport", @"shortcut" : [NSNull null], @"enabled" : @YES } ];
+}
+
+static NSArray *SolveCommands(void)
+{
+  return @[ @{ @"id" : @"edit.undo", @"label" : @"Undo", @"tab" : @"", @"panel" : @"", @"params" : @"",
+               @"shortcut" : @"Ctrl+Z", @"enabled" : @YES } ];
+}
+
 static NSArray *Commands(void)
 {
   return @[
@@ -128,8 +146,19 @@ static NSDictionary *Answer(NSDictionary *request, NSString *token, BOOL *authen
 {
   NSString *method = [request objectForKey:@"method"];
   NSDictionary *params = [request objectForKey:@"params"];
+  NSString *program = [[NSProcessInfo processInfo] processName];
+  BOOL sound = [program isEqualToString:@"soundcraft"], solve = [program isEqualToString:@"solvecraft"];
   id result = @{};
 
+  if (sound || solve)
+    {
+      if ([method isEqualToString:@"auth"] || [request objectForKey:@"token"] != nil)
+        {
+          printf("AUTH ASKED\n");
+          return @{ @"id" : [request objectForKey:@"id"], @"ok" : @NO, @"error" : @"unknown method `auth`" };
+        }
+      *authenticated = YES;
+    }
   if ([method isEqualToString:@"auth"])
     {
       *authenticated = [[params objectForKey:@"token"] isEqualToString:token];
@@ -141,15 +170,17 @@ static NSDictionary *Answer(NSDictionary *request, NSString *token, BOOL *authen
     }
   if ([method isEqualToString:@"ui.menu.list"])
     {
-      result = Menus();
+      result = sound ? SoundMenus() : Menus();
     }
   else if ([method isEqualToString:@"engine.commands"])
     {
-      result = [[[NSProcessInfo processInfo] processName] isEqualToString:@"gridcraft"] ? GridCommands() : Commands();
+      result = sound ? SoundCommands() : solve ? SolveCommands()
+          : [program isEqualToString:@"gridcraft"] ? GridCommands() : Commands();
     }
   else if ([method isEqualToString:@"ui.inspect"])
     {
-      result = @{ @"window" : @{ @"pixelsPerPoint" : @1.5 } };
+      result = sound ? @{ @"ui" : @{ @"show_transport" : @(gRulers) } }
+                     : @{ @"window" : @{ @"pixelsPerPoint" : @1.5 } };
     }
   else if ([[params objectForKey:@"command"] isEqual:@"format.state"])
     {
@@ -162,7 +193,8 @@ static NSDictionary *Answer(NSDictionary *request, NSString *token, BOOL *authen
   else if (![method isEqualToString:@"auth"])
     {
       printf("RUN %s %s\n", [method UTF8String],
-             [([params objectForKey:@"id"] ?: [params objectForKey:@"command"] ?: [params objectForKey:@"name"]) UTF8String]);
+             [([params objectForKey:@"id"] ?: [params objectForKey:@"command"] ?: [params objectForKey:@"name"]
+                 ?: [params objectForKey:@"path"] ?: [[params objectForKey:@"open"] description]) UTF8String]);
       gRulers = !gRulers;
     }
   return @{ @"id" : [request objectForKey:@"id"], @"ok" : @YES, @"result" : result };
@@ -211,9 +243,17 @@ int main(int argc, char **argv)
           [[@"" stringByPaddingToLength:64 withString:@"0123456789abcdef" startingAtIndex:0]
               writeToFile:path atomically:NO encoding:NSUTF8StringEncoding error:NULL];
         }
-      stat([path UTF8String], &info);
-      printf("TOKEN MODE %o\n", (unsigned)(info.st_mode & 0777));
-      token = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
+      if (path == nil)
+        {
+          printf("NO TOKEN FILE\n");
+          token = nil;
+        }
+      else
+        {
+          stat([path UTF8String], &info);
+          printf("TOKEN MODE %o\n", (unsigned)(info.st_mode & 0777));
+          token = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
+        }
       printf("CHILD VARIABLES\n");
       if (system("env | grep _CONTROL_") == 0)
         {
@@ -274,7 +314,7 @@ int main(int argc, char **argv)
             }
         }
       printf("HIDDEN AT THE END %u\n", hidden_top());
-      printf("TOKEN FILE %s\n", access([path UTF8String], F_OK) == 0 ? "LEFT" : "GONE");
+      printf("TOKEN FILE %s\n", path != nil && access([path UTF8String], F_OK) == 0 ? "LEFT" : "GONE");
     }
   return 0;
 }

@@ -32,9 +32,9 @@ run() { # name script activate-path [script argument]
     MOCK_ACTIVATE_PATH=$3 "$0"/obj/mock-menu-server > "$1/$2.server" 2>&1 &
     SERVER=$!
     sleep 1
-    if [ -x "$1/$2" ]; then LD_PRELOAD=${GAD_PRELOAD:-} "$1/$2" 8; else python3 "$0"/tests/$2.py $4 8; fi > "$1/$2.app" 2>&1
+    if [ -x "$1/$2" ]; then LD_PRELOAD=${GAD_PRELOAD:-} "$1/$2" $5; else python3 "$0"/tests/$2.py $4 8; fi > "$1/$2.app" 2>&1
     kill $SERVER
-  ' "$ROOT" "$OUT" "$2" "$3" "${4:-}"
+  ' "$ROOT" "$OUT" "$2" "$3" "${4:-}" "${PROGRAM_ARGUMENT-8}"
   check "$1" "$OUT/$2.server" "UPDATE window="
 }
 
@@ -145,6 +145,8 @@ cp obj/egui-app "$OUT/photocraft"
 cp obj/egui-app "$OUT/wordcraft"
 cp obj/egui-app "$OUT/gridcraft"
 cp obj/egui-app "$OUT/othercraft"
+cp obj/egui-app "$OUT/soundcraft"
+cp obj/egui-app "$OUT/solvecraft"
 export XDG_CACHE_HOME=$OUT/cache
 unset XDG_RUNTIME_DIR
 run egui photocraft 0,0
@@ -190,6 +192,22 @@ run eguilogin gridcraft 0,2
 check eguilogin $OUT/gridcraft.server "title = Gridlines"
 check eguilogin $OUT/gridcraft.app "AUTH 1"
 check eguilogin $OUT/gridcraft.app "TOKEN FILE GONE"
+# Programs whose server asks for no token.
+run eguisound soundcraft 1,0
+check eguisound $OUT/soundcraft.server "title = \"Session..."
+check eguisound $OUT/soundcraft.server "state = 1; title = Transport"
+check eguisound $OUT/soundcraft.app "NO TOKEN FILE"
+check eguisound $OUT/soundcraft.app "RUN ui.menu.invoke Window > Transport"
+absent eguisound $OUT/soundcraft.app "AUTH ASKED"
+absent eguisound $OUT/soundcraft.app "RUN ui.home"
+run eguisolve solvecraft 0,0
+check eguisolve $OUT/solvecraft.server "title = Undo"
+check eguisolve $OUT/solvecraft.app "KEY 7a STATE 4"
+absent eguisolve $OUT/solvecraft.app "AUTH ASKED"
+absent eguisolve $OUT/solvecraft.app "RUN ui.home"
+# Started without a file it would show its start screen, had it no server.
+PROGRAM_ARGUMENT= run eguihome solvecraft 0,0
+check eguihome $OUT/solvecraft.app "RUN ui.home 1"
 unset XDG_RUNTIME_DIR
 DISPLAY=:none LD_PRELOAD=$GAD_PRELOAD "$OUT/othercraft" > "$OUT/othercraft.app" 2>&1
 check eguiother $OUT/othercraft.app "NO SERVER"

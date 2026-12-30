@@ -33,10 +33,14 @@ static const struct
   /* Where the program itself writes the token for a port, below the user's
      directory (see own_token_directory), and NULL when it reads the one it is given. */
   const char *own_token;
-} kPrograms[] = { { "photocraft", 1, NULL },
-                  { "vectorcraft", 1, NULL },
-                  { "wordcraft", 0, NULL },
-                  { "gridcraft", 0, "gridcraft/control-%d.token" } };
+  int tokenless; /* asks for none: any user of the computer can use its server */
+} kPrograms[] = { { "photocraft", 1, NULL, 0 },
+                  { "vectorcraft", 1, NULL, 0 },
+                  { "wordcraft", 0, NULL, 0 },
+                  { "gridcraft", 0, "gridcraft/control-%d.token", 0 },
+                  { "soundcraft", 1, NULL, 1 },
+                  { "deckcraft", 1, NULL, 1 },
+                  { "solvecraft", 1, NULL, 1 } };
 
 #define OWNER_VARIABLE "GAD_EGUI_OWNER"
 #define TOKEN_BYTES 32
@@ -50,6 +54,7 @@ static char gToken[2 * TOKEN_BYTES + 1];
 static pid_t gPid;
 static const char *gProgram;
 static int gOwnToken;
+static int gNoFile; /* started without a file to open */
 
 /* The name of the file that runs.  An AppImage starts its program as AppRun, a
    link to it, so the name it was started under says nothing. */
@@ -280,7 +285,7 @@ static int listening_port(void)
 static void *wait_for_server(void *unused)
 {
   static const struct timespec pause = { 0, POLL_MS * 1000000L };
-  void (*start)(int, const char *, const char *, void (*)(void));
+  void (*start)(int, const char *, const char *, void (*)(void), int);
   int port;
   (void)unused;
 
@@ -297,7 +302,7 @@ static void *wait_for_server(void *unused)
   *(void **)&start = gad_preload_core("libgad-egui-core.so", "gad_egui_start");
   if (start != NULL)
     {
-      start(port, gProgram, gToken, remove_token);
+      start(port, gProgram, gToken, remove_token, gNoFile);
     }
   return NULL;
 }
@@ -325,7 +330,7 @@ void gad_egui_take_file_dialogs(void);
 __attribute__((constructor)) static void preload(int argc, char **argv)
 {
   const char *program = NULL, *own_token = NULL;
-  int picks_port = 0, port = 0;
+  int picks_port = 0, tokenless = 0, port = 0;
   char port_variable[64], token_variable[64], owner[24], port_text[8];
 
   drop_own_variables();
@@ -336,6 +341,7 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
           program = kPrograms[i].name;
           own_token = kPrograms[i].own_token;
           picks_port = kPrograms[i].picks_port;
+          tokenless = kPrograms[i].tokenless;
         }
     }
   if (program == NULL || getenv("DISPLAY") == NULL)
@@ -357,7 +363,8 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
   gPid = getpid();
   gProgram = program;
   gOwnToken = own_token != NULL;
-  if (!(own_token != NULL ? expect_token(own_token, port) : write_token()))
+  gNoFile = argc < 2;
+  if (!tokenless && !(own_token != NULL ? expect_token(own_token, port) : write_token()))
     {
       fprintf(stderr, "egui-appmenu-do: no file for the control token: %s\n", strerror(errno));
       return;
@@ -366,7 +373,7 @@ __attribute__((constructor)) static void preload(int argc, char **argv)
   setenv(OWNER_VARIABLE, owner, 1);
   snprintf(port_text, sizeof port_text, "%d", port);
   setenv(port_variable, port_text, 1);
-  if (own_token == NULL)
+  if (own_token == NULL && !tokenless)
     {
       setenv(token_variable, gTokenPath, 1);
     }
