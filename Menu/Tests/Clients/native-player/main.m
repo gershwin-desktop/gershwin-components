@@ -30,7 +30,7 @@ static void Say(NSString *line)
     fflush(stdout);
 }
 
-@interface StandInPlayer : NSObject
+@interface StandInPlayer : NSObject <GSMediaPlayer2>
 @property (nonatomic, copy) NSString *status;
 @property (nonatomic, copy) NSString *name;
 @property (nonatomic, copy) NSString *watcher;
