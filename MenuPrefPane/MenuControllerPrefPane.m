@@ -18,8 +18,6 @@ static NSString *const kMenuAppBundleID = @"io.github.gershwin-desktop.Menu";
    item's autosave name, its bundle's identifier (the status bar's
    SBStatusItemVisibleKeyPrefix); no key means shown. */
 static NSString *const kVisibleKeyPrefix = @"StatusItem Visible ";
-/* Read by the Eau theme in every application, hence the global domain. */
-static NSString *const kBlinkKey = @"EauMenuItemBlink";
 
 @implementation MenuControllerPrefPane
 
@@ -36,7 +34,6 @@ static NSString *const kBlinkKey = @"EauMenuItemBlink";
 - (void)dealloc
 {
     [_mainView release];
-    [_blinkCheckbox release];
     [_items release];
     [_enabledMap release];
     [super dealloc];
@@ -246,19 +243,8 @@ static NSString *const kBlinkKey = @"EauMenuItemBlink";
     [_mainView addSubview:header];
     [header release];
 
-    _blinkCheckbox = [[NSButton alloc] initWithFrame:
-        NSMakeRect(METRICS_CONTENT_SIDE_MARGIN, METRICS_CONTENT_BOTTOM_MARGIN,
-                   contentWidth, METRICS_BUTTON_HEIGHT)];
-    [_blinkCheckbox setButtonType:NSSwitchButton];
-    [_blinkCheckbox setTitle:PPLocalizedString(@"Blink menu items when chosen")];
-    [_blinkCheckbox setTarget:self];
-    [_blinkCheckbox setAction:@selector(blinkChanged:)];
-    [_blinkCheckbox setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
-    [_mainView addSubview:_blinkCheckbox];
-
     CGFloat listTop = h - headerHeight - METRICS_SPACE_8;
-    CGFloat listBottom = METRICS_CONTENT_BOTTOM_MARGIN + METRICS_BUTTON_HEIGHT
-        + METRICS_SPACE_16;
+    CGFloat listBottom = METRICS_CONTENT_BOTTOM_MARGIN;
     NSScrollView *scrollView = [[NSScrollView alloc]
         initWithFrame:NSMakeRect(METRICS_CONTENT_SIDE_MARGIN,
                                  listBottom, contentWidth,
@@ -306,23 +292,9 @@ static NSString *const kBlinkKey = @"EauMenuItemBlink";
     return _mainView;
 }
 
-- (void)blinkChanged:(id)sender
-{
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSMutableDictionary *global = [NSMutableDictionary dictionaryWithDictionary:
-        [defaults persistentDomainForName:NSGlobalDomain]];
-    [global setObject:[NSNumber numberWithBool:([sender state] == NSOnState)]
-               forKey:kBlinkKey];
-    [defaults setPersistentDomain:global forName:NSGlobalDomain];
-    [defaults synchronize];
-}
-
 - (void)refreshItems
 {
-    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    [defaults synchronize];
-    id blink = [[defaults persistentDomainForName:NSGlobalDomain] objectForKey:kBlinkKey];
-    [_blinkCheckbox setState:(blink == nil || [blink boolValue]) ? NSOnState : NSOffState];
+    [[NSUserDefaults standardUserDefaults] synchronize];
 
     NSArray *scanned = [self scanForItems];
     [_items setArray:scanned];
