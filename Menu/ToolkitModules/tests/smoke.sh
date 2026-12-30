@@ -162,6 +162,13 @@ absent egui $OUT/photocraft.app "CHILD INHERITS"
 absent egui $OUT/photocraft.app "RUN"
 FIRST=$(sed -n 's/^FIRST TOKEN //p' $OUT/photocraft.app)
 [ -n "$FIRST" ] && [ ! -e "$(dirname "$FIRST")" ] || { echo "FAIL [egui]: first token left"; fail=1; }
+# in an AppImage the program is started as AppRun, a link to it
+if [ "$(uname -s)" = Linux ]; then
+  ln -s photocraft "$OUT/AppRun"
+  run eguiapprun AppRun 0,0
+  check eguiapprun $OUT/AppRun.server "title = \"Open"
+  check eguiapprun $OUT/AppRun.app "AUTH 1"
+fi
 run eguitoggle photocraft 1,0,0
 check eguitoggle $OUT/photocraft.app "RUN ui.menu.invoke view.rulers"
 check eguitoggle $S "state = 1; title = Rulers"

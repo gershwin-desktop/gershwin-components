@@ -172,7 +172,8 @@ int main(int argc, char **argv)
 {
   @autoreleasepool
     {
-      NSString *program = [[NSString stringWithUTF8String:argv[0]] lastPathComponent];
+      NSString *program = [[[NSString stringWithUTF8String:argv[0]]
+          stringByResolvingSymlinksInPath] lastPathComponent];
       NSString *prefix = [[program uppercaseString] stringByAppendingString:@"_CONTROL_"];
       NSString *port = Variable([prefix stringByAppendingString:@"PORT"]);
       NSString *path = Variable([prefix stringByAppendingString:@"TOKEN_FILE"]);

@@ -51,10 +51,21 @@ static pid_t gPid;
 static const char *gProgram;
 static int gOwnToken;
 
+/* The name of the file that runs.  An AppImage starts its program as AppRun, a
+   link to it, so the name it was started under says nothing. */
 static const char *program_name(void)
 {
 #if defined(__linux__)
-  return program_invocation_short_name;
+  static char path[1024];
+  ssize_t length = readlink("/proc/self/exe", path, sizeof path - 1);
+  const char *slash;
+  if (length <= 0)
+    {
+      return "";
+    }
+  path[length] = '\0';
+  slash = strrchr(path, '/');
+  return slash != NULL ? slash + 1 : path;
 #else
   return getprogname();
 #endif
