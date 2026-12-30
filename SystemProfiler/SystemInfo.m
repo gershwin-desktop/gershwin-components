@@ -1120,6 +1120,21 @@
 #endif
 }
 
+#if defined(__NetBSD__)
+/* What the firmware (SMBIOS) says; the kernel shows serial numbers to root only. */
++ (NSString *)netbsdDMIValue:(const char *)name
+{
+	char buf[256];
+	size_t len = sizeof(buf);
+	if (sysctlbyname(name, buf, &len, NULL, 0) == 0) {
+		NSString *s = [[NSString stringWithUTF8String:buf] stringByTrimmingCharactersInSet:
+			[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+		if ([s length] > 0) return s;
+	}
+	return @"Unknown";
+}
+#endif
+
 + (NSString *)systemModel
 {
 #if defined(__linux__)
@@ -1143,7 +1158,9 @@
 		}
 	}
 	return @"Unknown";
-#elif defined(__FreeBSD__) || defined(__NetBSD__)
+#elif defined(__NetBSD__)
+	return [self netbsdDMIValue:"machdep.dmi.system-product"];
+#elif defined(__FreeBSD__)
 	{
 		FILE *fp = popen("kenv -q smbios.system.product 2>/dev/null", "r");
 		if (fp) {
@@ -1192,7 +1209,9 @@
 		}
 	}
 	return @"Unknown";
-#elif defined(__FreeBSD__) || defined(__NetBSD__)
+#elif defined(__NetBSD__)
+	return [self netbsdDMIValue:"machdep.dmi.system-vendor"];
+#elif defined(__FreeBSD__)
 	{
 		FILE *fp = popen("kenv -q smbios.system.maker 2>/dev/null", "r");
 		if (fp) {
@@ -1246,7 +1265,9 @@
 		}
 	}
 	return @"Unknown";
-#elif defined(__FreeBSD__) || defined(__NetBSD__)
+#elif defined(__NetBSD__)
+	return [self netbsdDMIValue:"machdep.dmi.system-serial"];
+#elif defined(__FreeBSD__)
 	{
 		FILE *fp = popen("kenv -q smbios.system.serial 2>/dev/null", "r");
 		if (fp) {
