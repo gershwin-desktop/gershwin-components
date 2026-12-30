@@ -13,8 +13,10 @@ to the SYSTEM domain unless noted.
 - Build one component: `cd <dir> && gmake`
 - Install all: `sudo gmake install` — installs `Libraries` and the
   `PackageManager` framework first, then builds the **library consumers**
-  (`AppGarden Bluetooth Bottler Build Menu MIDI Network Sound Whisper`) and `PackageManager/OnDemand`, which
-  `gmake` alone skips because they link the shared libs. So a changed
+  (`LIBRARY_CONSUMERS` in the top-level `GNUmakefile`, among them `AppGarden
+  Bluetooth Bottler Build Display Keyboard Menu MIDI Network Sound Whisper`) and
+  `PackageManager/OnDemand`, which `gmake` alone skips because they link
+  the shared libs. So a changed
   component only compiles during `install` if it links a backend from
   `Libraries/` or the `PackageManager` framework.
 - Install one component: `cd <dir> && sudo gmake install
@@ -100,6 +102,9 @@ to the SYSTEM domain unless noted.
   `PaneTab` protocol: `+isCompatible` decides whether it is usable (the tab
   shows `+compatibilityReason` otherwise, the pane stays usable), and timers
   run only between `-tabDidShow` and `-tabDidHide`.
+- `Display/` is the Display pane: the tabs Display and Color (sources and
+  tests in `Color/`, which builds nothing itself). The Color tab is there
+  only when the pane is built with lcms2.
 - `Keyboard/` is the Keyboard pane: the tabs Keyboard, Shortcuts (sources
   and tests in `GlobalShortcuts/`, which builds nothing itself; its defaults
   domain is still `GlobalShortcuts`) and Modifier Keys (the
@@ -435,7 +440,7 @@ to the SYSTEM domain unless noted.
   why and is not made, a tab is active only while in view, the content
   follows the pane's size): `gmake`, then `./obj/t_TabbedPane` with `DISPLAY`
   set to a private Xvfb.
-- `Color/Tests/Unit/`: `t_ProfileParser` (what the pane shows of an ICC
+- `Color/Tests/Unit/`: `t_ProfileParser` (what the Color tab shows of an ICC
   profile, made by the test with lcms2, names in any language, and the
   profile kept per display) and `t_ProfileApplier` (the gamma ramps read
   from a profile's calibration curves; with `DISPLAY` set to a private

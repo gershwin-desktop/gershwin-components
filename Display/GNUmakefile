@@ -14,7 +14,24 @@ BUNDLE_NAME = Display
 Display_OBJC_FILES = DisplayPane.m DisplayController.m DisplayView.m X11DisplayManager.m \
 	DisplayLayout.m DisplayArrangement.m DisplayConfiguration.m DisplayConfirmationPanel.m
 Display_RESOURCE_FILES = Display.png
-Display_BUNDLE_LIBS = -lPreferencePanes -lXrandr -lX11
+# The tabs are libPaneTabs (Libraries/PaneTabs).  The build-tree directories
+# come first so an uninstalled build uses the libraries it was built with.
+Display_BUNDLE_LIBS = -lPaneTabs -lPreferencePanes -lXrandr -lX11
+ADDITIONAL_INCLUDE_DIRS += -I../Libraries
+ADDITIONAL_LIB_DIRS += -L../Libraries/PaneTabs/obj
+
+# The Color tab reads ICC profiles with lcms2; without it the pane is built
+# without that tab.  ProfileApplier lives in libColorProfileBackend
+# (Libraries/ColorProfileBackend, sources in Color), shared with
+# gershwin-apply-settings, which loads the recorded profiles again at login.
+ifeq ($(shell pkg-config --exists lcms2 2>/dev/null && echo yes),yes)
+Display_OBJC_FILES += ../Color/ColorController.m ../Color/DisplayManager.m ../Color/ProfileParser.m
+Display_OBJCFLAGS += -DDISPLAY_HAS_COLOR_TAB
+Display_BUNDLE_LIBS += -lColorProfileBackend -llcms2
+ADDITIONAL_INCLUDE_DIRS += -I../Color
+ADDITIONAL_LIB_DIRS += -L../Libraries/ColorProfileBackend/obj
+endif
+
 Display_PRINCIPAL_CLASS = DisplayPane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane

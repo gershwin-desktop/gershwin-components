@@ -16,12 +16,18 @@ A GNUstep preference pane for managing display configuration through the X RandR
 - Switching a newly connected display on and off
 - Per-display scale (100% to 300%), applied at once
 
+The pane has a second tab, Color, for the ICC color profile of each display. Its sources are in `Color/`.
+
 ## Requirements
 
 - GNUstep development libraries
 - libXrandr
+- lcms2 for the Color tab; without it the pane is built without that tab
+- `Libraries/PaneTabs` and `Libraries/ColorProfileBackend` of this repository
 
 ## Building
+
+The top-level `gmake install` installs `Libraries` first. To build only this pane, run `gmake` in `Libraries` before.
 
 ```sh
 gmake clean

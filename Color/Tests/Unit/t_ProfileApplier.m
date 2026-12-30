@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* How the Color pane and gershwin-apply-settings load a display profile:
+/* How the Color tab and gershwin-apply-settings load a display profile:
    the gamma ramps read from its calibration curves (vcgt), per channel,
    without curves, and from a file that is no profile; and, with DISPLAY
    set, that the ramps reach the display's gamma table through XRandR and
@@ -17,7 +17,7 @@
 #ifdef COLOR_TESTS_WITHOUT_LCMS2
 int main(void)
 {
-  printf("SKIP: lcms2 is not installed, so the Color pane is not built\n");
+  printf("SKIP: lcms2 is not installed, so the Display pane has no Color tab\n");
   NSLog(@"%@", @"t_ProfileApplier has nothing to test without lcms2");
   return 0;
 }

@@ -9,7 +9,7 @@
 	<key>ApplicationName</key>
 	<string>Display</string>
 	<key>ApplicationDescription</key>
-	<string>Set screen resolution and display arrangement</string>
+	<string>Set screen resolution, display arrangement and color profiles</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.gershwin-desktop.Display.prefpane</string>
 	<key>CFBundleExecutable</key>

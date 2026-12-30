@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: BSD-2-Clause
 
 #
-# Unit tests for what the Color pane reads from an ICC profile and keeps per
+# Unit tests for what the Color tab reads from an ICC profile and keeps per
 # display (t_ProfileParser), and the gamma ramps it loads (t_ProfileApplier;
 # with DISPLAY set to a private Xvfb it also checks the display's gamma
 # table).  The profiles are made by the test with lcms2, so no installed
@@ -17,7 +17,7 @@ ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_INCLUDE_DIRS += -I../..
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-import
 
-# Without lcms2 the pane is not built either; the tool then only says so,
+# Without lcms2 the tab is not built either; the tool then only says so,
 # which the unit test runner reports as skipped.
 ifeq ($(shell pkg-config --exists lcms2 2>/dev/null && echo yes),yes)
 t_ProfileParser_OBJC_FILES = t_ProfileParser.m ../../ProfileParser.m ../../DisplayManager.m

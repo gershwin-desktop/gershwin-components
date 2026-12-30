@@ -6,12 +6,14 @@
 
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
+#import <PaneTabs/TabbedPane.h>
 
 @class DisplayView;
 @class DisplayLayout;
 @class X11DisplayManager;
 
-@interface DisplayController : NSObject
+/* The Display tab of the Display pane. */
+@interface DisplayController : NSObject <PaneTab>
 {
     DisplayLayout *layout;          /* as last read from the X server */
     NSString *selectedOutputName;
@@ -24,13 +26,13 @@
     NSTextField *statusLabel;
     NSButton *mirrorDisplaysCheckbox;
     X11DisplayManager *x11;
+    NSTimer *refreshTimer;
 }
 
-- (NSView *)createMainView;
 - (void)relayoutWithWidth:(CGFloat)width;
 - (void)refreshDisplays:(NSTimer *)timer;
 /* Like refreshDisplays:, but asks the hardware for newly connected monitors
- * first; for when the pane is opened. */
+ * first; for when the tab comes into view. */
 - (void)probeDisplays;
 
 - (DisplayLayout *)layout;

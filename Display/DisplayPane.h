@@ -4,14 +4,8 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-#import <PreferencePanes/PreferencePanes.h>
+#import <PaneTabs/TabbedPane.h>
 
-@class DisplayController;
-
-@interface DisplayPane : NSPreferencePane
-{
-    DisplayController *displayController;
-    NSTimer *refreshTimer;
-}
-
+/* The tabs are Display and, when built with lcms2, Color. */
+@interface DisplayPane : TabbedPane
 @end

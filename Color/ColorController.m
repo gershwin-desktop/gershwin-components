@@ -5,20 +5,25 @@
  */
 
 #import "PaneL10n.h"
-#import "ColorPrefPane.h"
+#import "ColorController.h"
 #import "DisplayManager.h"
 #import "ProfileParser.h"
 #import "ProfileApplier.h"
 #import "AppearanceMetrics.h"
 
-/* The preferences window resizes the pane's view to its own content area,
+/* The tab resizes the view to its own content area,
    so every row keeps its distance from the top edge and the buttons keep
    theirs from the bottom edge. */
 static const CGFloat kColorPaneWidth = 500.0;
 static const CGFloat kColorPaneHeight = 340.0;
 static const CGFloat kColorLabelWidth = 120.0;
 
-@implementation ColorPrefPane
+@implementation ColorController
+
++ (NSString *)tabTitle
+{
+    return PPLocalizedString(@"Color");
+}
 
 + (BOOL)isCompatible
 {
@@ -33,9 +38,9 @@ static const CGFloat kColorLabelWidth = 120.0;
     return PPLocalizedString(@"X11 RANDR extension is required for display color management");
 }
 
-- (id)initWithBundle:(NSBundle *)bundle
+- (id)init
 {
-    self = [super initWithBundle:bundle];
+    self = [super init];
     if (self) {
         _displayManager = [[DisplayManager alloc] init];
         _profileParser = [[ProfileParser alloc] init];
@@ -47,6 +52,7 @@ static const CGFloat kColorLabelWidth = 120.0;
 
 - (void)dealloc
 {
+    [_mainView release];
     [_displayManager release];
     [_profileParser release];
     [_profileApplier release];
@@ -119,7 +125,7 @@ static const CGFloat kColorLabelWidth = 120.0;
     return button;
 }
 
-- (NSView *)loadMainView
+- (NSView *)createMainView
 {
     if (_mainView) {
         return _mainView;
@@ -168,7 +174,7 @@ static const CGFloat kColorLabelWidth = 120.0;
     _vcgtField = [self newValueFieldAtY:y];
 
     /* Calibrate is an alternate action, so it sits at the left; Apply is the
-       action the pane is about and sits rightmost, Revert to its left. */
+       action the tab is about and sits rightmost, Revert to its left. */
     const CGFloat buttonY = METRICS_CONTENT_BOTTOM_MARGIN;
     _calibrateButton = [self newButtonWithTitle:PPLocalizedString(@"Calibrate...")
                                          action:@selector(openCalibrator:)];
@@ -190,32 +196,13 @@ static const CGFloat kColorLabelWidth = 120.0;
     return _mainView;
 }
 
-- (NSString *)mainNibName
-{
-    return nil;
-}
-
-- (void)mainViewDidLoad
+- (void)tabDidShow
 {
     [self refreshDisplayList];
-    [self setInitialKeyView:nil];
 }
 
-- (void)didSelect
+- (void)tabDidHide
 {
-    [super didSelect];
-    [self refreshDisplayList];
-    [self setInitialKeyView:nil];
-}
-
-- (void)didUnselect
-{
-    [super didUnselect];
-}
-
-- (NSPreferencePaneUnselectReply)shouldUnselect
-{
-    return NSUnselectNow;
 }
 
 - (void)refreshDisplayList

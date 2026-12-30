@@ -73,6 +73,42 @@ static NSMutableDictionary *activeDialogsByID = nil;
 
 @implementation DisplayController
 
++ (NSString *)tabTitle
+{
+    return PPLocalizedString(@"Display");
+}
+
++ (BOOL)isCompatible
+{
+    X11DisplayManager *manager = [[[X11DisplayManager alloc] init] autorelease];
+    return [manager isAvailable];
+}
+
++ (NSString *)compatibilityReason
+{
+    return PPLocalizedString(@"Display configuration is not available.\nThe X11 RANDR extension is required.");
+}
+
+- (void)tabDidShow
+{
+    /* Ask the hardware again, so a monitor without hotplug detection that
+       was plugged in meanwhile shows up. */
+    [self probeDisplays];
+    /* Monitors that are plugged in while the tab is in view */
+    refreshTimer = [[NSTimer scheduledTimerWithTimeInterval:10.0
+                                                     target:self
+                                                   selector:@selector(refreshDisplays:)
+                                                   userInfo:nil
+                                                    repeats:YES] retain];
+}
+
+- (void)tabDidHide
+{
+    [refreshTimer invalidate];
+    [refreshTimer release];
+    refreshTimer = nil;
+}
+
 - (id)init
 {
     self = [super init];
@@ -102,30 +138,7 @@ static NSMutableDictionary *activeDialogsByID = nil;
     if (mainView) {
         return mainView;
     }
-    
-    // Check if X11 RANDR is available before creating the view
-    if (![x11 isAvailable]) {
-        NSDebugLog(@"DisplayController: Cannot create main view - X11 not available");
-        
-        // Create a simple error view
-        mainView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 500, 320)];
-        
-        NSTextField *errorLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 140, 460, 40)];
-        [errorLabel setStringValue:PPLocalizedString(@"Display configuration is not available.\nThe X11 RANDR extension is required.")];
-        [errorLabel setBezeled:NO];
-        [errorLabel setDrawsBackground:NO];
-        [errorLabel setEditable:NO];
-        [errorLabel setSelectable:NO];
-        [errorLabel setFont:[NSFont systemFontOfSize:14]];
-        [errorLabel setAlignment:NSCenterTextAlignment];
-        [mainView addSubview:errorLabel];
-        [errorLabel release];
-        
-        return mainView;
-    }
-    
-    NSDebugLog(@"DisplayController: Creating main view with X11 RANDR available");
-    
+
     const CGFloat winW = 560, winH = 440;
     const CGFloat sideMargin = METRICS_CONTENT_SIDE_MARGIN;      /* 24 */
     const CGFloat topMargin = METRICS_CONTENT_TOP_MARGIN;        /* 15 */
@@ -217,9 +230,8 @@ static NSMutableDictionary *activeDialogsByID = nil;
     [statusLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
     [mainView addSubview:statusLabel];
 
-    // Do not call refreshDisplays: here - the DisplayPane's didSelect
-    // will trigger it once the view is in the window hierarchy.
-    // Calling it here races with didSelect and causes double async loads.
+    // Do not call refreshDisplays: here - tabDidShow reads the displays once
+    // the view is in the window hierarchy.
 
     return mainView;
 }

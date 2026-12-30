@@ -12,7 +12,7 @@ A GNUstep preference pane for managing ZFS boot environments.
 
 ### sysutils/gershwin-display  
 A GNUstep preference pane for display and monitor configuration.
-- **Features**: Configure resolution, multiple monitors, orientation
+- **Features**: Configure resolution, multiple monitors, orientation, color profiles
 - **Dependencies**: `x11/xrandr`, X11 libraries
 - **Installation**: `/System/Library/Bundles/Display.prefPane`
 

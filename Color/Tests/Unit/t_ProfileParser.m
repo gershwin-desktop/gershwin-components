@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
-/* What the Color pane shows about an ICC profile (name, copyright, device
+/* What the Color tab of the Display pane shows about an ICC profile (name, copyright, device
    class, whether it carries video card gamma tables) and the profile it
    keeps for each display.  The profiles are written here with lcms2. */
 
@@ -14,7 +14,7 @@
 #ifdef COLOR_TESTS_WITHOUT_LCMS2
 int main(void)
 {
-  printf("SKIP: lcms2 is not installed, so the Color pane is not built\n");
+  printf("SKIP: lcms2 is not installed, so the Display pane has no Color tab\n");
   NSLog(@"%@", @"t_ProfileParser has nothing to test without lcms2");
   return 0;
 }

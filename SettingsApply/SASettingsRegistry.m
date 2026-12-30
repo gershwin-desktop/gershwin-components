@@ -9,7 +9,7 @@
 
 static NSString *const kKeyboardDomain = @"KeyboardPreferences";
 static NSString *const kEnergyDomain = @"EnergyPreferences";
-/* The Color pane keeps its profiles in the domain of the application that
+/* The Display pane's Color tab keeps its profiles in the domain of the application that
  * hosts it rather than a domain of its own. */
 static NSString *const kColorDomain = @"SystemPreferences";
 

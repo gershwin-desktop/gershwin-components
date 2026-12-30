@@ -13,7 +13,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 LIBRARY_NAME = libColorProfileBackend
 VERSION = 1.0
 
-# The Color prefPane loads display profiles live and gershwin-apply-settings
+# The Display prefPane (Color tab) loads display profiles live and gershwin-apply-settings
 # loads the recorded ones again at login (gamma tables do not survive an X
 # restart); both go through this one class so they load a profile the same way.
 libColorProfileBackend_OBJC_FILES = \
@@ -28,8 +28,8 @@ libColorProfileBackend_FRAMEWORKS_DEPEND_UPON = Foundation
 libColorProfileBackend_LIBRARIES_DEPEND_UPON += -lXrandr -lX11
 
 # lcms2 reads a profile's calibration curves.  Without it the library still
-# builds, for gershwin-apply-settings, and loads no profiles; the Color pane
-# is not built then either.
+# builds, for gershwin-apply-settings, and loads no profiles; the Display
+# pane has no Color tab then either.
 ifeq ($(shell pkg-config --exists lcms2 2>/dev/null && echo yes),yes)
 libColorProfileBackend_LIBRARIES_DEPEND_UPON += $(shell pkg-config --libs lcms2)
 libColorProfileBackend_OBJCFLAGS += $(shell pkg-config --cflags lcms2)

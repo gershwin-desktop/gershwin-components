@@ -5,15 +5,16 @@
  */
 
 #import <AppKit/AppKit.h>
-#import <AppKit/AppKit.h>
-#import <PreferencePanes/PreferencePanes.h>
+#import <PaneTabs/TabbedPane.h>
 
 @class DisplayManager;
 @class ProfileParser;
 @class ProfileApplier;
 
-@interface ColorPrefPane : NSPreferencePane
+/* The Color tab of the Display pane: the ICC profile of each display. */
+@interface ColorController : NSObject <PaneTab>
 {
+    NSView *_mainView;
     DisplayManager *_displayManager;
     ProfileParser *_profileParser;
     ProfileApplier *_profileApplier;
