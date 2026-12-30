@@ -2003,5 +2003,45 @@
 		<key>ScreenshotURL</key>
 		<string>https://raw.githubusercontent.com/nextbsd/apps-server/main/Resources/Server.help/server-window-light.png</string>
 	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Quassel</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/iquassel</string>
+		<key>Description</key>
+		<string>Chat on IRC through your own Quassel server, so you stay connected when the computer is off</string>
+		<key>Category</key>
+		<string>Network</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/iquassel/master/gnustep/UI/Quassel.png</string>
+		<key>Branch</key>
+		<string>fix-gnustep-build</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>FileViewer</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/Finder</string>
+		<key>Description</key>
+		<string>Browse, open and organize files and folders, and see them on the desktop</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/nu-gap/Finder/main/Resources/FileViewer.png</string>
+		<key>Branch</key>
+		<string>fix-gnustep-build</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>FlexiSheet</string>
+		<key>GitURL</key>
+		<string>https://github.com/probonopd/apps-flexisheet</string>
+		<key>Description</key>
+		<string>Calculate in tables with many dimensions, with named categories in place of cell addresses</string>
+		<key>Category</key>
+		<string>Office</string>
+		<key>Branch</key>
+		<string>fix-gnustep-build</string>
+	</dict>
 </array>
 </plist>
