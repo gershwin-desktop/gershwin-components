@@ -293,6 +293,21 @@ MBMenuNode *MBApplyQuitPolicy(MBMenuNode *root, NSDictionary *record, NSString *
     return [root nodeWithChildren:bar];
 }
 
+MBMenuNode *MBRetitleFileMenu(MBMenuNode *root)
+{
+    NSMutableArray *menus = [NSMutableArray array];
+    for (MBMenuNode *menu in root.children) {
+        /* A submenu title of its own would be drawn in place of the title. */
+        BOOL retitle = menu.children != nil
+            && [(menu.submenuTitle ?: menu.title) isEqualToString:@"Datei"];
+        [menus addObject:retitle
+            ? [[menu nodeWithTitle:@"Ablage"] nodeWithSubmenuTitle:nil images:menu.images
+                                                   shortcutViaMenu:menu.shortcutViaMenu]
+            : menu];
+    }
+    return root.children != nil ? [root nodeWithChildren:menus] : root;
+}
+
 MBMenuNode *MBNormalizeMenuForBar(MBMenuNode *root, BOOL native, NSDictionary *record,
                                   NSString *name)
 {
@@ -306,5 +321,6 @@ MBMenuNode *MBNormalizeMenuForBar(MBMenuNode *root, BOOL native, NSDictionary *r
            drawn, the inspector reports it) gets the title "App Menu". */
         root = [root nodeWithTitle:@"App Menu"];
     }
+    root = MBRetitleFileMenu(root);
     return record != nil ? MBApplyQuitPolicy(root, record, name) : root;
 }

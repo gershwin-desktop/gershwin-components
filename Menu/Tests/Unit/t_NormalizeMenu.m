@@ -417,6 +417,31 @@ int main(void)
         PASS(MBNormalizeMenuForBar(nil, YES, gsRecord, @"X") == nil, "no menus at all is fine");
     END_SET("the bar of each source")
 
+    START_SET("the File menu in German (Q451)")
+        NSDictionary *record = @{ @"pid": @42, @"class": @"Gimp", @"instance": @"gimp" };
+        MBMenuNode *german = Bar(@"", @[ Submenu(@"Datei", @[ Item(@"Neu"), Submenu(@"Datei", @[ Item(@"Name") ]),
+                                                             Key(@"Beenden", @"q", NSCommandKeyMask) ]),
+                                         Submenu(@"Bearbeiten", @[ Item(@"Datei") ]) ]);
+        MBMenuNode *shown = MBNormalizeMenuForBar(german, NO, record, @"GIMP");
+        PASS_EQUAL(Layout(shown), @">GIMP|>Ablage|>Bearbeiten", "Datei is shown as Ablage");
+        PASS_EQUAL(Layout(At(shown, 1)), @"Neu|>Datei", "a submenu called Datei keeps its title");
+        PASS_EQUAL(Layout(At(shown, 2)), @"Datei", "and so does an item");
+        PASS(MBNormalizeMenuForBar(shown, NO, record, @"GIMP") == shown, "a second pass changes nothing");
+        PASS_EQUAL(At(german, 0).title, @"Datei", "the program's own value is left alone");
+
+        MBMenuNode *tokened = Bar(@"", @[ [MBMenuNode submenuWithTitle:@"Datei" role:MBMenuRoleSubmenu
+                                                              children:@[ Item(@"Neu") ] token:@"path 0"] ]);
+        PASS_EQUAL(At(MBNormalizeMenuForBar(tokened, NO, nil, @"X"), 0).token, @"path 0",
+                   "the program still finds its menu by the token");
+        MBMenuNode *gnustep = Bar(@"Editor", @[ Submenu(@"Editor", @[ Item(@"Beenden") ]),
+                                                Submenu(@"Datei", @[ Item(@"Neu") ]) ]);
+        PASS_EQUAL(Layout(MBNormalizeMenuForBar(gnustep, YES, nil, @"Editor")), @">Editor|>Ablage",
+                   "a native program's too");
+        MBMenuNode *english = Bar(@"", @[ Submenu(@"File", @[ Item(@"New") ]) ]);
+        PASS_EQUAL(Layout(MBNormalizeMenuForBar(english, NO, nil, @"X")), @">File",
+                   "other languages keep their title");
+    END_SET("the File menu in German (Q451)")
+
     [pool release];
     return 0;
 }

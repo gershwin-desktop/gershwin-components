@@ -28,8 +28,8 @@ MBMenuNode *MBNormalizeProgramMenu(MBMenuNode *root);
 
 /* What the bar shows of one registration: a native program's menus go
    through MBNormalizeProgramMenu; a DBusMenu root without a title gets
-   "App Menu" (the bar's menu, never drawn); then the Quit rules for the
-   window's record (MBApplyQuitPolicy).  record is nil for a program's own
+   "App Menu" (the bar's menu, never drawn); then MBRetitleFileMenu and
+   the Quit rules for the window's record (MBApplyQuitPolicy).  record is nil for a program's own
    menus without a window: with no window there is nothing to close, so
    they are left alone. */
 MBMenuNode *MBNormalizeMenuForBar(MBMenuNode *root, BOOL native, NSDictionary *record,
@@ -43,6 +43,11 @@ MBMenuNode *MBNormalizeMenuForBar(MBMenuNode *root, BOOL native, NSDictionary *r
    menu (Q266).  GNUstep programs, windows nothing names and, for the move,
    terminals get neither (Q272-Q275). */
 MBMenuNode *MBApplyQuitPolicy(MBMenuNode *root, NSDictionary *record, NSString *name);
+
+/* The German File menu is called "Ablage" on this desktop, whatever the
+   program calls it (Q451).  Only menus of the bar itself: a submenu or an
+   item called "Datei" means a file. */
+MBMenuNode *MBRetitleFileMenu(MBMenuNode *root);
 
 /* The application menu Menu adds for a window record: named name, with
    "Quit <Name>" whose token {"quit": record} closes the program's windows,
