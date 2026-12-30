@@ -26,6 +26,8 @@
 	<string>Printers.png</string>
 	<key>NSPrefPaneIconLabel</key>
 	<string>Printers</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Hardware</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>

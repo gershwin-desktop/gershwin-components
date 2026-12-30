@@ -26,6 +26,8 @@
 	<string>BootEnvironments.png</string>
 	<key>NSPrefPaneIconLabel</key>
 	<string>Boot Environments</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Other</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>

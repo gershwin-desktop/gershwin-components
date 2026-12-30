@@ -26,6 +26,8 @@
 	<string>Energy.png</string>
 	<key>NSPrefPaneIconLabel</key>
 	<string>Energy</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Hardware</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>

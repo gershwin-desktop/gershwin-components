@@ -138,7 +138,7 @@ to the SYSTEM domain unless noted.
   is `gtk/headerrules.c` (no GTK in it, `t_HeaderMenus`). `make check` there runs the
   unit tests and the end to end runs on private Xvfb displays; the Java part
   needs a JDK and is skipped without one (`GAD_JAVAS` adds java commands).
-- `MIDI/` is the MIDI pane (Network category), built in code; everything it
+- `MIDI/` is the MIDI pane (Other category), built in code; everything it
   shows comes from `MIDIPaneViewState` (Foundation only) and one `-render`.
 - `PackageManager/` builds the `PackageManager.framework` (cross-distro package
   install/uninstall, AppImage download into the user's home, + the bundled

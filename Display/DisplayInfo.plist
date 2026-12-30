@@ -26,6 +26,8 @@
 	<string>Display.png</string>
 	<key>NSPrefPaneIconLabel</key>
 	<string>Display</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Hardware</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>

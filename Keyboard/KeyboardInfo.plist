@@ -9,7 +9,7 @@
 	<key>ApplicationName</key>
 	<string>Keyboard</string>
 	<key>ApplicationDescription</key>
-	<string>Configure keyboard layout and key repeat</string>
+	<string>Configure keyboard layout, shortcuts and modifier keys</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.gershwin-desktop.Keyboard.prefpane</string>
 	<key>CFBundleExecutable</key>
@@ -26,6 +26,8 @@
 	<string>Keyboard.png</string>
 	<key>NSPrefPaneIconLabel</key>
 	<string>Keyboard</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Hardware</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>

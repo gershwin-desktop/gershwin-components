@@ -26,7 +26,7 @@
 	<key>NSPrefPaneIconLabel</key>
 	<string>MIDI</string>
 	<key>NSPrefPaneCategory</key>
-	<string>Network</string>
+	<string>Other</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>

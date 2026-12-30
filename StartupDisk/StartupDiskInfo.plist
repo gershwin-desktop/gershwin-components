@@ -26,6 +26,8 @@
 	<string>StartupDisk.png</string>
 	<key>NSPrefPaneIconLabel</key>
 	<string>Startup Disk</string>
+	<key>NSPrefPaneCategory</key>
+	<string>System</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>

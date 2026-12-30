@@ -26,6 +26,8 @@
 	<string>Bluetooth.png</string>
 	<key>NSPrefPaneIconLabel</key>
 	<string>Bluetooth</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Hardware</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>

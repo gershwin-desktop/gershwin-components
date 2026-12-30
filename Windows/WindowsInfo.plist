@@ -26,6 +26,8 @@
 	<string>Windows.png</string>
 	<key>NSPrefPaneIconLabel</key>
 	<string>Windows</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Personal</string>
 	<key>Authors</key>
 	<array>
 		<string>Simon Peter</string>
