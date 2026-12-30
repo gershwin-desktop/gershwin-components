@@ -53,6 +53,45 @@ int main(void)
     PASS(MenuProcessNamedByWindow(0) == 0, "no number, no process");
   END_SET("processes")
 
+  START_SET("helper processes (Q452)")
+    int tell[2], hold[2];
+    pid_t helper = 0;
+    if (pipe(tell) != 0 || pipe(hold) != 0)
+      {
+        return 1;
+      }
+    pid_t program = fork();
+    if (program == 0)
+      {
+        pid_t inner = fork();
+        char byte;
+        if (inner == 0)
+          {
+            close(hold[1]);
+            (void)!read(hold[0], &byte, 1);
+            _exit(0);
+          }
+        (void)!write(tell[1], &inner, sizeof(inner));
+        close(hold[1]);
+        (void)!read(hold[0], &byte, 1);
+        waitpid(inner, NULL, 0);
+        _exit(0);
+      }
+    close(hold[0]);
+    (void)!read(tell[0], &helper, sizeof(helper));
+    PASS(MenuProcessBelongsTo(getpid(), getpid()), "a program belongs to itself");
+    PASS(MenuProcessBelongsTo(program, getpid()), "a program's helper belongs to it");
+    PASS(MenuProcessBelongsTo(helper, getpid()), "so does the helper's own helper");
+    PASS(!MenuProcessBelongsTo(getpid(), program), "a program does not belong to its helper");
+    PASS(!MenuProcessBelongsTo(getpid(), helper), "nor to its helper's helper");
+    PASS(!MenuProcessBelongsTo(helper, 1), "the init process, everyone's ancestor, owns no helpers");
+    PASS(!MenuProcessBelongsTo(0, getpid()) && !MenuProcessBelongsTo(getpid(), 0),
+         "a number that is no process belongs to nothing");
+    close(hold[1]);
+    waitpid(program, NULL, 0);
+    PASS(!MenuProcessBelongsTo(helper, getpid()), "an ended helper belongs to nothing");
+  END_SET("helper processes (Q452)")
+
   [pool release];
   return 0;
 }

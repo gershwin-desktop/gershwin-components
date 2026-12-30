@@ -21,6 +21,10 @@ BOOL MenuProcessIsAlive(pid_t pid);
    window that belongs to this user has an executable this user can read. */
 pid_t MenuProcessNamedByWindow(pid_t pid);
 
+/* Whether pid is program itself or a process it started, directly or
+   through another: a program may leave its menus to a helper it runs. */
+BOOL MenuProcessBelongsTo(pid_t pid, pid_t program);
+
 /* The state letter of a Linux /proc/<pid>/stat line ("1234 (name) S ..."),
    read after the last ")" since the name may hold spaces and parentheses;
    0 when the line does not have one. */

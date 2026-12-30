@@ -236,11 +236,13 @@ static int Precedence(NSString *source)
 #pragma mark - Registrations
 
 /* The window's menus, unless they belong to another program than the one
-   that owns the window now (a reused window id, Q006). */
+   that owns the window now (a reused window id, Q006).  A program may have
+   a helper process register them (Q452). */
 - (MBRegistration *)registrationOfWindow:(unsigned long)window owner:(pid_t)owner
 {
     MBRegistration *registration = _windowMenus[@(window)];
-    if (registration != nil && owner > 0 && registration.pid > 0 && owner != registration.pid) {
+    if (registration != nil && owner > 0 && registration.pid > 0
+        && !MenuProcessBelongsTo(registration.pid, owner)) {
         return nil;
     }
     return registration;

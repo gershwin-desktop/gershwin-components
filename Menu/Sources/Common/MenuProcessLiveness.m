@@ -21,6 +21,10 @@
 #include <sys/user.h>
 #include <sys/proc.h>
 #endif
+#if defined(__OpenBSD__)
+#include <sys/param.h>
+#include <sys/sysctl.h>
+#endif
 
 char MenuProcStatState(NSString *statLine)
 {
@@ -89,4 +93,62 @@ pid_t MenuProcessNamedByWindow(pid_t pid)
     /* Only Linux gives a process a second number in a container. */
     return pid;
 #endif
+}
+
+/* 0 when the process is gone or the system does not say. */
+static pid_t ParentOfProcess(pid_t pid)
+{
+#if defined(__linux__)
+    NSString *path = [NSString stringWithFormat:@"/proc/%d/stat", (int)pid];
+    NSString *line = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL];
+    NSRange close = [line rangeOfString:@")" options:NSBackwardsSearch];
+    if (line == nil || close.location == NSNotFound) {
+        return 0;
+    }
+    int parent = 0;
+    if (sscanf([[line substringFromIndex:NSMaxRange(close)] UTF8String], " %*c %d", &parent) != 1) {
+        return 0;
+    }
+    return (pid_t)parent;
+#elif defined(__FreeBSD__)
+    int mib[4] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int)pid };
+    struct kinfo_proc kp;
+    size_t len = sizeof(kp);
+    return sysctl(mib, 4, &kp, &len, NULL, 0) == 0 && len == sizeof(kp) ? kp.ki_ppid : 0;
+#elif defined(__NetBSD__)
+    int mib[6] = { CTL_KERN, KERN_PROC2, KERN_PROC_PID, (int)pid, (int)sizeof(struct kinfo_proc2), 1 };
+    struct kinfo_proc2 kp;
+    size_t len = sizeof(kp);
+    return sysctl(mib, 6, &kp, &len, NULL, 0) == 0 && len == sizeof(kp) ? (pid_t)kp.p_ppid : 0;
+#elif defined(__OpenBSD__)
+    int mib[6] = { CTL_KERN, KERN_PROC, KERN_PROC_PID, (int)pid, (int)sizeof(struct kinfo_proc), 1 };
+    struct kinfo_proc kp;
+    size_t len = sizeof(kp);
+    return sysctl(mib, 6, &kp, &len, NULL, 0) == 0 && len == sizeof(kp) ? (pid_t)kp.p_ppid : 0;
+#else
+#error "How does this system tell a process's parent?"
+#endif
+}
+
+BOOL MenuProcessBelongsTo(pid_t pid, pid_t program)
+{
+    if (pid <= 0 || program <= 0) {
+        return NO;
+    }
+    if (pid == program) {
+        return YES;
+    }
+    /* Everything descends from init, so init would own every menu. */
+    if (program == 1) {
+        return NO;
+    }
+    /* Bounded: a parent's number can be reused while the chain is read,
+       which could close it into a ring. */
+    for (int steps = 0; steps < 64 && pid > 1; steps++) {
+        pid = ParentOfProcess(pid);
+        if (pid == program) {
+            return YES;
+        }
+    }
+    return NO;
 }
