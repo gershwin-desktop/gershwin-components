@@ -33,41 +33,6 @@ static const float kPhaseRowHeight = 22.0;
 static const float kItemRowHeight = 20.0;
 static const float kIconSmall = 16.0;
 
-// GNUstep's NSView -alphaValue is a documented no-op (there is no layer
-// backing yet), so fading the phases box in/out cannot be done by animating
-// a view's own opacity. NSImage compositing DOES support a real alpha
-// fraction, though (-drawInRect:fromRect:operation:fraction:), so this view
-// fakes the fade by drawing a snapshot of the box's content at a controllable
-// fraction instead of the box itself.
-@interface GWFadeOverlayView : NSView
-{
-  NSImage *_fadeImage;
-  CGFloat _fadeFraction;
-}
-- (void)setFadeImage:(NSImage *)image;
-- (void)setFadeFraction:(CGFloat)fraction;
-@end
-
-@implementation GWFadeOverlayView
-- (void)setFadeImage:(NSImage *)image
-{
-  _fadeImage = image;
-}
-- (void)setFadeFraction:(CGFloat)fraction
-{
-  _fadeFraction = fraction;
-  [self setNeedsDisplay:YES];
-}
-- (void)drawRect:(NSRect)dirtyRect
-{
-  if (_fadeFraction <= 0.0) return;
-  [_fadeImage drawInRect:[self bounds]
-                 fromRect:NSMakeRect(0, 0, [_fadeImage size].width, [_fadeImage size].height)
-                operation:NSCompositeSourceOver
-                 fraction:_fadeFraction];
-}
-@end
-
 // Clicking the "Details" label must do exactly what clicking the triangle does,
 // so the label hands its click to the disclosure button instead of swallowing it.
 @interface SWDisclosureLabel : NSTextField
@@ -100,7 +65,9 @@ static const float kIconSmall = 16.0;
   NSMutableArray<SWProgressPhase *> *_phases;
   BOOL _detailsVisible;
   NSTimer *_detailsAnimTimer;
-  GWFadeOverlayView *_boxFadeOverlay;
+  // The window's top edge when the motion began, kept while it is turned
+  // around: a frame read mid-motion comes back rounded.
+  CGFloat _detailsTopY;
 }
 @end
 
@@ -229,15 +196,11 @@ static const float kIconSmall = 16.0;
   [_phasesScroll setAutoresizingMask:NSViewMinYMargin];
   _phasesContainer = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, NSWidth(boxFrame), kPhasesBoxHeight)];
   [_phasesScroll setDocumentView:_phasesContainer];
-  [content addSubview:_phasesScroll];
+  // Below the Stop button, which stays at the window's bottom edge: while
+  // the window grows or shrinks the box is partly where the button is, and
+  // the button stays on top of it rather than vanishing under it.
+  [content addSubview:_phasesScroll positioned:NSWindowBelow relativeTo:_stopButton];
 
-  // Sits exactly over the box and is only ever shown mid-fade (see
-  // -detailsClicked:); hidden and empty the rest of the time. Also pinned to
-  // the top so it tracks the box's own position through the resize.
-  _boxFadeOverlay = [[GWFadeOverlayView alloc] initWithFrame:boxFrame];
-  [_boxFadeOverlay setHidden:YES];
-  [_boxFadeOverlay setAutoresizingMask:NSViewMinYMargin];
-  [content addSubview:_boxFadeOverlay];
 }
 
 // The window is only ever hidden by the app when the run ends; the close
@@ -372,52 +335,35 @@ static const float kIconSmall = 16.0;
   // action fired, which is what drives the Eau theme's arrow direction - so
   // _detailsVisible only needs to track it for the resize math below.
   _detailsVisible = !_detailsVisible;
+  BOOL collapsing = !_detailsVisible;
+
+  // The box itself rolls into view as the window grows and out of view as
+  // it shrinks (it is pinned to the top, the window's bottom edge moves),
+  // the way a window shade rolls.  It used to fade too, through a snapshot
+  // taken with -cacheDisplayInRect:, but GNUstep reads that back from the
+  // window's buffer: with Details closed the box lies below the window's
+  // edge, so the snapshot held the Stop button drawn there, and it was
+  // faded in stretched to the box's size.  Clicking again during a motion
+  // took another such snapshot.  Drawing the box into a bitmap instead is
+  // not possible here (GNUstep places the drawing relative to the window,
+  // outside the bitmap), so there is no fade, and nothing that can show the
+  // wrong picture.
+  BOOL moving = (_detailsAnimTimer != nil);
+  [_detailsAnimTimer invalidate];
+  _detailsAnimTimer = nil;
+  if (!collapsing) {
+    if ([_phasesScroll isHidden]) {
+      // Show the box from its first row, not from wherever the list happens
+      // to be parked: the rows are laid out top-down in the container's own
+      // (y-up) bounds, so the FIRST phase row sits at the container's NSMaxY
+      // while a scroll view's untouched bounds origin is (0,0) - the
+      // container's BOTTOM.
+      [self scrollPhasesBoxToTop];
+    }
+    [_phasesScroll setHidden:NO];
+  }
 
   float targetContentHeight = _detailsVisible ? kExpandedHeight : kCollapsedHeight;
-
-  // The details box's own frame never depends on newHeight (it sits at a
-  // fixed distance from the button row below it - see buildContent), so
-  // revealing/hiding it is purely a visibility flip. Show it before growing
-  // so the roll-down animation clips it into view; keep it visible through
-  // a shrink so it clips OUT of view, only hiding it once fully collapsed
-  // (below), matching the roller-blind reveal used for WindowShade.
-  // Real views can't fade in GNUstep (-alphaValue is a documented no-op, no
-  // layer backing yet), so a genuine fade needs NSImage's fraction-based
-  // compositing instead - capture the box as a snapshot, hide the real
-  // (interactive) one, and cross-fade the snapshot's opacity over the same
-  // ticks that grow/shrink the window, so it rolls into view AND fades in
-  // at once rather than just one or the other.
-  if (_detailsVisible) {
-    [_phasesScroll setHidden:NO];
-    // Show the box from its first row, not from wherever the list happens to
-    // be parked: the rows are laid out top-down in the container's own
-    // (y-up) bounds, so the FIRST phase row sits at the container's NSMaxY
-    // while a scroll view's untouched bounds origin is (0,0) - the container's
-    // BOTTOM. Opening Details therefore showed the tail of the list with the
-    // run's first phase scrolled off above. Scroll to the top of the document
-    // before the snapshot is cached, so the fade-in rolls down onto the top of
-    // the list too.
-    [self scrollPhasesBoxToTop];
-    NSRect boxBounds = [_phasesScroll bounds];
-    NSBitmapImageRep *rep = [_phasesScroll bitmapImageRepForCachingDisplayInRect:boxBounds];
-    [_phasesScroll cacheDisplayInRect:boxBounds toBitmapImageRep:rep];
-    NSImage *snapshot = [[NSImage alloc] initWithSize:[rep size]];
-    [snapshot addRepresentation:rep];
-    [_phasesScroll setHidden:YES];
-    [_boxFadeOverlay setFadeImage:snapshot];
-    [_boxFadeOverlay setFadeFraction:0.0];
-    [_boxFadeOverlay setHidden:NO];
-  } else {
-    NSRect boxBounds = [_phasesScroll bounds];
-    NSBitmapImageRep *rep = [_phasesScroll bitmapImageRepForCachingDisplayInRect:boxBounds];
-    [_phasesScroll cacheDisplayInRect:boxBounds toBitmapImageRep:rep];
-    NSImage *snapshot = [[NSImage alloc] initWithSize:[rep size]];
-    [snapshot addRepresentation:rep];
-    [_phasesScroll setHidden:YES];
-    [_boxFadeOverlay setFadeImage:snapshot];
-    [_boxFadeOverlay setFadeFraction:1.0];
-    [_boxFadeOverlay setHidden:NO];
-  }
 
   // -setFrame: takes a FRAME rect (screen frame, titlebar included), not a
   // content rect - convert through -frameRectForContentRect: so the result
@@ -433,23 +379,34 @@ static const float kIconSmall = 16.0;
   float fromFrameHeight = NSHeight(currentFrame);
   float fixedWidth = NSWidth(currentFrame);   // never changes: only height animates
   float fixedX = currentFrame.origin.x;
-  float topY = NSMaxY(currentFrame);          // titlebar edge to hold fixed
+  // The titlebar edge to hold fixed: read while the window rests, kept
+  // through a motion turned around midway, so the window cannot creep.
+  if (!moving) {
+    _detailsTopY = NSMaxY(currentFrame);
+  }
+  float topY = _detailsTopY;
 
-  if (fromFrameHeight == toFrameHeight) return;
+  if (fromFrameHeight == toFrameHeight) {
+    [_phasesScroll setHidden:collapsing];
+    return;
+  }
 
   // Roller-blind animation, same easing/timing as the WindowShade roll-up in
   // gershwin-windowmanager's XCBFrame -animateFrameHeightFrom:toHeight: -
   // 60fps timer, 0.22s, quadratic ease-out - so a details disclosure feels
-  // like the same physical motion as the window manager's own shade.
-  if (_detailsAnimTimer) {
-    [_detailsAnimTimer invalidate];
-    _detailsAnimTimer = nil;
+  // like the same physical motion as the window manager's own shade.  A
+  // motion turned around midway takes the share of that time its distance
+  // is, so it does not slow down.
+  NSRect fullFrame = [window frameRectForContentRect:NSMakeRect(0, 0, kWinWidth, kExpandedHeight)];
+  NSRect shortFrame = [window frameRectForContentRect:NSMakeRect(0, 0, kWinWidth, kCollapsedHeight)];
+  float fullDistance = NSHeight(fullFrame) - NSHeight(shortFrame);
+  NSTimeInterval duration = 0.22;
+  if (moving && fullDistance > 0) {
+    duration *= MIN(1.0, fabs(toFrameHeight - fromFrameHeight) / fullDistance);
   }
 
   __weak SWProgressWindowController *weakSelf = self;
-  NSTimeInterval duration = 0.22;
   NSDate *startDate = [NSDate date];
-  BOOL collapsing = !_detailsVisible;
 
   NSTimer *timer = [NSTimer timerWithTimeInterval:1.0 / 60.0
                                           repeats:YES
@@ -461,26 +418,21 @@ static const float kIconSmall = 16.0;
     }
 
     NSTimeInterval elapsed = -1.0 * [startDate timeIntervalSinceNow];
-    CGFloat progress = elapsed / duration;
+    CGFloat progress = duration > 0 ? elapsed / duration : 1.0;
     if (progress < 0.0) progress = 0.0;
     if (progress > 1.0) progress = 1.0;
     BOOL done = progress >= 1.0;
     if (!done)
       progress = 1.0 - (1.0 - progress) * (1.0 - progress);   // ease-out
 
-    float h = fromFrameHeight + (toFrameHeight - fromFrameHeight) * progress;
+    float h = done ? toFrameHeight : fromFrameHeight + (toFrameHeight - fromFrameHeight) * progress;
     NSRect stepFrame = NSMakeRect(fixedX, topY - h, fixedWidth, h);
-    [strongSelf->_boxFadeOverlay setFadeFraction:collapsing ? (1.0 - progress) : progress];
     [[strongSelf window] setFrame:stepFrame display:YES animate:NO];
 
     if (done) {
       [stepTimer invalidate];
       strongSelf->_detailsAnimTimer = nil;
-      NSRect finalFrame = NSMakeRect(fixedX, topY - toFrameHeight, fixedWidth, toFrameHeight);
-      [[strongSelf window] setFrame:finalFrame display:YES animate:NO];
-      [strongSelf->_boxFadeOverlay setHidden:YES];
-      if (!collapsing)
-        [strongSelf->_phasesScroll setHidden:NO];
+      [strongSelf->_phasesScroll setHidden:collapsing];
     }
   }];
 

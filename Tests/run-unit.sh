@@ -105,6 +105,7 @@ Screenshot/Tests/Unit
 SettingsApply/Tests
 Sharing/Tests build=Sharing
 SoftwareUpdate/Tests/Models
+SoftwareUpdate/Tests/Window x
 Sound/Tests/Unit
 SoundLibrary/Tests x
 StartupDisk/Tests

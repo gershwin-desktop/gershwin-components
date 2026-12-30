@@ -470,6 +470,11 @@ to the SYSTEM domain unless noted.
   (`sans-serif`, `serif`, `monospace`, unknown names) and the classic
   PostScript names resolve to the desktop's faces with the repo's
   `fonts.conf`: `sh Tests/check-generic-families.sh` in `fontconfig`.
+- `SoftwareUpdate/Tests/Models/` (the repository list, git, the update
+  check and run, headless) and `SoftwareUpdate/Tests/Window/`
+  (`t_ProgressDetails`: the Details arrow of the progress window opened and
+  closed many times, also during the motion, and what is drawn meanwhile;
+  set `DISPLAY` to a private Xvfb): `gmake`, then run `./obj/t_*`.
 - `GlobalShortcuts/Tests/` (`t_GSKeyComboFormatting`, and
   `t_GSShortcutActions` for the action names the list shows) and
   `BootEnvironments/Tests/` (`t_BEBectlList`, reading `bectl list -H`):
