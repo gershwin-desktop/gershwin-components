@@ -111,6 +111,15 @@
     return YES;
 }
 
+- (BOOL)selectImageSource:(NSString *)address
+{
+    if ([_assistantWindow currentStep] != _imageSelectionStep) {
+        return NO;
+    }
+    [_imageSelectionStep loadCustomSource:address];
+    return YES;
+}
+
 - (long long)requiredDiskSpaceInMiB
 {
     return (_selectedImageSize / (1024 * 1024));

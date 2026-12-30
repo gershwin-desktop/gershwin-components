@@ -2,6 +2,7 @@
 #import <AppKit/AppKit.h>
 #import "CLMController.h"
 #import "CLMStreamOperation.h"
+#import "CLMSourceAddress.h"
 
 @interface CLMApplicationDelegate : NSObject <NSApplicationDelegate>
 @property (nonatomic, strong) CLMController *controller;
@@ -21,6 +22,18 @@
         return NO;
     }
     return [_controller selectLocalImage:filename];
+}
+
+/* Edit > Paste ends up here when no text field takes it: an address pasted
+ * onto the image list counts as entered under Other... */
+- (void)paste:(id)sender
+{
+    NSString *address = CLMSourceAddress([[NSPasteboard generalPasteboard]
+                                             stringForType:NSStringPboardType]);
+    NSDebugLLog(@"gwcomp", @"CreateLiveMediaAssistant: paste: address %@", address);
+    if (!address || ![_controller selectImageSource:address]) {
+        NSBeep();
+    }
 }
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)sender {

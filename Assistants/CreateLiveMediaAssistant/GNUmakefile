@@ -27,6 +27,7 @@ CreateLiveMediaAssistant_OBJC_FILES = \
 	CLMGitHubAPI.m \
 	CLMIntroStep.m \
 	CLMImageListNames.m \
+	CLMSourceAddress.m \
 	CLMImageSelectionStep.m \
 	CLMDiskSelectionStep.m \
 	CLMInstallationStep.m \

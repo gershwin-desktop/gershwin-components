@@ -29,10 +29,13 @@ t_ImageFileNames_TOOL_LIBS += $(CLM_DEP_LIBS) -ldispatch
 
 t_Architecture_OBJC_FILES += ../../CLMArchitecture.m
 t_ImageListNames_OBJC_FILES += ../../CLMImageListNames.m
+t_SourceAddress_OBJC_FILES += ../../CLMSourceAddress.m
+t_ContentLength_OBJC_FILES += ../../CLMStreamDownloader.m
+t_ContentLength_TOOL_LIBS += $(CLM_DEP_LIBS) -ldispatch
 
 # The assistant's sources are written for ARC; Testing.h is not, so only
 # they are compiled with it.
 CLM_ARC_SOURCES = $(sort $(filter ../../%,$(t_GitHubAPI_OBJC_FILES) $(t_ImageFileNames_OBJC_FILES) \
 	$(t_Architecture_OBJC_FILES) \
-	$(t_ImageListNames_OBJC_FILES)))
+	$(t_ImageListNames_OBJC_FILES) $(t_SourceAddress_OBJC_FILES) $(t_ContentLength_OBJC_FILES)))
 $(foreach f,$(CLM_ARC_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))

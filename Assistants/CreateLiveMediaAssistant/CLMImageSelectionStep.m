@@ -17,6 +17,7 @@
 #import "CLMConstants.h"
 #import "CLMGitHubAPI.h"
 #import "CLMStreamOperation.h"
+#import "CLMStreamDownloader.h"
 #import <GSNetworkUtilities.h>
 #import <GSDiskUtilities.h>
 #import "GSAssistantFramework.h"
@@ -371,10 +372,17 @@
 {
     NSString *customURL = [self runCustomSourcePanel];
     if ([customURL length] > 0) {
-        [self loadReleasesFromURL:customURL];
+        [self loadCustomSource:customURL];
     } else {
         [self selectPopUpItemForRequestedURL];
     }
+}
+
+- (void)loadCustomSource:(NSString *)address
+{
+    // A pasted address arrives without the pop-up having been used
+    [_repositoryPopUp selectItemAtIndex:(NSInteger)[CLMAvailableRepositories() count]];
+    [self loadReleasesFromURL:address];
 }
 
 /* After a cancelled Other... the pop-up goes back to the source that is
@@ -503,30 +511,17 @@
     
     [self requestNavigationUpdate];
 
-    // Fetch the real size via a HEAD request so the UI shows it and the
-    // disk-space check can use it. Size stays 0 (unknown) until it arrives,
-    // but the selection is already usable.
+    // Asked in the background so that a slow server does not stop the UI. The
+    // size stays 0 (unknown) until it arrives, the selection already usable.
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        __strong typeof(weakSelf) strongSelf = weakSelf;
-        if (!strongSelf) return;
-
-        NSURL *url = [NSURL URLWithString:urlString];
-        NSMutableURLRequest *req = [NSMutableURLRequest requestWithURL:url];
-        [req setHTTPMethod:@"HEAD"];
-        [req setTimeoutInterval:15.0];
-
-        NSHTTPURLResponse *response = nil;
         NSError *error = nil;
-        [NSURLConnection sendSynchronousRequest:req
-                              returningResponse:&response
-                                          error:&error];
-        long long size = 0;
-        if (!error && response) {
-            size = [response expectedContentLength];
+        long long size = [CLMStreamDownloader
+            contentLengthOfURL:[NSURL URLWithString:urlString] error:&error];
+        if (size < 0) {
+            NSLog(@"CLMImageSelectionStep: size of %@ unknown: %@",
+                  urlString, [error localizedDescription]);
         }
-        NSLog(@"CLMImageSelectionStep: HEAD %@ -> size=%lld err=%@",
-              urlString, size, error);
 
         dispatch_async(dispatch_get_main_queue(), ^{
             __strong typeof(weakSelf) strongSelf2 = weakSelf;
@@ -535,7 +530,8 @@
             [asset setObject:[GSDiskUtilities formatSize:size] forKey:@"sizeFormatted"];
             [strongSelf2->_releaseArrayController rearrangeObjects];
             [strongSelf2->_releaseTableView reloadData];
-            [strongSelf2 requestNavigationUpdate];
+            // The selection stays, but the label and the space needed do not
+            [strongSelf2 tableSelectionChanged:nil];
         });
     });
 }

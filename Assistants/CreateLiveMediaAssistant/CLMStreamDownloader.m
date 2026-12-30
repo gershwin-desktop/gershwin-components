@@ -43,6 +43,17 @@ progress_cb(void *userdata, curl_off_t dltotal, curl_off_t dlnow,
     return 0;
 }
 
+// Shared so that the size asked for is that of what gets downloaded
+static void set_address_options(CURL *curl, NSURL *url)
+{
+    curl_easy_setopt(curl, CURLOPT_URL, [[url absoluteString] UTF8String]);
+    curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, 1L);
+    curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 5L);
+    curl_easy_setopt(curl, CURLOPT_USERAGENT, "CreateLiveMediaAssistant/2.0");
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYPEER, 1L);
+    curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 2L);
+}
+
 @implementation CLMStreamDownloader
 {
     void (^_dataCallback)(NSData *, int64_t, int64_t);
@@ -57,6 +68,38 @@ progress_cb(void *userdata, curl_off_t dltotal, curl_off_t dlnow,
 
 @synthesize url = _url;
 @synthesize running = _running;
+
++ (long long)contentLengthOfURL:(NSURL *)url error:(NSError **)error
+{
+    CURL *curl = curl_easy_init();
+    CURLcode res = CURLE_FAILED_INIT;
+    curl_off_t length = -1;
+
+    if (curl) {
+        set_address_options(curl, url);
+        curl_easy_setopt(curl, CURLOPT_NOBODY, 1L);
+        // Otherwise the length of a server's error page passes for the image's
+        curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+        curl_easy_setopt(curl, CURLOPT_TIMEOUT, 15L);
+        res = curl_easy_perform(curl);
+        if (res == CURLE_OK) {
+            curl_easy_getinfo(curl, CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &length);
+        }
+        curl_easy_cleanup(curl);
+    }
+    if (length >= 0) {
+        return (long long)length;
+    }
+    if (error) {
+        NSString *message = res == CURLE_OK
+            ? NSLocalizedString(@"The server does not tell the size.", @"")
+            : [NSString stringWithUTF8String:curl_easy_strerror(res)];
+        *error = [NSError errorWithDomain:@"CLMStreamDownloader"
+                                     code:res
+                                 userInfo:@{NSLocalizedDescriptionKey: message}];
+    }
+    return -1;
+}
 
 - (instancetype)initWithURL:(NSURL *)url
 {
@@ -106,18 +149,13 @@ progress_cb(void *userdata, curl_off_t dltotal, curl_off_t dlnow,
         return;
     }
 
-    curl_easy_setopt(_curl, CURLOPT_URL, [[_url absoluteString] UTF8String]);
+    set_address_options(_curl, _url);
     curl_easy_setopt(_curl, CURLOPT_WRITEFUNCTION, write_cb);
     curl_easy_setopt(_curl, CURLOPT_WRITEDATA, (__bridge void *)self);
     curl_easy_setopt(_curl, CURLOPT_XFERINFOFUNCTION, progress_cb);
     curl_easy_setopt(_curl, CURLOPT_XFERINFODATA, (__bridge void *)self);
     curl_easy_setopt(_curl, CURLOPT_NOPROGRESS, 0L);
-    curl_easy_setopt(_curl, CURLOPT_FOLLOWLOCATION, 1L);
-    curl_easy_setopt(_curl, CURLOPT_MAXREDIRS, 5L);
-    curl_easy_setopt(_curl, CURLOPT_USERAGENT, "CreateLiveMediaAssistant/2.0");
     curl_easy_setopt(_curl, CURLOPT_CONNECTTIMEOUT, (long)_connectTimeout);
-    curl_easy_setopt(_curl, CURLOPT_SSL_VERIFYPEER, 1L);
-    curl_easy_setopt(_curl, CURLOPT_SSL_VERIFYHOST, 2L);
 
     if (_totalTimeout > 0) {
         curl_easy_setopt(_curl, CURLOPT_TIMEOUT, (long)_totalTimeout);

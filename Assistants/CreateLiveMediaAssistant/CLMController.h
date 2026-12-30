@@ -39,6 +39,7 @@
 @property (nonatomic, assign) BOOL showPrereleases;
 
 - (void)showAssistant;
+- (BOOL)selectImageSource:(NSString *)address;
 - (BOOL)selectLocalImage:(NSString *)path;
 
 // Success and error handling

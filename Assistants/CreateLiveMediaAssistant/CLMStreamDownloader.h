@@ -15,6 +15,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, assign) NSTimeInterval connectTimeout;
 @property (nonatomic, assign) NSTimeInterval totalTimeout;
 
+/* Asks for the size without fetching the content; blocks.  -1 with an error
+ * when the server cannot be asked or does not say. */
++ (long long)contentLengthOfURL:(NSURL *)url error:(NSError *_Nullable *_Nullable)error;
+
 - (instancetype)initWithURL:(NSURL *)url;
 - (void)startWithDataCallback:(void (^)(NSData *data, int64_t bytesReceived, int64_t totalBytes))dataCallback
             completionCallback:(void (^)(NSError *_Nullable error))completionCallback;
