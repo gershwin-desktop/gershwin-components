@@ -27,6 +27,7 @@ libBluetoothBackend_OBJC_FILES = \
 	BlueZBackend.m \
 	BlueZOutputParser.m \
 	BlueZSession.m \
+	NetBSDBluetoothBackend.m \
 	NextBSDBluetoothBackend.m \
 	NextBSDBluetoothOutputParser.m
 

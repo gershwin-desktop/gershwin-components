@@ -24,6 +24,29 @@ BUNDLE_EXTENSION = .prefPane
 
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
+# NetBSD has no single Bluetooth command, so the pane brings one: plain C on
+# the base system's libraries, because it runs as root without GNUstep's.
+HELPER_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Tools
+ifeq ($(shell uname -s),NetBSD)
+HELPER_BIN = obj/netbsd-bluetooth
+
+$(HELPER_BIN): netbsd-bluetooth.c
+	@mkdir -p obj
+	$(CC) -O2 -Wall -Wextra -Werror -o $@ netbsd-bluetooth.c -lbluetooth -lprop
+
+all:: $(HELPER_BIN)
+
+clean::
+	rm -f $(HELPER_BIN)
+
+install:: $(HELPER_BIN)
+	mkdir -p $(DESTDIR)$(HELPER_INSTALL_DIR)
+	cp $(HELPER_BIN) $(DESTDIR)$(HELPER_INSTALL_DIR)/
+
+uninstall::
+	rm -f $(DESTDIR)$(HELPER_INSTALL_DIR)/netbsd-bluetooth
+endif
+
 .PHONY: custom-install custom-uninstall
 
 install:: custom-install

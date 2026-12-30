@@ -20,8 +20,6 @@ static const int NextBSDBluetoothExitNeedsAnswer = 3;
 static const NSTimeInterval NextBSDPairingWait = 60.0;
 
 @interface NextBSDBluetoothBackend ()
-- (BluetoothCommandResult *)run:(NSArray *)arguments timeout:(NSTimeInterval)timeout;
-- (NSString *)errorOf:(BluetoothCommandResult *)result fallback:(NSString *)fallback;
 - (BluetoothPairingStep *)waitForPairingWithDevice:(NSString *)address seconds:(NSTimeInterval)seconds;
 - (void)completeNamesOfDevices:(NSArray *)devices;
 @end
@@ -66,9 +64,16 @@ static const NSTimeInterval NextBSDPairingWait = 60.0;
     [super dealloc];
 }
 
+- (BluetoothCommandResult *)runToolAtPath:(NSString *)path
+                                arguments:(NSArray *)arguments
+                                  timeout:(NSTimeInterval)timeout
+{
+    return [BluetoothCommand run:path arguments:arguments timeout:timeout];
+}
+
 - (BluetoothCommandResult *)run:(NSArray *)arguments timeout:(NSTimeInterval)timeout
 {
-    BluetoothCommandResult *result = [BluetoothCommand run:toolPath arguments:arguments timeout:timeout];
+    BluetoothCommandResult *result = [self runToolAtPath:toolPath arguments:arguments timeout:timeout];
     if (![result succeeded]) {
         NSDebugLLog(@"gwcomp", @"Bluetooth: bluetooth %@: status %d: %@",
                     [arguments componentsJoinedByString:@" "], [result status], [result errorString]);

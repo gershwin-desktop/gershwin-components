@@ -8,7 +8,7 @@
 #import "BluetoothModels.h"
 
 /* One Bluetooth stack as the pane sees it. Each system has its own (BlueZ
-   on Linux, bluetoothd on NextBSD), and each is driven through its own
+   on Linux, bluetoothd on NextBSD, netbt on NetBSD), and each is driven through its own
    command line tool, so the pane holds no system-specific code.
 
    Every method except the first four runs a tool and blocks; the pane calls

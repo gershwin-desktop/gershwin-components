@@ -11,8 +11,8 @@
 
 /* On Linux the pane stays visible without bluetoothctl: OnDemand offers to
    install it, from the Dependencies.plist in this bundle, when the pane is
-   selected.  NextBSD has its own stack in the base system.  Elsewhere the
-   pane only shows when a stack it can drive is there.
+   selected.  NextBSD and NetBSD have their own stacks in the base system.
+   The pane is not built on OpenBSD, which has none.
 
    FreeBSD's own stack is deliberately not driven: hcsecd pairs only with a
    PIN taken from the root-owned hcsecd.conf and has no Secure Simple
