@@ -39,8 +39,10 @@ computer_name_result computer_name_parse_scutil_get(const char *key,
 /* mDNSResponder advertises every plist in NEXTBSD_SERVICES_DIR for as long as
  * the file exists, across reboots and without a process of ours.  Writes such
  * a file for one service; returns 0, or -1 when an argument is out of range
- * or the result does not fit (it is never truncated). */
-int nextbsd_service_plist(const char *name, const char *type, int port,
+ * or the result does not fit (it is never truncated).  The file has no Name,
+ * so the service is announced under the computer's name and follows a rename
+ * from anywhere; a stored one would go stale. */
+int nextbsd_service_plist(const char *type, int port,
                           char *buf, size_t size);
 
 #endif

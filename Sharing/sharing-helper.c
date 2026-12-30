@@ -166,15 +166,15 @@ static int make_dir(const char *path)
 /* Written beside the target and renamed over it, because mDNSResponder watches
  * the directory and must never read half a file; it skips names starting with
  * a dot, so the temporary file is never advertised. */
-static int nextbsd_write_service(const char *filename, const char *name, const char *type, int port)
+static int nextbsd_write_service(const char *filename, const char *type, int port)
 {
     char plist[2048];
     char path[512];
     char tmp[512];
     FILE *f;
 
-    if (nextbsd_service_plist(name, type, port, plist, sizeof(plist)) != 0) {
-        fprintf(stderr, "Cannot advertise %s as \"%s\"\n", type, name);
+    if (nextbsd_service_plist(type, port, plist, sizeof(plist)) != 0) {
+        fprintf(stderr, "Cannot advertise %s on port %d\n", type, port);
         return -1;
     }
     if (make_dir(NEXTBSD_MDNS_PREFS_DIR) != 0 || make_dir(NEXTBSD_SERVICES_DIR) != 0) {
@@ -225,11 +225,11 @@ static void set_computer_name_scutil(const char *hostname)
         syslog(LOG_ERR, "sharing-helper: scutil --set ComputerName %s failed", hostname);
         exit(1);
     }
-    /* The advertisement files carry the instance name, which does not follow
-     * the computer name by itself. */
+    /* Advertisement files written by earlier versions store a name, which
+     * this replaces. */
     if (access(NEXTBSD_SFTP_SERVICE_FILE, F_OK) == 0
-        && nextbsd_write_service(NEXTBSD_SFTP_SERVICE, hostname, "_sftp-ssh._tcp", 22) != 0) {
-        syslog(LOG_ERR, "sharing-helper: Could not rename the SFTP advertisement to %s", hostname);
+        && nextbsd_write_service(NEXTBSD_SFTP_SERVICE, "_sftp-ssh._tcp", 22) != 0) {
+        syslog(LOG_ERR, "sharing-helper: Could not rewrite the SFTP advertisement");
         exit(1);
     }
     syslog(LOG_INFO, "sharing-helper: ComputerName set to: %s", hostname);
@@ -924,13 +924,10 @@ static void cmd_sftp_start(void)
     syslog(LOG_INFO, "sharing-helper: Starting SFTP service");
 
     if (running_on_nextbsd()) {
-        char name[MAX_HOSTNAME_LEN];
-
         if (sshd_set(1) != 0) {
             exit(1);
         }
-        nextbsd_computer_name(name, sizeof(name));
-        exit(nextbsd_write_service(NEXTBSD_SFTP_SERVICE, name, "_sftp-ssh._tcp", 22) == 0 ? 0 : 1);
+        exit(nextbsd_write_service(NEXTBSD_SFTP_SERVICE, "_sftp-ssh._tcp", 22) == 0 ? 0 : 1);
     }
     
     /* First ensure SSH is running */

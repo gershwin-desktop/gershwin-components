@@ -201,7 +201,7 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
     ASSIGN(computerName, name);
 
     if (backend == GSServiceBackendServiceFiles) {
-        // sharing-helper set-hostname renames the service files.
+        // mDNSResponder announces the service files under the computer name.
         [lock unlock];
         return;
     }

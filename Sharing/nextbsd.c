@@ -80,14 +80,13 @@ static int append_escaped(char *buf, size_t size, size_t *len, const char *s)
     return 0;
 }
 
-int nextbsd_service_plist(const char *name, const char *type, int port,
+int nextbsd_service_plist(const char *type, int port,
                           char *buf, size_t size)
 {
     size_t len = 0;
     int n;
 
-    /* mDNSResponder takes at most 62 characters for an instance name. */
-    if (name[0] == '\0' || strlen(name) > 62 || port < 1 || port > 65535 || size == 0) {
+    if (port < 1 || port > 65535 || size == 0) {
         return -1;
     }
     n = snprintf(buf, size,
@@ -96,23 +95,12 @@ int nextbsd_service_plist(const char *name, const char *type, int port,
                  "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
                  "<plist version=\"1.0\">\n"
                  "<dict>\n"
-                 "\t<key>Name</key>\n"
+                 "\t<key>Type</key>\n"
                  "\t<string>");
     if (n < 0 || (size_t)n >= size) {
         return -1;
     }
     len = (size_t)n;
-    if (append_escaped(buf, size, &len, name) != 0) {
-        return -1;
-    }
-    n = snprintf(buf + len, size - len,
-                 "</string>\n"
-                 "\t<key>Type</key>\n"
-                 "\t<string>");
-    if (n < 0 || (size_t)n >= size - len) {
-        return -1;
-    }
-    len += (size_t)n;
     if (append_escaped(buf, size, &len, type) != 0) {
         return -1;
     }
