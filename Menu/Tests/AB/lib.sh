@@ -373,7 +373,7 @@ states_after_first() {
 # The environment that loads the toolkit modules into GTK and Qt programs
 # (Menu/ToolkitModules), as a desktop session sets it.  `program` starts
 # programs with it unless AB_NO_TOOLKIT_MODULES=1.
-ab_modules=/System/Library/Libraries/appmenu-do
+ab_modules=/System/Library/Libraries/MenuIntegration
 AB_TOOLKIT_ENV="GTK_PATH=$ab_modules GTK_MODULES=gtk-appmenu-do
 GIO_EXTRA_MODULES=$ab_modules/gio/modules QT_PLUGIN_PATH=$ab_modules
 QT_QPA_PLATFORMTHEME=gad"
