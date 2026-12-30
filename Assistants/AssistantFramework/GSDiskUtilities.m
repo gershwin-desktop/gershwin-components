@@ -110,7 +110,7 @@
     return [self unmountPartitionsForDisk:deviceName using:^BOOL(NSArray *mountPoints) {
         for (NSString *mountPoint in mountPoints) {
             NSTask *task = [[NSTask alloc] init];
-            [task setLaunchPath:@"/sbin/umount"];
+            [task setLaunchPath:GSUmountToolPath];
             [task setArguments:@[mountPoint]];
             [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
             @try {

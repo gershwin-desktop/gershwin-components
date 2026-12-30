@@ -14,6 +14,13 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+/* Linux distributions have umount in /bin only; the BSDs in /sbin only. */
+#ifdef __linux__
+#define GSUmountToolPath @"/bin/umount"
+#else
+#define GSUmountToolPath @"/sbin/umount"
+#endif
+
 @interface GSDisk : NSObject
 @property (nonatomic, strong) NSString *deviceName;
 @property (nonatomic, strong) NSString *description;

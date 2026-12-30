@@ -71,7 +71,7 @@ CreateLiveMediaAssistant_LDFLAGS += -ldispatch
 TOOL_NAME = clm-helper
 clm-helper_OBJC_FILES = clm-helper/main.m
 clm-helper_TOOL_LIBS = -lgnustep-base
-clm-helper_CPPFLAGS = -Wall -Wextra -fobjc-arc -Werror -Wno-unused-parameter -O2
+clm-helper_CPPFLAGS = -Wall -Wextra -fobjc-arc -Werror -Wno-unused-parameter -O2 -I$(shell pwd)/../AssistantFramework
 
 include $(GNUSTEP_MAKEFILES)/application.make
 include $(GNUSTEP_MAKEFILES)/tool.make
