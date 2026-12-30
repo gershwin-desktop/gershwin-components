@@ -5,15 +5,14 @@
  */
 
 /*
- * The primary monitor, as every desktop component (Menu, the Workspace
+ * The primary monitor, as every desktop component (Menu, Filer's
  * desktop and its Dock) has to agree on it.
  *
- * Kept as an identical copy in gershwin-components
- * (Menu/Sources/Common/PrimaryMonitor.[hm]) and gershwin-workspace
- * (Workspace/Desktop/PrimaryMonitor.[hm]): the two
- * repositories share no library, and the menu bar, the desktop icons and the
- * Dock must land on the same monitor.  Change both copies together;
- * gershwin-components Menu/Tests/check-primary-monitor-sync.sh compares them.
+ * Filer has its own implementation of the same rule (gershwin-filer,
+ * Platform/GWMonitors.m and Platform/GWGeometry.m): the two repositories
+ * share no library, and the menu bar, the desktop icons and the Dock must
+ * land on the same monitor.  Change the rule in both together; each side
+ * tests it (t_PrimaryMonitor here).
  *
  * The rule:
  *   1. the RandR primary output's CRTC rectangle, when a primary is set and

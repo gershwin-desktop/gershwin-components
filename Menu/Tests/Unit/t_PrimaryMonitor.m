@@ -3,10 +3,9 @@
  *
  * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-or-later
  *
- * Coverage for the primary-monitor rule shared by Menu and the Workspace
+ * Coverage for the primary-monitor rule shared by Menu and Filer's
  * desktop (PrimaryMonitor.h), the X <-> GNUstep flip and the EWMH strut
  * of a panel on a monitor that need not touch the root edge.  Headless.
- * The same cases run in gershwin-workspace against its copy of the file.
  */
 #import <Foundation/Foundation.h>
 #import "Testing.h"

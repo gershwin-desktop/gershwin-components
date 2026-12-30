@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-or-later
  */
 
-/* Identical copy in gershwin-components and gershwin-workspace; see
- * PrimaryMonitor.h for why and for the rule. */
+/* Filer follows the same rule in its own code; see PrimaryMonitor.h for
+ * why and for the rule. */
 
 #import "PrimaryMonitor.h"
 
