@@ -7,48 +7,16 @@
 #import "BuildController.h"
 #import "GWBuildPreflight.h"
 #import "GWBuildFailure.h"
+#import "GWProjectLabel.h"
 #import "BWProgressEstimate.h"
 #import "BWProgressPanel.h"
 #import "BWToolPath.h"
 #import <PackageManager/GWHeaderDatabase.h>
 #import <PackageManager/GWPackageManager.h>
-#include <dlfcn.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <sys/wait.h>
-
-/* Label colors: identical to the GSFileLabel / DSStoreLabelColor encodings
- * used by the Workspace stack (1=Red .. 7=Grey).  The classes that apply
- * them (GSFileMetadata, DSStore) live in libGSMetadata / libDSStore and are
- * loaded with dlopen() at runtime, so Build.app has no build-time dependency
- * on those libraries or their headers.  The local class declarations below
- * only exist so the compiler can emit the message sends; the real classes are
- * resolved by the ObjC runtime once the libraries are loaded. */
-typedef NS_ENUM(NSInteger, GWBuildFileLabel) {
-    GWBuildFileLabelNone   = 0,
-    GWBuildFileLabelRed    = 1,
-    GWBuildFileLabelOrange = 2,
-    GWBuildFileLabelYellow = 3,
-    GWBuildFileLabelGreen  = 4,
-    GWBuildFileLabelBlue   = 5,
-    GWBuildFileLabelPurple = 6,
-    GWBuildFileLabelGrey   = 7,
-};
-
-@interface GSFileMetadata : NSObject
-+ (instancetype)metadataForFileAtPath:(NSString *)path;
-- (void)setLabelNumber:(NSInteger)label;
-- (BOOL)writeToFileAtPath:(NSString *)path error:(NSError **)error;
-@end
-
-@interface DSStore : NSObject
-+ (instancetype)storeWithPath:(NSString *)path;
-+ (instancetype)createStoreAtPath:(NSString *)path withEntries:(NSArray *)entries;
-- (BOOL)load;
-- (BOOL)save;
-- (void)setLabelColorForFilename:(NSString *)filename color:(NSInteger)color;
-@end
 
 #pragma mark - Background queue
 
@@ -287,7 +255,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
     }
     // Cancelling aborts the build/install, so mark the project as failed and
     // quit the app cleanly, whether a task was running or not.
-    [self setProjectLabel:GWBuildFileLabelRed];
+    [self labelProjectForResult:GWBuildResultFailed];
     [self quitCleanly];
 }
 
@@ -1049,7 +1017,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
     }
 
     if (status != 0) {
-        [self setProjectLabel:GWBuildFileLabelRed];
+        [self labelProjectForResult:GWBuildResultFailed];
     }
 
     NSString *succeededMsg = dName ? [NSString stringWithFormat:NSLocalizedString(@"%@ built successfully.", @"Dialog: build succeeded for app"), dName] : NSLocalizedString(@"The build completed successfully.", @"Dialog: build succeeded (no name)");
@@ -1098,7 +1066,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
         [self startInstallWithLaunch:NO];
     } else if (status == 0) {
         NSLog(@"buildFinished: OK");
-        [self setProjectLabel:GWBuildFileLabelYellow];
+        [self labelProjectForResult:GWBuildResultBuilt];
         NSString *revealed = [self revealBuiltProduct];
         /* Deleting the temp copy would empty the viewer we just opened. */
         if (!(revealed && _objDir && [revealed hasPrefix:_objDir])) {
@@ -1272,7 +1240,7 @@ static NSString *const kProgressFrameName = @"BuildProgress";
 
     if (status != 0) {
         [_row setStatus:NSLocalizedString(@"Install failed", @"Status: install failed")];
-        [self setProjectLabel:GWBuildFileLabelRed];
+        [self labelProjectForResult:GWBuildResultFailed];
 
         NSAlert *alert = [[NSAlert alloc] init];
         [alert setMessageText:NSLocalizedString(@"Install Failed", @"Alert title: install failed")];
@@ -1328,14 +1296,14 @@ static NSString *const kProgressFrameName = @"BuildProgress";
             }
         }
 
-        [self setProjectLabel:GWBuildFileLabelRed];
+        [self labelProjectForResult:GWBuildResultFailed];
         NSAlert *alert = [[NSAlert alloc] init];
         [alert setMessageText:NSLocalizedString(@"Launch Failed", @"Alert title: launch failed")];
         [alert setInformativeText:NSLocalizedString(@"The application was installed, but could not be launched.", @"Alert: installed but failed to launch")];
         [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
         [alert runModal];
     } else {
-        [self setProjectLabel:GWBuildFileLabelYellow];
+        [self labelProjectForResult:GWBuildResultBuilt];
     }
 
     [self cleanupTempDir];
@@ -2293,7 +2261,7 @@ static void closeInheritedDescriptors(int keep)
     /* launchResult wraps launchApplication:'s BOOL; nil means no launch was
        attempted.  The launch outcome is what decides the green/red label. */
     BOOL launched = launchResult ? [launchResult boolValue] : NO;
-    [self setProjectLabel:(launched ? GWBuildFileLabelGreen : GWBuildFileLabelRed)];
+    [self labelProjectForResult:(launched ? GWBuildResultLaunched : GWBuildResultFailed)];
     if (!self.keepBuildDir) {
         [self cleanupCatalogBuildDir];
     }
@@ -2301,79 +2269,16 @@ static void closeInheritedDescriptors(int keep)
     [self quitCleanly];
 }
 
-/* The label helpers live in libGSMetadata / libDSStore, which are part of the
- * Workspace stack and only present on a full desktop install.  Load them with
- * dlopen() so Build.app still runs on systems without them; the label simply
- * is not applied then. */
-- (Class)gsMetadataClass
+/* Marks the folder of the built GNUmakefile by the result. A label that
+ * cannot be set never gets in the way of the build. */
+- (void)labelProjectForResult:(GWBuildResult)result
 {
-    static Class cls = Nil;
-    if (!cls) {
-        void *handle = dlopen("/System/Library/Libraries/libGSMetadata.so", RTLD_NOW);
-        if (handle) {
-            cls = NSClassFromString(@"GSFileMetadata");
-        } else {
-            NSLog(@"gsMetadataClass: dlopen failed: %s", dlerror());
-        }
-    }
-    return cls;
-}
+    NSString *folder = [makefilePath stringByDeletingLastPathComponent];
+    if ([folder length] == 0) return;
 
-- (Class)dsStoreClass
-{
-    static Class cls = Nil;
-    if (!cls) {
-        void *handle = dlopen("/System/Library/Libraries/libDSStore.so", RTLD_NOW);
-        if (handle) {
-            cls = NSClassFromString(@"DSStore");
-        } else {
-            NSLog(@"dsStoreClass: dlopen failed: %s", dlerror());
-        }
-    }
-    return cls;
-}
-
-/* Tag the directory containing the built GNUmakefile with a label color
- * (green = built and launched, yellow = built but not launched, red = any
- * failure).  Two layers, mirroring what Workspace.m -setLabelForNodes: does:
- *   1. the xattr label on the directory itself (canonical, travels with it),
- *   2. an lclr entry in the parent's .DS_Store so the parent's icon views
- *      show the dot immediately. */
-- (void)setProjectLabel:(GWBuildFileLabel)label
-{
-    NSString *dirPath = [makefilePath stringByDeletingLastPathComponent];
-    if ([dirPath length] == 0) return;
-
-    Class metadataClass = [self gsMetadataClass];
-    Class dsStoreClass = [self dsStoreClass];
-    if (!metadataClass || !dsStoreClass) {
-        NSLog(@"setProjectLabel: label libraries unavailable");
-        return;
-    }
-
-    GSFileMetadata *md = [metadataClass metadataForFileAtPath:dirPath];
-    if (!md) {
-        md = [[[metadataClass alloc] init] autorelease];
-    }
-    [md setLabelNumber:(NSInteger)label];
-    [md writeToFileAtPath:dirPath error:NULL];
-
-    NSString *parent = [dirPath stringByDeletingLastPathComponent];
-    NSString *storePath = [parent stringByAppendingPathComponent:@".DS_Store"];
-    @try {
-        DSStore *store = nil;
-        if ([[NSFileManager defaultManager] fileExistsAtPath:storePath]) {
-            store = [dsStoreClass storeWithPath:storePath];
-            if (![store load]) store = nil;
-        }
-        if (!store) {
-            store = [dsStoreClass createStoreAtPath:storePath withEntries:nil];
-        }
-        [store setLabelColorForFilename:[dirPath lastPathComponent]
-                                  color:(NSInteger)label];
-        [store save];
-    } @catch (NSException *exception) {
-        NSLog(@"setProjectLabel: .DS_Store update failed: %@", exception);
+    NSString *error = nil;
+    if (![GWProjectLabel labelFolder:folder forResult:result error:&error]) {
+        NSLog(@"The label of %@ was not set: %@", folder, error);
     }
 }
 
