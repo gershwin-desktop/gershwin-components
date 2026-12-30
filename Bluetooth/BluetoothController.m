@@ -807,10 +807,16 @@ static const CGFloat BTBoxTitleInset = 14;
     }
 }
 
+/* As an action, -stopModalWithCode: would get the button for its code. */
+- (void)endPrompt:(id)sender
+{
+    [NSApp stopModalWithCode:[sender tag]];
+}
+
 - (NSString *)promptForText:(NSString *)message title:(NSString *)title placeholder:(NSString *)placeholder
 {
     NSPanel *panel = [[NSPanel alloc] initWithContentRect:NSMakeRect(0, 0, 320, 140)
-                                                styleMask:NSTitledWindowMask | NSClosableWindowMask
+                                                styleMask:NSTitledWindowMask
                                                   backing:NSBackingStoreBuffered
                                                     defer:NO];
     [panel setTitle:title];
@@ -834,16 +840,17 @@ static const CGFloat BTBoxTitleInset = 14;
     [okButton setTitle:@"Pair"];
     [okButton setBezelStyle:NSRoundedBezelStyle];
     [okButton setKeyEquivalent:@"\r"];
-    [okButton setTarget:NSApp];
-    [okButton setAction:@selector(stopModalWithCode:)];
+    [okButton setTarget:self];
+    [okButton setAction:@selector(endPrompt:)];
     [okButton setTag:NSModalResponseOK];
     [[panel contentView] addSubview:okButton];
 
     NSButton *cancelButton = [[NSButton alloc] initWithFrame:NSMakeRect(215, 10, 80, 28)];
     [cancelButton setTitle:@"Cancel"];
     [cancelButton setBezelStyle:NSRoundedBezelStyle];
-    [cancelButton setTarget:NSApp];
-    [cancelButton setAction:@selector(stopModalWithCode:)];
+    [cancelButton setKeyEquivalent:@"\033"];
+    [cancelButton setTarget:self];
+    [cancelButton setAction:@selector(endPrompt:)];
     [cancelButton setTag:NSModalResponseCancel];
     [[panel contentView] addSubview:cancelButton];
 
