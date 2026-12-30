@@ -314,7 +314,7 @@ Section 16 holds rows whose cause no longer exists; section 17 the bugs found wh
 | Q262 | Items without a key or without a modifier are not grabbed | Menu items with plain keys | Covered by Q238 (one rule: no grab without a modifier, function keys aside). Test: t_ShortcutSet. |
 | Q263 | The shortcuts of the program in front are released at a switch; an item that is added by Menu (`added_`) keeps its grab when the program's menus are read again | The Quit Menu adds | The added Quit is part of the normalized model, so a new reading of the program's menus keeps it and its grab. Module: Shortcuts. Test: dbusmenu-no-quit; t_ShortcutSet. |
 | Q264 | X11 shortcut grabs, if the display cannot be opened, are skipped with a log and Menu still runs | No X connection | Menu has one X connection of its own; without a display Menu cannot show a bar and exits with a message at start. Test: none. |
-| Q265 | Typing a shortcut with "cmd" into the GlobalShortcuts pane was rejected as invalid | GlobalShortcuts pane | The shortcut parser accepts `cmd` as the Command modifier, as the GlobalShortcuts pane writes it. Module: Shortcuts. Test: none. |
+| Q265 | Typing a shortcut with "cmd" into the Shortcuts tab of the Keyboard pane was rejected as invalid | Shortcuts tab of the Keyboard pane | The shortcut parser accepts `cmd` as the Command modifier, as that tab writes it. Module: Shortcuts. Test: none. |
 
 ## 9. Quit, Force Quit and menuless programs
 

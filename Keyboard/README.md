@@ -1,6 +1,16 @@
 # Keyboard Preference Pane
 
-This preference pane lets you select an XKB layout and optional variant using two side-by-side list views, plus a keyboard type selector for ANSI or ISO physical layouts. Changes apply instantly with `setxkbmap`, saves your choice to user defaults, and writes a small autostart helper so the layout is restored when you log in again. If `sudo -E -A` is available it also attempts to update `/etc/default/keyboard` for system-wide persistence.
+The pane has three tabs:
+
+- **Keyboard**: the layout, described below. It needs `setxkbmap`; without it only this tab says so.
+- **Shortcuts**: the global keyboard shortcuts. Its sources are in `GlobalShortcuts/`, see the README there.
+- **Modifier Keys**: which keys act as Control, Option and Command, two for each. The choices are stored in `NSGlobalDomain` as `GSFirstControlKey`, `GSSecondControlKey`, `GSFirstAlternateKey`, `GSSecondAlternateKey`, `GSFirstCommandKey` and `GSSecondCommandKey` (X keysym names, `NoSymbol` for None), which every application reads when it starts.
+
+The tabs come from `Libraries/PaneTabs`, and the layout is applied by `Libraries/KeyboardBackend`. The top-level `gmake install` installs both first; to build only this pane, run `gmake` in `Libraries` before.
+
+## The Keyboard Tab
+
+This tab lets you select an XKB layout and optional variant using two side-by-side list views, plus a keyboard type selector for ANSI or ISO physical layouts. Changes apply instantly with `setxkbmap`, saves your choice to user defaults, and writes a small autostart helper so the layout is restored when you log in again. If `sudo -E -A` is available it also attempts to update `/etc/default/keyboard` for system-wide persistence.
 
 ## Features
 

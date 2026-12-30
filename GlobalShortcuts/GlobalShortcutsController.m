@@ -143,6 +143,40 @@ NSArray *parseKeyComboInPrefPane(NSString *keyCombo) {
 
 @implementation GlobalShortcutsController
 
++ (NSString *)tabTitle
+{
+    return PPLocalizedString(@"Shortcuts");
+}
+
++ (BOOL)isCompatible
+{
+    return YES;
+}
+
++ (NSString *)compatibilityReason
+{
+    return nil;
+}
+
+/* The shortcuts can be changed elsewhere, with the defaults tool for one, so
+   the list is read again every two seconds while it is in view. */
+- (void)tabDidShow
+{
+    [self refreshShortcuts:nil];
+    refreshTimer = [[NSTimer scheduledTimerWithTimeInterval:2.0
+                                                     target:self
+                                                   selector:@selector(refreshShortcuts:)
+                                                   userInfo:nil
+                                                    repeats:YES] retain];
+}
+
+- (void)tabDidHide
+{
+    [refreshTimer invalidate];
+    [refreshTimer release];
+    refreshTimer = nil;
+}
+
 - (id)init
 {
     self = [super init];

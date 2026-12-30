@@ -16,15 +16,21 @@ SUBPROJECTS = efivar
 Keyboard_OBJCFLAGS += -Wall -Wextra -Werror -O2
 
 BUNDLE_NAME = Keyboard
-Keyboard_OBJC_FILES = KeyboardPane.m KeyboardController.m KeyboardSettings.m
+Keyboard_OBJC_FILES = KeyboardPane.m KeyboardController.m KeyboardSettings.m \
+	ModifierKeysController.m ModifierKeySettings.m
+# The Shortcuts tab
+Keyboard_OBJC_FILES += ../GlobalShortcuts/GlobalShortcutsController.m \
+	../GlobalShortcuts/GSKeyComboFormatting.m ../GlobalShortcuts/GSShortcutActions.m
+ADDITIONAL_INCLUDE_DIRS += -I../GlobalShortcuts
 Keyboard_RESOURCE_FILES = Keyboard.png
 # Loading a layout into the X server lives in libKeyboardBackend
 # (Libraries/KeyboardBackend, sources in this directory), shared with
 # gershwin-apply-settings, which loads the saved layout again at login.  The
-# build-tree directory comes first so an uninstalled build links the library
-# it was built with.
-Keyboard_BUNDLE_LIBS = -lPreferencePanes -lKeyboardBackend
-ADDITIONAL_LIB_DIRS += -L../Libraries/KeyboardBackend/obj
+# tabs are libPaneTabs (Libraries/PaneTabs).  The build-tree directories come
+# first so an uninstalled build uses the libraries it was built with.
+Keyboard_BUNDLE_LIBS = -lPaneTabs -lPreferencePanes -lKeyboardBackend
+ADDITIONAL_INCLUDE_DIRS += -I../Libraries
+ADDITIONAL_LIB_DIRS += -L../Libraries/PaneTabs/obj -L../Libraries/KeyboardBackend/obj
 Keyboard_PRINCIPAL_CLASS = KeyboardPane
 PREF_INSTALL_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/Bundles
 BUNDLE_EXTENSION = .prefPane
@@ -35,7 +41,7 @@ Keyboard_LOCALIZED_RESOURCE_FILES = Localizable.strings InfoPlist.strings
 
 include $(GNUSTEP_MAKEFILES)/bundle.make
 
-# Custom install target mirroring GlobalShortcuts behavior
+# Custom install target that completely overrides built-in behavior
 .PHONY: custom-install custom-uninstall
 
 install:: custom-install

@@ -6,8 +6,9 @@
 
 
 #import <AppKit/AppKit.h>
+#import <PaneTabs/TabbedPane.h>
 
-@interface KeyboardController : NSObject <NSTableViewDataSource, NSTableViewDelegate>
+@interface KeyboardController : NSObject <PaneTab, NSTableViewDataSource, NSTableViewDelegate>
 {
     NSView *mainView;
     NSBox *keyboardTypeBox;
@@ -35,7 +36,6 @@
     BOOL isRefreshing;
 }
 
-- (NSView *)createMainView;
 - (void)relayoutWithWidth:(CGFloat)width;
 - (void)refreshFromSystem;
 - (IBAction)applySelection:(id)sender;

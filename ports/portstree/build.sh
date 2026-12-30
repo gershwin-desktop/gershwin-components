@@ -3,7 +3,7 @@
 set -e
 
 PORTDIR="$(dirname "$0")"
-PORTNAME="gershwin-globalshortcuts"
+PORTNAME="gershwin-keyboard"
 
 cd "$PORTDIR/sysutils/$PORTNAME"
 

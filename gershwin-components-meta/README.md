@@ -4,7 +4,7 @@ This is a metapackage that installs all Gershwin Desktop Environment components.
 
 ## What it includes:
 
-- **Preference Panes**: BootEnvironments, Display, GlobalShortcuts, StartupDisk
+- **Preference Panes**: BootEnvironments, Display, Keyboard, StartupDisk
 - **System Tools**: LoginWindow, SudoAskPass, initgfx, Menu, fontconfig
 - **Assistant Framework**: Base framework for assistant applications
 - **Assistant Applications**: BhyveAssistant, CreateLiveMediaAssistant, InstallDevuanRuntime

@@ -39,22 +39,13 @@ static NSString *const kKeyboardItemShownKey =
         }
     }
 
-    NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:@"/usr/bin/which"];
-    [task setArguments:@[@"setxkbmap"]];
-
-    NSPipe *pipe = [NSPipe pipe];
-    [task setStandardOutput:pipe];
-    [task launch];
-    NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
-    [task waitUntilExit];
-    NSString *output = [[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding];
-
-    NSString *trim = [output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if ([trim length] > 0 && [fm isExecutableFileAtPath:trim]) {
-        return trim;
+    NSString *searchPath = [[[NSProcessInfo processInfo] environment] objectForKey:@"PATH"];
+    for (NSString *dir in [searchPath componentsSeparatedByString:@":"]) {
+        NSString *path = [dir stringByAppendingPathComponent:@"setxkbmap"];
+        if ([fm isExecutableFileAtPath:path]) {
+            return path;
+        }
     }
-
     return nil;
 }
 

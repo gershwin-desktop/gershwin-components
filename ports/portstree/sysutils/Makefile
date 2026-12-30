@@ -1,6 +1,6 @@
 SUBDIR += gershwin-prefpanes
 SUBDIR += gershwin-display
-SUBDIR += gershwin-globalshortcuts
+SUBDIR += gershwin-keyboard
 SUBDIR += gershwin-startupdisk
 
 .include <bsd.port.subdir.mk>

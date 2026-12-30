@@ -6,8 +6,10 @@
 
 #import <Foundation/Foundation.h>
 #import <AppKit/AppKit.h>
+#import <PaneTabs/TabbedPane.h>
 
-@interface GlobalShortcutsController : NSObject
+/* The Shortcuts tab of the Keyboard pane. */
+@interface GlobalShortcutsController : NSObject <PaneTab>
 {
 @public
     NSView *mainView;
@@ -17,11 +19,11 @@
     NSButton *addButton;
     NSButton *deleteButton;
     NSTextField *statusLabel;
+    NSTimer *refreshTimer;
 }
 
 - (id)init;
 - (void)dealloc;
-- (NSView *)createMainView;
 - (void)relayoutWithWidth:(CGFloat)width;
 - (void)refreshShortcuts:(NSTimer *)timer;
 - (void)addShortcut:(id)sender;

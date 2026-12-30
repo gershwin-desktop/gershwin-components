@@ -100,6 +100,10 @@ to the SYSTEM domain unless noted.
   `PaneTab` protocol: `+isCompatible` decides whether it is usable (the tab
   shows `+compatibilityReason` otherwise, the pane stays usable), and timers
   run only between `-tabDidShow` and `-tabDidHide`.
+- `Keyboard/` is the Keyboard pane: the tabs Keyboard, Shortcuts (sources
+  and tests in `GlobalShortcuts/`, which builds nothing itself; its defaults
+  domain is still `GlobalShortcuts`) and Modifier Keys (the
+  `GSFirst...Key`/`GSSecond...Key` defaults of `NSGlobalDomain`).
 - `Libraries/MIDINetworkBackend/` keeps its sources in its own directory
   (shared by the `MIDI` pane and the `networkmidid` daemon): models,
   `MIDINetworkState` (the consistency rules every backend and the daemon
@@ -422,7 +426,9 @@ to the SYSTEM domain unless noted.
   `gnustep-tests --sequential .`, headless.
 - `Keyboard/Tests/Unit/`: `t_KeyboardFiles` (the login script, run
   against a stand-in setxkbmap, and `/etc/default/keyboard` written and read
-  back) and `t_XkbLists` (the layouts and variants of `rules/base.lst`,
+  back), `t_ModifierKeys` (the keys the Modifier Keys tab offers, the one in
+  effect without a setting, and that saving keeps the rest of the global
+  domain) and `t_XkbLists` (the layouts and variants of `rules/base.lst`,
   `setxkbmap -query`, the layouts of the Keyboard menu): `gmake`, then run
   `./obj/t_*`, headless.
 - `Libraries/PaneTabs/Tests/`: `t_TabbedPane` (a tab that cannot be used says

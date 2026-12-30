@@ -109,6 +109,30 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
 
 @implementation KeyboardController
 
++ (NSString *)tabTitle
+{
+    return PPLocalizedString(@"Keyboard");
+}
+
++ (BOOL)isCompatible
+{
+    return [KeyboardBackend findSetxkbmap] != nil;
+}
+
++ (NSString *)compatibilityReason
+{
+    return PPLocalizedString(@"setxkbmap not found - keyboard configuration requires X11");
+}
+
+- (void)tabDidShow
+{
+    [self refreshFromSystem];
+}
+
+- (void)tabDidHide
+{
+}
+
 - (id)init
 {
     self = [super init];
@@ -220,6 +244,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         [layoutScroll setHasVerticalScroller:YES];
         [layoutScroll setHasHorizontalScroller:NO];
         [layoutScroll setBorderType:NSBezelBorder];
+        [layoutScroll setAutoresizingMask:NSViewHeightSizable];
         [mainView addSubview:layoutScroll];
 
         layoutTable = [[NSTableView alloc] initWithFrame:[layoutScroll bounds]];
@@ -241,6 +266,7 @@ static NSComparisonResult LayoutComparator(id a, id b, void *context)
         [variantScroll setHasVerticalScroller:YES];
         [variantScroll setHasHorizontalScroller:NO];
         [variantScroll setBorderType:NSBezelBorder];
+        [variantScroll setAutoresizingMask:NSViewHeightSizable];
         [mainView addSubview:variantScroll];
 
         variantTable = [[NSTableView alloc] initWithFrame:[variantScroll bounds]];

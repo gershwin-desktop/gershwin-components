@@ -16,11 +16,11 @@ A GNUstep preference pane for display and monitor configuration.
 - **Dependencies**: `x11/xrandr`, X11 libraries
 - **Installation**: `/System/Library/Bundles/Display.prefPane`
 
-### sysutils/gershwin-globalshortcuts
-A GNUstep preference pane for global keyboard shortcuts.
-- **Features**: Configure system-wide hotkeys
-- **Dependencies**: X11 libraries for event monitoring
-- **Installation**: `/System/Library/Bundles/GlobalShortcuts.prefPane`
+### sysutils/gershwin-keyboard
+A GNUstep preference pane for the keyboard layout, global keyboard shortcuts and modifier keys.
+- **Features**: Choose the layout, configure system-wide hotkeys, choose the modifier keys
+- **Dependencies**: `x11/setxkbmap`
+- **Installation**: `/System/Library/Bundles/Keyboard.prefPane`
 
 ### sysutils/gershwin-startupdisk
 A GNUstep preference pane for managing EFI boot selection.
@@ -47,7 +47,7 @@ make install
 ```sh
 cd sysutils/gershwin-prefpanes && make install clean
 cd sysutils/gershwin-display && make install clean  
-cd sysutils/gershwin-globalshortcuts && make install clean
+cd sysutils/gershwin-keyboard && make install clean
 cd sysutils/gershwin-startupdisk && make install clean
 ```
 
@@ -73,7 +73,7 @@ Then install the packages:
 
 ```sh
 su
-pkg install gershwin-prefpanes gershwin-display gershwin-globalshortcuts gershwin-startupdisk
+pkg install gershwin-prefpanes gershwin-display gershwin-keyboard gershwin-startupdisk
 ```
 
 ---
@@ -105,7 +105,7 @@ sysutils/
 ├── gershwin-display/
 │   ├── Makefile  
 │   └── pkg-descr
-├── gershwin-globalshortcuts/
+├── gershwin-keyboard/
 │   ├── Makefile
 │   └── pkg-descr
 └── gershwin-startupdisk/

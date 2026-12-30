@@ -17,8 +17,8 @@ static NSString * const kDefaultAlias = @"default";
 static const CGFloat kCollectionsWidth = 180.0;
 static const CGFloat kSearchWidth = 220.0;
 static const CGFloat kStatusHeight = 18.0;
-/* The rectangular add/remove buttons of a list, as in the Global
- * Shortcuts pane. */
+/* The rectangular add/remove buttons of a list, as in the Shortcuts tab
+ * of the Keyboard pane. */
 static const CGFloat kMiniButtonWidth = 28.0;
 
 /* The corner above a list's scroller, drawn with the theme's header cell

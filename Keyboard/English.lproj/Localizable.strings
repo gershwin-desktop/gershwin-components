@@ -65,3 +65,101 @@
 "Current layout: %@. Changes apply instantly." = "Current layout: %@. Changes apply instantly.";
 
 "Apple keyboard" = "Apple keyboard";
+
+/* Titles of the tabs, and why one cannot be used */
+"Keyboard" = "Keyboard";
+"setxkbmap not found - keyboard configuration requires X11" = "setxkbmap not found - keyboard configuration requires X11";
+"Shortcuts" = "Shortcuts";
+"Modifier Keys" = "Modifier Keys";
+
+/* The Modifier Keys tab */
+"Choose the keys that act as Control, Option and Command." = "Choose the keys that act as Control, Option and Command.";
+"First Key" = "First Key";
+"Second Key" = "Second Key";
+"Control Key:" = "Control Key:";
+"Option Key:" = "Option Key:";
+"Command Key:" = "Command Key:";
+"Applications use the new keys the next time they are opened." = "Applications use the new keys the next time they are opened.";
+"None" = "None";
+"Left Control" = "Left Control";
+"Right Control" = "Right Control";
+"Left Alt" = "Left Alt";
+"Right Alt" = "Right Alt";
+"AltGr" = "AltGr";
+"Left Super" = "Left Super";
+"Right Super" = "Right Super";
+"Left Meta" = "Left Meta";
+"Right Meta" = "Right Meta";
+"Left Hyper" = "Left Hyper";
+"Right Hyper" = "Right Hyper";
+"Mode Switch" = "Mode Switch";
+"Multi-Key" = "Multi-Key";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:192 */
+"Key Combination" = "Key Combination";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:201 */
+"Action" = "Action";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:339 */
+"No shortcuts yet. Click + to add one." = "No shortcuts yet. Click + to add one.";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:360 */
+"Changes take effect immediately." = "Changes take effect immediately.";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:765 */
+"Edit Shortcut" = "Edit Shortcut";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:765 */
+"Add Shortcut" = "Add Shortcut";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:778 */
+"Key Combination:" = "Key Combination:";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:790, ../GlobalShortcuts/GlobalShortcutsController.m:877 */
+"Set" = "Set";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:807 */
+"Command:" = "Command:";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:830, ../GlobalShortcuts/GlobalShortcutsController.m:1087 */
+"Cancel" = "Cancel";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:852 */
+"Press keys..." = "Press keys...";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1061, ../GlobalShortcuts/GlobalShortcutsController.m:1104 */
+"Invalid Input" = "Invalid Input";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1065 */
+"Please enter a key combination." = "Please enter a key combination.";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1071 */
+"Invalid Key Combination" = "Invalid Key Combination";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1075 */
+"Key combination format is invalid. Use format: modifier+modifier+key (e.g., ctrl+shift+t).\n\nSupported modifiers: ctrl, shift, alt, cmd, mod1-mod5\nSupported keys: a-z, 0-9, f1-f24, special keys, multimedia keys" = "Key combination format is invalid. Use format: modifier+modifier+key (e.g., ctrl+shift+t).\n\nSupported modifiers: ctrl, shift, alt, cmd, mod1-mod5\nSupported keys: a-z, 0-9, f1-f24, special keys, multimedia keys";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1085 */
+"Shortcut Already Exists" = "Shortcut Already Exists";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1086 */
+"Replace" = "Replace";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1089 */
+"The shortcut '%@' is already assigned to command:\n\n%@\n\nDo you want to replace it?" = "The shortcut '%@' is already assigned to command:\n\n%@\n\nDo you want to replace it?";
+
+/* ../GlobalShortcuts/GlobalShortcutsController.m:1108 */
+"Please enter a command." = "Please enter a command.";
+
+/* ../GlobalShortcuts/GSShortcutActions.m:14 */
+"Save Picture of Screen" = "Save Picture of Screen";
+
+/* ../GlobalShortcuts/GSShortcutActions.m:17 */
+"Save Picture of Selected Area" = "Save Picture of Selected Area";
+
+/* ../GlobalShortcuts/GSShortcutActions.m:20 */
+"Save Picture of Window" = "Save Picture of Window";
+
+/* ../GlobalShortcuts/GSShortcutActions.m:45 */
+"Open %@" = "Open %@";

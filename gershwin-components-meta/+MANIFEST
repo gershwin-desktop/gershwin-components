@@ -10,9 +10,10 @@ licenselogic: single
 licenses: [BSD2CLAUSE]
 categories: [gnustep, sysutils, x11]
 deps: {
+  gershwin-libraries: {origin: sysutils/gershwin-libraries, version: "*"},
   gershwin-bootenvironments: {origin: sysutils/gershwin-bootenvironments, version: "*"},
   gershwin-display: {origin: sysutils/gershwin-display, version: "*"},
-  gershwin-globalshortcuts: {origin: sysutils/gershwin-globalshortcuts, version: "*"},
+  gershwin-keyboard: {origin: sysutils/gershwin-keyboard, version: "*"},
   gershwin-startupdisk: {origin: sysutils/gershwin-startupdisk, version: "*"},
   LoginWindow-pamwindow: {origin: sysutils/LoginWindow-pamwindow, version: "*"},
   gershwin-sudoaskpass: {origin: sysutils/gershwin-sudoaskpass, version: "*"},

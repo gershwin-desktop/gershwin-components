@@ -1,6 +1,6 @@
-# GlobalShortcuts Preference Pane
+# Shortcuts
 
-A GNUstep preference pane for configuring global keyboard shortcuts, which Filer carries out.
+The Shortcuts tab of the Keyboard preference pane, for configuring global keyboard shortcuts, which Filer carries out. This directory holds the sources of the tab and their tests; `Keyboard/GNUmakefile` builds them into `Keyboard.prefPane`, and the localized text is with that of the pane, in `Keyboard/*.lproj`.
 
 ## Features
 
@@ -13,35 +13,23 @@ A GNUstep preference pane for configuring global keyboard shortcuts, which Filer
 
 ## Building
 
-```sh
-gmake
-```
-
-## Installing
-
-```sh
-sudo gmake install
-```
-
-This installs the preference pane to `/System/Library/Bundles/GlobalShortcuts.prefPane`.
+Build and install the pane in `Keyboard`; see its README.
 
 ## Testing
 
-After building and installing, run SystemPreferences:
+`gmake` in `Tests`, then run `./obj/t_*`. To see the tab, open the Keyboard pane:
 
 ```sh
-/System/Applications/SystemPreferences.app/SystemPreferences
+/System/Applications/SystemPreferences.app/SystemPreferences Keyboard
 ```
-
-The "Global Shortcuts" pane should appear in the preferences window.
 
 ## Usage
 
-1. **Adding Shortcuts**: Click the "Add" button to create a new keyboard shortcut. Enter the key combination (e.g., "ctrl+shift+t") and the command to execute (e.g., "xterm").
+1. **Adding Shortcuts**: Click the "+" button to create a new keyboard shortcut. Enter the key combination (e.g., "ctrl+shift+t") and the command to execute (e.g., "xterm").
 
-2. **Editing Shortcuts**: Select a shortcut from the list and click "Edit" to modify the key combination or command.
+2. **Editing Shortcuts**: Double-click a shortcut in the list to modify the key combination or command.
 
-3. **Deleting Shortcuts**: Select a shortcut and click "Delete" to remove it.
+3. **Deleting Shortcuts**: Select a shortcut and click the "-" button to remove it.
 
 4. **Key Combination Format**: Use this format:
    - Modifiers: `ctrl`, `shift`, `alt`, `cmd`, `mod1-mod5`
@@ -51,7 +39,7 @@ The "Global Shortcuts" pane should appear in the preferences window.
 
 5. **Configuration Storage**: All shortcuts are saved to GlobalShortcuts and applied automatically.
 
-6. **Filer Integration**: The preference pane posts a distributed notification when shortcuts change, and Filer reloads them.
+6. **Filer Integration**: The tab posts a distributed notification when shortcuts change, and Filer reloads them.
 
 ## Requirements
 
@@ -61,7 +49,7 @@ The "Global Shortcuts" pane should appear in the preferences window.
 
 ## Configuration Storage
 
-The preference pane manages shortcuts via the GlobalShortcuts domain. The format is a dictionary where keys are the key combinations and values are the commands:
+The tab manages shortcuts via the GlobalShortcuts domain. The format is a dictionary where keys are the key combinations and values are the commands:
 
 ```
 GlobalShortcuts = {
@@ -77,4 +65,4 @@ You can also set shortcuts manually using the defaults command:
 defaults write GlobalShortcuts ctrl+shift+t Terminal
 ```
 
-Changes made through the preference pane are immediately written to GlobalShortcuts and Filer is notified to reload them.
+Changes made in the tab are immediately written to GlobalShortcuts and Filer is notified to reload them.

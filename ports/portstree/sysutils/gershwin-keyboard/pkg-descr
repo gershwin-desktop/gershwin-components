@@ -1,0 +1,6 @@
+A GNUstep preference pane for the keyboard on FreeBSD systems.
+
+Choose the keyboard layout and the modifier keys, and configure custom
+keyboard shortcuts for launching applications. The shortcuts are carried
+out by Filer, which reads them from the GlobalShortcuts defaults
+domain.

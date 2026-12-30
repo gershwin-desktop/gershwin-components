@@ -5,13 +5,8 @@
  */
 
 
-#import <PreferencePanes/PreferencePanes.h>
+#import <PaneTabs/TabbedPane.h>
 
-@class KeyboardController;
-
-@interface KeyboardPane : NSPreferencePane
-{
-    KeyboardController *controller;
-}
-
+/* The tabs are Keyboard, Shortcuts and Modifier Keys. */
+@interface KeyboardPane : TabbedPane
 @end

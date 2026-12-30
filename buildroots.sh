@@ -5,13 +5,14 @@ set -e
 # Build all projects and package them into tar.zst archives
 
 # Projects to build
-PROJECTS="BootEnvironments Display GlobalShortcuts StartupDisk LoginWindow SudoAskPass initgfx Menu fontconfig"
+PROJECTS="BootEnvironments Display Keyboard StartupDisk LoginWindow SudoAskPass initgfx Menu fontconfig"
 
 # Assistant applications to build
 ASSISTANTS="Assistants/BhyveAssistant Assistants/CreateLiveMediaAssistant Assistants/InstallDevuanRuntime Assistants/BhyveAssistant"
 
-# Additional frameworks and tools (framework must be built first as assistants depend on it)
-FRAMEWORKS="Assistants/AssistantFramework"
+# Additional frameworks and tools (built first: the assistants depend on the framework,
+# the panes and Menu on the shared libraries)
+FRAMEWORKS="Libraries Assistants/AssistantFramework"
 EXAMPLES="" # "Assistants/InstallDevuanRuntime"
 
 # Metapackage (must be built last as it depends on all other packages)
@@ -166,8 +167,9 @@ for FRAMEWORK in $FRAMEWORKS; do
             rm -rf root
         fi
         
-        # Build and install with DESTDIR for packaging
-        if gmake install DESTDIR=root; then
+        # Build and install with DESTDIR for packaging; an absolute path, since
+        # Libraries installs from its subdirectories
+        if gmake install DESTDIR="$PWD/root"; then
             if [ -d root ]; then
                 FRAMEWORK_NAME=$(basename "$FRAMEWORK")
                 echo "Creating ${FRAMEWORK_NAME}.tar.zst..."
