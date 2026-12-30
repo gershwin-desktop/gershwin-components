@@ -1050,21 +1050,7 @@
 	}
 	return @"BIOS";
 #elif defined(__NetBSD__)
-	{
-		FILE *fp = popen("mount -p 2>/dev/null | grep -q /boot/efi && echo UEFI || echo BIOS", "r");
-		if (fp) {
-			char buf[16];
-			if (fgets(buf, sizeof(buf), fp)) {
-				char *end = strpbrk(buf, "\n\r"); if (end) *end = '\0';
-				if (strlen(buf) > 0) {
-					pclose(fp);
-					return [NSString stringWithUTF8String:buf];
-				}
-			}
-			pclose(fp);
-		}
-	}
-	return @"BIOS";
+	return [self netbsdStringValue:"machdep.bootmethod"];
 #elif defined(__OpenBSD__)
 	{
 		FILE *fp = popen("mount -p 2>/dev/null | grep -q /boot/efi && echo UEFI || echo BIOS", "r");
@@ -1121,8 +1107,8 @@
 }
 
 #if defined(__NetBSD__)
-/* What the firmware (SMBIOS) says; the kernel shows serial numbers to root only. */
-+ (NSString *)netbsdDMIValue:(const char *)name
+/* machdep.dmi is what the firmware (SMBIOS) says; the kernel shows serial numbers to root only. */
++ (NSString *)netbsdStringValue:(const char *)name
 {
 	char buf[256];
 	size_t len = sizeof(buf);
@@ -1159,7 +1145,7 @@
 	}
 	return @"Unknown";
 #elif defined(__NetBSD__)
-	return [self netbsdDMIValue:"machdep.dmi.system-product"];
+	return [self netbsdStringValue:"machdep.dmi.system-product"];
 #elif defined(__FreeBSD__)
 	{
 		FILE *fp = popen("kenv -q smbios.system.product 2>/dev/null", "r");
@@ -1210,7 +1196,7 @@
 	}
 	return @"Unknown";
 #elif defined(__NetBSD__)
-	return [self netbsdDMIValue:"machdep.dmi.system-vendor"];
+	return [self netbsdStringValue:"machdep.dmi.system-vendor"];
 #elif defined(__FreeBSD__)
 	{
 		FILE *fp = popen("kenv -q smbios.system.maker 2>/dev/null", "r");
@@ -1266,7 +1252,7 @@
 	}
 	return @"Unknown";
 #elif defined(__NetBSD__)
-	return [self netbsdDMIValue:"machdep.dmi.system-serial"];
+	return [self netbsdStringValue:"machdep.dmi.system-serial"];
 #elif defined(__FreeBSD__)
 	{
 		FILE *fp = popen("kenv -q smbios.system.serial 2>/dev/null", "r");
