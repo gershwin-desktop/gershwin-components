@@ -50,7 +50,10 @@ include $(GNUSTEP_MAKEFILES)/bundle.make
 
 install:: custom-install
 
+# Color was a pane of its own before it became a tab of this one; an update
+# must not leave the old one beside it.
 custom-install: $(BUNDLE_NAME)$(BUNDLE_EXTENSION)
+	@rm -rf $(DESTDIR)$(PREF_INSTALL_DIR)/Color$(BUNDLE_EXTENSION)
 	@if [ -n "$(DESTDIR)" ]; then \
 		echo "Installing $(BUNDLE_NAME) to $(DESTDIR)$(PREF_INSTALL_DIR)"; \
 		mkdir -p $(DESTDIR)$(PREF_INSTALL_DIR); \
