@@ -147,14 +147,24 @@ static AUZsyncHeader *headerOfFile(NSString *path)
     return nil;
 }
 
-- (NSString *)displayName
++ (NSString *)displayNameOfFile:(NSString *)path
 {
-    NSString *file = [(_seedPath != nil ? _seedPath : _path) lastPathComponent];
+    NSString *file = [path lastPathComponent];
     NSString *extension = [[file pathExtension] lowercaseString];
     if ([extension isEqualToString:@"appimage"] || [extension isEqualToString:@"zsync"]) {
         return [file stringByDeletingPathExtension];
     }
     return file;
+}
+
++ (BOOL)offersToOpenFile:(NSString *)path
+{
+    return ![[[path pathExtension] lowercaseString] isEqualToString:@"iso"];
+}
+
+- (NSString *)displayName
+{
+    return [[self class] displayNameOfFile:_seedPath != nil ? _seedPath : _path];
 }
 
 @end

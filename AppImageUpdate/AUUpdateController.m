@@ -174,7 +174,9 @@
         return;
     }
     if (outcome == AUOutcomeUpToDate) {
-        AURunAlert([NSString stringWithFormat:NSLocalizedString(@"“%@” is up to date.", @""), name],
+        /* The newest version may be a file beside the one the user chose. */
+        NSString *newest = [AURequest displayNameOfFile:[_updater resultPath]];
+        AURunAlert([NSString stringWithFormat:NSLocalizedString(@"“%@” is up to date.", @""), newest],
                    NSLocalizedString(@"You already have the newest version.", @""),
                    [_updater resultPath], @[ NSLocalizedString(@"OK", @"") ]);
         [_delegate updateControllerDidFinish:self];
@@ -206,15 +208,22 @@
     }
 
     NSString *result = [_updater resultPath];
+    NSArray *buttons = [AURequest offersToOpenFile:result]
+        ? @[ NSLocalizedString(@"Open", @""), NSLocalizedString(@"Show", @""),
+             NSLocalizedString(@"OK", @"") ]
+        : @[ NSLocalizedString(@"OK", @"") ];
     NSInteger choice =
         AURunAlert([NSString stringWithFormat:NSLocalizedString(@"“%@” has been updated.", @""), name],
                    [NSString stringWithFormat:@"%@\n%@",
                        [NSString stringWithFormat:NSLocalizedString(@"The new version is “%@”.", @""),
                            [self resultName]],
                        [self keptInformation]],
-                   result,
-                   @[ NSLocalizedString(@"Open", @""), NSLocalizedString(@"Show", @""),
-                      NSLocalizedString(@"OK", @"") ]);
+                   result, buttons);
+    /* A lone OK is the first button too. */
+    if ([buttons count] == 1) {
+        [_delegate updateControllerDidFinish:self];
+        return;
+    }
     if (choice == NSAlertFirstButtonReturn) {
         if (![[NSWorkspace sharedWorkspace] openFile:result]) {
             AURunAlert([NSString stringWithFormat:NSLocalizedString(@"“%@” could not be opened.", @""),

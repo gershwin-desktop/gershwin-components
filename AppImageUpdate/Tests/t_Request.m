@@ -97,6 +97,17 @@ int main(void)
         PASS_EQUAL([roles objectForKey:@"appimage"], @"None", "and for AppImages");
         PASS_EQUAL([roles objectForKey:@"zsync"], @"Editor", "it opens .zsync files");
         END_SET("what is offered for which file")
+
+        START_SET("what is said when done")
+        PASS_EQUAL([AURequest displayNameOfFile:@"/a/Tool-2.AppImage"], @"Tool-2",
+                   "the file found to be the newest is named without extension");
+        PASS_EQUAL([AURequest displayNameOfFile:@"/a/system-2.iso"], @"system-2.iso",
+                   "other files by their whole name");
+        PASS([AURequest offersToOpenFile:@"/a/Tool-2.AppImage"], "an application can be opened");
+        PASS(![AURequest offersToOpenFile:@"/a/system-2.iso"]
+                 && ![AURequest offersToOpenFile:@"/a/SYSTEM-2.ISO"],
+             "an ISO image is neither opened nor shown");
+        END_SET("what is said when done")
     }
     return 0;
 }

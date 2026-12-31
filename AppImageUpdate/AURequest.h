@@ -31,6 +31,13 @@
 
 + (instancetype)requestForPath:(NSString *)path error:(NSError **)error;
 
+/* The name shown for a file. */
++ (NSString *)displayNameOfFile:(NSString *)path;
+
+/* Whether the user is offered to open or show the updated file; an ISO image
+   is written to a disk or booted, not opened. */
++ (BOOL)offersToOpenFile:(NSString *)path;
+
 /* The name shown for the request. */
 - (NSString *)displayName;
 
