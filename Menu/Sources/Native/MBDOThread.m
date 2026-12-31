@@ -166,24 +166,26 @@ extern void MBCrashHandlerPrepareThread(void) __attribute__((weak));
         return NO;
     }
     served.server = connection;
-    if (served.registered != nil) {
+    return YES;
+}
+
+- (BOOL)checkName:(MBDOServed *)served
+{
+    BOOL lost = ![self nameLeadsHere:served];
+    served.ok = !lost || [self registerServer:served];
+    BOOL all = YES;
+    for (MBDOServed *each in _served) {
+        all = all && each.ok;
+    }
+    _serving = all;
+    /* Told only now, so whoever is told finds the thread serving. */
+    if (lost && served.ok && served.registered != nil) {
         /* Not the main dispatch queue, which the run loop does not drain
            on every system (Q087). */
         [MBDOThreadRunner performSelectorOnMainThread:@selector(runBlock:)
                                            withObject:[served.registered copy]
                                         waitUntilDone:NO];
     }
-    return YES;
-}
-
-- (BOOL)checkName:(MBDOServed *)served
-{
-    served.ok = [self nameLeadsHere:served] || [self registerServer:served];
-    BOOL all = YES;
-    for (MBDOServed *each in _served) {
-        all = all && each.ok;
-    }
-    _serving = all;
     return served.ok;
 }
 
