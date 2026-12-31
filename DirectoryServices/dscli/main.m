@@ -956,6 +956,44 @@ static NSString *getPathWithGNUstep(void) {
     return path;
 }
 
+#if defined(__OpenBSD__)
+// Makes the sudoers file at path read the files in dir, unless it already
+// does. Without that line sudo never sees the file written there.
+static BOOL includeSudoersDirectory(NSString *path, NSString *dir) {
+    NSError *error = nil;
+    NSString *contents = [NSString stringWithContentsOfFile:path
+                                                   encoding:NSUTF8StringEncoding
+                                                      error:&error];
+    if (!contents) {
+        fprintf(stderr, "Error: Could not read %s: %s\n",
+                [path UTF8String], [[error localizedDescription] UTF8String]);
+        return NO;
+    }
+    for (NSString *line in [contents componentsSeparatedByString:@"\n"]) {
+        NSString *trimmed = [line stringByTrimmingCharactersInSet:
+                            [NSCharacterSet whitespaceCharacterSet]];
+        if ([trimmed isEqualToString:[@"@includedir " stringByAppendingString:dir]]
+            || [trimmed isEqualToString:[@"#includedir " stringByAppendingString:dir]]) {
+            return YES;
+        }
+    }
+    NSString *separator = ([contents length] == 0 || [contents hasSuffix:@"\n"]) ? @"" : @"\n";
+    NSString *updated = [NSString stringWithFormat:@"%@%@@includedir %@\n", contents, separator, dir];
+    if (![updated writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
+        fprintf(stderr, "Error: Could not write %s: %s\n",
+                [path UTF8String], [[error localizedDescription] UTF8String]);
+        return NO;
+    }
+    // A sudoers file sudo accepts is owned by root and not writable by others.
+    [[NSFileManager defaultManager] setAttributes:@{NSFilePosixPermissions: @0440,
+                                                    NSFileOwnerAccountID: @0}
+                                     ofItemAtPath:path
+                                            error:NULL];
+    printf("Configured: %s reads %s\n", [path UTF8String], [dir UTF8String]);
+    return YES;
+}
+#endif
+
 static BOOL configureSudoers(void) {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSError *error = nil;
@@ -974,6 +1012,11 @@ static BOOL configureSudoers(void) {
     // sudo comes from pkgsrc
     sudoersDir = @"/usr/pkg/etc/sudoers.d";
     sudoersFile = @"/usr/pkg/etc/sudoers.d/gershwin";
+#elif defined(__OpenBSD__)
+    // The sudo package keeps its configuration in /etc, and its sudoers
+    // does not read a directory; includeSudoersDirectory adds that.
+    sudoersDir = @"/etc/sudoers.d";
+    sudoersFile = @"/etc/sudoers.d/gershwin";
 #else
     fprintf(stderr, "Error: Unknown platform, cannot configure sudoers\n");
     return NO;
@@ -1056,10 +1099,16 @@ static BOOL configureSudoers(void) {
     }
 
     printf("Configured: %s\n", [sudoersFile UTF8String]);
+#if defined(__OpenBSD__)
+    return includeSudoersDirectory(@"/etc/sudoers", sudoersDir);
+#else
     return YES;
+#endif
 }
 
 static void configureNsswitch(void) {
+    // OpenBSD has no name service switch: accounts are passwd entries.
+#if !defined(__OpenBSD__)
     NSString *path = @"/etc/nsswitch.conf";
     NSError *error = nil;
 
@@ -1107,6 +1156,7 @@ static void configureNsswitch(void) {
                     [path UTF8String], [[error localizedDescription] UTF8String]);
         }
     }
+#endif
 }
 
 static int cmdInit(void) {
