@@ -6,6 +6,7 @@
 
 #import <AppKit/AppKit.h>
 #import <Foundation/Foundation.h>
+#import "GWBuildEnvironment.h"
 #import "BuildApplication.h"
 #import "BuildController.h"
 #import "BWToolPath.h"
@@ -207,6 +208,13 @@ int main(int argc, const char *argv[])
 
                 // Run pre-build steps (autoreconf, configure)
                 NSFileManager *fm = [NSFileManager defaultManager];
+                /* system() and the tools started without an environment of
+                   their own inherit this process's. */
+                NSDictionary *environment = [GWBuildEnvironment processEnvironment];
+                for (NSString *name in environment) {
+                    setenv([name UTF8String], [[environment objectForKey:name] UTF8String], 1);
+                }
+
                 NSString *configureAc = [dir stringByAppendingPathComponent: @"configure.ac"];
                 NSString *configureIn = [dir stringByAppendingPathComponent: @"configure.in"];
                 NSString *configure = [dir stringByAppendingPathComponent: @"configure"];
@@ -304,7 +312,7 @@ int main(int argc, const char *argv[])
                 [taskArgs addObjectsFromArray: extraArgs];
                 [taskArgs addObject: @"all"];
                 [task setArguments: taskArgs];
-                [task setEnvironment: [[NSProcessInfo processInfo] environment]];
+                [task setEnvironment: environment];
                 NSPipe *pipe = [[NSPipe alloc] init];
                 [task setStandardOutput: pipe];
                 [task setStandardError: pipe];

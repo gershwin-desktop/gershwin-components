@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "BWIconLoader.h"
 #import <AppKit/AppKit.h>
 #import "BWLogWindowController.h"
 #import "BWProgressRow.h"
@@ -33,10 +34,13 @@
     NSMutableArray *_projectCompiledCounts;
     NSInteger _currentProjectIndex;
     NSString *_objDir;
+    BWIconLoader *_iconLoader;
     BOOL _dependencyResolved;
 }
 
 @property (strong) NSString *makefilePath;
+/* The icon the catalog names, shown in place of what the sources hold. */
+@property (copy) NSString *catalogIconURL;
 @property (strong) NSMutableString *buildOutput;
 @property BOOL consoleMode;
 @property BOOL autoInstallLaunch;

@@ -38,6 +38,7 @@
 + (NSArray *)loadCatalogFromPath:(NSString *)catalogPath;
 + (NSString *)localCatalogPath;
 + (NSString *)catalogCachePath;
++ (NSString *)iconCachePath;
 + (NSString *)remoteCatalogURLString;
 
 /* Clones every entry of libraries into dir/Libraries and configures those

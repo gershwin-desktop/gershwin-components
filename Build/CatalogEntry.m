@@ -117,6 +117,12 @@ static int runTool(NSString *path, NSArray *arguments, NSString *directory)
 
 /* Path to the cached catalog in the user Caches directory, creating the
    app-specific subdirectory if needed. Returns nil if Caches is unavailable. */
++ (NSString *)iconCachePath
+{
+    return [[[self catalogCachePath] stringByDeletingLastPathComponent]
+        stringByAppendingPathComponent:@"Icons"];
+}
+
 + (NSString *)catalogCachePath
 {
     NSArray *dirs = NSSearchPathForDirectoriesInDomains(NSCachesDirectory,

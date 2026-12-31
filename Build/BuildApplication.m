@@ -161,6 +161,7 @@
     [controller setAutoInstallLaunch:self.autoInstallLaunch];
     [controller setKeepBuildDir:self.keepBuildDir];
     [controller setBuildDir:cloneDir];
+    [controller setCatalogIconURL:entry.iconURL];
     self.currentController = controller;
     [controller showProgressWindow];
     [NSApp updateWindows];

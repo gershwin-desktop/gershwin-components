@@ -69,8 +69,7 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     [self loadEntriesFromLocal];
 
     _iconLoader = [[BWIconLoader alloc] initWithCacheDirectory:
-        [[[CatalogEntry catalogCachePath] stringByDeletingLastPathComponent]
-            stringByAppendingPathComponent:@"Icons"]];
+        [CatalogEntry iconCachePath]];
     __block CatalogController *controller = self;
     _iconLoader.didLoad = ^{ [controller->_tableView setNeedsDisplay:YES]; };
 
@@ -354,6 +353,7 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     [controller setMakefilePath:guessedMakefile];
     [controller setExtraArgs:entry.makeArgs ?: @[]];
     [controller setBuildDir:cloneDir];
+    [controller setCatalogIconURL:entry.iconURL];
     [controller showProgressWindow];
     [NSApp updateWindows];
 

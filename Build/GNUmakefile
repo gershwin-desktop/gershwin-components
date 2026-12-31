@@ -20,7 +20,8 @@ Build_OBJC_FILES = \
 	CatalogController.m \
 	GWBuildPreflight.m \
 	GWBuildFailure.m \
-	GWProjectLabel.m
+	GWProjectLabel.m \
+	GWBuildEnvironment.m
 
 Build_HEADERS = \
 	BuildController.h \
@@ -29,7 +30,8 @@ Build_HEADERS = \
 	CatalogController.h \
 	GWBuildPreflight.h \
 	GWBuildFailure.h \
-	GWProjectLabel.h
+	GWProjectLabel.h \
+	GWBuildEnvironment.h
 
 ADDITIONAL_GUI_LIBS += -ldispatch
 

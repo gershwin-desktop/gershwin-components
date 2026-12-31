@@ -5,6 +5,8 @@
  */
 
 #import "BuildController.h"
+#import "CatalogEntry.h"
+#import "GWBuildEnvironment.h"
 #import "GWBuildPreflight.h"
 #import "GWBuildFailure.h"
 #import "GWProjectLabel.h"
@@ -243,9 +245,29 @@ static void onMain(dispatch_block_t block)
     }
 }
 
+/* The list the user picked the program from shows the catalog's icon, so the
+   windows about that program show it too. Many makefiles name no icon that can
+   be read without running make, and nothing is cloned yet when the progress
+   window opens. */
+- (NSImage *)productIcon
+{
+    if ([self.catalogIconURL length] > 0) {
+        if (!_iconLoader) {
+            _iconLoader = [[BWIconLoader alloc] initWithCacheDirectory:[CatalogEntry iconCachePath]];
+            __block BuildController *controller = self;
+            _iconLoader.didLoad = ^{ [controller reloadIcon]; };
+        }
+        NSImage *icon = [_iconLoader iconForURLString:self.catalogIconURL];
+        if (icon) {
+            return icon;
+        }
+    }
+    return [self productIconFromMakefile];
+}
+
 - (void)reloadIcon
 {
-    NSImage *icon = [self productIconFromMakefile];
+    NSImage *icon = [self productIcon];
     if (!icon) {
         icon = [[NSWorkspace sharedWorkspace] iconForFileType:@"app"];
     }
@@ -303,7 +325,7 @@ static void onMain(dispatch_block_t block)
     [task setCurrentDirectoryPath:dir];
     [task setLaunchPath:launchPath];
     [task setArguments:args];
-    [task setEnvironment:[[NSProcessInfo processInfo] environment]];
+    [task setEnvironment:[GWBuildEnvironment processEnvironment]];
 
     NSPipe *pipe = [[NSPipe alloc] init];
     [task setStandardOutput:pipe];
@@ -426,7 +448,7 @@ static void onMain(dispatch_block_t block)
         [libTask setCurrentDirectoryPath:libDir];
         [libTask setLaunchPath:makePath];
         [libTask setArguments:@[@"-f", fullLibPath, @"clean", @"all"]];
-        [libTask setEnvironment:[[NSProcessInfo processInfo] environment]];
+        [libTask setEnvironment:[GWBuildEnvironment processEnvironment]];
 
         NSPipe *libPipe = [[NSPipe alloc] init];
         [libTask setStandardOutput:libPipe];
@@ -483,7 +505,7 @@ static void onMain(dispatch_block_t block)
             [libInstallTask setLaunchPath:makePath];
             [libInstallTask setArguments:@[@"-f", fullLibPath, @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
         }
-        [libInstallTask setEnvironment:[[NSProcessInfo processInfo] environment]];
+        [libInstallTask setEnvironment:[GWBuildEnvironment processEnvironment]];
         @try {
             [libInstallTask launch];
             self.preparationTask = libInstallTask;
@@ -813,9 +835,9 @@ static void onMain(dispatch_block_t block)
             }
         }
         [buildTask setArguments:taskArgs];
-        [buildTask setEnvironment:[[NSProcessInfo processInfo] environment]];
+        [buildTask setEnvironment:[GWBuildEnvironment processEnvironment]];
     } else {
-        [buildTask setEnvironment:[[NSProcessInfo processInfo] environment]];
+        [buildTask setEnvironment:[GWBuildEnvironment processEnvironment]];
     }
 
     outputPipe = [[NSPipe alloc] init];
@@ -1202,7 +1224,7 @@ static void onMain(dispatch_block_t block)
     [installTask setCurrentDirectoryPath:directory];
     [installTask setLaunchPath:sudoPath];
     [installTask setArguments:@[@"-E", gmakePath, @"-f", makefilePath, @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
-    [installTask setEnvironment:[[NSProcessInfo processInfo] environment]];
+    [installTask setEnvironment:[GWBuildEnvironment processEnvironment]];
 
     installPipe = [[NSPipe alloc] init];
     [installTask setStandardOutput:installPipe];
@@ -2247,7 +2269,7 @@ static void closeInheritedDescriptors(int keep)
         NSLocalizedString(@"The build needs headers from these packages:\n\n%@\n\nInstall them now and try building again?", @"Alert message: install packages to fix build"), list]];
     [alert addButtonWithTitle:NSLocalizedString(@"Install and Rebuild", @"Button: install packages and rebuild")];
     [alert addButtonWithTitle:NSLocalizedString(@"Cancel", @"Cancel button")];
-    NSImage *icon = [self productIconFromMakefile] ?: [NSApp applicationIconImage];
+    NSImage *icon = [self productIcon] ?: [NSApp applicationIconImage];
     if (icon) [alert setIcon:icon];
 
     if ([alert runModal] != NSAlertFirstButtonReturn) return NO;
@@ -2403,7 +2425,7 @@ static void closeInheritedDescriptors(int keep)
     [preflight setBlacklist:self.blacklist];
     // Same icon the progress window shows for this project, so the consent
     // dialog and the progress window display the product being built.
-    onMain(^{ [preflight setIconImage:[self productIconFromMakefile]]; });
+    onMain(^{ [preflight setIconImage:[self productIcon]]; });
 
     __block NSError *preflightError = nil;
 
@@ -2708,7 +2730,7 @@ static void closeInheritedDescriptors(int keep)
         [cfgTask setCurrentDirectoryPath:cloneDir];
         [cfgTask setLaunchPath:configure];
         [cfgTask setArguments:@[]];
-        [cfgTask setEnvironment:[[NSProcessInfo processInfo] environment]];
+        [cfgTask setEnvironment:[GWBuildEnvironment processEnvironment]];
         [cfgTask setStandardOutput:cOut];
         [cfgTask setStandardError:cOut];
         @try {
@@ -2731,7 +2753,7 @@ static void closeInheritedDescriptors(int keep)
 
     // Build include/lib path from other deps in GNUstepDependencies
     NSString *depDir2 = [dir stringByAppendingPathComponent:@"GNUstepDependencies"];
-    NSMutableDictionary *buildEnv = [[[NSProcessInfo processInfo] environment] mutableCopy];
+    NSMutableDictionary *buildEnv = [[GWBuildEnvironment processEnvironment] mutableCopy];
     NSMutableString *depCppFlags = [NSMutableString string];
     NSMutableString *depLdFlags = [NSMutableString string];
     NSFileManager *fm2 = [NSFileManager defaultManager];
