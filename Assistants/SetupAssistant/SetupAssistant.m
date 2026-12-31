@@ -8,6 +8,7 @@
 #import <AppKit/AppKit.h>
 #import <GSAssistantFramework.h>
 #import <KeyboardManager.h>
+#import "StreamPlayer.h"
 #import "SAWelcomeRules.h"
 #import "SetupAssistantSteps.h"
 #include <pwd.h>
@@ -128,7 +129,7 @@ static int SAApplyMain(void)
 @implementation SetupAssistantAppDelegate
 {
     BOOL _done;
-    NSSound *_welcomeMusic;
+    StreamPlayer *_welcomeMusic;
 }
 
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
@@ -149,11 +150,17 @@ static int SAApplyMain(void)
     NSString *support = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
                                                              NSSystemDomainMask, YES) firstObject];
     NSString *path = [support stringByAppendingPathComponent:@"SetupAssistant/Welcome.opus"];
-    _welcomeMusic = [[NSSound alloc] initWithContentsOfFile:path byReference:YES];
-    if (![_welcomeMusic play]) {
-        NSLog(@"Setup Assistant cannot play %@", path);
+    /* Decoded with FFmpeg: the system's sound file library may be built
+     * without Opus. */
+    _welcomeMusic = [[StreamPlayer alloc] init];
+    NSError *error = nil;
+    if (![_welcomeMusic openURL:path error:&error] || ![_welcomeMusic hasAudioDevice]) {
+        NSLog(@"Setup Assistant cannot play %@: %@", path,
+              error ? [error localizedDescription] : @"no sound output");
+        [_welcomeMusic close];
         return;
     }
+    [_welcomeMusic play];
     NSTimeInterval delay = SAWelcomeAdvanceDelay([_welcomeMusic duration]);
     if (delay > 0.0) {
         /* Default mode only: the page must not turn under the quit alert. */

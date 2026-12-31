@@ -269,6 +269,8 @@ const char *StreamPlayerMemToMemDecoderName(int codecID);
 /// software where it cannot or fails.  Taken from the PlayerHardwareDecoding
 /// default (YES when unset); applies to streams opened afterwards.
 @property (nonatomic, assign) BOOL usesHardwareDecoding;
+/// NO while the open stream plays silently for lack of a sound output.
+@property (nonatomic, readonly) BOOL hasAudioDevice;
 /// The libao driver to play through ("alsa", "null"...); nil: libao's
 /// default.  Takes effect at the next stream.
 @property (nonatomic, copy) NSString *audioDriverName;

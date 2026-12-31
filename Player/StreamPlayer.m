@@ -840,6 +840,11 @@ static int interruptCallback(void *opaque)
     return meta;
 }
 
+- (BOOL)hasAudioDevice
+{
+    return _aoDev != NULL;
+}
+
 - (void)play
 {
     if (atomic_load(&_isPlaying)) {

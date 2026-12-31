@@ -887,6 +887,19 @@ int main(void)
     [[NSFileManager defaultManager] removeItemAtPath: video error: NULL];
   END_SET("a decoder that fails goes on in software")
 
+  START_SET("whether there is a sound output")
+    StreamPlayer *sp = [[[StreamPlayer alloc] init] autorelease];
+    [sp setAudioDriverName: @"null"];
+    PASS(![sp hasAudioDevice], "none before a stream is opened");
+    [sp openURL: wav error: NULL];
+    PASS([sp hasAudioDevice], "one while playing through a driver");
+    [sp close];
+    [sp setAudioDriverName: @"no-such-driver"];
+    [sp openURL: wav error: NULL];
+    PASS(![sp hasAudioDevice], "none when the driver does not exist");
+    [sp close];
+  END_SET("whether there is a sound output")
+
   [[NSFileManager defaultManager] removeItemAtPath: wav error: NULL];
   [[NSFileManager defaultManager] removeItemAtPath: shortWav error: NULL];
   [arp release];
