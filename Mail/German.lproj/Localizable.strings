@@ -2217,3 +2217,12 @@
 
 /* ./Sources/MailRules.m:270 */
 "Gray" = "Grau";
+
+/* ./Sources/MailAlert.m */
+"There is a problem with the account %@." = "Es gibt ein Problem mit dem Account %@.";
+
+/* ./Sources/MailAlert.m */
+"There are problems with some accounts." = "Es gibt Probleme mit einigen Accounts.";
+
+/* ./Sources/MailAlert.m */
+"OK" = "OK";

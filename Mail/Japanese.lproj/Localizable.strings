@@ -2218,3 +2218,11 @@
 /* ./Sources/MailRules.m:270 */
 "Gray" = "\U30B0\U30EC\U30A4";
 
+/* ./Sources/MailAlert.m */
+"There is a problem with the account %@." = "\U30A2\U30AB\U30A6\U30F3\U30C8%@\U306B\U554F\U984C\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/MailAlert.m */
+"There are problems with some accounts." = "\U4E00\U90E8\U306E\U30A2\U30AB\U30A6\U30F3\U30C8\U306B\U554F\U984C\U304C\U3042\U308A\U307E\U3059\U3002";
+
+/* ./Sources/MailAlert.m */
+"OK" = "OK";

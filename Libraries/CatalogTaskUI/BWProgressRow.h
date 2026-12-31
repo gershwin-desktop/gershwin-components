@@ -56,10 +56,6 @@
 /* For a row at rest: neither bar nor stop button, the lines in the middle. */
 - (void)setProgressHidden:(BOOL)flag;
 
-/* Another color than that of text for the status, to point out an error;
- * nil is the usual one. */
-- (void)setStatusColor:(NSColor *)color;
-
 /* The stop button, for the key equivalent and for tests. */
 - (NSButton *)stopButton;
 - (NSProgressIndicator *)bar;

@@ -1,6 +1,7 @@
 /* MailRulesWindow: the rules list and editor (see MailRulesWindow.h). */
 #import "MailRulesWindow.h"
 #import "MailAccount.h"
+#import "MailAlert.h"
 #import "MailStore.h"
 #import "MailUtil.h"
 #import "MailSieve.h"
@@ -37,7 +38,7 @@
 	NSPanel *panel;
 	NSView *cv;
 	NSPopUpButton *accountPop, *matchPop, *actionPop, *mailboxPop, *colorPop, *soundPop;
-	NSTextField *forLabel, *ifLabel, *thenLabel, *note;
+	NSTextField *forLabel, *ifLabel, *thenLabel;
 	NSButton *okButton, *cancelButton;
 	NSMutableArray *conditionRows;	/* {Field, Operator, Text, Minus, Plus}: the views of each condition */
 	NSArray *accounts;
@@ -130,10 +131,6 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 		[soundPop addItemWithTitle: NSLocalizedString(@"(no sounds installed)", nil)];
 		[soundPop setEnabled: NO];
 	}
-	note = [label(cv, @"", NSZeroRect) retain];
-	[note setAlignment: NSLeftTextAlignment];
-	[note setFont: METRICS_FONT_SYSTEM_REGULAR_11];
-	[note setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
 	okButton = [MailPushButton(@"OK", self, @selector(ok:)) retain];
 	[okButton setKeyEquivalent: @"\r"];
 	cancelButton = [MailPushButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancel:)) retain];
@@ -146,7 +143,7 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 - (void) dealloc
 {
 	[panel release]; [cv release]; [accountPop release]; [matchPop release]; [actionPop release]; [mailboxPop release];
-	[colorPop release]; [soundPop release]; [forLabel release]; [ifLabel release]; [thenLabel release]; [note release];
+	[colorPop release]; [soundPop release]; [forLabel release]; [ifLabel release]; [thenLabel release];
 	[okButton release]; [cancelButton release]; [conditionRows release]; [accounts release];
 	[super dealloc];
 }
@@ -194,9 +191,7 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	[mailboxPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
 	[colorPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
 	[soundPop setFrame: NSMakeRect(cx, y + popY, cw, popH)];
-	y += rowH + METRICS_SPACE_12;
-	[note setFrame: NSMakeRect(side, y, ED_W - 2 * side, 18)];
-	y += 18 + METRICS_SPACE_12;
+	y += rowH + METRICS_SPACE_20;
 	CGFloat H = y + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
 	NSRect f = [panel frame];
 	NSRect content = [panel contentRectForFrameRect: f];
@@ -318,19 +313,19 @@ small_button(NSView *v, NSString *title, id target, SEL action, NSString *tip)
 	while ((r = [e nextObject]) != nil) {
 		if ([[[[r objectForKey: @"Text"] stringValue] stringByTrimmingCharactersInSet:
 		    [NSCharacterSet whitespaceCharacterSet]] length] == 0) {
-			[note setStringValue: NSLocalizedString(@"Enter the text each condition looks for.", nil)];
+			MailShowAlert(NSLocalizedString(@"Enter the text each condition looks for.", nil), nil);
 			[panel makeFirstResponder: [r objectForKey: @"Text"]];
 			return;
 		}
 	}
 	if ([self actionTakesMailbox] && ([accountPop indexOfSelectedItem] <= 0 ||
 	    [[mailboxPop selectedItem] representedObject] == nil)) {
-		[note setStringValue: [actionPop indexOfSelectedItem] == MailRuleCopy
-		    ? NSLocalizedString(@"Copying needs one account and one of its mailboxes.", nil) : NSLocalizedString(@"Moving needs one account and one of its mailboxes.", nil)];
+		MailShowAlert([actionPop indexOfSelectedItem] == MailRuleCopy
+		    ? NSLocalizedString(@"Copying needs one account and one of its mailboxes.", nil) : NSLocalizedString(@"Moving needs one account and one of its mailboxes.", nil), nil);
 		return;
 	}
 	if ([actionPop indexOfSelectedItem] == MailRuleSound && ![soundPop isEnabled]) {
-		[note setStringValue: NSLocalizedString(@"There are no sounds to play.", nil)];
+		MailShowAlert(NSLocalizedString(@"There are no sounds to play.", nil), nil);
 		return;
 	}
 	[NSApp stopModalWithCode: NSOKButton];

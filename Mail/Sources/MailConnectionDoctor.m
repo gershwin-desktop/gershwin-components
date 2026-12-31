@@ -204,8 +204,8 @@ security_name(MailSecurity s)
 	[(MailDoctorLight *)[r objectForKey: @"light"] setState: st];
 	NSTextField *d = [r objectForKey: @"detail"];
 	[d setStringValue: text ? text : @""];
-	[d setTextColor: st == DoctorFailed ? [NSColor colorWithCalibratedRed: 0.75 green: 0.10 blue: 0.10 alpha: 1]
-	    : [NSColor colorWithCalibratedWhite: 0.40 alpha: 1]];
+	/* the light tells a failure; its reason is in the color of text, darker than what went well */
+	[d setTextColor: st == DoctorFailed ? [NSColor controlTextColor] : [NSColor colorWithCalibratedWhite: 0.40 alpha: 1]];
 	[d setToolTip: text];
 }
 

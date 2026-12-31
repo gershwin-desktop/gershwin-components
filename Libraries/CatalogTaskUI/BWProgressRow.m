@@ -238,11 +238,6 @@ static NSTextField *rowLabel(NSRect frame, CGFloat fontSize)
     [_stopButton setHidden:flag || _stopHidden];
 }
 
-- (void)setStatusColor:(NSColor *)color
-{
-    [_statusField setTextColor:(color != nil) ? color : [NSColor controlTextColor]];
-}
-
 - (NSButton *)stopButton
 {
     return _stopButton;

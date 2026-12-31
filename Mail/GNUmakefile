@@ -33,6 +33,7 @@ MAIL_SOURCES = \
 	MailAutoconfig.m \
 	MailAccountPanel.m \
 	MailActivityWindow.m \
+	MailAlert.m \
 	MailConnectionDoctor.m \
 	MailContacts.m \
 	MailAddressPanel.m \

@@ -1,6 +1,7 @@
 /* MailWindow: the three-pane viewer (see MailWindow.h). */
 #import "MailWindow.h"
 #import "MailMessageWindow.h"
+#import "MailAlert.h"
 #import "MailRules.h"
 #import "MailSmartMailboxPanel.h"
 #import "MailSort.h"
@@ -1379,11 +1380,9 @@ static NSString *count_text(NSUInteger n)
 	if ([self updateActivity])
 		st = nil;
 	if (st != nil) {
-		[statusField setTextColor: [NSColor colorWithCalibratedWhite: 0.40 alpha: 1]];
 		[statusField setStringValue: st];
 		[statusField setToolTip: nil];
 	} else if (err != nil) {
-		[statusField setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
 		[statusField setStringValue: err];
 		[statusField setToolTip: err];
 	} else {
@@ -2236,6 +2235,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 
 - (void) getMail: (id)sender
 {
+	[[NSNotificationCenter defaultCenter] postNotificationName: MailUserChecksMail object: self];
 	NSEnumerator *e = [sessions objectEnumerator];
 	MailSession *s;
 	while ((s = [e nextObject]) != nil) {

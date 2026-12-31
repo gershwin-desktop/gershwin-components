@@ -1,5 +1,6 @@
 /* MailAccountPanel: the add/edit account panel (see MailAccountPanel.h). */
 #import "MailAccountPanel.h"
+#import "MailAlert.h"
 #import "MailIMAP.h"
 #import "MailUtil.h"
 #import "MailViews.h"
@@ -189,7 +190,7 @@ centered(CGFloat w, CGFloat h)
 	message = [make_label(v, @"", NSMakeRect(lx, my, W - 2 * lx, y - METRICS_SPACE_12 - my), NO) retain];
 	[message setAlignment: NSLeftTextAlignment];
 	[message setFont: METRICS_FONT_SYSTEM_REGULAR_11];
-	[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
+	[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
 
 	CGFloat bw = METRICS_BUTTON_MIN_WIDTH;
 	okButton = [[NSButton alloc] initWithFrame: NSMakeRect(W - lx - bw, by, bw, METRICS_BUTTON_HEIGHT)];
@@ -311,7 +312,6 @@ centered(CGFloat w, CGFloat h)
 	    ![self showsGuessedServers])
 		return;
 	ASSIGN(lookingUpDomain, domain);
-	[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
 	[message setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Looking up the mail servers of %@…", nil), domain]];
 	[self retain];
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
@@ -375,13 +375,10 @@ centered(CGFloat w, CGFloat h)
 	[passField setEditable: a == MailAuthPassword];
 	[appPasswordButton setHidden: !(gmail && a == MailAuthPassword)];
 	if (a == MailAuthPassword) {
-		[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
 		[message setStringValue: gmail ? NSLocalizedString(@"Gmail needs an app password: turn on 2-Step Verification for your Google account, create an app password on Google's page below, and enter the 16 letters Google shows as the password.", nil) : @""];
 		return;
 	}
 	NSString *missing = [MailOAuth missingClientMessage: a];
-	[message setTextColor: missing ? [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]
-	                               : [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
 	[message setStringValue: missing ? missing : (a == MailAuthGoogle
 	    ? NSLocalizedString(@"Sign In opens Google's sign-in page in the browser. No app password is needed, with or without 2-Step Verification.", nil)
 	    : NSLocalizedString(@"Sign In shows a code to enter on Microsoft's sign-in page.", nil))];
@@ -435,7 +432,8 @@ centered(CGFloat w, CGFloat h)
 	if (testing)
 		return;
 	if ([[emailField stringValue] rangeOfString: @"@"].location == NSNotFound) {
-		[message setStringValue: NSLocalizedString(@"Enter your email address.", nil)];
+		MailShowAlert(NSLocalizedString(@"Enter your email address.", nil), nil);
+		[panel makeFirstResponder: emailField];
 		return;
 	}
 	/* servers still guessed: look them up first, then sign in */
@@ -445,31 +443,31 @@ centered(CGFloat w, CGFloat h)
 		[self setBusy: YES];
 		[NSObject cancelPreviousPerformRequestsWithTarget: self selector: @selector(lookUpServers) object: nil];
 		[self lookUpServers];
-		[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
 		[message setStringValue: [NSString stringWithFormat: NSLocalizedString(@"Looking up the mail servers of %@…", nil), domain]];
 		return;
 	}
 	MailAuth auth = (MailAuth)[authPopup indexOfSelectedItem];
 	if (auth == MailAuthPassword && [[passField stringValue] length] == 0) {
-		[message setStringValue: NSLocalizedString(@"Enter your password.", nil)];
+		MailShowAlert(NSLocalizedString(@"Enter your password.", nil), nil);
+		[panel makeFirstResponder: passField];
 		return;
 	}
 	if ([MailOAuth missingClientMessage: auth]) {
-		[self updateAuth];
+		MailShowAlert(NSLocalizedString(@"Cannot sign in.", nil), [MailOAuth missingClientMessage: auth]);
 		return;
 	}
 	if (auth == MailAuthPassword && [self isGoogle]) {
 		NSString *problem = [MailAccount gmailAppPasswordProblem:
 		    [MailAccount password: [passField stringValue] forEmail: [emailField stringValue] imapHost: [imapHost stringValue]]];
 		if (problem != nil) {
-			[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
-			[message setStringValue: problem];
+			MailShowAlert(NSLocalizedString(@"Cannot sign in.", nil), problem);
+			[panel makeFirstResponder: passField];
 			return;
 		}
 	}
 	MailAccount *a = [[self accountFromFields] retain];
 	BOOL needSignIn = [a usesOAuth] && [[a refreshToken] length] == 0;
-	[message setTextColor: [NSColor colorWithCalibratedWhite: 0.35 alpha: 1]];
+	cancelled = NO;
 	[message setStringValue: needSignIn ? [NSString stringWithFormat: NSLocalizedString(@"Starting the %@ sign-in…", nil), [MailOAuth providerName: auth]]
 	                                    : [NSString stringWithFormat: NSLocalizedString(@"Connecting to %@…", nil), [a imapHost]]];
 	[self setBusy: YES];
@@ -505,10 +503,12 @@ centered(CGFloat w, CGFloat h)
 				ASSIGN(result, a);
 				[self finish];
 			} else {
-				[message setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
 				NSString *advice = [a auth] == MailAuthPassword && [MailAccount isGoogleHosted: [a email] imapHost: [a imapHost]]
 				    ? [MailAccount gmailAdviceForError: err] : nil;
-				[message setStringValue: advice ? advice : (err ? err : NSLocalizedString(@"Cannot sign in.", nil))];
+				[self updateAuth];
+				if (!cancelled) {
+					MailShowAlert(NSLocalizedString(@"Cannot sign in.", nil), advice ? advice : err);
+				}
 			}
 			[err release];
 			[a release];
@@ -533,6 +533,7 @@ centered(CGFloat w, CGFloat h)
 		return;
 	}
 	if (testing) {	/* stops a sign-in waiting for the browser or the code */
+		cancelled = YES;
 		if (cancelPipe[1] >= 0)
 			(void)write(cancelPipe[1], "c", 1);
 		return;

@@ -2218,3 +2218,11 @@
 /* ./Sources/MailRules.m:270 */
 "Gray" = "Gray";
 
+/* ./Sources/MailAlert.m */
+"There is a problem with the account %@." = "There is a problem with the account %@.";
+
+/* ./Sources/MailAlert.m */
+"There are problems with some accounts." = "There are problems with some accounts.";
+
+/* ./Sources/MailAlert.m */
+"OK" = "OK";

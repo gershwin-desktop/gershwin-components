@@ -27,6 +27,7 @@
 	NSString *lookedUpDomain;	/* its servers were looked up (found or not) */
 	BOOL signInAfterLookup;		/* Sign In waits for the lookup */
 	BOOL testing;
+	BOOL cancelled;		/* the sign-in under way was called off */
 	MailAccount *result;
 }
 /* Shows the panel (one at a time); done gets the account to save, or nil if cancelled. `existing` fills the fields

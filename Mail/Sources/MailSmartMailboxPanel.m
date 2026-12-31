@@ -6,6 +6,7 @@
 
 /* MailSmartMailboxPanel: the smart mailbox editor (see MailSmartMailboxPanel.h). */
 #import "MailSmartMailboxPanel.h"
+#import "MailAlert.h"
 #import "MailUtil.h"
 #import "MailViews.h"
 #import "AppearanceMetrics.h"
@@ -16,7 +17,7 @@
 {
 @public
 	NSPanel *panel;
-	NSTextField *nameLabel, *nameField, *intro, *note;
+	NSTextField *nameLabel, *nameField, *intro;
 	NSButton *ok, *cancel;
 	NSMutableArray *rows;	/* each an array: field pop-up, "contains", value field, -, + */
 }
@@ -64,9 +65,6 @@ static NSString *const field_titles[] = {
 	intro = [plain_label(NSLocalizedString(@"Contains messages that match all of the following conditions:", nil), METRICS_FONT_SYSTEM_REGULAR_13)
 	    retain];
 	[cv addSubview: intro];
-	note = [plain_label(@"", METRICS_FONT_SYSTEM_REGULAR_11) retain];
-	[note setTextColor: [NSColor colorWithCalibratedRed: 0.75 green: 0.1 blue: 0.1 alpha: 1]];
-	[cv addSubview: note];
 	ok = [MailPushButton(@"OK", self, @selector(ok:)) retain];
 	[ok setKeyEquivalent: @"\r"];
 	cancel = [MailPushButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancel:)) retain];
@@ -78,7 +76,7 @@ static NSString *const field_titles[] = {
 
 - (void) dealloc
 {
-	[panel release]; [nameLabel release]; [nameField release]; [intro release]; [note release];
+	[panel release]; [nameLabel release]; [nameField release]; [intro release];
 	[ok release]; [cancel release]; [rows release];
 	[super dealloc];
 }
@@ -167,14 +165,14 @@ static NSString *const field_titles[] = {
 	[self layout];
 }
 
-/* from the top: the name, the sentence, a row per condition, then the note and the buttons; the panel as high as
+/* from the top: the name, the sentence, a row per condition, then the buttons; the panel as high as
  * they need, its top left where it was */
 - (void) layout
 {
 	const CGFloat W = 600, side = METRICS_CONTENT_SIDE_MARGIN, rowH = METRICS_TEXT_INPUT_FIELD_HEIGHT;
 	const CGFloat step = rowH + METRICS_SPACE_8, popY = (rowH - METRICS_BUTTON_HEIGHT) / 2, small = 28;
 	CGFloat H = METRICS_CONTENT_TOP_MARGIN + rowH + METRICS_SPACE_16 + 18 + METRICS_SPACE_8 + [rows count] * step +
-	    METRICS_SPACE_8 + 18 + METRICS_SPACE_12 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
+	    METRICS_SPACE_12 + METRICS_BUTTON_HEIGHT + METRICS_CONTENT_BOTTOM_MARGIN;
 	NSRect old = [panel frame];
 	NSRect nf = [panel frameRectForContentRect: NSMakeRect(0, 0, W, H)];
 	nf.origin.x = old.origin.x;
@@ -206,7 +204,6 @@ static NSString *const field_titles[] = {
 		y -= step;
 	}
 	CGFloat by = METRICS_CONTENT_BOTTOM_MARGIN;
-	[note setFrame: NSMakeRect(side, by + METRICS_BUTTON_HEIGHT + METRICS_SPACE_12, W - 2 * side, 18)];
 	MailPlaceButtons([NSArray arrayWithObjects: ok, cancel, nil], W - side, by);
 	[[panel contentView] setNeedsDisplay: YES];
 }
@@ -228,7 +225,7 @@ static NSString *const field_titles[] = {
 - (void) ok: (id)sender
 {
 	if ([[[nameField stringValue] stringByTrimmingCharactersInSet: [NSCharacterSet whitespaceCharacterSet]] length] == 0) {
-		[note setStringValue: NSLocalizedString(@"Enter a name for the smart mailbox.", nil)];
+		MailShowAlert(NSLocalizedString(@"Enter a name for the smart mailbox.", nil), nil);
 		[panel makeFirstResponder: nameField];
 		return;
 	}
@@ -240,12 +237,12 @@ static NSString *const field_titles[] = {
 		NSString *v = [c objectForKey: @"Value"];
 		NSTextField *field = [[rows objectAtIndex: i] objectAtIndex: 2];
 		if (MailSmartFieldTakesValue(f) && [v length] == 0) {
-			[note setStringValue: NSLocalizedString(@"Enter the text to look for in each condition.", nil)];
+			MailShowAlert(NSLocalizedString(@"Enter the text to look for in each condition.", nil), nil);
 			[panel makeFirstResponder: field];
 			return;
 		}
 		if (f >= MailSmartBefore && [NSCalendarDate dateWithString: v calendarFormat: @"%Y-%m-%d"] == nil) {
-			[note setStringValue: [NSString stringWithFormat: NSLocalizedString(@"\"%@\" is not a date (YYYY-MM-DD).", nil), v]];
+			MailShowAlert([NSString stringWithFormat: NSLocalizedString(@"\"%@\" is not a date (YYYY-MM-DD).", nil), v], nil);
 			[panel makeFirstResponder: field];
 			return;
 		}

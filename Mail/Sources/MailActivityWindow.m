@@ -85,7 +85,6 @@ count_text(NSUInteger n)
 			[row setIndeterminate: YES];
 		}
 		NSString *head, *line;
-		NSColor *lineColor = nil;
 		if (counted) {
 			head = [s progressWhat];
 			line = [NSString stringWithFormat: NSLocalizedString(@"%@ - %@ of %@ messages", nil), email,
@@ -97,7 +96,6 @@ count_text(NSUInteger n)
 			head = email;
 			if ([s lastError]) {
 				line = [s lastError];
-				lineColor = [NSColor colorWithCalibratedRed: 0.75 green: 0.10 blue: 0.10 alpha: 1];
 			} else if ([s wasStopped]) {
 				line = NSLocalizedString(@"Stopped", nil);
 			} else if ([s lastFinished]) {
@@ -108,7 +106,6 @@ count_text(NSUInteger n)
 		}
 		[row setTitle: head];
 		[row setStatus: line];
-		[row setStatusColor: lineColor];
 	}
 }
 

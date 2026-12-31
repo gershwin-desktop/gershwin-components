@@ -23,6 +23,7 @@
 #import "MailWindow.h"
 #import "MailMessageWindow.h"
 #import "MailActivityWindow.h"
+#import "MailAlert.h"
 #import "MailConnectionDoctor.h"
 #import "MailPreviousRecipients.h"
 #import "MailAddressPanel.h"
@@ -80,6 +81,7 @@ responder_name(id r)
 	MailRulesWindow *rulesWindow;
 	MailPreferences *preferences;
 	MailActivityWindow *activity;
+	MailErrorAlerts *errorAlerts;
 	MailConnectionDoctor *doctor;
 	MailPreviousRecipients *recipients;
 	MailAddressPanel *addressPanel;
@@ -201,6 +203,10 @@ static NSString *volatile heartbeatMode;
 		[viewer setSessions: [NSArray arrayWithArray: sessions]];
 	[accountsWindow reload];
 	[activity setSessions: [NSArray arrayWithArray: sessions]];
+	if (errorAlerts == nil) {
+		errorAlerts = [[MailErrorAlerts alloc] init];
+	}
+	[errorAlerts setSessions: [NSArray arrayWithArray: sessions]];
 	[doctor setSessions: [NSArray arrayWithArray: sessions]];
 	[recipients setSessions: [NSArray arrayWithArray: sessions]];
 	[subscriptions setSessions: [NSArray arrayWithArray: sessions]];
