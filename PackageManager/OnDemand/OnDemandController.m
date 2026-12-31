@@ -159,6 +159,7 @@ static const CGFloat kSpace16 = 16.0;              // METRICS_SPACE_16
                  program:[[_spec bundle] objectForKey:@"program"]
               bundlePath:bundlePath
          resourcesFolder:[appPath stringByAppendingPathComponent:@"Resources"]];
+      [_bundleBuilder setProgramEnvironment:[[_spec bundle] objectForKey:@"environment"]];
       _launchCommand = [bundlePath stringByAppendingPathComponent:_appName];
       _launchArgs = @[];
     }
@@ -1269,6 +1270,15 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   @autoreleasepool
     {
       NSError *error = nil;
+
+      /* the builder keeps this block, so it must not hold the controller */
+      ODLogWindowController *log = _logController;
+
+      [_bundleBuilder setOutputLine:^(NSString *line) {
+          [log performSelectorOnMainThread:@selector(appendLog:)
+                                           withObject:[line stringByAppendingString:@"\n"]
+                                        waitUntilDone:NO];
+        }];
       BOOL success = [_bundleBuilder buildWithProgress:^(NSString *message) {
           [_statusField performSelectorOnMainThread:@selector(setStringValue:)
                                          withObject:message

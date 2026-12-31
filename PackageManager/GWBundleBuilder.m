@@ -62,7 +62,15 @@ static NSString *shellQuoted(NSString *text)
 
 + (NSString *)launcherScriptForProgram:(NSString *)program
                          libraryFolder:(NSString *)folder
+                           environment:(NSDictionary *)environment
 {
+  NSMutableString *variables = [NSMutableString string];
+
+  for (NSString *name in [[environment allKeys] sortedArrayUsingSelector:@selector(compare:)])
+    {
+      [variables appendFormat:@"[ -n \"$%@\" ] || export %@=%@\n",
+        name, name, shellQuoted(environment[name])];
+    }
   return [NSString stringWithFormat:
     @"#!/bin/sh\n"
     @"self=$(realpath \"$0\")\n"
@@ -72,10 +80,11 @@ static NSString *shellQuoted(NSString *text)
     @"export OVERLAY_MAP=\"/usr/local=$root/usr/local\"\n"
     @"export OVERLAY_PROGRAM=%@\n"
     @"export LD_LIBRARY_PATH=%@\n"
+    @"%@"
     @"exec %@ \"$@\"\n",
     kXServer, shellQuoted(program),
     shellQuoted([NSString stringWithFormat:@"/usr/local/lib:%@", folder]),
-    kOverlay];
+    variables, kOverlay];
 }
 
 - (BOOL)fail:(NSString *)message error:(NSError **)error
@@ -97,8 +106,26 @@ static NSString *shellQuoted(NSString *text)
 {
   NSString *out = nil;
   NSString *problem = nil;
-  int status = [[GWSystemCommandExecutor sharedExecutor]
-    execute:tool arguments:arguments output:&out errorOutput:&problem];
+  void (^told)(NSString *) = _outputLine;
+  int status;
+
+  if (told != nil)
+    {
+      told([NSString stringWithFormat:@"$ %@ %@", [tool lastPathComponent],
+             [arguments componentsJoinedByString:@" "]]);
+    }
+  /* what a caller reads itself, such as the whole catalog, is not for the log */
+  if (told != nil && output == NULL)
+    {
+      status = [[GWSystemCommandExecutor sharedExecutor]
+        execute:tool arguments:arguments stdoutCallback:told stderrCallback:told
+        capturedErrorOutput:&problem];
+    }
+  else
+    {
+      status = [[GWSystemCommandExecutor sharedExecutor]
+        execute:tool arguments:arguments output:&out errorOutput:&problem];
+    }
 
   if (status != 0)
     {
@@ -347,7 +374,8 @@ static NSString *shellQuoted(NSString *text)
   if (![files copyItemAtPath:_resourcesFolder
                       toPath:[bundle stringByAppendingPathComponent:@"Resources"]
                        error:error]
-      || ![[[self class] launcherScriptForProgram:_program libraryFolder:folder]
+      || ![[[self class] launcherScriptForProgram:_program libraryFolder:folder
+                                      environment:_programEnvironment]
             writeToFile:starter atomically:YES encoding:NSUTF8StringEncoding error:error]
       || ![files setAttributes:@{ NSFilePosixPermissions: @0755 }
                   ofItemAtPath:starter error:error])

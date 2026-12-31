@@ -43,15 +43,20 @@
       <key>packages</key>
       <array>
         <string>firefox</string>
-        <string>libdbusmenu</string>
       </array>
       <key>bundle</key>
       <dict>
         <key>program</key>
         <string>/usr/local/lib/firefox/firefox</string>
+        <key>environment</key>
+        <dict>
+          <key>MOZ_DEFAULT_PREFS</key>
+          <string>pref("widget.gtk.global-menu.enabled", true);</string>
+        </dict>
         <key>libraries</key>
         <array>
           <string>png</string>
+          <string>libdbusmenu</string>
         </array>
       </dict>
     </dict>

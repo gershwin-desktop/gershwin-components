@@ -189,7 +189,7 @@ to the SYSTEM domain unless noted.
   `Tests/`. OpenBSD cannot run it.
   `PackageManager/GWBundleBuilder` uses it for application bundles made of
   FreeBSD packages: where a placeholder's `Install.plist` has a `bundle` key
-  (`program`, optional `libraries`), OnDemand builds `~/Applications/<name>.app`
+  (`program`, optional `libraries`, `environment`: variables the program starts with), OnDemand builds `~/Applications/<name>.app`
   instead of installing, and NextBSD gets placeholders only for those.
 - `svgconvert/` is a C++17 command line tool (lunasvg and plutovg vendored
   in `ThirdParty/`, MIT) that renders SVG to PNG and takes ImageMagick

@@ -24,12 +24,19 @@
 /* whether this computer can run such bundles */
 + (BOOL)isSupported;
 
+/* variables the program is started with, unless the session sets them */
+@property (copy) NSDictionary *programEnvironment;
+
+/* told each command run and what it prints, on threads of the builder */
+@property (copy) void (^outputLine)(NSString *line);
+
 /* Blocks; progress is told what is being done, on the calling thread. */
 - (BOOL)buildWithProgress:(void (^)(NSString *message))progress
                     error:(NSError **)error;
 
 /* the text of the program's starter, kept apart for the tests */
 + (NSString *)launcherScriptForProgram:(NSString *)program
-                         libraryFolder:(NSString *)folder;
+                         libraryFolder:(NSString *)folder
+                           environment:(NSDictionary *)environment;
 
 @end

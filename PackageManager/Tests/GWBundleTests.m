@@ -11,6 +11,13 @@
 #import "GWBundleBuilder.h"
 #import "GWPackageInstallSpec.h"
 
+@interface GWBundleBuilder (Tests)
+- (BOOL)run:(NSString *)tool
+  arguments:(NSArray *)arguments
+     output:(NSString **)output
+      error:(NSError **)error;
+@end
+
 static GWBundleResolver *bundleResolver(NSArray *hostLibraries)
 {
   return [[GWBundleResolver alloc]
@@ -24,6 +31,31 @@ static GWBundleResolver *bundleResolver(NSArray *hostLibraries)
                          @"gtk3": @[ @"cairo", @"png", @"python" ],
                          @"data": @[] }
        hostLibraries: [NSSet setWithArray: hostLibraries]];
+}
+
+static BOOL testBuilderTellsCommandsAndTheirOutput(void)
+{
+  GWBundleBuilder *builder = [[GWBundleBuilder alloc] initWithPackages: @[]
+                                                        extraLibraries: @[]
+                                                               program: @"/usr/local/bin/x"
+                                                            bundlePath: @"/nowhere"
+                                                       resourcesFolder: @"/nowhere"];
+  NSMutableArray *lines = [NSMutableArray array];
+
+  [builder setOutputLine: ^(NSString *line) {
+    @synchronized (lines)
+      {
+        [lines addObject: line];
+      }
+  }];
+  NSArray *arguments = @[ @"-c", @"echo out; echo err >&2" ];
+
+  TAssertTrue([builder run: @"/bin/sh" arguments: arguments output: NULL error: NULL],
+              @"command runs");
+  TAssertEqualObjects(lines[0], @"$ sh -c echo out; echo err >&2", @"command is told first");
+  TAssertTrue([lines containsObject: @"out"], @"standard output is told");
+  TAssertTrue([lines containsObject: @"err"], @"standard error is told");
+  return YES;
 }
 
 static BOOL testResolverTakesOnlyWhatTheSystemLacks(void)
@@ -121,7 +153,8 @@ static BOOL testLauncherRunsProgramThroughOverlay(void)
 {
   NSString *script = [GWBundleBuilder
     launcherScriptForProgram: @"/usr/local/lib/a b/app"
-               libraryFolder: @"/usr/local/lib/a b"];
+               libraryFolder: @"/usr/local/lib/a b"
+                 environment: @{ @"PREFS": @"pref(\"a.b\", true);" }];
 
   TAssertTrue([script containsString:
     @"OVERLAY_PROGRAM='/usr/local/lib/a b/app'"], @"program is quoted");
@@ -129,6 +162,9 @@ static BOOL testLauncherRunsProgramThroughOverlay(void)
     @"LD_LIBRARY_PATH='/usr/local/lib:/usr/local/lib/a b'"], @"libraries");
   TAssertTrue([script containsString:
     @"exec /System/Library/Tools/overlay-run \"$@\""], @"runs through overlay");
+  TAssertTrue([script containsString:
+    @"[ -n \"$PREFS\" ] || export PREFS='pref(\"a.b\", true);'"],
+    @"the program's variables are set unless the session has them");
   return YES;
 }
 
@@ -174,6 +210,8 @@ static BOOL testResolverFollowsDependencies(void)
 
 static void GWRegisterBundleTests(void)
 {
+  runTest(@"bundle builder tells its commands and output",
+          ^{ return testBuilderTellsCommandsAndTheirOutput(); });
   runTest(@"Bundle resolver takes only what the system lacks",
           ^{ return testResolverTakesOnlyWhatTheSystemLacks(); });
   runTest(@"Bundle resolver fetches a named library anyway",
