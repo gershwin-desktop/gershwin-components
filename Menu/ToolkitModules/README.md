@@ -3,7 +3,8 @@
 Part of Menu: the protocol these modules speak is `../GNUStepMenuIPC.h`.
 
 They show the menu bar of GTK 2/3/4, Qt 5/6, Java Swing, Tk and some egui programs, and the header
-bar menus of GTK 3/4 programs without a menu bar, in Menu.app, using the same
+bar menus of GTK 3/4 programs without a menu bar, in Menu.app (and GTK and Qt
+tray icons, see "Tray icons"), using the same
 Distributed Objects protocol (`io.github.gershwin-desktop.MenuServer` and
 `io.github.gershwin-desktop.MenuClient.<pid>`) that GNUstep applications use through the Eau
 theme. No D-Bus is involved.

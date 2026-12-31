@@ -129,6 +129,12 @@ out items.
   either side's change reaches the other, and removing an item that has
   `NSStatusItemBehaviorTerminationOnRemoval` quits the program, not Menu.
   Not carried: custom views and `-popUpStatusItemMenu:`.
+- **Tray icons of GTK and Qt programs:** without a session bus a program
+  would draw these into the X system tray. The toolkit modules send them
+  over the channel above instead (appindicator of GTK 2 and 3,
+  `QSystemTrayIcon` of Qt 5 and 6), so Menu shows them as items and draws
+  their menus. What stays in the X system tray is listed in
+  `ToolkitModules/README.md`.
 - **Other buttons and the wheel:** the right button opens an item's menu as
   the left one does. An item without a menu gets its action for the right
   or the other button only if it asked for them with `-sendActionOn:`

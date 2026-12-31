@@ -134,7 +134,8 @@ stands for it, DECISIONS.md).
 | GMenu (`MBGMenuSource`) | `org.gtk.Menus` / `org.gtk.Actions` | Programs no toolkit module reaches: LibreOffice, and GTK programs in a sandbox (Flatpak) with a menu bar. The properties GTK puts on the window name the bus name and the objects; they are read when a window without menus comes forward. `MBGMenuModel` (pure) keeps the numbered menus and the actions, `MBGMenuSource` asks for them once and applies the Changed signals. A program that names a "submenu-action" brings a submenu up to date only when told that it opens (LibreOffice: check marks, disabled items), so it is told, and of the closing. A sandboxed program's window names a process number of the sandbox, so its menus are registered without one. A program that also pushes its menus or exports a DBusMenu shows those instead. |
 
 Status items of other programs travel over the same DO thread as a second
-protocol of the native source (STATUS-ITEMS.md).
+protocol of the native source (STATUS-ITEMS.md). The toolkit modules send
+the appindicator and Qt tray icons of programs without a session bus the same way.
 
 Tray items of other programs (StatusNotifierItem) come over D-Bus on the main run loop like DBusMenu: `MBTrayHost`
 (StatusItems/) owns `org.kde.StatusNotifierWatcher` (or registers as a
@@ -145,7 +146,7 @@ parts (addresses, pixmap choice, icon theme lookup, click mapping, the
 watcher's lists) are `MBTrayModel`, tested by `t_Tray`.
 
 The X system tray (System Tray protocol over XEmbed), which programs
-without a D-Bus tray use, Wine among them, is `MBXEmbedTray`
+without a D-Bus tray use and no toolkit module serves, Wine among them, is `MBXEmbedTray`
 (StatusItems/): it owns `_NET_SYSTEM_TRAY_S<screen>` on an X connection of
 its own, read on the main run loop, and makes each docked icon a status
 item of the host too, whose view holds the program's window in a socket
@@ -289,7 +290,7 @@ Menu/
                  backends, GNUStepMenuIPC.h
   StatusItems/   the built-in status item bundles (STATUS-ITEMS.md)
   ToolkitModules/ the in-process modules that hand GTK, Qt, Java, Tk and
-                 egui menus to Menu (its README)
+                 egui menus and GTK and Qt tray icons to Menu (its README)
   Resources/     Icons: the SVG sources of the status items. icons
   Tests/Unit     ObjectTesting tools, one per pure part (built with the
                  tracked GNUmakefile, never with gnustep-tests)

@@ -126,7 +126,10 @@ to the SYSTEM domain unless noted.
   io.github.gershwin-desktop.MIDINetwork Backend simulation` makes the pane
   use the simulation. Type names say network MIDI, never the wire protocol.
 - `Menu/ToolkitModules/` hands the menus of GTK, Qt, Java, Tk and some egui programs to
-  Menu (`make`, not GNUstep Make; its README says how each works). `egui/`
+  Menu (`make`, not GNUstep Make; its README says how each works). `gtk/tray.c`
+  and `qt/tray.c` give Menu the appindicator and `QSystemTrayIcon` icons over
+  `Libraries/StatusBar/SBRemoteProtocols.h` (Foundation only, no AppKit in a
+  module). `egui/`
   serves released storytold programs through their own control server: keep
   `egui/preload.c` free of exported symbols and dependencies, since every
   program of the session loads it, and never print or export the token. A
