@@ -170,6 +170,14 @@ to the SYSTEM domain unless noted.
 - `make_appimage/` is a GNUstep tool (`make_appimage`, `make_standalone`) that
   packs built `.app`/`.bundle` dirs into self-contained AppImages; uses
   `appimagetool` + `patchelf`.
+- `overlay-run/` (FreeBSD and NextBSD amd64 only, plain C without a C library)
+  runs a program with `/usr/local` taken from another folder by rewriting its
+  system calls, without root or mounts; `OVERLAY_MAP` and `OVERLAY_PROGRAM`
+  steer it. `gmake check` on such a system runs `Tests/`.
+  `PackageManager/GWBundleBuilder` uses it for application bundles made of
+  FreeBSD packages: where a placeholder's `Install.plist` has a `bundle` key
+  (`program`, optional `libraries`), OnDemand builds `~/Applications/<name>.app`
+  instead of installing, and NextBSD gets placeholders only for those.
 - `svgconvert/` is a C++17 command line tool (lunasvg and plutovg vendored
   in `ThirdParty/`, MIT) that renders SVG to PNG and takes ImageMagick
   convert's SVG options (`-background -density -size -resize -gravity

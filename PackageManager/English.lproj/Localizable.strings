@@ -175,3 +175,15 @@
 /* OnDemand.bundle/OnDemand.m:308 */
 "Installation Failed" = "Installation Failed";
 
+
+/* GWBundle */
+"No package provides %@." = "No package provides %@.";
+
+/* GWBundle */
+"Reading the package list…" = "Reading the package list…";
+
+/* GWBundle */
+"Downloading %d packages…" = "Downloading %d packages…";
+
+/* GWBundle */
+"Unpacking…" = "Unpacking…";

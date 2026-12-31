@@ -43,6 +43,11 @@ typedef NS_ENUM(NSInteger, GWPackageInstallSpecType) {
 // or nil if not a GitHub-sourced AppImage.
 @property (readonly, copy, nullable) NSString *appImageGitHubRepo;
 
+// What GWBundleBuilder needs where the program cannot be installed into the
+// system: `program` (below /usr/local) and optionally `libraries`, packages
+// to take although the system has libraries of those names.
+@property (readonly, copy, nullable) NSDictionary *bundle;
+
 // Designated initializer: parse plist at path and resolve OS overrides
 - (nullable instancetype)initWithPlistAtPath:(NSString *)path
                                     specType:(GWPackageInstallSpecType)specType

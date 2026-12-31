@@ -23,6 +23,24 @@ static NSDictionary *GWPackageToolEnvironment(void)
   return environment;
 }
 
+static void SWDrainPipeToLines(NSFileHandle *handle,
+                               NSMutableString *captured,
+                               void (^emit)(NSString *line));
+
+// A subclass, since not every system's NSThread may be given a block.
+@interface SWReaderThread : NSThread
+@property (strong) NSFileHandle *handle;
+@property (strong) NSMutableString *captured;
+@property (copy) void (^emit)(NSString *line);
+@end
+
+@implementation SWReaderThread
+- (void)main
+{
+  SWDrainPipeToLines(_handle, _captured, _emit);
+}
+@end
+
 @implementation GWSystemCommandExecutor
 
 static GWSystemCommandExecutor *sharedExecutor = nil;
@@ -58,10 +76,25 @@ static GWSystemCommandExecutor *sharedExecutor = nil;
   [task setArguments:args];
   [task setEnvironment:GWPackageToolEnvironment()];
 
-  NSPipe *outPipe = [NSPipe pipe];
-  NSPipe *errPipe = [NSPipe pipe];
-  [task setStandardOutput:outPipe];
-  [task setStandardError:errPipe];
+  /*
+   * Files, not pipes: a command that writes more than a pipe holds would wait
+   * for a reader while we wait for it to end.
+   */
+  NSString *base = [NSTemporaryDirectory() stringByAppendingPathComponent:
+    [[NSProcessInfo processInfo] globallyUniqueString]];
+  NSString *outPath = [base stringByAppendingString:@".out"];
+  NSString *errPath = [base stringByAppendingString:@".err"];
+  NSFileManager *files = [NSFileManager defaultManager];
+  NSDictionary *private = @{ NSFilePosixPermissions: @0600 };
+
+  if (![files createFileAtPath:outPath contents:nil attributes:private]
+      || ![files createFileAtPath:errPath contents:nil attributes:private])
+    {
+      NSLog(@"GWSystemCommandExecutor [FAIL] cannot write below %@", base);
+      return -1;
+    }
+  [task setStandardOutput:[NSFileHandle fileHandleForWritingAtPath:outPath]];
+  [task setStandardError:[NSFileHandle fileHandleForWritingAtPath:errPath]];
 
   @try
     {
@@ -72,17 +105,19 @@ static GWSystemCommandExecutor *sharedExecutor = nil;
 
       if (output)
         {
-          NSData *outData = [[outPipe fileHandleForReading] readDataToEndOfFile];
-          *output = [[NSString alloc] initWithData:outData encoding:NSUTF8StringEncoding];
-          if (!*output) *output = @"";
+          *output = [NSString stringWithContentsOfFile:outPath
+                                              encoding:NSUTF8StringEncoding
+                                                 error:NULL] ?: @"";
         }
 
       if (errorOutput)
         {
-          NSData *errData = [[errPipe fileHandleForReading] readDataToEndOfFile];
-          *errorOutput = [[NSString alloc] initWithData:errData encoding:NSUTF8StringEncoding];
-          if (!*errorOutput) *errorOutput = @"";
+          *errorOutput = [NSString stringWithContentsOfFile:errPath
+                                                   encoding:NSUTF8StringEncoding
+                                                      error:NULL] ?: @"";
         }
+      [files removeItemAtPath:outPath error:NULL];
+      [files removeItemAtPath:errPath error:NULL];
 
       // "output" is an out-parameter, and the two convenience selectors above
       // deliberately pass nil for it: a caller that only wants the exit status
@@ -97,6 +132,8 @@ static GWSystemCommandExecutor *sharedExecutor = nil;
     }
   @catch (NSException *e)
     {
+      [files removeItemAtPath:outPath error:NULL];
+      [files removeItemAtPath:errPath error:NULL];
       NSLog(@"GWSystemCommandExecutor [FAIL] exception executing %@: %@", path, e);
       if (output) *output = @"";
       if (errorOutput) *errorOutput = [NSString stringWithFormat:@"%@", e];
@@ -193,9 +230,11 @@ static NSThread *SWStartReader(NSFileHandle *handle,
                                NSMutableString *captured,
                                void (^emit)(NSString *line))
 {
-  NSThread *thread = [[NSThread alloc] initWithBlock:^{
-    SWDrainPipeToLines(handle, captured, emit);
-  }];
+  SWReaderThread *thread = [[SWReaderThread alloc] init];
+
+  thread.handle = handle;
+  thread.captured = captured;
+  thread.emit = emit;
   [thread setName:@"GWSystemCommandExecutor.output"];
   [thread start];
   return thread;

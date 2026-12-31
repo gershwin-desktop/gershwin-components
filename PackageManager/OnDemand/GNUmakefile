@@ -40,7 +40,13 @@ ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.frame
 
 # Link with AppKit, Foundation, and libdispatch
 OnDemand_FRAMEWORKS_DEPEND_UPON = AppKit Foundation
-ADDITIONAL_LDFLAGS += -ldispatch
+# NextBSD ships libdispatch as part of its system libraries, under another name
+ifeq ($(shell uname -s),NextBSD)
+DISPATCH_LIBS = -L/usr/lib/system -lsystem_dispatch
+else
+DISPATCH_LIBS = -ldispatch
+endif
+ADDITIONAL_LDFLAGS += $(DISPATCH_LIBS)
 
 OnDemand_LANGUAGES = English Japanese
 OnDemand_LOCALIZED_RESOURCE_FILES = Localizable.strings

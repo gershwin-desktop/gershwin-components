@@ -112,6 +112,7 @@ void AGRegisterAppImageAssetPickerTests(void);
  * Tests/kdefixtures (see the README there). */
 void AGRegisterKDEAppImagePickerTests(void);
 #include "GWKDEAppImagePickerTests.m"
+#include "GWBundleTests.m"
 
 #pragma mark - Mock Objects
 
@@ -2512,6 +2513,7 @@ static BOOL testNearly(float a, float b)
 
   // --- AppImage picking from a download.kde.org directory (real pages) ---
   AGRegisterKDEAppImagePickerTests();
+  GWRegisterBundleTests();
 
   return (failCount == 0) ? 0 : 1;
 }

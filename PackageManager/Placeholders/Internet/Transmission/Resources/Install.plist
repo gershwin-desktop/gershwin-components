@@ -24,6 +24,22 @@
 			<key>postinstall_command</key>
 			<string>/usr/local/bin/transmission-gtk</string>
 		</dict>
+		<key>nextbsd</key>
+		<dict>
+			<key>packages</key>
+			<array>
+				<string>transmission-gtk</string>
+			</array>
+			<key>bundle</key>
+			<dict>
+				<key>program</key>
+				<string>/usr/local/bin/transmission-gtk</string>
+				<key>libraries</key>
+				<array>
+					<string>tiff</string>
+				</array>
+			</dict>
+		</dict>
 		<key>openbsd</key>
 		<dict>
 			<key>packages</key>

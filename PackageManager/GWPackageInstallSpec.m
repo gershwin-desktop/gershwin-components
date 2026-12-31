@@ -29,6 +29,7 @@ NSString *const GWPackageManagerErrorDomain = @"GWPackageManagerErrorDomain";
 @property (readwrite) BOOL isAppImage;
 @property (readwrite, copy) NSString *appImageDirectURL;
 @property (readwrite, copy) NSString *appImageGitHubRepo;
+@property (readwrite, copy) NSDictionary *bundle;
 @end
 
 @implementation GWPackageInstallSpec
@@ -70,6 +71,8 @@ NSString *const GWPackageManagerErrorDomain = @"GWPackageManagerErrorDomain";
     ? @"postinstall_arguments" : @"postuninstall_arguments";
   NSArray *topPostArgs = plist[postArgsKey];
 
+  NSDictionary *topBundle = plist[@"bundle"];
+
   // AppImage sources (resolved for the current architecture).
   NSDictionary *topAppImage = plist[@"AppImage"];
   id topAppImageGitHub = plist[@"AppImage_github"];
@@ -106,6 +109,11 @@ NSString *const GWPackageManagerErrorDomain = @"GWPackageManagerErrorDomain";
               if (override[postArgsKey])
                 topPostArgs = override[postArgsKey];
 
+              if (override[@"bundle"])
+                {
+                  topBundle = override[@"bundle"];
+                }
+
               // Override AppImage sources if specified
               if (override[@"AppImage"])
                 topAppImage = override[@"AppImage"];
@@ -126,6 +134,7 @@ NSString *const GWPackageManagerErrorDomain = @"GWPackageManagerErrorDomain";
     }
 
   _packages = [topPackages copy] ?: @[];
+  _bundle = [topBundle copy];
   _localFilePaths = [topLocalFiles copy] ?: @[];
   _postCommand = [topPostCommand copy];
   _postCommandArguments = [topPostArgs copy] ?: @[];

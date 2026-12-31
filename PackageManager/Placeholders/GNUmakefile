@@ -5,6 +5,13 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 # Build:  <Category>/<SafeName>.app/
 # Install: /System/Applications/<Category>/<DisplayName>.app/
 
+# NextBSD's package repositories do not carry these programs, so only those
+# that say how to make a bundle of their own get a placeholder there.
+UNAME_S := $(shell uname -s)
+ifeq ($(UNAME_S),NextBSD)
+OFFERED = grep -qs '<key>nextbsd</key>' "$$$$cat/$$$$app/Resources/Install.plist" || continue;
+endif
+
 # Category build template: $(call make-category,safe_key,display_name,app_list)
 define make-category
 # $(1) = safe key (e.g. "3D_Printing")
@@ -15,6 +22,7 @@ define make-category
 $(1):
 	@cat="$(2)"; \
 	for app in $(3); do \
+	  $(OFFERED) \
 	  dname=$$$$(echo "$$$$app" | tr '_' ' '); \
 	  bdir="$$$$cat/$$$$app.app"; \
 	  sdir="$$$$cat/$$$$app"; \
@@ -49,6 +57,7 @@ install-$(1): $(1)
 	  dname=$$$$(echo "$$$$app" | tr '_' ' '); \
 	  bdir="$$$$cat/$$$$app.app"; \
 	  instdir="/System/Applications/$$$$cat/$$$$dname.app"; \
+	  [ -d "$$$$bdir" ] || continue; \
 	  $(SUDO) mkdir -p "$$$$instdir/Resources"; \
 	  $(SUDO) cp "$$$$bdir/Resources/"* "$$$$instdir/Resources/"; \
 	  $(SUDO) ln -sf /System/Applications/Utilities/OnDemand.app/OnDemand "$$$$instdir/$$$$dname"; \
@@ -78,12 +87,6 @@ $(eval $(call make-install,Video,Video,OBS_Studio Shotcut))
 # --- Aggregate targets ---
 CATS = 3D_Printing Audio Developer Graphics Internet Office Utilities Video
 
-# NextBSD's package repositories do not carry these programs, so a
-# placeholder there could only fail when opened.
-UNAME_S := $(shell uname -s)
-ifeq ($(UNAME_S),NextBSD)
-CATS =
-endif
 
 .PHONY: all
 all: $(CATS)

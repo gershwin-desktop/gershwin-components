@@ -38,6 +38,12 @@ ifeq ($(shell uname -s),OpenBSD)
 SUBDIRS := $(filter-out Bluetooth,$(SUBDIRS))
 endif
 
+# overlay-run rewrites system calls of the FreeBSD ABI on x86_64 and has no
+# meaning elsewhere.
+ifeq ($(filter FreeBSD-amd64 NextBSD-amd64,$(shell uname -s)-$(shell uname -m)),)
+SUBDIRS := $(filter-out overlay-run,$(SUBDIRS))
+endif
+
 .PHONY: all build clean install distclean help
 
 all: build

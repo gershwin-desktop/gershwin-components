@@ -17,6 +17,7 @@
 #import "OnDemandController.h"
 #import <PackageManager/GWSystemCommandExecutor.h>
 #import <PackageManager/GWAppImageDownloader.h>
+#import <PackageManager/GWBundleBuilder.h>
 #import <PackageManager/ODLogWindowController.h>
 
 #pragma mark - Constants (derived from AppearanceMetrics.h)
@@ -52,6 +53,7 @@ static const CGFloat kSpace16 = 16.0;              // METRICS_SPACE_16
   BOOL _isAppImageInstall;
   NSString *_appImageURL;          // resolved direct URL for the current arch
   NSString *_appImageGitHubRepo;   // "owner/repo" GitHub source, if any
+  GWBundleBuilder *_bundleBuilder; // set where the program gets a bundle of its own
   NSString *_launchCommand;        // command to run after install (wrapper or postCommand)
   NSArray<NSString *> *_launchArgs;
 }
@@ -136,7 +138,22 @@ static const CGFloat kSpace16 = 16.0;              // METRICS_SPACE_16
   // Determine what to run after install: for an AppImage we launch the
   // AppImage we install into ~/Applications; otherwise the plist's
   // post-install command (if any).
-  if (_isAppImageInstall)
+  if ([_spec bundle])
+    {
+      NSString *file = [_appName stringByAppendingString:@".app"];
+      NSString *bundlePath = [[NSHomeDirectory() stringByAppendingPathComponent:@"Applications"]
+                               stringByAppendingPathComponent:file];
+
+      _bundleBuilder = [[GWBundleBuilder alloc]
+        initWithPackages:[_spec packages]
+          extraLibraries:[[_spec bundle] objectForKey:@"libraries"]
+                 program:[[_spec bundle] objectForKey:@"program"]
+              bundlePath:bundlePath
+         resourcesFolder:[appPath stringByAppendingPathComponent:@"Resources"]];
+      _launchCommand = [bundlePath stringByAppendingPathComponent:_appName];
+      _launchArgs = @[];
+    }
+  else if (_isAppImageInstall)
     {
       // existingLauncherPathForAppName: keeps an install made before the
       // download folder moved findable where it still is.
@@ -610,6 +627,16 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   _directInstallRunning = NO;
 }
 
+- (void)_openApplication:(NSString *)path
+{
+  @autoreleasepool
+    {
+      [[NSWorkspace sharedWorkspace] launchApplication:path];
+      [self performSelectorOnMainThread: @selector(terminateAfterLaunch:)
+                             withObject: nil waitUntilDone: NO];
+    }
+}
+
 - (IBAction)launchFoundApp
 {
   if (_launchPath)
@@ -618,11 +645,9 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
          while it is starting.  Launch off the main thread so the UI does not
          freeze; terminate afterwards, on the main thread, keeping order. */
       NSString *path = _launchPath;
-      [NSThread detachNewThreadWithBlock: ^{
-        [[NSWorkspace sharedWorkspace] launchApplication:path];
-        [self performSelectorOnMainThread: @selector(terminateAfterLaunch:)
-                               withObject: nil waitUntilDone: NO];
-      }];
+      [NSThread detachNewThreadSelector: @selector(_openApplication:)
+                               toTarget: self
+                             withObject: path];
     }
   else
     {
@@ -1060,6 +1085,10 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
 - (BOOL)commandIsAvailable
 {
+  if (_bundleBuilder)
+    {
+      return [[NSFileManager defaultManager] isExecutableFileAtPath:_launchCommand];
+    }
   if (_isAppImageInstall)
     {
       // An already-installed AppImage is launched from its path in
@@ -1179,8 +1208,56 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   });
 }
 
+- (void)_performBundleBuildAndLaunch
+{
+  /* how far a download of this size is cannot be told in advance */
+  [_progressBar setIndeterminate:YES];
+  [_progressBar startAnimation:nil];
+
+  [NSThread detachNewThreadSelector:@selector(_buildBundle) toTarget:self withObject:nil];
+}
+
+/*
+ * The window is told by performSelectorOnMainThread: a GNUstep built without
+ * libdispatch never runs what is queued for the main queue.
+ */
+- (void)_buildBundle
+{
+  @autoreleasepool
+    {
+      NSError *error = nil;
+      BOOL success = [_bundleBuilder buildWithProgress:^(NSString *message) {
+          [_statusField performSelectorOnMainThread:@selector(setStringValue:)
+                                         withObject:message
+                                      waitUntilDone:NO];
+        } error:&error];
+
+      [self performSelectorOnMainThread:@selector(_bundleBuilt:)
+                             withObject:success ? nil : error
+                          waitUntilDone:NO];
+    }
+}
+
+- (void)_bundleBuilt:(NSError *)error
+{
+  [_progressBar stopAnimation:nil];
+  [_progressBar setIndeterminate:NO];
+  if (error)
+    {
+      [self _showInstallError:[error localizedDescription]];
+      return;
+    }
+  [self _launchAfterInstall];
+}
+
 - (void)performInstallAndLaunch
 {
+  if (_bundleBuilder)
+    {
+      [self _performBundleBuildAndLaunch];
+      return;
+    }
+
   if (_isAppImageInstall)
     {
       [self _performAppImageInstallAndLaunch];

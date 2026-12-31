@@ -38,6 +38,23 @@
       <key>postinstall_command</key>
       <string>/usr/local/bin/firefox</string>
     </dict>
+    <key>nextbsd</key>
+    <dict>
+      <key>packages</key>
+      <array>
+        <string>firefox</string>
+        <string>libdbusmenu</string>
+      </array>
+      <key>bundle</key>
+      <dict>
+        <key>program</key>
+        <string>/usr/local/lib/firefox/firefox</string>
+        <key>libraries</key>
+        <array>
+          <string>png</string>
+        </array>
+      </dict>
+    </dict>
     <key>openbsd</key>
     <dict>
       <key>packages</key>

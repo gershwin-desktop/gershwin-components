@@ -79,6 +79,26 @@ static BOOL AGKDENamesArchitecture(NSString *lowerName, NSString *architecture)
   return hit.location != NSNotFound;
 }
 
+/*
+ * A sort wants Ascending to mean "a first", the opposite of the "a is newer"
+ * question the comparison answers, so the two are inverted here rather than
+ * inside +version:isNewerThan:.
+ */
+static NSInteger newestFirst(id a, id b, void *context)
+{
+  Class picker = (__bridge Class)context;
+
+  if ([picker version:a isNewerThan:b])
+    {
+      return NSOrderedAscending;
+    }
+  if ([picker version:b isNewerThan:a])
+    {
+      return NSOrderedDescending;
+    }
+  return NSOrderedSame;
+}
+
 @implementation GWKDEAppImagePicker
 
 #pragma mark - Version directories
@@ -128,18 +148,8 @@ static BOOL AGKDENamesArchitecture(NSString *lowerName, NSString *architecture)
       if ([self isVersionDirectoryName:name])
         [versions addObject:name];
     }
-  /* Newest first. -sortedArrayUsingComparator: wants Ascending to mean "a
-   * first", which is the opposite of the "a is newer" question the
-   * comparison answers, so the two are inverted here rather than inside
-   * +version:isNewerThan:. */
-  return [versions sortedArrayUsingComparator:^NSComparisonResult(NSString *a,
-                                                                  NSString *b) {
-    if ([self version:a isNewerThan:b])
-      return NSOrderedAscending;
-    if ([self version:b isNewerThan:a])
-      return NSOrderedDescending;
-    return NSOrderedSame;
-  }];
+  return [versions sortedArrayUsingFunction:newestFirst
+                                    context:(__bridge void *)self];
 }
 
 + (NSString *)newestVersionDirectoryFromEntryNames:

@@ -31,6 +31,9 @@ PackageManager_OBJC_FILES = \
   GWAppImageDownloader.m \
   GWCurlMeterReader.m \
   GWKDEAppImagePicker.m \
+  GWBundleResolver.m \
+  GWBundleTree.m \
+  GWBundleBuilder.m \
   ODProgressWindow.m \
   ODLogWindowController.m
 
@@ -50,6 +53,9 @@ PackageManager_HEADER_FILES = \
   GWAppImageDownloader.h \
   GWCurlMeterReader.h \
   GWKDEAppImagePicker.h \
+  GWBundleResolver.h \
+  GWBundleTree.h \
+  GWBundleBuilder.h \
   ODProgressWindow.h \
   ODLogWindowController.h
 
@@ -59,7 +65,8 @@ PackageManager_HEADER_FILES_INSTALL_DIR = PackageManager
 # consumer (Build.app, OnDemand.app, ...) resolves headers without extra
 # setup.  A future version will download it on demand instead.
 PackageManager_RESOURCE_FILES = \
-  Resources/headers.db
+  Resources/headers.db \
+  Resources/pkg.freebsd.org.2013102301
 
 PackageManager_LANGUAGES = English Japanese
 PackageManager_LOCALIZED_RESOURCE_FILES = Localizable.strings
@@ -74,7 +81,13 @@ ADDITIONAL_OBJCFLAGS += -Wno-nullability-completeness -Wno-unused-parameter
 # link with undefined NSWindow/NSView/... references.  libdispatch is for
 # dispatch_once.
 PackageManager_LIBRARIES_DEPEND_UPON += $(GUI_LIBS) $(FND_LIBS) $(OBJC_LIBS)
-ADDITIONAL_LDFLAGS += -ldispatch
+# NextBSD ships libdispatch as part of its system libraries, under another name
+ifeq ($(shell uname -s),NextBSD)
+DISPATCH_LIBS = -L/usr/lib/system -lsystem_dispatch
+else
+DISPATCH_LIBS = -ldispatch
+endif
+ADDITIONAL_LDFLAGS += $(DISPATCH_LIBS)
 
 # sqlite3 for the header database (pkg-config is the reliable way to get the
 # right flags on every platform; fall back to the plain library name).
