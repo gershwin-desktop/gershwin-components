@@ -6,10 +6,11 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 # Install: /System/Applications/<Category>/<DisplayName>.app/
 
 # NextBSD's package repositories do not carry these programs, so only those
-# that say how to make a bundle of their own get a placeholder there.
+# that say how to make a bundle of their own, or that Build compiles, get a
+# placeholder there.
 UNAME_S := $(shell uname -s)
 ifeq ($(UNAME_S),NextBSD)
-OFFERED = grep -qs '<key>nextbsd</key>' "$$$$cat/$$$$app/Resources/Install.plist" || continue;
+OFFERED = grep -qsE '<key>(nextbsd|build)</key>' "$$$$cat/$$$$app/Resources/Install.plist" || continue;
 endif
 
 # Category build template: $(call make-category,safe_key,display_name,app_list)
@@ -71,7 +72,7 @@ $(eval $(call make-category,Developer,Developer,Zeal))
 $(eval $(call make-category,Graphics,Graphics,Blender GIMP Inkscape Krita Scribus Skanlite))
 $(eval $(call make-category,Internet,Internet,Chromium Firefox Thunderbird Transmission))
 $(eval $(call make-category,Office,Office,LibreOffice))
-$(eval $(call make-category,Utilities,Utilities,TMOG_Task_Manager))
+$(eval $(call make-category,Utilities,Utilities,Maps TMOG_Task_Manager))
 $(eval $(call make-category,Video,Video,OBS_Studio Shotcut))
 
 # --- Install definitions ---
@@ -81,7 +82,7 @@ $(eval $(call make-install,Developer,Developer,Zeal))
 $(eval $(call make-install,Graphics,Graphics,Blender GIMP Inkscape Krita Scribus Skanlite))
 $(eval $(call make-install,Internet,Internet,Chromium Firefox Thunderbird Transmission))
 $(eval $(call make-install,Office,Office,LibreOffice))
-$(eval $(call make-install,Utilities,Utilities,TMOG_Task_Manager))
+$(eval $(call make-install,Utilities,Utilities,Maps TMOG_Task_Manager))
 $(eval $(call make-install,Video,Video,OBS_Studio Shotcut))
 
 # --- Aggregate targets ---

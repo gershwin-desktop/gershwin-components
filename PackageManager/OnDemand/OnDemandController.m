@@ -18,6 +18,7 @@
 #import <PackageManager/GWSystemCommandExecutor.h>
 #import <PackageManager/GWAppImageDownloader.h>
 #import <PackageManager/GWBundleBuilder.h>
+#import <PackageManager/GWSourceApp.h>
 #import <PackageManager/ODLogWindowController.h>
 
 #pragma mark - Constants (derived from AppearanceMetrics.h)
@@ -54,6 +55,7 @@ static const CGFloat kSpace16 = 16.0;              // METRICS_SPACE_16
   NSString *_appImageURL;          // resolved direct URL for the current arch
   NSString *_appImageGitHubRepo;   // "owner/repo" GitHub source, if any
   GWBundleBuilder *_bundleBuilder; // set where the program gets a bundle of its own
+  GWSourceApp *_sourceApp; // set where Build makes the program from source
   NSString *_launchCommand;        // command to run after install (wrapper or postCommand)
   NSArray<NSString *> *_launchArgs;
 }
@@ -138,7 +140,14 @@ static const CGFloat kSpace16 = 16.0;              // METRICS_SPACE_16
   // Determine what to run after install: for an AppImage we launch the
   // AppImage we install into ~/Applications; otherwise the plist's
   // post-install command (if any).
-  if ([_spec bundle])
+  if ([_spec build])
+    {
+      _sourceApp = [[GWSourceApp alloc] initWithName:_appName installPlist:_plistPath];
+      _launchCommand = [_sourceApp executableInDirectories:
+                         [GWSourceApp applicationDirectories]];
+      _launchArgs = @[];
+    }
+  else if ([_spec bundle])
     {
       NSString *file = [_appName stringByAppendingString:@".app"];
       NSString *bundlePath = [[NSHomeDirectory() stringByAppendingPathComponent:@"Applications"]
@@ -924,6 +933,12 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
   NSLog(@"OnDemand -> installClicked: user confirmed download");
 
+  if (_sourceApp)
+    {
+      [self _handOverToBuild];
+      return;
+    }
+
   // Reset progress tracking counters
   _totalDownloadBytes = 0.0;
   _downloadedBytes = 0.0;
@@ -946,6 +961,30 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
   // Start download on background thread
   [self performInstallAndLaunch];
+}
+
+#pragma mark - Applications Build Makes
+
+/* Build shows the progress and the failures, installs and opens the
+   application, so the placeholder has nothing left to do. */
+- (void)_handOverToBuild
+{
+  NSString *applications = [NSSearchPathForDirectoriesInDomains(NSApplicationDirectory,
+                              NSSystemDomainMask, YES) firstObject];
+  NSString *build = [applications stringByAppendingPathComponent:@"Build.app/Build"];
+
+  if (![[NSFileManager defaultManager] isExecutableFileAtPath:build])
+    {
+      [self _showInstallError:[NSString stringWithFormat:
+        NSLocalizedString(@"%@ is made by the application Build, which is not installed.", nil),
+        _appName]];
+      return;
+    }
+  NSTask *task = [[NSTask alloc] init];
+  [task setLaunchPath:build];
+  [task setArguments:[_sourceApp buildArguments]];
+  [task launch];
+  [NSApp terminate:self];
 }
 
 #pragma mark - Command Checking
@@ -1085,6 +1124,10 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
 - (BOOL)commandIsAvailable
 {
+  if (_sourceApp)
+    {
+      return _launchCommand != nil;
+    }
   if (_bundleBuilder)
     {
       return [[NSFileManager defaultManager] isExecutableFileAtPath:_launchCommand];

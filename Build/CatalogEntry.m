@@ -150,6 +150,40 @@ static int runTool(NSString *path, NSArray *arguments, NSString *directory)
     return [self catalogCachePath];
 }
 
++ (CatalogEntry *)entryFromDictionary:(id)item
+{
+    if (![item isKindOfClass:[NSDictionary class]]) return nil;
+    NSString *name = [item objectForKey:@"Name"];
+    NSString *gitURL = [item objectForKey:@"GitURL"];
+    if (!name || [name length] == 0 || !gitURL || [gitURL length] == 0) return nil;
+
+    CatalogEntry *entry = [[CatalogEntry alloc] init];
+    entry.name = name;
+    entry.gitURL = gitURL;
+    entry.desc = [item objectForKey:@"Description"];
+    NSString *iconURL = [item objectForKey:@"IconURL"];
+    entry.iconURL = ([iconURL isKindOfClass:[NSString class]] && [iconURL length] > 0) ? iconURL : nil;
+    entry.makefilePath = [item objectForKey:@"MakefilePath"];
+    NSString *branch = [item objectForKey:@"Branch"];
+    entry.branch = ([branch isKindOfClass:[NSString class]] && [branch length] > 0) ? branch : nil;
+    /* Absent or false means no submodules; the key is only set for the
+       handful of repos that vendor their dependencies as submodules. */
+    entry.submodules = [[item objectForKey:@"Submodules"] boolValue];
+    /* MakeArgs is an array of strings handed straight to gmake. */
+    NSArray *makeArgs = [item objectForKey:@"MakeArgs"];
+    entry.makeArgs = [makeArgs isKindOfClass:[NSArray class]] ? makeArgs : nil;
+    /* Libraries is an array of git URLs. */
+    NSArray *libraries = [item objectForKey:@"Libraries"];
+    entry.libraries = [libraries isKindOfClass:[NSArray class]] ? libraries : nil;
+    return entry;
+}
+
++ (CatalogEntry *)entryFromInstallPlist:(NSString *)path
+{
+    NSDictionary *plist = [NSDictionary dictionaryWithContentsOfFile:path];
+    return [self entryFromDictionary:[plist objectForKey:@"build"]];
+}
+
 + (NSArray *)loadCatalog
 {
     return [self loadCatalogFromPath:[self localCatalogPath]];
@@ -162,30 +196,10 @@ static int runTool(NSString *path, NSArray *arguments, NSString *directory)
 
     NSMutableArray *result = [NSMutableArray array];
     for (id item in entries) {
-        if (![item isKindOfClass:[NSDictionary class]]) continue;
-        NSString *name = [item objectForKey:@"Name"];
-        NSString *gitURL = [item objectForKey:@"GitURL"];
-        if (!name || [name length] == 0 || !gitURL || [gitURL length] == 0) continue;
-
-        CatalogEntry *entry = [[CatalogEntry alloc] init];
-        entry.name = name;
-        entry.gitURL = gitURL;
-        entry.desc = [item objectForKey:@"Description"];
-        NSString *iconURL = [item objectForKey:@"IconURL"];
-        entry.iconURL = ([iconURL isKindOfClass:[NSString class]] && [iconURL length] > 0) ? iconURL : nil;
-        entry.makefilePath = [item objectForKey:@"MakefilePath"];
-        NSString *branch = [item objectForKey:@"Branch"];
-        entry.branch = ([branch isKindOfClass:[NSString class]] && [branch length] > 0) ? branch : nil;
-        /* Absent or false means no submodules; the key is only set for the
-           handful of repos that vendor their dependencies as submodules. */
-        entry.submodules = [[item objectForKey:@"Submodules"] boolValue];
-        /* MakeArgs is an array of strings handed straight to gmake. */
-        NSArray *makeArgs = [item objectForKey:@"MakeArgs"];
-        entry.makeArgs = [makeArgs isKindOfClass:[NSArray class]] ? makeArgs : nil;
-        /* Libraries is an array of git URLs. */
-        NSArray *libraries = [item objectForKey:@"Libraries"];
-        entry.libraries = [libraries isKindOfClass:[NSArray class]] ? libraries : nil;
-        [result addObject:entry];
+        CatalogEntry *entry = [self entryFromDictionary:item];
+        if (entry) {
+            [result addObject:entry];
+        }
     }
 
     [result sortUsingComparator:^NSComparisonResult(CatalogEntry *a, CatalogEntry *b) {

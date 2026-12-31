@@ -35,6 +35,10 @@
 @property (copy) NSArray *libraries;
 
 + (NSArray *)loadCatalog;
+/* The application an OnDemand placeholder describes under the "build" key of
+   its Install.plist, with the keys of a catalog entry; nil without a name or
+   a repository. */
++ (CatalogEntry *)entryFromInstallPlist:(NSString *)path;
 + (NSArray *)loadCatalogFromPath:(NSString *)catalogPath;
 + (NSString *)localCatalogPath;
 + (NSString *)catalogCachePath;

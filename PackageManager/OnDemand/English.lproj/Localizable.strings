@@ -118,3 +118,4 @@
 /* ./main.m:70 */
 "Could not install %@.\n\nThe format may not be supported or the file may be corrupt." = "Could not install %@.\n\nThe format may not be supported or the file may be corrupt.";
 
+"%@ is made by the application Build, which is not installed." = "%@ is made by the application Build, which is not installed.";

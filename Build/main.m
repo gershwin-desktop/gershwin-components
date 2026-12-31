@@ -62,12 +62,14 @@ int main(int argc, const char *argv[])
         NSArray *args = [[NSProcessInfo processInfo] arguments];
         NSString *makefilePath = nil;
         NSString *catalogBuildName = nil;
+        NSString *buildPlistPath = nil;
         NSMutableArray *extraArgs = [NSMutableArray array];
         BOOL noGui = NO;
         BOOL autoInstallLaunch = NO;
         BOOL keepBuildDir = NO;
         BOOL nextIsMakefile = NO;
         BOOL nextIsCatalog = NO;
+        BOOL nextIsBuildPlist = NO;
         for (NSUInteger i = 1; i < [args count]; i++) {
             NSString *arg = [args objectAtIndex: i];
             if ([arg isEqualToString: @"-makefilePath"]) {
@@ -76,6 +78,8 @@ int main(int argc, const char *argv[])
                 nextIsMakefile = YES;
             } else if ([arg isEqualToString: @"-catalogBuildName"]) {
                 nextIsCatalog = YES;
+            } else if ([arg isEqualToString: @"-buildPlist"]) {
+                nextIsBuildPlist = YES;
             } else if ([arg isEqualToString: @"-autoInstallLaunch"]) {
                 autoInstallLaunch = YES;
             } else if ([arg isEqualToString: @"-keepBuildDir"]) {
@@ -83,11 +87,12 @@ int main(int argc, const char *argv[])
             } else if ([arg isEqualToString: @"-noGui"]) {
                 noGui = YES;
             } else if ([arg isEqualToString: @"-h"] || [arg isEqualToString: @"-help"]) {
-                fprintf(stdout, "Usage: %s [-makefilePath <GNUmakefile>] [-catalogBuildName <name>] [-noGui] [-autoInstallLaunch] [-keepBuildDir] [extra gmake args...]\n"
+                fprintf(stdout, "Usage: %s [-makefilePath <GNUmakefile>] [-catalogBuildName <name>] [-buildPlist <Install.plist>] [-noGui] [-autoInstallLaunch] [-keepBuildDir] [extra gmake args...]\n"
                                 "\n"
                                 "Options:\n"
                                 "  -makefilePath <path>    Path to the GNUmakefile to build\n"
                                 "  -catalogBuildName <name> Build an app from the catalog by name\n"
+                                "  -buildPlist <path>      Build what a placeholder's Install.plist describes\n"
                                 "  -noGui                  Force console mode (no progress window)\n"
                                 "  -autoInstallLaunch      Automatically install and launch on success\n"
                                 "  -keepBuildDir           Keep temporary build directory after success\n"
@@ -103,6 +108,9 @@ int main(int argc, const char *argv[])
             } else if (nextIsCatalog) {
                 catalogBuildName = arg;
                 nextIsCatalog = NO;
+            } else if (nextIsBuildPlist) {
+                buildPlistPath = arg;
+                nextIsBuildPlist = NO;
             } else {
                 [extraArgs addObject: arg];
             }
@@ -113,15 +121,20 @@ int main(int argc, const char *argv[])
         if (!hasDisplay) {
             // Console mode, run build directly without GUI
             NSString *catalogCloneDir = nil;
-            if (catalogBuildName) {
+            if (catalogBuildName || buildPlistPath) {
                 // Catalog build mode: find entry, clone, and build
-                NSArray *entries = [CatalogEntry loadCatalog];
-                CatalogEntry *entry = nil;
+                NSArray *entries = buildPlistPath ? @[] : [CatalogEntry loadCatalog];
+                CatalogEntry *entry = buildPlistPath
+                    ? [CatalogEntry entryFromInstallPlist:buildPlistPath] : nil;
                 for (CatalogEntry *e in entries) {
                     if ([[e.name lowercaseString] isEqualToString:[catalogBuildName lowercaseString]]) {
                         entry = e;
                         break;
                     }
+                }
+                if (!entry && buildPlistPath) {
+                    fprintf(stderr, "Error: %s does not say what to build.\n", [buildPlistPath UTF8String]);
+                    exit(1);
                 }
                 if (!entry) {
                     fprintf(stderr, "Error: catalog entry '%s' not found.\n", [catalogBuildName UTF8String]);
@@ -348,6 +361,7 @@ int main(int argc, const char *argv[])
             [(BuildApplication *)app setMakefilePath: makefilePath];
             [(BuildApplication *)app setExtraArgs: extraArgs];
             [(BuildApplication *)app setCatalogBuildName: catalogBuildName];
+            [(BuildApplication *)app setBuildPlistPath: buildPlistPath];
             [(BuildApplication *)app setAutoInstallLaunch: autoInstallLaunch];
             [(BuildApplication *)app setKeepBuildDir: keepBuildDir];
             [app finishLaunching];

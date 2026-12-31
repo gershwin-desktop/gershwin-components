@@ -48,6 +48,10 @@ typedef NS_ENUM(NSInteger, GWPackageInstallSpecType) {
 // to take although the system has libraries of those names.
 @property (readonly, copy, nullable) NSDictionary *bundle;
 
+// What Build compiles the application from (`build` key), or nil for an
+// application that comes from packages.
+@property (readonly, copy, nullable) NSDictionary *build;
+
 // Designated initializer: parse plist at path and resolve OS overrides
 - (nullable instancetype)initWithPlistAtPath:(NSString *)path
                                     specType:(GWPackageInstallSpecType)specType

@@ -12,12 +12,15 @@
 {
     NSString *makefilePath;
     NSString *catalogBuildName;
+    NSString *buildPlistPath;
     id _currentController;
 }
 
 @property (retain) NSString *makefilePath;
 @property (retain) NSArray *extraArgs;
 @property (retain) NSString *catalogBuildName;
+/* A placeholder's Install.plist that says what to build. */
+@property (retain) NSString *buildPlistPath;
 @property BOOL autoInstallLaunch;
 @property BOOL keepBuildDir;
 @property (retain) id currentController;

@@ -118,3 +118,4 @@
 /* ./main.m:70 */
 "Could not install %@.\n\nThe format may not be supported or the file may be corrupt." = "%@\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002\n\n\U5BFE\U5FDC\U3057\U3066\U3044\U306A\U3044\U5F62\U5F0F\U304B\U3001\U30D5\U30A1\U30A4\U30EB\U304C\U58CA\U308C\U3066\U3044\U308B\U53EF\U80FD\U6027\U304C\U3042\U308A\U307E\U3059\U3002";
 
+"%@ is made by the application Build, which is not installed." = "%@ はアプリケーション Build で作成しますが、Build がインストールされていません。";

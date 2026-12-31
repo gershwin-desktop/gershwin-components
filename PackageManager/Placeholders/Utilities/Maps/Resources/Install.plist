@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>build</key>
+	<dict>
+		<key>Name</key>
+		<string>Maps</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>MakefilePath</key>
+		<string>Maps/GNUmakefile</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/Maps/Maps.tiff</string>
+	</dict>
+</dict>
+</plist>

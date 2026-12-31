@@ -347,3 +347,5 @@
 
 /* Time left */
 "About %lu hours" = "\U7D04 %lu \U6642\U9593";
+"Nothing to Build" = "ビルドするものがありません";
+"%@ does not say what to build." = "%@ にはビルドするものが指定されていません。";

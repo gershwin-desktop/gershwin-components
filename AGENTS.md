@@ -146,6 +146,11 @@ to the SYSTEM domain unless noted.
   It installs to `/System/Library/Frameworks`; `AppGarden`, `Build` and
   `PackageManager/OnDemand` link it system-wide (no embedding). `OnDemand` and
   `Placeholders` are built and installed only during `install`.
+- A placeholder whose program is compiled from source has a `build`
+  dictionary in its `Install.plist` with the keys of a catalog entry
+  (`Name` = the placeholder's name, `GitURL`, `MakefilePath`, ...).
+  OnDemand hands the plist to `Build -buildPlist`; no catalog is read
+  (`Placeholders/Utilities/Maps`).
 - Preference panes that need packages ship a `Dependencies.plist` (packages
   plus `os_overrides` per distribution, the shape Profiler and DiskUtility
   use); `PackageManager/OnDemand.bundle` offers the install when the pane is

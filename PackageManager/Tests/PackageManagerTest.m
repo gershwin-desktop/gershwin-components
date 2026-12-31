@@ -19,6 +19,7 @@
 #import <sqlite3.h>
 #import "GWOSDetector.h"
 #import "GWPackageInstallSpec.h"
+#import "GWSourceApp.h"
 #import "GWSystemCommandExecutor.h"
 #import "GWPackageManagerBackend.h"
 #import "GWPackageManager.h"
@@ -2393,6 +2394,52 @@ static BOOL testNearly(float a, float b)
   });
   runTest(@"testProgressForwarding", ^{
     return [PackageManagerTestHelper testProgressForwarding];
+  });
+
+  // --- Applications Build makes ---
+  runTest(@"testSpecCarriesBuildRecipe", ^BOOL{
+    NSString *path = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:@"build-install.plist"];
+    NSDictionary *recipe = @{ @"GitURL": @"https://example.invalid/maps" };
+    [@{ @"build": recipe } writeToFile:path atomically:YES];
+    GWPackageInstallSpec *spec = [[GWPackageInstallSpec alloc]
+      initWithPlistAtPath:path specType:GWPackageInstallSpecTypeInstall error:NULL];
+    [[NSFileManager defaultManager] removeItemAtPath:path error:nil];
+    TAssertTrue([[spec build] isEqualToDictionary:recipe], @"The recipe");
+    return YES;
+  });
+  runTest(@"testBuiltSourceApplicationIsFound", ^BOOL{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *root = [NSTemporaryDirectory()
+      stringByAppendingPathComponent:[[NSProcessInfo processInfo] globallyUniqueString]];
+    GWSourceApp *app = [[GWSourceApp alloc] initWithName:@"Maps" installPlist:@"/x/Install.plist"];
+    TAssertNil([app executableInDirectories:@[root]], @"Nothing built yet");
+    NSString *bundle = [root stringByAppendingPathComponent:@"Maps.app"];
+    [fm createDirectoryAtPath:bundle withIntermediateDirectories:YES attributes:nil error:NULL];
+    NSString *program = [bundle stringByAppendingPathComponent:@"Maps"];
+    [fm createFileAtPath:program contents:nil
+              attributes:@{ NSFilePosixPermissions: @0755 }];
+    NSString *found = [app executableInDirectories:@[@"/nonexistent", root]];
+    [fm removeItemAtPath:root error:nil];
+    TAssertTrue([found isEqualToString:program], @"The built program: %@", found);
+    return YES;
+  });
+  runTest(@"testPlaceholderNeverFindsItself", ^BOOL{
+    for (NSString *directory in [GWSourceApp applicationDirectories])
+      {
+        TAssertTrue(![directory hasPrefix:@"/System"], @"%@", directory);
+      }
+    TAssertTrue([[GWSourceApp applicationDirectories] containsObject:@"/Local/Applications"],
+                @"Where Build installs");
+    return YES;
+  });
+  runTest(@"testBuildIsAskedToBuildInstallAndOpen", ^BOOL{
+    NSArray *arguments = [[[GWSourceApp alloc] initWithName:@"Maps"
+                             installPlist:@"/x/Install.plist"] buildArguments];
+    TAssertTrue(([arguments isEqualToArray:
+                   @[@"-buildPlist", @"/x/Install.plist", @"-autoInstallLaunch"]]),
+                @"%@", arguments);
+    return YES;
   });
 
   // --- GWHeaderDatabase Tests ---

@@ -34,6 +34,7 @@ PackageManager_OBJC_FILES = \
   GWBundleResolver.m \
   GWBundleTree.m \
   GWBundleBuilder.m \
+  GWSourceApp.m \
   ODProgressWindow.m \
   ODLogWindowController.m
 
@@ -56,6 +57,7 @@ PackageManager_HEADER_FILES = \
   GWBundleResolver.h \
   GWBundleTree.h \
   GWBundleBuilder.h \
+  GWSourceApp.h \
   ODProgressWindow.h \
   ODLogWindowController.h
 

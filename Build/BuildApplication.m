@@ -27,6 +27,7 @@
 @synthesize makefilePath;
 @synthesize extraArgs;
 @synthesize catalogBuildName;
+@synthesize buildPlistPath;
 @synthesize autoInstallLaunch;
 @synthesize keepBuildDir;
 @synthesize currentController = _currentController;
@@ -97,7 +98,19 @@
 
 - (void)startBuildWorkflow
 {
-    if (self.catalogBuildName) {
+    if (self.buildPlistPath) {
+        CatalogEntry *entry = [CatalogEntry entryFromInstallPlist:self.buildPlistPath];
+        if (!entry) {
+            NSAlert *alert = [[NSAlert alloc] init];
+            [alert setMessageText:NSLocalizedString(@"Nothing to Build", @"Alert title: placeholder without recipe")];
+            [alert setInformativeText:[NSString stringWithFormat:NSLocalizedString(@"%@ does not say what to build.", @"Alert: placeholder without recipe"), self.buildPlistPath]];
+            [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
+            [alert runModal];
+            [NSApp terminate:self];
+            return;
+        }
+        [self buildEntry:entry];
+    } else if (self.catalogBuildName) {
         [self buildCatalogAppWithName:self.catalogBuildName];
     } else if (self.makefilePath) {
         BuildController *controller = [[BuildController alloc] init];
@@ -132,7 +145,11 @@
         [alert runModal];
         return;
     }
+    [self buildEntry:entry];
+}
 
+- (void)buildEntry:(CatalogEntry *)entry
+{
     NSString *template = [NSString stringWithFormat:@"/tmp/Build-catalog-%@-XXXXXXXX",
                           [entry.name stringByReplacingOccurrencesOfString:@" " withString:@"_"]];
     char *tmpPath = strdup([template UTF8String]);

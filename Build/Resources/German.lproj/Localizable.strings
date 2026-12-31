@@ -303,3 +303,5 @@
 
 /* Catalog fetch error with server and curl status */
 "Could not download the catalog from %@ (curl exit %d)." = "Der Katalog konnte nicht von %@ geladen werden (curl-Status %d).";
+"Nothing to Build" = "Nichts zu erstellen";
+"%@ does not say what to build." = "%@ sagt nicht, was zu erstellen ist.";

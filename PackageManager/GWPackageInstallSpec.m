@@ -30,6 +30,7 @@ NSString *const GWPackageManagerErrorDomain = @"GWPackageManagerErrorDomain";
 @property (readwrite, copy) NSString *appImageDirectURL;
 @property (readwrite, copy) NSString *appImageGitHubRepo;
 @property (readwrite, copy) NSDictionary *bundle;
+@property (readwrite, copy) NSDictionary *build;
 @end
 
 @implementation GWPackageInstallSpec
@@ -72,6 +73,7 @@ NSString *const GWPackageManagerErrorDomain = @"GWPackageManagerErrorDomain";
   NSArray *topPostArgs = plist[postArgsKey];
 
   NSDictionary *topBundle = plist[@"bundle"];
+  _build = [plist[@"build"] copy];
 
   // AppImage sources (resolved for the current architecture).
   NSDictionary *topAppImage = plist[@"AppImage"];

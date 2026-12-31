@@ -343,3 +343,5 @@
 
 /* Time left */
 "About %lu hours" = "About %lu hours";
+"Nothing to Build" = "Nothing to Build";
+"%@ does not say what to build." = "%@ does not say what to build.";

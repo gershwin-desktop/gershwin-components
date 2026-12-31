@@ -107,6 +107,20 @@ int main(void)
   PASS(![broken fetchLibrariesIntoDirectory: clone2 output: nil],
        "a library that cannot be cloned makes the fetch fail");
 
+  /* A placeholder's Install.plist says itself what to build. */
+  NSString *placeholder = [root stringByAppendingPathComponent: @"Install.plist"];
+  [@{@"build": @{@"Name": @"Maps", @"GitURL": @"https://example.invalid/maps",
+                 @"MakefilePath": @"Maps/GNUmakefile"}}
+    writeToFile: placeholder atomically: YES];
+  CatalogEntry *recipe = [CatalogEntry entryFromInstallPlist: placeholder];
+  PASS([recipe.name isEqual: @"Maps"]
+       && [recipe.gitURL isEqual: @"https://example.invalid/maps"]
+       && [recipe.makefilePath isEqual: @"Maps/GNUmakefile"],
+       "a placeholder's recipe is read");
+  [@{@"build": @{@"Name": @"Maps"}} writeToFile: placeholder atomically: YES];
+  PASS([CatalogEntry entryFromInstallPlist: placeholder] == nil,
+       "a recipe without a repository is refused");
+
   [app release];
   [broken release];
   [fm removeItemAtPath: root error: NULL];
