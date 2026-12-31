@@ -170,6 +170,13 @@ STATUS_ITEMS = Clock Notifications Media WLAN BuildMonitor \
 	Battery CPU RAM Brightness Keyboard Sound Bluetooth
 STATUS_ITEMS_DIR = $(GNUSTEP_SYSTEM_LIBRARY)/StatusItems
 
+# Localized text: English.lproj and German.lproj live in Resources/, the
+# resource search root (as DiskUtility's), and land in
+# Menu.app/Resources/<lang>.lproj/.
+Menu_RESOURCE_FILES_DIR = Resources
+Menu_LANGUAGES = English German
+Menu_LOCALIZED_RESOURCE_FILES = Localizable.strings
+
 include $(GNUSTEP_MAKEFILES)/application.make
 
 # The toolkit modules (GTK, Qt, Java, Tk, egui) hand other programs'

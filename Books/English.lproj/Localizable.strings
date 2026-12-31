@@ -44,13 +44,15 @@
 "No matches" = "No matches";
 
 /* ./BookReaderController.m:1386 */
-"%lu match%@" = "%lu match%@";
+"%lu match" = "%lu match";
+"%lu matches" = "%lu matches";
 
 /* ./BookReaderController.m:1670 */
 "Note / Quote" = "Note / Quote";
 
 /* ./BookReaderController.m:1718 */
-"%lu annotation%@" = "%lu annotation%@";
+"%lu annotation" = "%lu annotation";
+"%lu annotations" = "%lu annotations";
 
 /* ./BookReaderController.m:1788 */
 "Add a note for the selected item…" = "Add a note for the selected item…";

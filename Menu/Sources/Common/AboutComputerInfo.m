@@ -218,9 +218,9 @@ NSString *AboutProcessorDescription(NSString *soc, NSString *core, NSUInteger co
 {
     NSString *cluster = nil;
     if (core) {
-        cluster = [NSString stringWithFormat:@"%lu-core %@", (unsigned long)cores, core];
+        cluster = [NSString stringWithFormat:NSLocalizedString(@"%lu-core %@", @"Processor cluster: core count and core type"), (unsigned long)cores, core];
     } else if (soc) {
-        cluster = [NSString stringWithFormat:@"%lu-core", (unsigned long)cores];
+        cluster = [NSString stringWithFormat:NSLocalizedString(@"%lu-core", @"Processor cluster: core count"), (unsigned long)cores];
     }
     if (soc && cluster) {
         return [NSString stringWithFormat:@"%@, %@", soc, cluster];

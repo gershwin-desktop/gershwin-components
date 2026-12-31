@@ -214,7 +214,7 @@ static void MBSearchMakeDock(NSWindow *window)
     NSDictionary *gray = @{NSForegroundColorAttributeName: [NSColor grayColor],
                            NSFontAttributeName: font};
     [[self.field cell] setPlaceholderAttributedString:
-        [[NSAttributedString alloc] initWithString:NSLocalizedString(@"Search menus...", nil)
+        [[NSAttributedString alloc] initWithString:NSLocalizedString(@"Search menus...", @"Placeholder of the search field for menus")
                                         attributes:gray]];
     [[box contentView] addSubview:self.field];
     MBSearchMakeDock(box);

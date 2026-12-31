@@ -584,13 +584,13 @@ static void MBTellMenuDelegate(NSMenu *menu, BOOL opens)
     if ([_items count] == 0) {
         return;
     }
-    NSMenu *menu = [[NSMenu alloc] initWithTitle:@"Status Items"];
+    NSMenu *menu = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Status Items", @"Menu of the status items")];
     [menu setAutoenablesItems:NO];
     NSMutableArray *widths = [NSMutableArray array];
     if (folded > 0) {
         /* The folded items are offered in a menu of their own: those with
            a menu as its submenus, the others as items that act. */
-        NSMenu *rest = [[NSMenu alloc] initWithTitle:@"Menu Bar Items"];
+        NSMenu *rest = [[NSMenu alloc] initWithTitle:NSLocalizedString(@"Menu Bar Items", @"Menu of the status items that do not fit in the menu bar")];
         [rest setAutoenablesItems:NO];
         for (NSUInteger i = 0; i < folded; i++) {
             NSStatusItem *status = _items[i];

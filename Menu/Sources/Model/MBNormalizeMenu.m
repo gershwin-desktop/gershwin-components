@@ -192,7 +192,8 @@ MBMenuNode *MBInlineInfoSubmenu(MBMenuNode *applicationMenu, NSString *name)
             separatorDue = NO;
         }
         if (!renamed && [name length] > 0 && MBLabelOpensInfoPanel(item.title)) {
-            item = [item nodeWithTitle:[NSString stringWithFormat:@"About %@", name]];
+            item = [item nodeWithTitle:[NSString stringWithFormat:
+                NSLocalizedString(@"About %@", @"Info item of a program's application menu, named after the program"), name]];
             renamed = YES;
             /* About stands alone at the top, as in every program. */
             separatorDue = YES;

@@ -213,6 +213,8 @@ static BTUnexpectedFileAnswer answerToInstallAnyway(BTTask *task)
         switch (line[0]) {
             case 'y':
             case 'Y':
+            case 'j':
+            case 'J':
                 return BTUnexpectedFileInstall;
             case 'n':
             case 'N':
@@ -287,6 +289,8 @@ static BTUnexpectedFileAnswer answerToInstallAnyway(BTTask *task)
         switch (line[0]) {
             case 'y':
             case 'Y':
+            case 'j':
+            case 'J':
             case '\n':
                 return BTFolderAnswerWhole;
             case 'n':
@@ -323,6 +327,8 @@ static BTUnexpectedFileAnswer answerToInstallAnyway(BTTask *task)
         switch (line[0]) {
             case 'y':
             case 'Y':
+            case 'j':
+            case 'J':
             case '\n':
                 return BTPartsInstall;
             case 's':

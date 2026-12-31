@@ -214,7 +214,7 @@ static NSArray *NodesOfEntries(NSArray *entries)
         if ([entry[MenuItemsFolderKey] boolValue]) {
             node = [MBMenuNode submenuWithTitle:entry[MenuItemsTitleKey]
                                            role:MBMenuRoleSubmenu
-                                       children:@[ Note(@"Reading...") ]
+                                       children:@[ Note(NSLocalizedString(@"Reading...", @"Menu item while a menu is read")) ]
                                           token:@{@"open": path, @"folder": path}];
         } else {
             node = [MBMenuNode itemWithTitle:entry[MenuItemsTitleKey] token:@{@"open": path}];
@@ -242,7 +242,7 @@ BOOL MBSystemMenuIsPlainFolder(NSString *path)
 
 NSArray *MBSystemMenuFolderItems(NSString *folder)
 {
-    return OrNone(NodesOfEntries(MenuItemsFolderScan(folder, 0)), @"No Items");
+    return OrNone(NodesOfEntries(MenuItemsFolderScan(folder, 0)), NSLocalizedString(@"No Items", @"Menu item when a folder of the menu has no items"));
 }
 
 static NSArray *ApplicationRoots(void)
@@ -288,8 +288,8 @@ MBMenuNode *MBSystemMenuCurrentWithFolder(NSString *folder)
             [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSLocalDomainMask, YES) lastObject] ?: @"",
             [NSSearchPathForDirectoriesInDomains(NSLibraryDirectory, NSSystemDomainMask, YES) lastObject] ?: @""
         ];
-        apps = OrNone(MBSystemMenuApplicationItems(roots), @"No applications found");
-        panes = OrNone(MBSystemMenuPreferencePaneItems(libraries), @"No preference panes found");
+        apps = OrNone(MBSystemMenuApplicationItems(roots), NSLocalizedString(@"No applications found", @"Menu item when no program was found"));
+        panes = OrNone(MBSystemMenuPreferencePaneItems(libraries), NSLocalizedString(@"No preference panes found", @"Menu item when no preference pane was found"));
         appsSignature = appsNow;
         menu = nil;
     }
@@ -308,9 +308,9 @@ MBMenuNode *MBSystemMenuCurrentWithFolder(NSString *folder)
         return menu;
     }
     NSMutableArray *items = [NSMutableArray arrayWithArray:@[
-        Command(@"Search...", @"search", @" ", NSCommandKeyMask),
+        Command(NSLocalizedString(@"Search...", @"System menu item that opens the menu search"), @"search", @" ", NSCommandKeyMask),
         [MBMenuNode separator],
-        Command(@"About This Computer", @"about", nil, 0),
+        Command(NSLocalizedString(@"About This Computer", @"System menu item and window title"), @"about", nil, 0),
         [MBMenuNode separator],
         [MBMenuNode submenuWithTitle:L(@"Applications") role:MBMenuRoleSubmenu children:apps
                                token:nil],
@@ -324,17 +324,17 @@ MBMenuNode *MBSystemMenuCurrentWithFolder(NSString *folder)
         [items addObject:[MBMenuNode separator]];
     }
     [items addObjectsFromArray:@[
-        Command(@"Force Quit...", @"forceQuit", @"\033", NSCommandKeyMask | NSShiftKeyMask),
+        Command(NSLocalizedString(@"Force Quit...", @"System menu item that opens the Force Quit panel"), @"forceQuit", @"\033", NSCommandKeyMask | NSShiftKeyMask),
         [MBMenuNode separator]
     ]];
     /* Sleep only where it works (Q406). */
     if ([[MBSystemCommands shared] canSleep]) {
-        [items addObject:Command(@"Sleep", @"sleep", nil, 0)];
+        [items addObject:Command(NSLocalizedString(@"Sleep", @"System menu item that puts the computer to sleep"), @"sleep", nil, 0)];
     }
     [items addObjectsFromArray:@[
-        Command(@"Restart...", @"restart", nil, 0),
-        Command(@"Shut Down...", @"shutDown", nil, 0),
-        Command(@"Log Out...", @"logOut", nil, 0)
+        Command(NSLocalizedString(@"Restart...", @"System menu item that restarts the computer"), @"restart", nil, 0),
+        Command(NSLocalizedString(@"Shut Down...", @"System menu item that shuts the computer down"), @"shutDown", nil, 0),
+        Command(NSLocalizedString(@"Log Out...", @"System menu item that logs the user out"), @"logOut", nil, 0)
     ]];
     menu = [MBMenuNode submenuWithTitle:MBSystemMenuTitle role:MBMenuRoleSystemMenu
                                children:items token:nil];

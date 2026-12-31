@@ -1307,8 +1307,10 @@
   if (n == 0)
     [_searchStatus setStringValue:NSLocalizedString(@"No matches", nil)];
   else
-    [_searchStatus setStringValue:[NSString stringWithFormat:NSLocalizedString(@"%lu match%@", nil),
-                                    (unsigned long)n, n == 1 ? @"" : @"es"]];
+    [_searchStatus setStringValue:[NSString stringWithFormat:
+                                    (n == 1 ? NSLocalizedString(@"%lu match", nil)
+                                            : NSLocalizedString(@"%lu matches", nil)),
+                                    (unsigned long)n]];
 }
 
 - (void)searchJump:(id)sender
@@ -1639,8 +1641,10 @@
 - (void)updateAnnoStatus
 {
   NSUInteger n = [_annotations count];
-  [_annoStatus setStringValue:[NSString stringWithFormat:NSLocalizedString(@"%lu annotation%@", nil),
-                                                        (unsigned long)n, n == 1 ? @"" : @"s"]];
+  [_annoStatus setStringValue:[NSString stringWithFormat:
+                                (n == 1 ? NSLocalizedString(@"%lu annotation", nil)
+                                        : NSLocalizedString(@"%lu annotations", nil)),
+                                (unsigned long)n]];
 }
 
 - (void)annoJump:(id)sender
