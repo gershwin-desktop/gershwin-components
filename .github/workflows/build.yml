@@ -31,7 +31,12 @@ env:
   # against the dev stack as well.
   BRANCH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev' || github.base_ref == 'dev' || github.ref_name == 'dev-polish' || github.head_ref == 'dev-polish') && 'dev' || '' }}
 
-  # gershwin-filer is NOT skipped: it provides the FSNode framework
+  # Compiler results are kept across runs with ccache.  "content" because a
+  # freshly installed compiler has a new date every run but is the same one.
+  CCACHE_COMPILERCHECK: content
+  CCACHE_MAXSIZE: 2G
+
+  # gershwin-filer is NOT skipped: it provides the GWCore framework
   # AppImageUpdate shows file icons with.
   # gershwin-systempreferences is NOT skipped: it provides the PreferencePanes
   # framework that several component prefPanes (Display, Network, Sound, ...)
@@ -64,23 +69,40 @@ jobs:
         with:
           path: gershwin-components
 
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: gershwin-ccache
+          key: ccache-freebsd-${{ github.run_id }}
+          restore-keys: ccache-freebsd-
+
       - name: Build components inside FreeBSD VM
         uses: vmactions/freebsd-vm@v1
         with:
           release: "14.4"
           usesh: true
           sync: rsync
-          copyback: false
-          cpu: 2
+          # The compiler cache has to come back to the runner to be saved.
+          copyback: true
+          cpu: 4
           mem: 4096
           prepare: |
             pkg update
-            pkg install -y git curl
+            pkg install -y git curl ccache
           run: |
             set -e
             BASE="$(pwd)"
             # Empty unless this is a dev run; see the BRANCH comment at the top.
             BRANCH="${{ env.BRANCH }}"
+            # The compiler is called by name, so ccache stands in for it.
+            mkdir -p /tmp/ccache-bin "$BASE/gershwin-ccache"
+            for c in cc c++ clang clang++ gcc g++; do
+              ln -sf "$(command -v ccache)" "/tmp/ccache-bin/$c"
+            done
+            export PATH="/tmp/ccache-bin:$PATH"
+            export CCACHE_DIR="$BASE/gershwin-ccache"
+            export CCACHE_COMPILERCHECK="${{ env.CCACHE_COMPILERCHECK }}"
+            export CCACHE_MAXSIZE="${{ env.CCACHE_MAXSIZE }}"
             git clone --depth 1 ${BRANCH:+--branch "$BRANCH"} https://github.com/gershwin-desktop/gershwin-developer.git
             cd "$BASE/gershwin-developer"
             ./Library/Scripts/bootstrap.sh
@@ -98,6 +120,16 @@ jobs:
             # with the fonts Gershwin installs in /System/Library/Fonts.
             pkg install -y xorg-vfbserver poppler-utils
             UNIT_REQUIRE_X=1 sh "$BASE/gershwin-components/Tests/run-unit.sh"
+            ccache --show-stats
+            # Not copied back to the runner.
+            rm -rf "$BASE/gershwin-developer"
+
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: gershwin-ccache
+          key: ccache-freebsd-${{ github.run_id }}
 
   build-archlinux-x86_64:
     name: Arch x86_64
@@ -109,7 +141,7 @@ jobs:
       - name: Install git
         run: |
           pacman -Syu --noconfirm
-          pacman -S --noconfirm base-devel git
+          pacman -S --noconfirm base-devel git ccache
 
       - uses: actions/checkout@v4
         with:
@@ -119,6 +151,23 @@ jobs:
         # $BRANCH comes from the workflow env above: "dev" on a dev run, empty
         # otherwise, in which case this is the plain default-branch clone.
         run: git clone --depth 1 ${BRANCH:+--branch "$BRANCH"} https://github.com/gershwin-desktop/gershwin-developer.git
+
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-archlinux-${{ github.run_id }}
+          restore-keys: ccache-archlinux-
+
+      - name: Put ccache in front of the compilers
+        # They are called by name, so ccache stands in for them.
+        run: |
+          mkdir -p "$RUNNER_TEMP/ccache-bin"
+          for c in cc c++ clang clang++ gcc g++; do
+            ln -sf "$(command -v ccache)" "$RUNNER_TEMP/ccache-bin/$c"
+          done
+          echo "$RUNNER_TEMP/ccache-bin" >> "$GITHUB_PATH"
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
 
       - name: Bootstrap
         working-directory: gershwin-developer
@@ -141,7 +190,7 @@ jobs:
         working-directory: gershwin-developer
         run: make systempreferences
 
-      - name: Build filer (provides the FSNode framework)
+      - name: Build filer (provides the GWCore framework)
         working-directory: gershwin-developer
         run: make filer
 
@@ -204,6 +253,17 @@ jobs:
           path: unit-logs
           if-no-files-found: ignore
 
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats
+
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-archlinux-${{ github.run_id }}
+
   build-debian-x86_64:
     name: Debian x86_64
     runs-on: ubuntu-latest
@@ -214,7 +274,7 @@ jobs:
       - name: Install git
         run: |
           apt-get update
-          apt-get -y install git
+          apt-get -y install git ccache
 
       - uses: actions/checkout@v4
         with:
@@ -224,6 +284,23 @@ jobs:
         # $BRANCH comes from the workflow env above: "dev" on a dev run, empty
         # otherwise, in which case this is the plain default-branch clone.
         run: git clone --depth 1 ${BRANCH:+--branch "$BRANCH"} https://github.com/gershwin-desktop/gershwin-developer.git
+
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .ccache
+          key: ccache-debian-${{ github.run_id }}
+          restore-keys: ccache-debian-
+
+      - name: Put ccache in front of the compilers
+        # They are called by name, so ccache stands in for them.
+        run: |
+          mkdir -p "$RUNNER_TEMP/ccache-bin"
+          for c in cc c++ clang clang++ gcc g++; do
+            ln -sf "$(command -v ccache)" "$RUNNER_TEMP/ccache-bin/$c"
+          done
+          echo "$RUNNER_TEMP/ccache-bin" >> "$GITHUB_PATH"
+          echo "CCACHE_DIR=$GITHUB_WORKSPACE/.ccache" >> "$GITHUB_ENV"
 
       - name: Bootstrap
         working-directory: gershwin-developer
@@ -246,7 +323,7 @@ jobs:
         working-directory: gershwin-developer
         run: make systempreferences
 
-      - name: Build filer (provides the FSNode framework)
+      - name: Build filer (provides the GWCore framework)
         working-directory: gershwin-developer
         run: make filer
 
@@ -295,6 +372,17 @@ jobs:
           path: unit-logs
           if-no-files-found: ignore
 
+      - name: Compiler cache statistics
+        if: always()
+        run: ccache --show-stats
+
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: .ccache
+          key: ccache-debian-${{ github.run_id }}
+
   build-openbsd-78-amd64:
     name: OpenBSD x86_64
     runs-on: ubuntu-latest
@@ -304,14 +392,22 @@ jobs:
         with:
           path: gershwin-components
 
+      - name: Restore compiler cache
+        uses: actions/cache/restore@v4
+        with:
+          path: gershwin-ccache
+          key: ccache-openbsd-${{ github.run_id }}
+          restore-keys: ccache-openbsd-
+
       - name: Build components inside OpenBSD VM
         uses: vmactions/openbsd-vm@v1
         with:
           release: "7.8"
           usesh: true
           sync: rsync
-          copyback: false
-          cpu: 2
+          # The compiler cache has to come back to the runner to be saved.
+          copyback: true
+          cpu: 4
           mem: 4096
           prepare: |
             # pkg_add searches each PKG_PATH location in order. Using several
@@ -320,7 +416,7 @@ jobs:
             # "make corelibs" with "gmake: not found").
             export PKG_PATH="https://ftp.openbsd.org/pub/OpenBSD/%v/packages/%a/:https://mirrors.gigenet.com/pub/OpenBSD/%v/packages/%a/:https://cdn.openbsd.org/pub/OpenBSD/%v/packages/%a/"
             for i in 1 2 3 4 5; do
-              pkg_add -I git && exit 0
+              pkg_add -I git ccache && exit 0
               echo "pkg_add git failed (attempt $i), retrying..."
               sleep 15
             done
@@ -331,6 +427,15 @@ jobs:
             export PKG_PATH="https://ftp.openbsd.org/pub/OpenBSD/%v/packages/%a/:https://mirrors.gigenet.com/pub/OpenBSD/%v/packages/%a/:https://cdn.openbsd.org/pub/OpenBSD/%v/packages/%a/"
             # Empty unless this is a dev run; see the BRANCH comment at the top.
             BRANCH="${{ env.BRANCH }}"
+            # The compiler is called by name, so ccache stands in for it.
+            mkdir -p /tmp/ccache-bin "$BASE/gershwin-ccache"
+            for c in cc c++ clang clang++ gcc g++; do
+              ln -sf "$(command -v ccache)" "/tmp/ccache-bin/$c"
+            done
+            export PATH="/tmp/ccache-bin:$PATH"
+            export CCACHE_DIR="$BASE/gershwin-ccache"
+            export CCACHE_COMPILERCHECK="${{ env.CCACHE_COMPILERCHECK }}"
+            export CCACHE_MAXSIZE="${{ env.CCACHE_MAXSIZE }}"
             git clone --depth 1 ${BRANCH:+--branch "$BRANCH"} https://github.com/gershwin-desktop/gershwin-developer.git
             cd "$BASE/gershwin-developer"
             ./Library/Scripts/bootstrap.sh
@@ -358,3 +463,13 @@ jobs:
             # no X server and gnustep-tests reports no results, so the runner
             # needs work there first.  Run Tests/run-unit.sh once it does.
             echo "SKIP unit tests: Tests/run-unit.sh is not yet verified on OpenBSD"
+            ccache --show-stats
+            # Not copied back to the runner.
+            rm -rf "$BASE/gershwin-developer"
+
+      - name: Save compiler cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: gershwin-ccache
+          key: ccache-openbsd-${{ github.run_id }}
