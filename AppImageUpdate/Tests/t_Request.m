@@ -67,6 +67,13 @@ int main(void)
         error = nil;
         PASS(request(in(@"B.AppImage"), &error) == nil && [error code] == AUErrorNoUpdateInformation,
              "an AppImage without update information");
+        PASS(![[error localizedRecoverySuggestion] containsString:@"zsync"],
+             "which is explained without control files");
+        save(in(@"Broken.AppImage"), @"junk");
+        error = nil;
+        PASS(request(in(@"Broken.AppImage"), &error) == nil && [error code] == AUErrorNotUpdatable
+                 && ![[error localizedRecoverySuggestion] containsString:@"zsync"],
+             "nor for a damaged AppImage");
         error = nil;
         PASS(request(in(@"gone"), &error) == nil && [error code] == AUErrorNotFound, "missing file");
         save(in(@"A.AppImage.zs-old"), @"x");

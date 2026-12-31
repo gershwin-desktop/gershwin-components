@@ -26,9 +26,8 @@ static const NSUInteger AUMaximumHeaderLength = 64 * 1024;
 static NSError *badFile(void)
 {
     return AUMakeError(AUErrorBadControlFile,
-                       NSLocalizedString(@"The update description is damaged.", @""),
-                       NSLocalizedString(@"The .zsync file does not say what it describes. "
-                                         @"Ask the publisher of the application for a new one.", @""));
+                       NSLocalizedString(@"The details of the update are damaged.", @""),
+                       NSLocalizedString(@"Contact the publisher of the application.", @""));
 }
 
 + (instancetype)headerWithData:(NSData *)data error:(NSError **)error

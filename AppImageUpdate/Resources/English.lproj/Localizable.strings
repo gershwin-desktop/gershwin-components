@@ -32,8 +32,9 @@
 "\U201C%@\U201D cannot be updated." = "\U201C%@\U201D cannot be updated.";
 "It is a copy an earlier update left behind. Choose the application itself." = "It is a copy an earlier update left behind. Choose the application itself.";
 "Choose an AppImage, an ISO image or a .zsync file." = "Choose an AppImage, an ISO image or a .zsync file.";
-"It does not say where new versions are. Download the new version from its publisher, or put its .zsync file next to it." = "It does not say where new versions are. Download the new version from its publisher, or put its .zsync file next to it.";
-"It is not an AppImage or an ISO image with update information, and there is no .zsync file for it in the same folder." = "It is not an AppImage or an ISO image with update information, and there is no .zsync file for it in the same folder.";
+"It doesn\U2019t specify where to download updates from. Download the latest version from its publisher." = "It doesn\U2019t specify where to download updates from. Download the latest version from its publisher.";
+"It is damaged or incomplete. Download it again from its publisher." = "It is damaged or incomplete. Download it again from its publisher.";
+"It is not an AppImage or ISO image that specifies where to download updates from, and there is no .zsync file for it in the same folder." = "It is not an AppImage or ISO image that specifies where to download updates from, and there is no .zsync file for it in the same folder.";
 "The signature could not be checked." = "The signature could not be checked.";
 "This application is signed, but the program gpg is not installed. Install gpg and try again." = "This application is signed, but the program gpg is not installed. Install gpg and try again.";
 "No temporary folder could be made." = "No temporary folder could be made.";
@@ -63,9 +64,9 @@
 "No update was found." = "No update was found.";
 "The publisher's page has no matching download. Look for a new version there." = "The publisher's page has no matching download. Look for a new version there.";
 "Checking for updates..." = "Checking for updates...";
-"The .zsync file could not be read." = "The .zsync file could not be read.";
+"The details of the update could not be read." = "The details of the update could not be read.";
 "Check its permissions." = "Check its permissions.";
-"The .zsync file does not say where to download from." = "The .zsync file does not say where to download from.";
+"The publisher doesn\U2019t specify where to download the update from." = "The publisher doesn\U2019t specify where to download the update from.";
 "It only names a file next to itself on the publisher's server. Download the new version from there." = "It only names a file next to itself on the publisher's server. Download the new version from there.";
 "You cannot change the folder \U201C%@\U201D." = "You cannot change the folder \U201C%@\U201D.";
 "Move the application to a folder of your own, such as Applications in your home folder, and try again." = "Move the application to a folder of your own, such as Applications in your home folder, and try again.";
@@ -82,8 +83,8 @@
 "Checking the signature..." = "Checking the signature...";
 "The new version has a bad signature." = "The new version has a bad signature.";
 "The download may have been tampered with. It was removed and your current version was kept." = "The download may have been tampered with. It was removed and your current version was kept.";
-"The update description is damaged." = "The update description is damaged.";
-"The .zsync file does not say what it describes. Ask the publisher of the application for a new one." = "The .zsync file does not say what it describes. Ask the publisher of the application for a new one.";
+"The details of the update are damaged." = "The details of the update are damaged.";
+"Contact the publisher of the application." = "Contact the publisher of the application.";
 "Stop" = "Stop";
 "About %lu seconds" = "About %lu seconds";
 "About a minute" = "About a minute";

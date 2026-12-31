@@ -32,8 +32,9 @@
 "\U201C%@\U201D cannot be updated." = "\U201E%@\U201C kann nicht aktualisiert werden.";
 "It is a copy an earlier update left behind. Choose the application itself." = "Dies ist eine Kopie, die eine fr\U00FChere Aktualisierung hinterlassen hat. W\U00E4hlen Sie das Programm selbst.";
 "Choose an AppImage, an ISO image or a .zsync file." = "W\U00E4hlen Sie ein AppImage, ein ISO-Abbild oder eine .zsync-Datei.";
-"It does not say where new versions are. Download the new version from its publisher, or put its .zsync file next to it." = "Es gibt nicht an, wo neue Versionen liegen. Laden Sie die neue Version beim Herausgeber herunter oder legen Sie die zugeh\U00F6rige .zsync-Datei daneben.";
-"It is not an AppImage or an ISO image with update information, and there is no .zsync file for it in the same folder." = "Es ist kein AppImage und keine ISO-Datei mit Update-Informationen, und im selben Ordner gibt es keine passende .zsync-Datei.";
+"It doesn\U2019t specify where to download updates from. Download the latest version from its publisher." = "Es ist nicht angegeben, von wo Updates geladen werden k\U00F6nnen. Laden Sie die neueste Version beim Herausgeber herunter.";
+"It is damaged or incomplete. Download it again from its publisher." = "Die Datei ist besch\U00E4digt oder unvollst\U00E4ndig. Laden Sie sie erneut beim Herausgeber herunter.";
+"It is not an AppImage or ISO image that specifies where to download updates from, and there is no .zsync file for it in the same folder." = "Es ist kein AppImage und keine ISO-Datei mit Angabe, von wo Updates geladen werden k\U00F6nnen, und im selben Ordner gibt es keine passende .zsync-Datei.";
 "The signature could not be checked." = "Die Signatur konnte nicht gepr\U00FCft werden.";
 "This application is signed, but the program gpg is not installed. Install gpg and try again." = "Dieses Programm ist signiert, aber gpg ist nicht installiert. Installieren Sie gpg und versuchen Sie es erneut.";
 "No temporary folder could be made." = "Es konnte kein tempor\U00E4rer Ordner erstellt werden.";
@@ -63,9 +64,9 @@
 "No update was found." = "Keine Aktualisierung gefunden.";
 "The publisher's page has no matching download. Look for a new version there." = "Auf der Seite des Herausgebers gibt es keinen passenden Download. Suchen Sie dort nach einer neuen Version.";
 "Checking for updates..." = "Nach Aktualisierungen wird gesucht...";
-"The .zsync file could not be read." = "Die .zsync-Datei konnte nicht gelesen werden.";
+"The details of the update could not be read." = "Die Angaben zum Update konnten nicht gelesen werden.";
 "Check its permissions." = "Pr\U00FCfen Sie die Zugriffsrechte.";
-"The .zsync file does not say where to download from." = "Die .zsync-Datei nennt keine Downloadadresse.";
+"The publisher doesn\U2019t specify where to download the update from." = "Der Herausgeber gibt nicht an, von wo das Update geladen werden kann.";
 "It only names a file next to itself on the publisher's server. Download the new version from there." = "Sie nennt nur eine Datei neben sich auf dem Server des Herausgebers. Laden Sie die neue Version dort herunter.";
 "You cannot change the folder \U201C%@\U201D." = "Sie d\U00FCrfen den Ordner \U201E%@\U201C nicht \U00E4ndern.";
 "Move the application to a folder of your own, such as Applications in your home folder, and try again." = "Verschieben Sie das Programm in einen eigenen Ordner, zum Beispiel Programme in Ihrem pers\U00F6nlichen Ordner, und versuchen Sie es erneut.";
@@ -82,8 +83,8 @@
 "Checking the signature..." = "Signatur wird gepr\U00FCft...";
 "The new version has a bad signature." = "Die neue Version hat eine ung\U00FCltige Signatur.";
 "The download may have been tampered with. It was removed and your current version was kept." = "Der Download wurde m\U00F6glicherweise manipuliert. Er wurde entfernt und Ihre bisherige Version behalten.";
-"The update description is damaged." = "Die Beschreibung der Aktualisierung ist besch\U00E4digt.";
-"The .zsync file does not say what it describes. Ask the publisher of the application for a new one." = "Die .zsync-Datei gibt nicht an, was sie beschreibt. Fordern Sie beim Herausgeber eine neue an.";
+"The details of the update are damaged." = "Die Angaben zum Update sind besch\U00E4digt.";
+"Contact the publisher of the application." = "Wenden Sie sich an den Herausgeber der Anwendung.";
 "Stop" = "Stoppen";
 "About %lu seconds" = "Etwa %lu Sekunden";
 "About a minute" = "Etwa eine Minute";

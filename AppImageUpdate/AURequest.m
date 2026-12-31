@@ -135,14 +135,19 @@ static AUZsyncHeader *headerOfFile(NSString *path)
     if (image != nil) {
         fail(error, AUErrorNoUpdateInformation,
              [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
-             NSLocalizedString(@"It does not say where new versions are. Download the new "
-                               @"version from its publisher, or put its .zsync file next "
-                               @"to it.", @""));
+             NSLocalizedString(@"It doesn’t specify where to download updates from. Download the "
+                               @"latest version from its publisher.", @""));
+    } else if ([extension isEqualToString:@"appimage"]) {
+        fail(error, AUErrorNotUpdatable,
+             [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
+             NSLocalizedString(@"It is damaged or incomplete. Download it again from its "
+                               @"publisher.", @""));
     } else {
         fail(error, AUErrorNotUpdatable,
              [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
-             NSLocalizedString(@"It is not an AppImage or an ISO image with update information, "
-                               @"and there is no .zsync file for it in the same folder.", @""));
+             NSLocalizedString(@"It is not an AppImage or ISO image that specifies where to "
+                               @"download updates from, and there is no .zsync file for it in the "
+                               @"same folder.", @""));
     }
     return nil;
 }

@@ -100,7 +100,7 @@
         if (control == nil) {
             return [self failWith:AUMakeError(
                 AUErrorNotFound,
-                NSLocalizedString(@"The .zsync file could not be read.", @""),
+                NSLocalizedString(@"The details of the update could not be read.", @""),
                 NSLocalizedString(@"Check its permissions.", @""))];
         }
     } else {
@@ -131,7 +131,8 @@
     if (url == nil || (![url hasPrefix:@"http://"] && ![url hasPrefix:@"https://"])) {
         return [self failWith:AUMakeError(
             AUErrorBadControlFile,
-            NSLocalizedString(@"The .zsync file does not say where to download from.", @""),
+            NSLocalizedString(@"The publisher doesn’t specify where to download the update "
+                              @"from.", @""),
             NSLocalizedString(@"It only names a file next to itself on the publisher's server. "
                               @"Download the new version from there.", @""))];
     }
