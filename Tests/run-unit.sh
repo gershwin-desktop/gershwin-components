@@ -15,8 +15,11 @@
 #
 # Environment:
 #   UNIT_KEEP      directory for the logs (default: a fresh temp dir)
+#   UNIT_WORKERS   suites run at the same time (default: one per processor,
+#                  at most 4); 1 runs them one after another
 #   UNIT_DISPLAY   display number for the private X server, 200 or higher
-#                  (default: the first free one from 200 up)
+#                  (default: the first free one from 200 up); further
+#                  workers take the numbers after it
 #   UNIT_JOBS      parallel make jobs per suite (default 1: tools of one suite share object directories, which parallel builds race to create)
 #   UNIT_REQUIRE_X 1 = a missing X server is a failure; otherwise the tools
 #                  that need one are reported as skipped
@@ -24,8 +27,9 @@
 # The tools that open windows or look up fonts get a private X server: Xvfb
 # when it is installed, else the dummy Xorg of Display/Tests/live-multihead.sh.
 # It never uses an inherited DISPLAY and never touches a display below 200;
-# the server it starts is stopped on exit, nothing else is killed.  The tools
-# run with a private HOME and GNUSTEP_HOME so no setting lands in a real home
+# the servers it starts are stopped on exit, nothing else is killed.  Each
+# worker has its own X server and home, so suites do not see each other.  The
+# tools run with a private HOME and GNUSTEP_HOME so no setting lands in a real home
 # directory, and with the fonts and font configuration of a Gershwin session.
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -151,6 +155,7 @@ missing_program() {
   done
 }
 
+worker=0
 passes=0
 fails=0
 skips=0
@@ -181,15 +186,7 @@ fi
 
 work=$(mktemp -d "${TMPDIR:-/tmp}/unit.XXXXXX") || exit 1
 logs=${UNIT_KEEP:-$work/logs}
-mkdir -p "$logs" "$work/home"
-HOME=$work/home
-export HOME
-
-# GNUstep takes the home directory from the password database, not from
-# HOME, so without GNUSTEP_HOME the tools would write the defaults of the
-# user running the tests.
-GNUSTEP_HOME=$work/home
-export GNUSTEP_HOME
+mkdir -p "$logs"
 
 # The fonts of a Gershwin session: Gershwin.sh points fontconfig at the
 # desktop's own configuration, which finds Inter and the other fonts in
@@ -214,12 +211,18 @@ stop_x() {
   xnum=""
 }
 
+pids=""
 cleanup() {
-  stop_x
   rm -rf "$work"
 }
+# Background workers ignore SIGINT, so an interrupted run has to stop them.
+interrupted() {
+  [ -n "$pids" ] && kill $pids 2>/dev/null
+  wait
+  exit 130
+}
 trap cleanup EXIT
-trap 'exit 130' INT TERM
+trap interrupted INT TERM
 
 display_in_use() {
   [ -e "/tmp/.X11-unix/X$1" ] || [ -e "/tmp/.X$1-lock" ] && return 0
@@ -228,10 +231,12 @@ display_in_use() {
 
 pick_display() {
   if [ -n "${UNIT_DISPLAY:-}" ]; then
-    echo "$UNIT_DISPLAY"; return
+    echo $((UNIT_DISPLAY + worker)); return
   fi
-  n=200
-  while [ $n -lt 400 ]; do
+  # A range per worker, so two of them never start on the same number.
+  n=$((200 + worker * 40))
+  last=$((n + 40))
+  while [ $n -lt $last ]; do
     display_in_use "$n" || { echo "$n"; return; }
     n=$((n + 1))
   done
@@ -249,7 +254,7 @@ need_x() {
   if command -v Xvfb >/dev/null 2>&1; then
     # Without -noreset it starts anew when a tool ends, and throws out the
     # next one when that connects meanwhile.
-    Xvfb ":$n" -screen 0 1280x800x24 -nolisten tcp -noreset > "$logs/xvfb.log" 2>&1 &
+    Xvfb ":$n" -screen 0 1280x800x24 -nolisten tcp -noreset > "$logs/xvfb$worker.log" 2>&1 &
     xpid=$!
     i=0
     while [ $i -lt 50 ] && ! display_in_use "$n"; do sleep 0.2; i=$((i + 1)); done
@@ -258,7 +263,7 @@ need_x() {
     fi
     kill "$xpid" 2>/dev/null; xpid=""
   fi
-  if sh "$harness" start "$n" "$work/xorg" > "$logs/xorg-start.log" 2>&1; then
+  if sh "$harness" start "$n" "$work/xorg$worker" > "$logs/xorg-start$worker.log" 2>&1; then
     xnum=$n; return 0
   fi
   x_failed=1
@@ -404,19 +409,72 @@ run_suite() {
   [ $found = 1 ] || bad "$dir (built no t_* tool)"
 }
 
+# Takes suites off the list until none is left.  A directory made for a
+# suite claims it, which no two workers can both do.
+run_worker() {
+  worker=$1
+  passes=0; fails=0; skips=0; failed=""; xpid=""; xnum=""; x_failed=""
+  HOME=$work/home$worker
+  # GNUstep takes the home directory from the password database, not from
+  # HOME, so without GNUSTEP_HOME the tools would write the defaults of the
+  # user running the tests.
+  GNUSTEP_HOME=$HOME
+  export HOME GNUSTEP_HOME
+  mkdir -p "$HOME"
+  trap stop_x EXIT
+  trap 'exit 130' TERM
+  # Not "i": the functions called below share the shell's variables.
+  suite_no=0
+  while read -r d g <&3; do
+    suite_no=$((suite_no + 1))
+    mkdir "$work/claim$suite_no" 2>/dev/null || continue
+    # Printed whole when done, so the suites' output does not interleave.
+    run_suite "$d" "${g:-}" > "$work/out$suite_no" 2>&1
+    cat "$work/out$suite_no"
+  done 3< "$work/suites"
+  echo "$passes $fails $skips" > "$work/counts$worker"
+  printf '%s' "$failed" > "$work/failed$worker"
+}
+
 if [ $# -gt 0 ]; then
   for d in "$@"; do
     g=$(echo "$SUITES" | awk -v d="$d" '$1 == d { $1 = ""; print }')
-    run_suite "$d" "$g"
-  done
-else
-  echo "$SUITES" | while read -r d g; do
-    [ -n "$d" ] && echo "$d ${g:-}"
+    echo "$d $g"
   done > "$work/suites"
-  while read -r d g; do
-    run_suite "$d" "${g:-}"
-  done < "$work/suites"
+else
+  echo "$SUITES" | awk 'NF' > "$work/suites"
 fi
+
+workers=${UNIT_WORKERS:-}
+if [ -z "$workers" ]; then
+  workers=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 1)
+  [ "$workers" -gt 4 ] && workers=4
+fi
+
+k=0
+while [ $k -lt "$workers" ]; do
+  run_worker $k &
+  pids="$pids $!"
+  k=$((k + 1))
+done
+for pid in $pids; do
+  wait "$pid"
+done
+pids=""
+
+passes=0; fails=0; skips=0; failed=""
+k=0
+while [ $k -lt "$workers" ]; do
+  # A worker that died left no counts; its suites did not all run.
+  if read -r p f sk < "$work/counts$k" 2>/dev/null; then
+    passes=$((passes + p)); fails=$((fails + f)); skips=$((skips + sk))
+    failed="$failed$(cat "$work/failed$k")"
+  else
+    fails=$((fails + 1)); failed="$failed
+  worker $k ended early"
+  fi
+  k=$((k + 1))
+done
 
 echo
 echo "== unit tests: $passes passed, $fails failed, $skips skipped"
