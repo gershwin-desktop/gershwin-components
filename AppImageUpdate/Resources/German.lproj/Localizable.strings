@@ -32,7 +32,7 @@
 "\U201C%@\U201D cannot be updated." = "\U201E%@\U201C kann nicht aktualisiert werden.";
 "It is a copy an earlier update left behind. Choose the application itself." = "Dies ist eine Kopie, die eine fr\U00FChere Aktualisierung hinterlassen hat. W\U00E4hlen Sie das Programm selbst.";
 "Choose an AppImage, an ISO image or a .zsync file." = "W\U00E4hlen Sie ein AppImage, ein ISO-Abbild oder eine .zsync-Datei.";
-"It doesn\U2019t specify where to download updates from. Download the latest version from its publisher." = "Es ist nicht angegeben, von wo Updates geladen werden k\U00F6nnen. Laden Sie die neueste Version beim Herausgeber herunter.";
+"It contains no information about where to download updates from. Download the latest version from its publisher." = "Es enth\U00E4lt keine Information dar\U00FCber, von wo Updates geladen werden k\U00F6nnen. Laden Sie die neueste Version beim Herausgeber herunter.";
 "It is damaged or incomplete. Download it again from its publisher." = "Die Datei ist besch\U00E4digt oder unvollst\U00E4ndig. Laden Sie sie erneut beim Herausgeber herunter.";
 "It is not an AppImage or ISO image that specifies where to download updates from, and there is no .zsync file for it in the same folder." = "Es ist kein AppImage und keine ISO-Datei mit Angabe, von wo Updates geladen werden k\U00F6nnen, und im selben Ordner gibt es keine passende .zsync-Datei.";
 "The signature could not be checked." = "Die Signatur konnte nicht gepr\U00FCft werden.";

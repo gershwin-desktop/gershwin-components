@@ -135,8 +135,8 @@ static AUZsyncHeader *headerOfFile(NSString *path)
     if (image != nil) {
         fail(error, AUErrorNoUpdateInformation,
              [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
-             NSLocalizedString(@"It doesn’t specify where to download updates from. Download the "
-                               @"latest version from its publisher.", @""));
+             NSLocalizedString(@"It contains no information about where to download updates "
+                               @"from. Download the latest version from its publisher.", @""));
     } else if ([extension isEqualToString:@"appimage"]) {
         fail(error, AUErrorNotUpdatable,
              [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
