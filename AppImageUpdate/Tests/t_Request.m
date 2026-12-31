@@ -1,0 +1,81 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import <Foundation/Foundation.h>
+#import "Testing.h"
+#import "AUError.h"
+#import "AURequest.h"
+#import "TestELF.h"
+
+#define ZSYNC(name) [NSString stringWithFormat:@"zsync: 0.6.2\nFilename: %@\nLength: 4\n" \
+    @"URL: http://x/%@\nSHA-1: 0000000000000000000000000000000000000000\n\n", name, name]
+
+static void save(NSString *path, id content)
+{
+    NSData *data = [content isKindOfClass:[NSData class]]
+        ? content : [content dataUsingEncoding:NSUTF8StringEncoding];
+    [data writeToFile:path atomically:NO];
+}
+
+static AURequest *request(NSString *path, NSError **error)
+{
+    return [AURequest requestForPath:path error:error];
+}
+
+int main(void)
+{
+    @autoreleasepool {
+        START_SET("what a chosen file means")
+        NSString *d = TestFolder();
+        NSString *(^in)(NSString *) = ^(NSString *n) { return [d stringByAppendingPathComponent:n]; };
+        NSError *error = nil;
+
+        save(in(@"A.AppImage"), TestAppImage(@[ @[ @".upd_info", TestText(@"zsync|http://x/a", 64) ] ],
+                                              [NSData data]));
+        AURequest *r = request(in(@"A.AppImage"), &error);
+        PASS_EQUAL([r updateInformation], @"zsync|http://x/a", "AppImage with update information");
+        PASS_EQUAL([r seedPath], in(@"A.AppImage"), "its data is reused");
+        PASS([r zsyncPath] == nil, "the embedded information wins");
+        PASS_EQUAL([r displayName], @"A", "shown without extension");
+
+        save(in(@"data.img"), @"data");
+        save(in(@"data.img.zsync"), ZSYNC(@"data.img"));
+        r = request(in(@"data.img"), &error);
+        PASS_EQUAL([r zsyncPath], in(@"data.img.zsync"), "file with a .zsync beside it");
+
+        save(in(@"other.bin"), @"data");
+        save(in(@"control.zsync"), ZSYNC(@"other.bin"));
+        PASS_EQUAL([[request(in(@"other.bin"), &error) zsyncPath] lastPathComponent], @"control.zsync",
+                   "a .zsync that names the file");
+
+        r = request(in(@"data.img.zsync"), &error);
+        PASS_EQUAL([r seedPath], in(@"data.img"), "a .zsync file updates what it names");
+        save(in(@"new.zsync"), ZSYNC(@"not-here.AppImage"));
+        r = request(in(@"new.zsync"), &error);
+        PASS(r != nil && [r seedPath] == nil, "a .zsync for a file not there downloads it");
+
+        save(in(@"plain.txt"), @"text");
+        error = nil;
+        PASS(request(in(@"plain.txt"), &error) == nil && [error code] == AUErrorNotUpdatable,
+             "a file without any update source");
+        save(in(@"B.AppImage"), TestAppImage(@[], [NSData data]));
+        error = nil;
+        PASS(request(in(@"B.AppImage"), &error) == nil && [error code] == AUErrorNoUpdateInformation,
+             "an AppImage without update information");
+        error = nil;
+        PASS(request(in(@"gone"), &error) == nil && [error code] == AUErrorNotFound, "missing file");
+        save(in(@"A.AppImage.zs-old"), @"x");
+        PASS(request(in(@"A.AppImage.zs-old"), &error) == nil, "a backup is not updated");
+        PASS(request(d, &error) == nil, "a folder");
+        save(in(@"broken.zsync"), @"junk");
+        error = nil;
+        PASS(request(in(@"broken.zsync"), &error) == nil && [error code] == AUErrorBadControlFile,
+             "damaged .zsync");
+        [[NSFileManager defaultManager] removeItemAtPath:d error:NULL];
+        END_SET("what a chosen file means")
+    }
+    return 0;
+}

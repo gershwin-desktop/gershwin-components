@@ -43,6 +43,14 @@ to the SYSTEM domain unless noted.
   as the rule of Filer's `Platform/GWMonitors`), `StatusItems/` the status item bundles,
   `ToolkitModules/` the modules below, `Resources/Icons` the status item
   icons and `Tools/tiffpages` the helper that renders them.
+- `AppImageUpdate/` updates AppImages in place with zsync: AppImages,
+  `.zsync` files and files with one beside them are dropped on it; it uses
+  Build's progress window (`Libraries/CatalogTaskUI`) and the icons of the
+  FSNode framework (gershwin-filer). `ThirdParty/zsync2` is linked into the
+  helper `Helper/zsync2-update` (a process of its own: zsync2 calls `exit()`
+  and can only be canceled by killing it), which needs libcurl and OpenSSL;
+  `Helper/compat` stands in for cpr and libgcrypt. `Tests`: `gmake -C
+  ../Helper`, then `gmake` and run `./obj/t_*`, headless.
 - `Libraries/` holds shared backends (`SoundBackend`, `NetworkBackend`) that
   `Menu`, `Network`, `Sound`, `Whisper` link against.
 - `MediaRemote/` is how the menu bar and programs steer media players over

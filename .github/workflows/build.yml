@@ -31,12 +31,13 @@ env:
   # against the dev stack as well.
   BRANCH: ${{ (github.ref_name == 'dev' || github.head_ref == 'dev' || github.base_ref == 'dev' || github.ref_name == 'dev-polish' || github.head_ref == 'dev-polish') && 'dev' || '' }}
 
+  # gershwin-filer is NOT skipped: it provides the FSNode framework
+  # AppImageUpdate shows file icons with.
   # gershwin-systempreferences is NOT skipped: it provides the PreferencePanes
   # framework that several component prefPanes (Display, Network, Sound, ...)
   # build against, so it is cloned and built before components.
   SKIP_REPOS: >-
     gershwin-components
-    gershwin-filer
     gershwin-eau-theme
     gershwin-terminal
     gershwin-textedit
@@ -87,6 +88,7 @@ jobs:
             ln -sfn "$BASE/gershwin-components" Library/Sources/gershwin-components
             make corelibs
             make systempreferences
+            make filer
             make components
             # Multi-monitor checks on a private Xorg with the dummy driver
             # (16 RandR outputs); the script picks a free display from :200.
@@ -138,6 +140,10 @@ jobs:
       - name: Build systempreferences (provides the PreferencePanes framework)
         working-directory: gershwin-developer
         run: make systempreferences
+
+      - name: Build filer (provides the FSNode framework)
+        working-directory: gershwin-developer
+        run: make filer
 
       - name: Build components
         working-directory: gershwin-developer
@@ -240,6 +246,10 @@ jobs:
         working-directory: gershwin-developer
         run: make systempreferences
 
+      - name: Build filer (provides the FSNode framework)
+        working-directory: gershwin-developer
+        run: make filer
+
       - name: Build components
         working-directory: gershwin-developer
         run: make components
@@ -338,6 +348,7 @@ jobs:
             ln -sfn "$BASE/gershwin-components" Library/Sources/gershwin-components
             make corelibs
             make systempreferences
+            make filer
             make components
             # Multi-monitor tests are not run here: they need a private Xorg
             # with the dummy video driver, and it is not known to be installed

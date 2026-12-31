@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>ApplicationName</key>
+	<string>AppImageUpdate</string>
+	<key>ApplicationDescription</key>
+	<string>Updates AppImage applications to their newest version</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.gershwin-desktop.AppImageUpdate</string>
+	<key>CFBundleName</key>
+	<string>AppImageUpdate</string>
+	<key>CFBundleExecutable</key>
+	<string>AppImageUpdate</string>
+	<key>CFBundleVersion</key>
+	<string>1.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleIconFile</key>
+	<string>AppImageUpdate.png</string>
+	<key>NSTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>zsync update file</string>
+			<key>CFBundleTypeRole</key>
+			<string>Editor</string>
+			<key>NSUnixExtensions</key>
+			<array>
+				<string>zsync</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>AppImage or file with a .zsync file</string>
+			<key>CFBundleTypeRole</key>
+			<string>None</string>
+			<key>NSRole</key>
+			<string>None</string>
+			<key>NSUnixExtensions</key>
+			<array>
+				<string>*</string>
+			</array>
+		</dict>
+	</array>
+	<key>Authors</key>
+	<array>
+		<string>Simon Peter</string>
+	</array>
+	<key>URL</key>
+	<string>https://github.com/gershwin-desktop/gershwin-components</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright (c) 2026 Simon Peter</string>
+	<key>CopyrightDescription</key>
+	<string>Released under the BSD 2-Clause License. Contains zsync2 (Artistic License 2.0).</string>
+</dict>
+</plist>

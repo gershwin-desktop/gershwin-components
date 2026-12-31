@@ -1,0 +1,155 @@
+/*
+ * Copyright (c) 2026 Simon Peter
+ *
+ * SPDX-License-Identifier: BSD-2-Clause
+ */
+
+#import "AURequest.h"
+#import "AUAppImage.h"
+#import "AUError.h"
+#import "AUZsyncHeader.h"
+
+@implementation AURequest
+{
+    NSString *_path;
+    NSString *_targetPath;
+    NSString *_directory;
+    NSString *_seedPath;
+    NSString *_zsyncPath;
+    NSString *_updateInformation;
+}
+
+@synthesize path = _path;
+@synthesize targetPath = _targetPath;
+@synthesize directory = _directory;
+@synthesize seedPath = _seedPath;
+@synthesize zsyncPath = _zsyncPath;
+@synthesize updateInformation = _updateInformation;
+
+static NSError *fail(NSError **error, AUErrorCode code, NSString *title, NSString *explanation)
+{
+    NSError *made = AUMakeError(code, title, explanation);
+    if (error != NULL) {
+        *error = made;
+    }
+    return made;
+}
+
+static AUZsyncHeader *headerOfFile(NSString *path)
+{
+    NSData *data = [NSData dataWithContentsOfFile:path];
+    return data != nil ? [AUZsyncHeader headerWithData:data error:NULL] : nil;
+}
+
+/* The control file beside the file: name.zsync, or any that names it. */
++ (NSString *)zsyncFileFor:(NSString *)path
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    NSString *beside = [path stringByAppendingPathExtension:@"zsync"];
+    if ([fm fileExistsAtPath:beside]) {
+        return beside;
+    }
+    NSString *directory = [path stringByDeletingLastPathComponent];
+    NSString *name = [path lastPathComponent];
+    for (NSString *entry in [fm contentsOfDirectoryAtPath:directory error:NULL]) {
+        if ([[[entry pathExtension] lowercaseString] isEqualToString:@"zsync"]) {
+            NSString *other = [directory stringByAppendingPathComponent:entry];
+            if ([[headerOfFile(other) filename] isEqualToString:name]) {
+                return other;
+            }
+        }
+    }
+    return nil;
+}
+
++ (instancetype)requestForPath:(NSString *)path error:(NSError **)error
+{
+    NSString *name = [path lastPathComponent];
+    BOOL isFolder = NO;
+    if (![[NSFileManager defaultManager] fileExistsAtPath:path isDirectory:&isFolder]) {
+        fail(error, AUErrorNotFound,
+             [NSString stringWithFormat:NSLocalizedString(@"“%@” could not be found.", @""), name],
+             NSLocalizedString(@"It may have been moved or deleted.", @""));
+        return nil;
+    }
+    NSString *extension = [[path pathExtension] lowercaseString];
+    if ([extension isEqualToString:@"zs-old"] || [extension isEqualToString:@"part"]) {
+        fail(error, AUErrorNotUpdatable,
+             [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
+             NSLocalizedString(@"It is a copy an earlier update left behind. "
+                               @"Choose the application itself.", @""));
+        return nil;
+    }
+    if (isFolder) {
+        fail(error, AUErrorNotUpdatable,
+             [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
+             NSLocalizedString(@"Choose an AppImage or a .zsync file.", @""));
+        return nil;
+    }
+
+    AURequest *request = [[self alloc] init];
+    request->_path = [path copy];
+    request->_directory = [path stringByDeletingLastPathComponent];
+
+    if ([extension isEqualToString:@"zsync"]) {
+        NSData *data = [NSData dataWithContentsOfFile:path];
+        AUZsyncHeader *header = data != nil ? [AUZsyncHeader headerWithData:data error:error] : nil;
+        if (header == nil) {
+            return nil;
+        }
+        NSString *target = [request->_directory stringByAppendingPathComponent:[header filename]];
+        if ([[NSFileManager defaultManager] fileExistsAtPath:target]) {
+            request->_seedPath = target;
+        }
+        request->_targetPath = target;
+        request->_zsyncPath = [path copy];
+        /* A relative URL means nothing without knowing where the control
+           file came from; the AppImage may say. */
+        if (![[header URLString] containsString:@"://"]) {
+            AUAppImage *image = request->_seedPath != nil
+                ? [AUAppImage appImageAtPath:request->_seedPath] : nil;
+            if ([image updateInformation] != nil) {
+                request->_zsyncPath = nil;
+                request->_updateInformation = [image updateInformation];
+            }
+        }
+        return request;
+    }
+
+    AUAppImage *image = [AUAppImage appImageAtPath:path];
+    request->_seedPath = [path copy];
+    request->_targetPath = [path copy];
+    if ([image updateInformation] != nil) {
+        request->_updateInformation = [image updateInformation];
+        return request;
+    }
+    request->_zsyncPath = [self zsyncFileFor:path];
+    if (request->_zsyncPath != nil) {
+        return request;
+    }
+    if (image != nil) {
+        fail(error, AUErrorNoUpdateInformation,
+             [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
+             NSLocalizedString(@"It does not say where new versions are. Download the new "
+                               @"version from its publisher, or put its .zsync file next "
+                               @"to it.", @""));
+    } else {
+        fail(error, AUErrorNotUpdatable,
+             [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
+             NSLocalizedString(@"It is not an AppImage, and there is no .zsync file for it "
+                               @"in the same folder.", @""));
+    }
+    return nil;
+}
+
+- (NSString *)displayName
+{
+    NSString *file = [(_seedPath != nil ? _seedPath : _path) lastPathComponent];
+    NSString *extension = [[file pathExtension] lowercaseString];
+    if ([extension isEqualToString:@"appimage"] || [extension isEqualToString:@"zsync"]) {
+        return [file stringByDeletingPathExtension];
+    }
+    return file;
+}
+
+@end
