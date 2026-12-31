@@ -248,6 +248,8 @@ HTTP_FILE *http_fetch_ranges(struct range_fetch* rf)
 
     /* we still process the headers ourselves so we can get range information */
     curl_easy_setopt(file->handle.curl, CURLOPT_HEADER, 1L);
+    /* but not those of a proxy, whose "200 Connection established" is no answer of the server */
+    curl_easy_setopt(file->handle.curl, CURLOPT_SUPPRESS_CONNECT_HEADERS, 1L);
     curl_easy_setopt(file->handle.curl, CURLOPT_WRITEFUNCTION, write_callback);
     curl_multi_add_handle(rf->multi_handle, file->handle.curl);
     rf->file = file;
