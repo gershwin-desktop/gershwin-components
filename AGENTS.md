@@ -161,6 +161,16 @@ to the SYSTEM domain unless noted.
   It installs to `/System/Library/Frameworks`; `AppGarden`, `Build` and
   `PackageManager/OnDemand` link it system-wide (no embedding). `OnDemand` and
   `Placeholders` are built and installed only during `install`.
+- What Build installs keeps its program in `App.app/<platform>/App`, with
+  `Build/Resources/launcher.sh` as `App.app/App` (no patches in GNUstep:
+  the launcher sets `GNUSTEP_TARGET_DIR`), and its sources in
+  `Resources/Sources` with `GWBuild.plist` (`GWBundleSources`). When no
+  platform fits, the launcher runs `Build -buildBundle App.app`, which asks
+  and compiles from those sources. Options `BuildCopiesSources` (default
+  YES) and `BuildSourcesOnly` (no program until first opened); whoever needs
+  a runnable program passes `-BuildSourcesOnly NO`. `make clean` must never
+  run with a `GNUSTEP_BUILD_DIR` that does not exist: it removes `*.app`
+  where it stands.
 - A placeholder whose program is compiled from source has a `build`
   dictionary in its `Install.plist` with the keys of a catalog entry
   (`Name` = the placeholder's name, `GitURL`, `MakefilePath`, ...).

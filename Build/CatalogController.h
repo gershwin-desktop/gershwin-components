@@ -16,6 +16,8 @@
     NSTableView *_tableView;
     NSTextField *_searchField;
     NSButton *_buildButton;
+    NSButton *_copiesSourcesButton;
+    NSButton *_sourcesOnlyButton;
     NSArray *_entries;
     NSArray *_filteredEntries;
     BOOL _catalogRefreshStarted;

@@ -46,7 +46,9 @@
 
 - (NSArray *)buildArguments
 {
-  return @[ @"-buildPlist", _plist, @"-autoInstallLaunch" ];
+  return @[ @"-buildPlist", _plist, @"-autoInstallLaunch",
+            /* The program is wanted now, whatever the user chose in Build. */
+            @"-BuildSourcesOnly", @"NO" ];
 }
 
 @end

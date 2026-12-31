@@ -363,3 +363,25 @@
 "=== %@ installed ===\n" = "=== %@ \U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U307E\U3057\U305F ===\n";
 /* Status: broken installation of Build */
 "Error: platform-install.sh is missing" = "エラー: platform-install.sh がありません";
+/* Checkbox: sources only */
+"Only create the application, compile it when first opened" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U4F5C\U6210\U306E\U307F\U884C\U3044\U3001\U521D\U56DE\U8D77\U52D5\U6642\U306B\U30D3\U30EB\U30C9\U3059\U308B";
+/* Checkbox: copy sources */
+"Include the sources in the application" = "\U30BD\U30FC\U30B9\U3092\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306B\U542B\U3081\U308B";
+/* Status: copying sources failed */
+"The sources could not be copied: %@" = "\U30BD\U30FC\U30B9\U3092\U30B3\U30D4\U30FC\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F: %@";
+/* Status: not an application */
+"Only applications can be created without compiling." = "\U30D3\U30EB\U30C9\U305B\U305A\U306B\U4F5C\U6210\U3067\U304D\U308B\U306E\U306F\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U307F\U3067\U3059\U3002";
+/* Alert title: sources only */
+"%@ was installed." = "%@\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U307E\U3057\U305F\U3002";
+/* Alert: sources only */
+"It is compiled when you open it for the first time." = "\U521D\U3081\U3066\U958B\U304F\U3068\U304D\U306B\U30D3\U30EB\U30C9\U3055\U308C\U307E\U3059\U3002";
+/* Alert: no sources */
+"The application carries no sources." = "\U3053\U306E\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306B\U306F\U30BD\U30FC\U30B9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
+/* Alert: build running */
+"The application is already being built." = "\U3053\U306E\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306F\U3059\U3067\U306B\U30D3\U30EB\U30C9\U4E2D\U3067\U3059\U3002";
+/* Alert title: build missing program */
+"%@ must be built for this computer." = "%@\U306F\U3053\U306E\U30B3\U30F3\U30D4\U30E5\U30FC\U30BF\U7528\U306B\U30D3\U30EB\U30C9\U3059\U308B\U5FC5\U8981\U304C\U3042\U308A\U307E\U3059\U3002";
+/* Alert: build missing program */
+"It is compiled from the sources it carries. Only build applications you trust." = "\U542B\U307E\U308C\U3066\U3044\U308B\U30BD\U30FC\U30B9\U304B\U3089\U30D3\U30EB\U30C9\U3057\U307E\U3059\U3002\U4FE1\U983C\U3067\U304D\U308B\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3\U306E\U307F\U30D3\U30EB\U30C9\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
+/* Button: show the application */
+"Show" = "\U8868\U793A";

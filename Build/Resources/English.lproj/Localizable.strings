@@ -347,3 +347,25 @@
 "%@ does not say what to build." = "%@ does not say what to build.";
 /* Status: broken installation of Build */
 "Error: platform-install.sh is missing" = "Error: platform-install.sh is missing";
+/* Checkbox: sources only */
+"Only create the application, compile it when first opened" = "Only create the application, compile it when first opened";
+/* Checkbox: copy sources */
+"Include the sources in the application" = "Include the sources in the application";
+/* Status: copying sources failed */
+"The sources could not be copied: %@" = "The sources could not be copied: %@";
+/* Status: not an application */
+"Only applications can be created without compiling." = "Only applications can be created without compiling.";
+/* Alert title: sources only */
+"%@ was installed." = "%@ was installed.";
+/* Alert: sources only */
+"It is compiled when you open it for the first time." = "It is compiled when you open it for the first time.";
+/* Alert: no sources */
+"The application carries no sources." = "The application carries no sources.";
+/* Alert: build running */
+"The application is already being built." = "The application is already being built.";
+/* Alert title: build missing program */
+"%@ must be built for this computer." = "%@ must be built for this computer.";
+/* Alert: build missing program */
+"It is compiled from the sources it carries. Only build applications you trust." = "It is compiled from the sources it carries. Only build applications you trust.";
+/* Button: show the application */
+"Show" = "Show";

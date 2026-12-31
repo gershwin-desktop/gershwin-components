@@ -19,7 +19,7 @@ Build_OBJC_FILES = \
 	CatalogEntry.m \
 	CatalogController.m \
 	GWBuildPreflight.m \
-	GWBuildFailure.m \
+	GWBuildFailure.m GWBundleSources.m \
 	GWProjectLabel.m \
 	GWBuildEnvironment.m
 
@@ -63,6 +63,7 @@ Build_RESOURCE_FILES = \
 	Resources/Blacklist.plist \
 	Resources/GNUstep.info.plist \
 	Resources/platform-install.sh \
+	Resources/launcher.sh \
 	Resources/English.lproj \
 	Resources/German.lproj \
 	Resources/Japanese.lproj

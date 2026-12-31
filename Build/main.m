@@ -63,6 +63,8 @@ int main(int argc, const char *argv[])
         NSString *makefilePath = nil;
         NSString *catalogBuildName = nil;
         NSString *buildPlistPath = nil;
+        NSString *buildBundlePath = nil;
+        BOOL nextIsBuildBundle = NO;
         NSMutableArray *extraArgs = [NSMutableArray array];
         BOOL noGui = NO;
         BOOL autoInstallLaunch = NO;
@@ -78,8 +80,14 @@ int main(int argc, const char *argv[])
                 nextIsMakefile = YES;
             } else if ([arg isEqualToString: @"-catalogBuildName"]) {
                 nextIsCatalog = YES;
+            } else if ([arg isEqualToString: @"-buildBundle"]) {
+                nextIsBuildBundle = YES;
             } else if ([arg isEqualToString: @"-buildPlist"]) {
                 nextIsBuildPlist = YES;
+            } else if ([arg isEqualToString: @"-BuildSourcesOnly"]
+                       || [arg isEqualToString: @"-BuildCopiesSources"]) {
+                /* Read through NSUserDefaults; not arguments for gmake. */
+                i++;
             } else if ([arg isEqualToString: @"-autoInstallLaunch"]) {
                 autoInstallLaunch = YES;
             } else if ([arg isEqualToString: @"-keepBuildDir"]) {
@@ -87,12 +95,13 @@ int main(int argc, const char *argv[])
             } else if ([arg isEqualToString: @"-noGui"]) {
                 noGui = YES;
             } else if ([arg isEqualToString: @"-h"] || [arg isEqualToString: @"-help"]) {
-                fprintf(stdout, "Usage: %s [-makefilePath <GNUmakefile>] [-catalogBuildName <name>] [-buildPlist <Install.plist>] [-noGui] [-autoInstallLaunch] [-keepBuildDir] [extra gmake args...]\n"
+                fprintf(stdout, "Usage: %s [-makefilePath <GNUmakefile>] [-catalogBuildName <name>] [-buildPlist <Install.plist>] [-buildBundle <App.app>] [-noGui] [-autoInstallLaunch] [-keepBuildDir] [extra gmake args...]\n"
                                 "\n"
                                 "Options:\n"
                                 "  -makefilePath <path>    Path to the GNUmakefile to build\n"
                                 "  -catalogBuildName <name> Build an app from the catalog by name\n"
                                 "  -buildPlist <path>      Build what a placeholder's Install.plist describes\n"
+                                "  -buildBundle <app>      Compile the program an application lacks\n"
                                 "  -noGui                  Force console mode (no progress window)\n"
                                 "  -autoInstallLaunch      Automatically install and launch on success\n"
                                 "  -keepBuildDir           Keep temporary build directory after success\n"
@@ -108,6 +117,9 @@ int main(int argc, const char *argv[])
             } else if (nextIsCatalog) {
                 catalogBuildName = arg;
                 nextIsCatalog = NO;
+            } else if (nextIsBuildBundle) {
+                buildBundlePath = arg;
+                nextIsBuildBundle = NO;
             } else if (nextIsBuildPlist) {
                 buildPlistPath = arg;
                 nextIsBuildPlist = NO;
@@ -117,6 +129,16 @@ int main(int argc, const char *argv[])
         }
 
         BOOL hasDisplay = (getenv("DISPLAY") != NULL) && !noGui;
+
+        if (buildBundlePath && !hasDisplay) {
+            fprintf(stderr, "Error: -buildBundle asks before it builds and needs a display.\n");
+            exit(1);
+        }
+
+        [[NSUserDefaults standardUserDefaults] registerDefaults:
+            [NSDictionary dictionaryWithObjectsAndKeys:
+                [NSNumber numberWithBool:YES], @"BuildCopiesSources",
+                [NSNumber numberWithBool:NO], @"BuildSourcesOnly", nil]];
 
         if (!hasDisplay) {
             // Console mode, run build directly without GUI
@@ -362,6 +384,7 @@ int main(int argc, const char *argv[])
             [(BuildApplication *)app setExtraArgs: extraArgs];
             [(BuildApplication *)app setCatalogBuildName: catalogBuildName];
             [(BuildApplication *)app setBuildPlistPath: buildPlistPath];
+            [(BuildApplication *)app setBuildBundlePath: buildBundlePath];
             [(BuildApplication *)app setAutoInstallLaunch: autoInstallLaunch];
             [(BuildApplication *)app setKeepBuildDir: keepBuildDir];
             [app finishLaunching];

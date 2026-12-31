@@ -359,3 +359,25 @@
 "=== %@ installed ===\n" = "=== %@ installiert ===\n";
 /* Status: broken installation of Build */
 "Error: platform-install.sh is missing" = "Fehler: platform-install.sh fehlt";
+/* Checkbox: sources only */
+"Only create the application, compile it when first opened" = "Programm nur anlegen und beim ersten Öffnen bauen";
+/* Checkbox: copy sources */
+"Include the sources in the application" = "Quelltexte ins Programm aufnehmen";
+/* Status: copying sources failed */
+"The sources could not be copied: %@" = "Die Quelltexte konnten nicht kopiert werden: %@";
+/* Status: not an application */
+"Only applications can be created without compiling." = "Nur Programme können ohne Bauen angelegt werden.";
+/* Alert title: sources only */
+"%@ was installed." = "%@ wurde installiert.";
+/* Alert: sources only */
+"It is compiled when you open it for the first time." = "Es wird beim ersten Öffnen gebaut.";
+/* Alert: no sources */
+"The application carries no sources." = "Das Programm enthält keine Quelltexte.";
+/* Alert: build running */
+"The application is already being built." = "Das Programm wird bereits gebaut.";
+/* Alert title: build missing program */
+"%@ must be built for this computer." = "%@ muss für diesen Rechner gebaut werden.";
+/* Alert: build missing program */
+"It is compiled from the sources it carries. Only build applications you trust." = "Es wird aus den enthaltenen Quelltexten gebaut. Bauen Sie nur Programme, denen Sie vertrauen.";
+/* Button: show the application */
+"Show" = "Zeigen";

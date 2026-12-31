@@ -2477,7 +2477,8 @@ static BOOL testNearly(float a, float b)
     NSArray *arguments = [[[GWSourceApp alloc] initWithName:@"Maps"
                              installPlist:@"/x/Install.plist"] buildArguments];
     TAssertTrue(([arguments isEqualToArray:
-                   @[@"-buildPlist", @"/x/Install.plist", @"-autoInstallLaunch"]]),
+                   @[@"-buildPlist", @"/x/Install.plist", @"-autoInstallLaunch",
+                     @"-BuildSourcesOnly", @"NO"]]),
                 @"%@", arguments);
     return YES;
   });

@@ -368,7 +368,8 @@ static NSURL *AGHTTPSURL(NSString *string)
 
   _buildsFromSource = YES;
   _installingApplication = @"Build";
-  _installingArguments = @[ @"-catalogBuildName", entryName, @"-autoInstallLaunch" ];
+  _installingArguments = @[ @"-catalogBuildName", entryName, @"-autoInstallLaunch",
+                            @"-BuildSourcesOnly", @"NO" ];
   _buildCatalogName = [entryName copy];
   _name = [[@"build:" stringByAppendingString:entryName] copy];
   _displayName = [entryName copy];

@@ -6,6 +6,9 @@
 
 #import "BuildApplication.h"
 #import "BuildController.h"
+#import "GWBundleSources.h"
+#include <fcntl.h>
+#include <sys/file.h>
 #import "BWToolPath.h"
 #import "CatalogController.h"
 #import "CatalogEntry.h"
@@ -28,6 +31,7 @@
 @synthesize extraArgs;
 @synthesize catalogBuildName;
 @synthesize buildPlistPath;
+@synthesize buildBundlePath;
 @synthesize autoInstallLaunch;
 @synthesize keepBuildDir;
 @synthesize currentController = _currentController;
@@ -96,9 +100,86 @@
     [BuildController setupMainMenu];
 }
 
+/* Compiles the program an application lacks from the sources it carries.
+   Ends the process with 1 when nothing gets built. */
+- (void)buildBundle:(NSString *)path
+{
+    NSString *name = [[path lastPathComponent] stringByDeletingPathExtension];
+    GWBundleSources *sources = [GWBundleSources sourcesInBundle:path];
+    /* Two launches at once must not compile into the same application.  The
+       lock ends with the process, however that happens. */
+    NSString *lockPath = [NSTemporaryDirectory() stringByAppendingPathComponent:
+        [NSString stringWithFormat:@"build-%lu.lock", (unsigned long)[path hash]]];
+    int lock = open([lockPath fileSystemRepresentation], O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+    NSString *problem = nil;
+    if (!sources) {
+        problem = NSLocalizedString(@"The application carries no sources.", @"Alert: no sources");
+    } else if (lock < 0 || flock(lock, LOCK_EX | LOCK_NB) != 0) {
+        problem = NSLocalizedString(@"The application is already being built.", @"Alert: build running");
+    }
+    if (problem) {
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        [alert setMessageText:name];
+        [alert setInformativeText:problem];
+        [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
+        [alert runModal];
+        exit(1);
+    }
+
+    /* The sources bring their own makefiles, so running them is the user's
+       decision. */
+    NSAlert *question = [[[NSAlert alloc] init] autorelease];
+    [question setMessageText:[NSString stringWithFormat:NSLocalizedString(@"%@ must be built for this computer.", @"Alert title: build missing program"), name]];
+    [question setInformativeText:NSLocalizedString(@"It is compiled from the sources it carries. Only build applications you trust.", @"Alert: build missing program")];
+    [question addButtonWithTitle:NSLocalizedString(@"Build", @"Build button")];
+    [question addButtonWithTitle:NSLocalizedString(@"Cancel", @"Cancel button")];
+    if ([question runModal] != NSAlertFirstButtonReturn) {
+        exit(1);
+    }
+
+    char template[] = "/tmp/Build-bundle-XXXXXXXX";
+    if (!mkdtemp(template)) {
+        exit(1);
+    }
+    NSString *work = [NSString stringWithUTF8String:template];
+    NSString *root = sources.directory;
+    NSString *makefile = sources.makefilePath;
+    /* A tree that cannot be written to is compiled from a copy. */
+    if (access([root fileSystemRepresentation], W_OK) != 0) {
+        NSString *copy = [work stringByAppendingPathComponent:@"Sources"];
+        if (![[NSFileManager defaultManager] copyItemAtPath:root toPath:copy error:NULL]) {
+            exit(1);
+        }
+        makefile = [copy stringByAppendingString:[makefile substringFromIndex:[root length]]];
+        root = copy;
+    }
+
+    /* "make clean" enters this folder before removing *.app; were it missing,
+       the removal would happen among the sources. */
+    NSString *output = [work stringByAppendingPathComponent:@"build"];
+    if (![[NSFileManager defaultManager] createDirectoryAtPath:output
+                                   withIntermediateDirectories:NO
+                                                    attributes:nil
+                                                         error:NULL]) {
+        exit(1);
+    }
+
+    BuildController *controller = [[BuildController alloc] init];
+    [controller setMakefilePath:makefile];
+    [controller setBundlePath:path];
+    [controller setSourceRoot:root];
+    [controller setExtraArgs:[(sources.makeArgs ?: @[]) arrayByAddingObject:
+        [@"GNUSTEP_BUILD_DIR=" stringByAppendingString:output]]];
+    self.currentController = controller;
+    [controller showProgressWindow];
+    [controller startBuild];
+}
+
 - (void)startBuildWorkflow
 {
-    if (self.buildPlistPath) {
+    if (self.buildBundlePath) {
+        [self buildBundle:self.buildBundlePath];
+    } else if (self.buildPlistPath) {
         CatalogEntry *entry = [CatalogEntry entryFromInstallPlist:self.buildPlistPath];
         if (!entry) {
             NSAlert *alert = [[NSAlert alloc] init];

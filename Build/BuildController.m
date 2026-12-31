@@ -5,6 +5,7 @@
  */
 
 #import "BuildController.h"
+#import "GWBundleSources.h"
 #import "CatalogEntry.h"
 #import "GWBuildEnvironment.h"
 #import "GWBuildPreflight.h"
@@ -662,6 +663,18 @@ static void onMain(dispatch_block_t block)
 
 - (void)prepareBuildInDirectory:(NSString *)directory
 {
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    /* Taken before configure or make write into the tree. */
+    if (!self.bundlePath && [defaults boolForKey:@"BuildCopiesSources"]) {
+        if (![self snapshotSourcesInDirectory:directory]) {
+            return;
+        }
+        if ([defaults boolForKey:@"BuildSourcesOnly"]) {
+            [self createSourcesOnlyApplicationInDirectory:directory];
+            return;
+        }
+    }
+
     // If source is read-only, copy to a temp directory for building
     if (access([directory UTF8String], W_OK) != 0) {
         NSString *template = @"/tmp/Build-XXXXXXXX";
@@ -723,7 +736,7 @@ static void onMain(dispatch_block_t block)
     [self resolveDependenciesBeforeBuildInDirectory:directory];
 
     // Build bundled Libraries/ from the same repo (detected automatically)
-    [self buildLibraryDependenciesInDirectory:directory makePath:makePath repoRoot:nil];
+    [self buildLibraryDependenciesInDirectory:directory makePath:makePath repoRoot:self.sourceRoot];
 
     onMain(^{
         [self launchBuildInDirectory:directory makePath:makePath];
@@ -1011,6 +1024,11 @@ static void onMain(dispatch_block_t block)
 
     [_row setIndeterminate:NO];
 
+    if (self.bundlePath) {
+        [self finishBundleBuildWithStatus:status];
+        return;
+    }
+
     if (self.consoleMode) {
         exit(status == 0 ? 0 : status);
     }
@@ -1175,6 +1193,183 @@ static void onMain(dispatch_block_t block)
                      nil]];
 }
 
+#pragma mark - Sources in the application
+
+- (void)failWithMessage:(NSString *)message
+{
+    [self.buildOutput appendFormat:@"%@\n", message];
+    fprintf(stderr, "%s\n", [message UTF8String]);
+    onMain(^{
+        [_logController appendLog:[message stringByAppendingString:@"\n"]];
+        [_row setIndeterminate:NO];
+        [_row setStatus:message];
+    });
+}
+
+- (BOOL)snapshotSourcesInDirectory:(NSString *)directory
+{
+    char template[] = "/tmp/Build-sources-XXXXXXXX";
+    if (!mkdtemp(template)) {
+        [self failWithMessage:NSLocalizedString(@"Could not create temporary directory.", @"Alert: temp dir error")];
+        return NO;
+    }
+    _snapshotDir = [[NSString stringWithUTF8String:template] copy];
+
+    NSError *error = nil;
+    if (![GWBundleSources copyTreeAt:(self.buildDir ?: directory)
+                        makefilePath:makefilePath
+                            makeArgs:self.extraArgs
+                                  to:_snapshotDir
+                               error:&error]) {
+        [self failWithMessage:[NSString stringWithFormat:NSLocalizedString(@"The sources could not be copied: %@", @"Status: copying sources failed"), [error localizedDescription]]];
+        return NO;
+    }
+    return YES;
+}
+
+/* Runs a tool to its end and adds what it says to the build log. */
+- (BOOL)runLogged:(NSString *)tool arguments:(NSArray *)arguments directory:(NSString *)directory
+{
+    NSTask *task = [[[NSTask alloc] init] autorelease];
+    NSPipe *pipe = [NSPipe pipe];
+    [task setLaunchPath:tool];
+    [task setArguments:arguments];
+    if (directory) {
+        [task setCurrentDirectoryPath:directory];
+    }
+    [task setEnvironment:[GWBuildEnvironment processEnvironment]];
+    [task setStandardOutput:pipe];
+    [task setStandardError:pipe];
+    [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
+    @try {
+        [task launch];
+    } @catch (NSException *e) {
+        [self failWithMessage:[e reason]];
+        return NO;
+    }
+    NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
+    [task waitUntilExit];
+    NSString *output = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease];
+    if ([output length] > 0) {
+        [self.buildOutput appendString:output];
+        write(STDOUT_FILENO, [data bytes], [data length]);
+        onMain(^{ [_logController appendLog:output]; });
+    }
+    return [task terminationStatus] == 0;
+}
+
+/* Runs platform-install.sh, as root where the target needs it. */
+- (BOOL)runPlatformScript:(NSArray *)arguments asRoot:(BOOL)asRoot
+{
+    NSString *script = [[NSBundle mainBundle] pathForResource:@"platform-install" ofType:@"sh"];
+    NSString *sudo = asRoot ? BWToolPath(@"sudo") : nil;
+    if (!script || (asRoot && !sudo)) {
+        [self failWithMessage:NSLocalizedString(@"Error: platform-install.sh is missing", @"Status: broken installation of Build")];
+        return NO;
+    }
+    NSMutableArray *all = [NSMutableArray array];
+    if (sudo) {
+        [all addObjectsFromArray:@[@"-E", @"/bin/sh"]];
+    }
+    [all addObject:script];
+    [all addObjectsFromArray:arguments];
+    return [self runLogged:(sudo ? sudo : @"/bin/sh") arguments:all directory:nil];
+}
+
+/* Only the property list, resources and sources; gnustep-make can produce the
+   first two without compiling anything. */
+- (void)createSourcesOnlyApplicationInDirectory:(NSString *)directory
+{
+    NSString *name = [self productNameFromMakefile];
+    char template[] = "/tmp/Build-bundle-XXXXXXXX";
+    if ([name length] == 0 || ![[self productExtensionFromMakefile] isEqualToString:@"app"]
+        || !mkdtemp(template)) {
+        [self failWithMessage:NSLocalizedString(@"Only applications can be created without compiling.", @"Status: not an application")];
+        return;
+    }
+    NSString *staging = [NSString stringWithUTF8String:template];
+    NSString *app = [[staging stringByAppendingPathComponent:name] stringByAppendingPathExtension:@"app"];
+    NSString *resources = [app stringByAppendingPathComponent:@"Resources"];
+    NSMutableArray *arguments = [NSMutableArray arrayWithObjects:
+        @"-f", makefilePath,
+        [@"GNUSTEP_INSTANCE=" stringByAppendingString:name],
+        @"GNUSTEP_TYPE=app", @"GNUSTEP_OPERATION=all", @"_GNUSTEP_MAKE_PARALLEL=no",
+        [@"GNUSTEP_BUILD_DIR=" stringByAppendingString:staging], nil];
+    if (self.extraArgs) {
+        [arguments addObjectsFromArray:self.extraArgs];
+    }
+    [arguments addObjectsFromArray:@[resources,
+        [resources stringByAppendingPathComponent:@"Info-gnustep.plist"],
+        @"shared-instance-bundle-all"]];
+
+    NSString *root = [NSSearchPathForDirectoriesInDomains(NSApplicationDirectory, NSLocalDomainMask, YES) firstObject];
+    BOOL ok = [self runLogged:[self resolveMakePath] arguments:arguments directory:directory]
+        && [self runPlatformScript:@[@"--skeleton", app, root, _snapshotDir] asRoot:(getuid() != 0)];
+    [[NSFileManager defaultManager] removeItemAtPath:staging error:NULL];
+    if (!ok) {
+        [self failWithMessage:NSLocalizedString(@"Install failed", @"Status: install failed")];
+        return;
+    }
+
+    onMain(^{
+        [_window orderOut:nil];
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        [alert setMessageText:[NSString stringWithFormat:NSLocalizedString(@"%@ was installed.", @"Alert title: sources only"), name]];
+        [alert setInformativeText:NSLocalizedString(@"It is compiled when you open it for the first time.", @"Alert: sources only")];
+        [alert addButtonWithTitle:NSLocalizedString(@"Show", @"Button: show the application")];
+        [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
+        if ([alert runModal] == NSAlertFirstButtonReturn) {
+            NSString *installed = [root stringByAppendingPathComponent:[app lastPathComponent]];
+            if (![[NSWorkspace sharedWorkspace] selectFile:installed inFileViewerRootedAtPath:root]) {
+                NSLog(@"createSourcesOnlyApplication: Filer did not show %@", installed);
+            }
+        }
+        [self cleanupTempDir];
+        [self cleanupCatalogBuildDir];
+        [self quitCleanly];
+    });
+}
+
+/* The launcher that started Build looks for the program again when this
+   process ends, so the exit status is the result. */
+- (void)finishBundleBuildWithStatus:(int)status
+{
+    NSString *leaf = [self.bundlePath lastPathComponent];
+    NSString *buildRoot = nil;
+    for (NSString *argument in self.extraArgs) {
+        if ([argument hasPrefix:@"GNUSTEP_BUILD_DIR="]) {
+            buildRoot = [argument substringFromIndex:[@"GNUSTEP_BUILD_DIR=" length]];
+        }
+    }
+    /* Aggregate projects put the application below the build directory. */
+    NSString *built = nil;
+    NSDirectoryEnumerator *walk = [[NSFileManager defaultManager] enumeratorAtPath:buildRoot];
+    NSString *item;
+    while ((item = [walk nextObject]) != nil) {
+        if ([[item lastPathComponent] isEqualToString:leaf]) {
+            built = [buildRoot stringByAppendingPathComponent:item];
+            break;
+        }
+    }
+
+    BOOL ok = status == 0 && built
+        && [self runPlatformScript:@[@"--adopt", self.bundlePath, built]
+                            asRoot:(access([self.bundlePath fileSystemRepresentation], W_OK) != 0)];
+    [[NSFileManager defaultManager] removeItemAtPath:buildRoot error:NULL];
+    [self cleanupTempDir];
+    if (ok) {
+        exit(0);
+    }
+
+    [_window orderOut:nil];
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setMessageText:NSLocalizedString(@"Build Failed", @"Dialog title: build failed (no name)")];
+    [alert setInformativeText:[self formatErrorOutput:self.buildOutput]];
+    [alert addButtonWithTitle:NSLocalizedString(@"OK", @"OK button")];
+    [alert runModal];
+    exit(1);
+}
+
 #pragma mark - Install
 
 - (void)startInstallWithLaunch:(BOOL)shouldLaunch
@@ -1237,8 +1432,13 @@ static void onMain(dispatch_block_t block)
     NSString *roots = [NSSearchPathForDirectoriesInDomains(NSApplicationDirectory,
                                                            NSLocalDomainMask, YES)
                           componentsJoinedByString:@":"];
-    [installTask setArguments:@[@"-E", @"/bin/sh", script, roots, gmakePath, @"-f", makefilePath,
-                                @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
+    NSMutableArray *arguments = [NSMutableArray arrayWithObjects:@"-E", @"/bin/sh", script, nil];
+    if (_snapshotDir) {
+        [arguments addObjectsFromArray:@[@"--sources", _snapshotDir]];
+    }
+    [arguments addObjectsFromArray:@[roots, gmakePath, @"-f", makefilePath,
+                                     @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
+    [installTask setArguments:arguments];
     [installTask setEnvironment:[GWBuildEnvironment processEnvironment]];
 
     installPipe = [[NSPipe alloc] init];
@@ -2316,6 +2516,11 @@ static void closeInheritedDescriptors(int keep)
 
 - (void)cleanupTempDir
 {
+    if (_snapshotDir) {
+        [[NSFileManager defaultManager] removeItemAtPath:_snapshotDir error:NULL];
+        [_snapshotDir release];
+        _snapshotDir = nil;
+    }
     if (_objDir) {
         [[NSFileManager defaultManager] removeItemAtPath:_objDir error:NULL];
         _objDir = nil;

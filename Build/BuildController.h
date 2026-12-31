@@ -36,6 +36,8 @@
     NSString *_objDir;
     BWIconLoader *_iconLoader;
     BOOL _dependencyResolved;
+    /* Pristine copy of the sources, given to the installed application. */
+    NSString *_snapshotDir;
 }
 
 @property (strong) NSString *makefilePath;
@@ -47,6 +49,10 @@
 @property BOOL keepBuildDir;
 @property (strong) NSString *buildDir;
 @property (strong) NSArray *extraArgs;
+/* Set when the program of this existing application is to be compiled from
+   the sources it carries, which sourceRoot holds. */
+@property (copy) NSString *bundlePath;
+@property (copy) NSString *sourceRoot;
 
 @property (readonly) BWLogWindowController *logController;
 

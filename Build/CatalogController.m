@@ -18,6 +18,8 @@ static const CGFloat kSideMargin = 24.0;
 static const CGFloat kBottomMargin = 20.0;
 static const CGFloat kTopMargin = 15.0;
 static const CGFloat kBtnHeight = 20.0;
+static const CGFloat kCheckboxHeight = 18.0;
+static const CGFloat kCheckboxLine = 20.0;
 static const CGFloat kBtnWide = 100.0;
 static const CGFloat kBtnHSpace = 12.0;
 static const CGFloat kSpace16 = 16.0;
@@ -111,6 +113,20 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
     [contentView addSubview:openButton];
 
     y += btnH + kSpace16;
+
+    /* The second choice makes no sense without the sources, so it follows
+       the first. */
+    _sourcesOnlyButton = [self checkboxAt:y
+                                    title:NSLocalizedString(@"Only create the application, compile it when first opened", @"Checkbox: sources only")
+                                      key:@"BuildSourcesOnly"
+                                   inView:contentView];
+    y += kCheckboxLine;
+    _copiesSourcesButton = [self checkboxAt:y
+                                      title:NSLocalizedString(@"Include the sources in the application", @"Checkbox: copy sources")
+                                        key:@"BuildCopiesSources"
+                                     inView:contentView];
+    [_sourcesOnlyButton setEnabled:[_copiesSourcesButton state] == NSOnState];
+    y += kCheckboxHeight + kSpace16;
 
     /* Table view - edge-to-edge */
     CGFloat tableTop = kWinHeight - kTopMargin - kSpace8 - kSearchFieldHeight;
@@ -226,6 +242,31 @@ static NSString *const kWindowAutosaveName = @"BuildCatalogWindow";
                                  toTarget:self
                                withObject:nil];
     }
+}
+
+- (NSButton *)checkboxAt:(CGFloat)y
+                   title:(NSString *)title
+                     key:(NSString *)key
+                  inView:(NSView *)view
+{
+    NSButton *button = [[[NSButton alloc] initWithFrame:
+        NSMakeRect(kSideMargin, y, kWinWidth - kSideMargin * 2, kCheckboxHeight)] autorelease];
+    [button setButtonType:NSSwitchButton];
+    [button setTitle:title];
+    [button setState:[[NSUserDefaults standardUserDefaults] boolForKey:key] ? NSOnState : NSOffState];
+    [button setTarget:self];
+    [button setAction:@selector(optionClicked:)];
+    [button setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
+    [view addSubview:button];
+    return button;
+}
+
+- (void)optionClicked:(id)sender
+{
+    NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+    [defaults setBool:[_copiesSourcesButton state] == NSOnState forKey:@"BuildCopiesSources"];
+    [defaults setBool:[_sourcesOnlyButton state] == NSOnState forKey:@"BuildSourcesOnly"];
+    [_sourcesOnlyButton setEnabled:[_copiesSourcesButton state] == NSOnState];
 }
 
 - (void)loadEntriesFromLocal
