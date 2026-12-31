@@ -222,7 +222,9 @@ int main(void)
         [controller showWindow];
         PASS(WaitUntil(^BOOL { return [[controller table] numberOfRows] == 3
                                    && [[controller installButton] isEnabled] == NO; }), "a list");
-        PASS([[controller status] hasPrefix:@"These programs are not tested."], "no program, no verdict");
+        /* The rows are there before the refresh ends, which says so below them. */
+        PASS(WaitUntil(^BOOL { return [[controller status] hasPrefix:@"These programs are not tested."]; }),
+             "no program, no verdict");
         Type(controller, [[programs objectAtIndex:0] name]);
         PASS_EQUAL([controller status], @"This program did not work in our test.", "the program is one that failed");
         Type(controller, @"");
