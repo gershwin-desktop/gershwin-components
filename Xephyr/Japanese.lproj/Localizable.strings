@@ -112,3 +112,4 @@
 /* ./XLXephyr.m:142 */
 "The number of screens must be between 1 and %ld." = "\U753B\U9762\U6570\U306F1\U304B\U3089%ld\U306E\U9593\U306B\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
 
+"OK" = "OK";

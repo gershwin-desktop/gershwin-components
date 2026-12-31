@@ -112,3 +112,4 @@
 /* ./XLXephyr.m:142 */
 "The number of screens must be between 1 and %ld." = "The number of screens must be between 1 and %ld.";
 
+"OK" = "OK";

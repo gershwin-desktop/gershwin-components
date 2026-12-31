@@ -38,3 +38,5 @@
 "The width must be a number between %ld and %ld." = "Die Breite muss eine Zahl zwischen %ld und %ld sein.";
 "The height must be a number between %ld and %ld." = "Die Höhe muss eine Zahl zwischen %ld und %ld sein.";
 "The number of screens must be between 1 and %ld." = "Die Anzahl der Bildschirme muss zwischen 1 und %ld liegen.";
+
+"OK" = "OK";

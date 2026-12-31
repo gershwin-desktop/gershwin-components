@@ -29,7 +29,7 @@ static const NSInteger kDefaultHeight = 720;
 static NSString *const kCustomSize = @"Custom";
 
 @interface XLController ()
-- (void)showError:(NSString *)message;
+- (void)showError:(NSString *)message details:(NSString *)details;
 - (void)showStatus:(NSString *)message;
 - (void)setControlsEnabled:(BOOL)enabled;
 - (void)startServer;
@@ -276,14 +276,17 @@ static NSString *const kCustomSize = @"Custom";
 
 - (void)showStatus:(NSString *)message
 {
-    [statusLabel setTextColor:[NSColor controlTextColor]];
     [statusLabel setStringValue:message];
 }
 
-- (void)showError:(NSString *)message
+/* details, such as what the program printed, may be nil. */
+- (void)showError:(NSString *)message details:(NSString *)details
 {
-    [statusLabel setTextColor:[NSColor redColor]];
-    [statusLabel setStringValue:message];
+    NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+    [alert setMessageText:message];
+    [alert setInformativeText:details != nil ? details : @""];
+    [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
+    [alert runModal];
 }
 
 - (void)setControlsEnabled:(BOOL)enabled
@@ -393,26 +396,26 @@ static NSString *const kCustomSize = @"Custom";
     NSString *problem = [XLXephyr validationErrorForWidth:width height:height
                                               screenCount:screens];
     if (problem != nil) {
-        [self showError:problem];
+        [self showError:problem details:nil];
         return;
     }
 
     NSString *xephyr = [XLXephyr xephyrPath];
     if (xephyr == nil) {
         [self showError:NSLocalizedString(
-            @"Xephyr is not installed. Install the Xephyr package of your system and try again.", @"")];
+            @"Xephyr is not installed. Install the Xephyr package of your system and try again.", @"") details:nil];
         return;
     }
 
     displayNumber = [XLXephyr firstFreeDisplayNumber];
     if (displayNumber < 0) {
-        [self showError:NSLocalizedString(@"No free display number is left.", @"")];
+        [self showError:NSLocalizedString(@"No free display number is left.", @"") details:nil];
         return;
     }
 
     xephyrLogPath = [[self createLogFile] retain];
     if (xephyrLogPath == nil) {
-        [self showError:NSLocalizedString(@"Could not create a temporary file for the Xephyr messages.", @"")];
+        [self showError:NSLocalizedString(@"Could not create a temporary file for the Xephyr messages.", @"") details:nil];
         return;
     }
 
@@ -425,8 +428,8 @@ static NSString *const kCustomSize = @"Custom";
                            logPath:xephyrLogPath
                              error:&error] retain];
     if (xephyrTask == nil) {
-        [self showError:error];
         [self discardLogs];
+        [self showError:error details:nil];
         return;
     }
 
@@ -491,7 +494,7 @@ static NSString *const kCustomSize = @"Custom";
     NSString *error = nil;
     commandLogPath = [[self createLogFile] retain];
     if (commandLogPath == nil) {
-        [self showError:NSLocalizedString(@"Could not create a temporary file for the command messages.", @"")];
+        [self showError:NSLocalizedString(@"Could not create a temporary file for the command messages.", @"") details:nil];
         return;
     }
     // sh -c so that the field may hold arguments, quoting and pipelines
@@ -502,7 +505,7 @@ static NSString *const kCustomSize = @"Custom";
                             logPath:commandLogPath
                               error:&error] retain];
     if (commandTask == nil) {
-        [self showError:error];
+        [self showError:error details:nil];
     }
 }
 
@@ -524,11 +527,9 @@ static NSString *const kCustomSize = @"Custom";
                 ? NSLocalizedString(@"Xephyr quit before its display was ready.", @"")
                 : [NSString stringWithFormat:
                     NSLocalizedString(@"Xephyr exited with status %d.", @""), status];
-            if ([log length] > 0) {
-                message = [NSString stringWithFormat:@"%@\n%@", message, log];
-            }
             [self serverEnded];
-            [self showError:message];
+            [self showStatus:NSLocalizedString(@"Not running.", @"")];
+            [self showError:message details:log];
         }
         return;
     }
@@ -548,24 +549,22 @@ static NSString *const kCustomSize = @"Custom";
                 NSLocalizedString(@"Xephyr did not open display %@ within %d seconds.", @""),
                 display, (int)kStartupTimeout];
             [self serverEnded];
-            [self showError:message];
+            [self showStatus:NSLocalizedString(@"Not running.", @"")];
+            [self showError:message details:nil];
         }
         return;
     }
 
     if (commandTask != nil && ![commandTask isRunning]) {
         int status = [commandTask terminationStatus];
+        [commandTask release];
+        commandTask = nil;
         if (status != 0) {
             NSString *log = [self excerptOfLog:commandLogPath];
             NSString *message = [NSString stringWithFormat:
                 NSLocalizedString(@"The command exited with status %d.", @""), status];
-            if ([log length] > 0) {
-                message = [NSString stringWithFormat:@"%@\n%@", message, log];
-            }
-            [self showError:message];
+            [self showError:message details:log];
         }
-        [commandTask release];
-        commandTask = nil;
     }
 }
 
