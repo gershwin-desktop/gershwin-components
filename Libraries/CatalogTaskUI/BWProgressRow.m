@@ -6,8 +6,7 @@
 
 #import "BWProgressRow.h"
 
-/* The file manager's progress window measurements (its AppearanceMetrics
- * PROGRESS and content margin values). */
+/* The measurements and font sizes of the file manager's progress window. */
 static const CGFloat BWRowWidth = 460.0;
 static const CGFloat BWRowSideMargin = 24.0;
 static const CGFloat BWRowIconSide = 32.0;
@@ -15,27 +14,24 @@ static const CGFloat BWRowSpace8 = 8.0;
 static const CGFloat BWRowSpace12 = 12.0;
 static const CGFloat BWRowLineGap = 4.0;
 static const CGFloat BWRowStopSide = 14.0;
-static const CGFloat BWRowFontSize = 11.0;
-
-static NSFont *rowFont(void)
-{
-    return [NSFont systemFontOfSize:BWRowFontSize];
-}
+static const CGFloat BWRowTitleFontSize = 12.0;
+static const CGFloat BWRowStatusFontSize = 10.0;
 
 /* A label of one line: the text field cell needs a little more than the
  * font's line height for its own inset. */
-static CGFloat rowTextHeight(void)
+static CGFloat lineHeight(CGFloat fontSize)
 {
-    return ceil([rowFont() defaultLineHeightForFont]) + 2.0;
+    return ceil([[NSFont systemFontOfSize:fontSize] defaultLineHeightForFont]) + 2.0;
 }
 
 static CGFloat rowHeight(void)
 {
-    return BWRowSpace12 + rowTextHeight() + BWRowLineGap + NSProgressIndicatorPreferredThickness +
-           BWRowLineGap + rowTextHeight() + BWRowSpace12;
+    return BWRowSpace12 + lineHeight(BWRowTitleFontSize) + BWRowLineGap +
+           NSProgressIndicatorPreferredThickness + BWRowLineGap + lineHeight(BWRowStatusFontSize) +
+           BWRowSpace12;
 }
 
-static NSTextField *rowLabel(NSRect frame)
+static NSTextField *rowLabel(NSRect frame, CGFloat fontSize)
 {
     NSTextField *field = [[NSTextField alloc] initWithFrame:frame];
 
@@ -44,7 +40,7 @@ static NSTextField *rowLabel(NSRect frame)
     [field setBezeled:NO];
     [field setBordered:NO];
     [field setDrawsBackground:NO];
-    [field setFont:rowFont()];
+    [field setFont:[NSFont systemFontOfSize:fontSize]];
     [[field cell] setLineBreakMode:NSLineBreakByTruncatingMiddle];
     [field setAutoresizingMask:NSViewWidthSizable];
     return field;
@@ -57,6 +53,7 @@ static NSTextField *rowLabel(NSRect frame)
     NSProgressIndicator *_bar;
     NSButton *_stopButton;
     NSTextField *_statusField;
+    BOOL _stopHidden;
 }
 
 + (NSSize)preferredSize
@@ -70,23 +67,25 @@ static NSTextField *rowLabel(NSRect frame)
     if (self) {
         CGFloat textX = BWRowSideMargin + BWRowIconSide + BWRowSpace12;
         CGFloat textW = NSWidth(frame) - textX - BWRowSideMargin;
-        CGFloat textH = rowTextHeight();
-        CGFloat barY = BWRowSpace12 + textH + BWRowLineGap;
+        CGFloat titleH = lineHeight(BWRowTitleFontSize);
+        CGFloat barY = BWRowSpace12 + titleH + BWRowLineGap;
         CGFloat barW = textW - BWRowSpace8 - BWRowStopSide;
         CGFloat stopY = barY + (NSProgressIndicatorPreferredThickness - BWRowStopSide) / 2.0;
 
         [self setAutoresizingMask:NSViewWidthSizable];
 
+        /* An odd point goes above the icon, as in the file manager. */
         _iconView = [[NSImageView alloc]
             initWithFrame:NSMakeRect(BWRowSideMargin,
-                                     floor((NSHeight(frame) - BWRowIconSide) / 2.0),
+                                     ceil((NSHeight(frame) - BWRowIconSide) / 2.0),
                                      BWRowIconSide, BWRowIconSide)];
         [_iconView setImageScaling:NSImageScaleProportionallyUpOrDown];
         [_iconView setEditable:NO];
         [self addSubview:_iconView];
         [_iconView release];
 
-        _titleField = rowLabel(NSMakeRect(textX, BWRowSpace12, textW, textH));
+        _titleField = rowLabel(NSMakeRect(textX, BWRowSpace12, textW, titleH),
+                               BWRowTitleFontSize);
         [self addSubview:_titleField];
         [_titleField release];
 
@@ -112,9 +111,10 @@ static NSTextField *rowLabel(NSRect frame)
         [self addSubview:_stopButton];
         [_stopButton release];
 
-        _statusField = rowLabel(NSMakeRect(
-            textX, barY + NSProgressIndicatorPreferredThickness + BWRowLineGap, textW, textH));
-        [_statusField setTextColor:[NSColor disabledControlTextColor]];
+        _statusField = rowLabel(
+            NSMakeRect(textX, barY + NSProgressIndicatorPreferredThickness + BWRowLineGap, textW,
+                       lineHeight(BWRowStatusFontSize)),
+            BWRowStatusFontSize);
         [self addSubview:_statusField];
         [_statusField release];
     }
@@ -124,14 +124,6 @@ static NSTextField *rowLabel(NSRect frame)
 - (BOOL)isFlipped
 {
     return YES;
-}
-
-/* The file manager draws its rows on the list background, not on the
- * window's own. */
-- (void)drawRect:(NSRect)rect
-{
-    [[NSColor controlBackgroundColor] set];
-    NSRectFill(rect);
 }
 
 - (void)setIcon:(NSImage *)icon
@@ -221,6 +213,34 @@ static NSTextField *rowLabel(NSRect frame)
 - (BOOL)isStopEnabled
 {
     return [_stopButton isEnabled];
+}
+
+- (void)setStopHidden:(BOOL)flag
+{
+    _stopHidden = flag;
+    [_stopButton setHidden:flag || [_bar isHidden]];
+}
+
+- (void)setProgressHidden:(BOOL)flag
+{
+    if (flag != [_bar isHidden]) {
+        /* Half of what the bar takes, off the way to each line. */
+        CGFloat inset = (NSProgressIndicatorPreferredThickness + BWRowLineGap) / 2.0;
+        NSPoint title = [_titleField frame].origin;
+        NSPoint status = [_statusField frame].origin;
+        title.y += flag ? inset : -inset;
+        status.y -= flag ? inset : -inset;
+        [_titleField setFrameOrigin:title];
+        [_statusField setFrameOrigin:status];
+        [_bar setHidden:flag];
+        [self setNeedsDisplay:YES];
+    }
+    [_stopButton setHidden:flag || _stopHidden];
+}
+
+- (void)setStatusColor:(NSColor *)color
+{
+    [_statusField setTextColor:(color != nil) ? color : [NSColor controlTextColor]];
 }
 
 - (NSButton *)stopButton

@@ -10,14 +10,53 @@
 static const CGFloat BWPanelScreenTopGap = 36.0;
 /* Between the panels of two tasks: more than an accessory view adds. */
 static const CGFloat BWPanelInterspace = 36.0;
+static const CGFloat BWPanelRowLine = 1.0;
+static const NSUInteger BWPanelVisibleRows = 4;
+
+/* How high that many rows are, with the lines between them. */
+static CGFloat heightOfRows(NSUInteger count)
+{
+    return count * ([BWProgressRow preferredSize].height + BWPanelRowLine) - BWPanelRowLine;
+}
+
+/* The ground the rows stand on. It is opaque, so that a text that changes
+   leaves nothing of the one before. */
+@interface BWProgressStack : NSView
+@end
+
+@implementation BWProgressStack
+
+- (BOOL)isFlipped
+{
+    return YES;
+}
+
+- (BOOL)isOpaque
+{
+    return YES;
+}
+
+- (void)drawRect:(NSRect)rect
+{
+    [[NSColor windowBackgroundColor] set];
+    NSRectFill(rect);
+    [[NSColor gridColor] set];
+    for (NSUInteger i = 1; i < [[self subviews] count]; i++) {
+        NSRectFill(NSMakeRect(0, heightOfRows(i), NSWidth([self bounds]), BWPanelRowLine));
+    }
+}
+
+@end
 
 @implementation BWProgressPanel
 {
-    BWProgressRow *_row;
+    NSArray *_rows;
+    NSScrollView *_scrollView;
+    BWProgressStack *_stack;
     NSView *_accessoryView;
 }
 
-@synthesize row = _row;
+@synthesize rows = _rows;
 
 - (instancetype)initWithRowDelegate:(id<BWProgressRowDelegate>)delegate autosaveName:(NSString *)name
 {
@@ -33,12 +72,20 @@ static const CGFloat BWPanelInterspace = 36.0;
         [self setReleasedWhenClosed:NO];
         [self setHidesOnDeactivate:NO];
         [self setFloatingPanel:NO];
-        /* As the row, for what may come below it. */
-        [self setBackgroundColor:[NSColor controlBackgroundColor]];
+        [self setBecomesKeyOnlyIfNeeded:YES];
+        /* The ground of the rows, for what may come below them. */
+        [self setBackgroundColor:[NSColor windowBackgroundColor]];
 
-        _row = [[BWProgressRow alloc] initWithFrame:contentRect];
-        [_row setDelegate:delegate];
-        [[self contentView] addSubview:_row];
+        _scrollView = [[NSScrollView alloc] initWithFrame:contentRect];
+        [_scrollView setBorderType:NSNoBorder];
+        [_scrollView setDrawsBackground:NO];
+        _stack = [[BWProgressStack alloc] initWithFrame:contentRect];
+        [_scrollView setDocumentView:_stack];
+        [[self contentView] addSubview:_scrollView];
+
+        BWProgressRow *row = [[[BWProgressRow alloc] initWithFrame:contentRect] autorelease];
+        [row setDelegate:delegate];
+        [self setRows:[NSArray arrayWithObject:row]];
 
         NSRect screen = [[NSScreen mainScreen] frame];
         [self setFrameTopLeftPoint:NSMakePoint(NSMinX(screen) + floor((NSWidth(screen) - size.width) / 2.0),
@@ -54,18 +101,59 @@ static const CGFloat BWPanelInterspace = 36.0;
 
 - (void)dealloc
 {
-    [_row setDelegate:nil];
-    [_row release];
+    for (BWProgressRow *row in _rows) {
+        [row setDelegate:nil];
+    }
+    [_rows release];
+    [_stack release];
+    [_scrollView release];
     [_accessoryView release];
     [super dealloc];
 }
 
-/* The top edge stays where it is. */
-- (void)setContentHeight:(CGFloat)height
+/* Makes the window as big as its rows and the view below them. The top edge
+   stays where it is. */
+- (void)layOut
 {
-    NSPoint topLeft = NSMakePoint(NSMinX([self frame]), NSMaxY([self frame]));
-    [self setContentSize:NSMakeSize([BWProgressRow preferredSize].width, height)];
-    [self setFrameTopLeftPoint:topLeft];
+    NSSize size = [BWProgressRow preferredSize];
+    NSUInteger count = [_rows count];
+    BOOL scrolls = count > BWPanelVisibleRows;
+    CGFloat width = size.width + (scrolls ? [NSScroller scrollerWidth] : 0.0);
+    CGFloat height = heightOfRows(scrolls ? BWPanelVisibleRows : count);
+    CGFloat extra = _accessoryView != nil ? NSHeight([_accessoryView frame]) : 0.0;
+
+    NSRect content = [self contentRectForFrameRect:[self frame]];
+    content.origin.y = NSMaxY(content) - height - extra;
+    content.size = NSMakeSize(width, height + extra);
+    [self setFrame:[self frameRectForContentRect:content] display:NO];
+
+    [_scrollView setHasVerticalScroller:scrolls];
+    [_scrollView setFrame:NSMakeRect(0, extra, width, height)];
+    [_stack setFrame:NSMakeRect(0, 0, size.width, heightOfRows(count))];
+    for (NSUInteger i = 0; i < count; i++) {
+        [[_rows objectAtIndex:i]
+            setFrame:NSMakeRect(0, i * (size.height + BWPanelRowLine), size.width, size.height)];
+    }
+    [_accessoryView setFrame:NSMakeRect(0, 0, width, extra)];
+    [[self contentView] setNeedsDisplay:YES];
+}
+
+- (BWProgressRow *)row
+{
+    return [_rows firstObject];
+}
+
+- (void)setRows:(NSArray *)rows
+{
+    for (BWProgressRow *row in _rows) {
+        [row removeFromSuperview];
+    }
+    [_rows autorelease];
+    _rows = [rows copy];
+    for (BWProgressRow *row in _rows) {
+        [_stack addSubview:row];
+    }
+    [self layOut];
 }
 
 /* YES when there were others in the way. */
@@ -92,20 +180,34 @@ static const CGFloat BWPanelInterspace = 36.0;
     return hasMoved;
 }
 
-/* A frame is kept by its lower edge, which is the right one only without
-   the accessory view; taking the view away saves the frame again. */
-- (void)saveFrameUsingName:(NSString *)name
+/* The place is kept as that of a window with one row, which is what a new
+   one has: a kept frame says where the lower edge is, and this window grows
+   downwards. */
+- (NSString *)stringWithSavedFrame
 {
-    if (_accessoryView == nil) {
-        [super saveFrameUsingName:name];
-    }
+    NSRect content = [self contentRectForFrameRect:[self frame]];
+    NSSize size = [BWProgressRow preferredSize];
+    content.origin.y = NSMaxY(content) - size.height;
+    content.size = size;
+    NSRect frame = [self frameRectForContentRect:content];
+    NSMutableArray *numbers = [[[[super stringWithSavedFrame] componentsSeparatedByString:@" "] mutableCopy] autorelease];
+    NSArray *place = [[NSString stringWithFormat:@"%d %d %d %d", (int)NSMinX(frame), (int)NSMinY(frame),
+                                                 (int)NSWidth(frame), (int)NSHeight(frame)]
+        componentsSeparatedByString:@" "];
+    /* The screen follows the place. */
+    [numbers replaceObjectsInRange:NSMakeRange(0, [place count]) withObjectsFromArray:place];
+    return [numbers componentsJoinedByString:@" "];
 }
 
-/* A panel with a close button would take Escape for closing. */
+/* A panel with a close button would take Escape for closing. With several
+   tasks it is not clear which one is meant, so none is stopped. */
 - (void)keyDown:(NSEvent *)event
 {
-    if ([[event charactersIgnoringModifiers] isEqual:@"\e"]) {
-        [[_row stopButton] performClick:self];
+    if ([_rows count] == 1 && [[event charactersIgnoringModifiers] isEqual:@"\e"]) {
+        NSButton *stopButton = [[self row] stopButton];
+        if (![stopButton isHidden]) {
+            [stopButton performClick:self];
+        }
     } else {
         [super keyDown:event];
     }
@@ -124,16 +226,10 @@ static const CGFloat BWPanelInterspace = 36.0;
     [_accessoryView removeFromSuperview];
     [_accessoryView autorelease];
     _accessoryView = [view retain];
-
-    NSSize size = [BWProgressRow preferredSize];
-    CGFloat extra = view != nil ? NSHeight([view frame]) : 0.0;
-    [self setContentHeight:size.height + extra];
-    [_row setFrame:NSMakeRect(0, extra, size.width, size.height)];
     if (view != nil) {
-        [view setFrame:NSMakeRect(0, 0, size.width, extra)];
         [[self contentView] addSubview:view];
     }
-    [[self contentView] setNeedsDisplay:YES];
+    [self layOut];
 }
 
 @end

@@ -63,7 +63,7 @@ int main(void)
     bar = [[row bar] frame];
     stop = [[row stopButton] frame];
     PASS(NSWidth(icon) == 32.0 && NSMinX(icon) == 24.0, "a 32 point icon at the side margin")
-    PASS(fabs(NSMidY(icon) - size.height / 2.0) <= 0.5, "the icon is centered vertically")
+    PASS(NSMinY(icon) == ceil((size.height - 32.0) / 2.0), "the icon is centered vertically")
     PASS(NSMinY(title) == 12.0 && NSMinX(title) == NSMaxX(icon) + 12.0,
          "the title starts beside the icon at the top")
     PASS(NSMinY(bar) == NSMaxY(title) + 4.0 && NSMinX(bar) == NSMinX(title),
@@ -76,13 +76,46 @@ int main(void)
     PASS(fabs(NSMidY(stop) - NSMidY(bar)) <= 0.5, "the stop button is centered on the bar")
     PASS(NSMaxX(title) == NSMaxX(stop) && NSMaxX(status) == NSMaxX(stop),
          "the lines run to the stop button's edge")
-    PASS([[statusField textColor] isEqual:[NSColor disabledControlTextColor]],
-         "the status line is dimmed")
-    PASS([[titleField font] pointSize] == 11.0 && [[statusField font] pointSize] == 11.0,
-         "both lines use the small system font")
+    PASS([[titleField textColor] isEqual:[NSColor controlTextColor]]
+             && [[statusField textColor] isEqual:[NSColor controlTextColor]],
+         "both lines have the color of text")
+    PASS([[titleField font] pointSize] == 12.0 && [[statusField font] pointSize] == 10.0,
+         "the title is a little larger than the status")
+    PASS(NSHeight(title) == ceil([[titleField font] defaultLineHeightForFont]) + 2.0
+             && NSHeight(status) == ceil([[statusField font] defaultLineHeightForFont]) + 2.0,
+         "each line is as high as its font needs")
     PASS(![[row stopButton] isBordered] && [[row stopButton] image] != nil,
          "the stop button is an image, not a push button")
   END_SET("layout")
+
+  START_SET("nothing to show progress of")
+    row = [[[BWProgressRow alloc] initWithFrame:NSMakeRect(0, 0, size.width, size.height)]
+            autorelease];
+    [row setProgressHidden:YES];
+    titleField = nil;
+    for (view in [row subviews]) {
+      if ([view isKindOfClass:[NSTextField class]]) {
+        if (titleField == nil) {
+          titleField = (NSTextField *)view;
+        } else {
+          statusField = (NSTextField *)view;
+        }
+      }
+    }
+    PASS([[row bar] isHidden] && [[row stopButton] isHidden], "neither a bar nor a stop button")
+    PASS(NSMinY([statusField frame]) == NSMaxY([titleField frame]) + 4.0
+             && fabs(NSMinY([titleField frame]) + NSMaxY([statusField frame]) - size.height) <= 1.0,
+         "the two lines are in the middle")
+    [row setProgressHidden:NO];
+    PASS(NSEqualRects([titleField frame], title) && NSEqualRects([statusField frame], status)
+             && ![[row bar] isHidden] && ![[row stopButton] isHidden],
+         "and go back to their places")
+    [row setStopHidden:YES];
+    PASS(![[row bar] isHidden] && [[row stopButton] isHidden], "work that cannot be stopped has no button")
+    [row setProgressHidden:YES];
+    [row setProgressHidden:NO];
+    PASS([[row stopButton] isHidden], "nor does it get one later")
+  END_SET("nothing to show progress of")
 
   START_SET("texts")
     row = [[[BWProgressRow alloc] initWithFrame:NSMakeRect(0, 0, 460, 80)] autorelease];
