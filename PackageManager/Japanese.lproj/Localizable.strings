@@ -77,7 +77,7 @@
 "Installing packages..." = "\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U4E2D\U2026";
 
 /* GWArchBackend.m:119, GWArchBackend.m:140, GWDebBackend.m:198, GWDebBackend.m:223, GWFreeBSDBackend.m:120, GWFreeBSDBackend.m:141, GWOpenBSDBackend.m:120, GWOpenBSDBackend.m:143 */
-"Waiting for other installations to finish\U2026" = "\U307B\U304B\U306E\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U304C\U7D42\U308F\U308B\U306E\U3092\U5F85\U3063\U3066\U3044\U307E\U3059\U2026";
+"Waiting for other installations to finish..." = "\U307B\U304B\U306E\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U304C\U7D42\U308F\U308B\U306E\U3092\U5F85\U3063\U3066\U3044\U307E\U3059\U2026";
 
 /* GWArchBackend.m:165, GWArchBackend.m:200, GWDebBackend.m:249, GWDebBackend.m:284, GWFreeBSDBackend.m:189, GWFreeBSDBackend.m:224, GWOpenBSDBackend.m:168, GWOpenBSDBackend.m:201 */
 "Completed" = "\U5B8C\U4E86";
@@ -145,14 +145,11 @@
 /* ODLogWindowController.m:17 */
 "Installer Log" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30E9\U306E\U30ED\U30B0";
 
-/* ODProgressWindow.m:39, OnDemand.bundle/OnDemand.m:254 */
-"Installing..." = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U4E2D\U2026";
-
-/* ODProgressWindow.m:48, OnDemand.bundle/OnDemand.m:255 */
+/* OnDemand.bundle/OnDemand.m */
 "Installing required packages..." = "\U5FC5\U8981\U306A\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U4E2D\U2026";
 
-/* ODProgressWindow.m:82 */
-"Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
+/* OnDemand.bundle/OnDemand.m, title of the progress window */
+"Progress" = "\U9032\U884C\U72B6\U6CC1";
 
 /* OnDemand.bundle/OnDemand.m:178 */
 "Software Still Missing" = "\U30BD\U30D5\U30C8\U30A6\U30A7\U30A2\U304C\U307E\U3060\U8DB3\U308A\U307E\U305B\U3093";
@@ -180,10 +177,10 @@
 "No package provides %@." = "%@\U3092\U63D0\U4F9B\U3059\U308B\U30D1\U30C3\U30B1\U30FC\U30B8\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
 
 /* GWBundle */
-"Reading the package list\U2026" = "\U30D1\U30C3\U30B1\U30FC\U30B8\U4E00\U89A7\U3092\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
+"Reading the package list..." = "\U30D1\U30C3\U30B1\U30FC\U30B8\U4E00\U89A7\U3092\U8AAD\U307F\U8FBC\U307F\U4E2D\U2026";
 
 /* GWBundle */
-"Downloading %d packages\U2026" = "%d\U500B\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
+"Downloading %d packages..." = "%d\U500B\U306E\U30D1\U30C3\U30B1\U30FC\U30B8\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
 
 /* GWBundle */
-"Unpacking\U2026" = "\U5C55\U958B\U4E2D\U2026";
+"Unpacking..." = "\U5C55\U958B\U4E2D\U2026";

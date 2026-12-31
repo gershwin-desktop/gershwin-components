@@ -50,19 +50,19 @@
 "Download" = "Herunterladen";
 
 /* ./OnDemandController.m:870 */
-"Preparing…" = "Vorbereitung…";
+"Preparing..." = "Vorbereitung...";
 
 /* ./OnDemandController.m:920, ./OnDemandController.m:1109 */
 "Downloading %@" = "%@ wird heruntergeladen";
 
 /* ./OnDemandController.m:1136, ./OnDemandController.m:1196 */
-"Downloading…" = "Wird heruntergeladen…";
+"Downloading..." = "Wird heruntergeladen...";
 
 /* ./OnDemandController.m:1163 */
 "%@ has no AppImage for this system architecture." = "%@ hat kein AppImage für die Prozessorarchitektur dieses Systems.";
 
 /* ./OnDemandController.m:1218 */
-"Recovering from interrupted package configuration…" = "Unterbrochene Paketeinrichtung wird wiederhergestellt…";
+"Recovering from interrupted package configuration..." = "Unterbrochene Paketeinrichtung wird wiederhergestellt...";
 
 /* ./OnDemandController.m:1281 */
 "Application" = "Programm";

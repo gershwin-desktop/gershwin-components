@@ -808,7 +808,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   BWProgressRow *row = [_progressPanel row];
   [row setTitle:title];
   [row setIcon:[[NSWorkspace sharedWorkspace] iconForFile:[self _actualBundlePath]]];
-  [row setStatus:NSLocalizedString(@"Preparing…", nil)];
+  [row setStatus:NSLocalizedString(@"Preparing...", nil)];
   [row setMaxValue:1.0];
 
   /* Synchronously, so that a fast install cannot end before the panel is
@@ -1125,7 +1125,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 {
   NSLog(@"OnDemand -> performInstallAndLaunch: AppImage path (url=%@ repo=%@)",
         _appImageURL, _appImageGitHubRepo);
-  [[_progressPanel row] setStatus:NSLocalizedString(@"Downloading…", nil)];
+  [[_progressPanel row] setStatus:NSLocalizedString(@"Downloading...", nil)];
 
   dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
     NSError *error = nil;
@@ -1240,7 +1240,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
   NSLog(@"OnDemand -> performInstallAndLaunch: BEGIN (command=%@, packages=%@, local=%@)",
         command, packages, localFiles);
-  [[_progressPanel row] setStatus:NSLocalizedString(@"Downloading…", nil)];
+  [[_progressPanel row] setStatus:NSLocalizedString(@"Downloading...", nil)];
 
   // Run the blocking install on a background thread so the UI stays responsive
   // and the progress bar updates in real time
@@ -1262,7 +1262,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
             {
               _dpkgRetried = YES;
               NSLog(@"OnDemand: dpkg was interrupted, running --configure -a and retrying...");
-              [[_progressPanel row] setStatus:NSLocalizedString(@"Recovering from interrupted package configuration…", nil)];
+              [[_progressPanel row] setStatus:NSLocalizedString(@"Recovering from interrupted package configuration...", nil)];
 
               dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
                 // Fix the interrupted dpkg state

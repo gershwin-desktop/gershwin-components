@@ -128,7 +128,7 @@ static NSString *sudoPkgCommand(NSArray<NSString *> *command, NSArray<NSString *
           {
             [NSThread sleepForTimeInterval:2.0];
             [progressHandler installDidProgress:0.5f
-                                       message:PMLocalized(@"Waiting for other installations to finish…")];
+                                       message:PMLocalized(@"Waiting for other installations to finish...")];
           }
 
         NSLog(@"GWFreeBSDBackend -> pkg install -y %@", packageNames);
@@ -149,7 +149,7 @@ static NSString *sudoPkgCommand(NSArray<NSString *> *command, NSArray<NSString *
                           {
                             lockSeen = YES;
                             [progressHandler installDidProgress:0.5f
-                                                       message:PMLocalized(@"Waiting for other installations to finish…")];
+                                                       message:PMLocalized(@"Waiting for other installations to finish...")];
                           }
                       }
                 capturedErrorOutput:&capturedStderr];

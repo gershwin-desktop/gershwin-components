@@ -22,6 +22,12 @@ OnDemand_LIBS = -lgnustep-gui -lgnustep-base -lobjc
 ADDITIONAL_LDFLAGS = -L/System/Library/Frameworks/PackageManager.framework/Versions/1 -lPackageManager
 ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.framework/Versions/1
 
+# The progress window all applications share. The build tree comes first so an
+# uninstalled build links the library it was built with.
+ADDITIONAL_INCLUDE_DIRS += -I../../Libraries/CatalogTaskUI
+ADDITIONAL_LDFLAGS += -L../../Libraries/CatalogTaskUI/obj
+OnDemand_LIBS += -lCatalogTaskUI
+
 ADDITIONAL_OBJCFLAGS = -Wall -Wextra -fobjc-arc -Wno-nullability-completeness -F/System/Library/Frameworks
 
 after-install::

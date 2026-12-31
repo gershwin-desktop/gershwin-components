@@ -261,7 +261,7 @@ static NSString *shellQuoted(NSString *text)
   NSMutableSet *kept;
   GWBundleTree *tree;
 
-  progress(PMLocalized(@"Reading the package list…"));
+  progress(PMLocalized(@"Reading the package list..."));
   if (![self pkg:@[ @"update", @"-r", @"FreeBSD" ] output:NULL error:error]
       || (provided = [self catalogQuery:@"%n %b" error:error]) == nil
       || (required = [self catalogQuery:@"%n %B" error:error]) == nil
@@ -288,7 +288,7 @@ static NSString *shellQuoted(NSString *text)
         }
     }
 
-  progress([NSString stringWithFormat:PMLocalized(@"Downloading %d packages…"),
+  progress([NSString stringWithFormat:PMLocalized(@"Downloading %d packages..."),
              (int)[taken count]]);
   if (![self pkg:[@[ @"fetch", @"-y", @"-r", @"FreeBSD" ]
                    arrayByAddingObjectsFromArray:[taken allObjects]]
@@ -297,7 +297,7 @@ static NSString *shellQuoted(NSString *text)
       return NO;
     }
 
-  progress(PMLocalized(@"Unpacking…"));
+  progress(PMLocalized(@"Unpacking..."));
   for (NSString *name in taken)
     {
       NSString *file = [NSString stringWithFormat:@"%@/cache/%@-%@.pkg",

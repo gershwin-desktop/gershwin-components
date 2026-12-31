@@ -13,7 +13,7 @@
 #import <objc/runtime.h>
 #import <PackageManager/GWPackageInstallSpec.h>
 #import <PackageManager/GWPackageManager.h>
-#import <PackageManager/ODProgressWindow.h>
+#import "BWProgressPanel.h"
 
 /* Text shared with the PackageManager framework comes from its table. */
 #define PMLocalized(s) \
@@ -76,7 +76,7 @@ static void paneDidSelect(id pane, SEL _cmd)
   [OnDemand _paneDidSelect:pane];
 }
 
-static ODProgressWindow *_progressWin = nil;
+static BWProgressPanel *_progressPanel = nil;
 
 @implementation OnDemand
 
@@ -251,13 +251,16 @@ static ODProgressWindow *_progressWin = nil;
   /* The install itself is PackageManager's: it knows every supported system's
      package tool, finishes an interrupted install first, and runs the tools in
      a fixed locale. */
-  _progressWin = [[ODProgressWindow alloc] initWithTitle:PMLocalized(@"Installing...")
-                                                  message:PMLocalized(@"Installing required packages...")
-                                                 packages:packages];
-  /* The static reference owns the window; a window that releases itself when
-     closed would be freed under it. */
-  [_progressWin setReleasedWhenClosed:NO];
-  [_progressWin showWindow:nil];
+  _progressPanel = [[BWProgressPanel alloc] initWithRowDelegate:nil
+                                                    autosaveName:@"OnDemandProgress"];
+  /* The application this runs in has no words for it. */
+  [_progressPanel setTitle:PMLocalized(@"Progress")];
+  BWProgressRow *row = [_progressPanel row];
+  [row setIcon:[NSApp applicationIconImage]];
+  [row setTitle:PMLocalized(@"Installing required packages...")];
+  /* A package tool must not be interrupted halfway. */
+  [row setStopHidden:YES];
+  [_progressPanel makeKeyAndOrderFront:nil];
 
   ODInstallObserver *observer = [[ODInstallObserver alloc] init];
   __block BOOL finished = NO;
@@ -288,14 +291,14 @@ static ODProgressWindow *_progressWin = nil;
       NSString *status = observer.status;
       if (status != nil && ![status isEqualToString:shownStatus])
         {
-          [_progressWin setStatus:status];
+          [row setStatus:status];
           shownStatus = status;
         }
-      [_progressWin displayIfNeeded];
+      [_progressPanel displayIfNeeded];
     }
 
-  [_progressWin close];
-  _progressWin = nil;
+  [_progressPanel close];
+  _progressPanel = nil;
 
   if (!succeeded)
     {

@@ -35,7 +35,6 @@ PackageManager_OBJC_FILES = \
   GWBundleTree.m \
   GWBundleBuilder.m \
   GWSourceApp.m \
-  ODProgressWindow.m \
   ODLogWindowController.m
 
 PackageManager_HEADER_FILES = \
@@ -58,7 +57,6 @@ PackageManager_HEADER_FILES = \
   GWBundleTree.h \
   GWBundleBuilder.h \
   GWSourceApp.h \
-  ODProgressWindow.h \
   ODLogWindowController.h
 
 PackageManager_HEADER_FILES_INSTALL_DIR = PackageManager
@@ -78,7 +76,7 @@ ADDITIONAL_OBJCFLAGS += -fobjc-arc -fobjc-arc-exceptions
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 ADDITIONAL_OBJCFLAGS += -Wno-nullability-completeness -Wno-unused-parameter
 
-# ODProgressWindow uses AppKit, so the library must record gnustep-gui as a
+# ODLogWindowController uses AppKit, so the library must record gnustep-gui as a
 # dependency itself; otherwise every non-GUI consumer (e.g. Tests) fails to
 # link with undefined NSWindow/NSView/... references.  libdispatch is for
 # dispatch_once.

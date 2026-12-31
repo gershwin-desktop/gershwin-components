@@ -28,8 +28,8 @@
 /* ./SCSoftwareInstaller.m:247 */
 "Installing %@" = "Installing %@";
 
-/* ./SCSoftwareInstaller.m:250 */
-"Installing %@..." = "Installing %@...";
+/* ./SCSoftwareInstaller.m, title of the progress window */
+"Progress" = "Progress";
 
 /* ./SCPermissionCheck.m:119 */
 "You were added to the group \"%@\", but this session started before that. Log out and log in again." = "You were added to the group \"%@\", but this session started before that. Log out and log in again.";

@@ -20,14 +20,11 @@ wait until button "Install" timeout 10s
 click button "Install"
 
 # Verify the progress window with progress bar appears
-wait until exists NSProgressIndicator in window "Installing..." timeout 5s
-assert exists NSProgressIndicator in window "Installing..."
-
-# Verify the progress window has a cancel button
-assert exists button "Cancel" in window "Installing..."
+wait until exists NSProgressIndicator in window "Progress" timeout 5s
+assert exists NSProgressIndicator in window "Progress"
 
 # Wait for install to complete (progress window should close)
-wait until not exists window "Installing..." timeout 30s
+wait until not exists window "Progress" timeout 30s
 
 # Profiler should now be running normally
 assert exists window "Profiler"

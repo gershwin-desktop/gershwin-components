@@ -113,6 +113,13 @@ ADDITIONAL_OBJCFLAGS += -I/System/Library/Headers -Wno-nullability-completeness
 ADDITIONAL_LDFLAGS += -L/System/Library/Frameworks/PackageManager.framework/Versions/1 -lPackageManager
 ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.framework/Versions/1
 
+# The progress window all applications share (Libraries/CatalogTaskUI). The
+# build tree comes first so an uninstalled build links the library it was
+# built with.
+ADDITIONAL_INCLUDE_DIRS += -I../Libraries/CatalogTaskUI
+ADDITIONAL_LDFLAGS += -L../Libraries/CatalogTaskUI/obj
+ADDITIONAL_GUI_LIBS += -lCatalogTaskUI
+
 Scanner_LANGUAGES = English Japanese
 Scanner_LOCALIZED_RESOURCE_FILES = Localizable.strings
 

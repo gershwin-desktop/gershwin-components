@@ -77,7 +77,7 @@
 "Installing packages..." = "Pakete werden installiert...";
 
 /* GWArchBackend.m:119, GWArchBackend.m:140, GWDebBackend.m:198, GWDebBackend.m:223, GWFreeBSDBackend.m:120, GWFreeBSDBackend.m:141, GWOpenBSDBackend.m:120, GWOpenBSDBackend.m:143 */
-"Waiting for other installations to finish…" = "Warten auf das Ende anderer Installationen…";
+"Waiting for other installations to finish..." = "Warten auf das Ende anderer Installationen...";
 
 /* GWArchBackend.m:165, GWArchBackend.m:200, GWDebBackend.m:249, GWDebBackend.m:284, GWFreeBSDBackend.m:189, GWFreeBSDBackend.m:224, GWOpenBSDBackend.m:168, GWOpenBSDBackend.m:201 */
 "Completed" = "Abgeschlossen";
@@ -145,14 +145,11 @@
 /* ODLogWindowController.m:17 */
 "Installer Log" = "Installationsprotokoll";
 
-/* ODProgressWindow.m:39, OnDemand.bundle/OnDemand.m:254 */
-"Installing..." = "Installation läuft...";
-
-/* ODProgressWindow.m:48, OnDemand.bundle/OnDemand.m:255 */
+/* OnDemand.bundle/OnDemand.m */
 "Installing required packages..." = "Erforderliche Pakete werden installiert...";
 
-/* ODProgressWindow.m:82 */
-"Cancel" = "Abbrechen";
+/* OnDemand.bundle/OnDemand.m, title of the progress window */
+"Progress" = "Fortschritt";
 
 /* OnDemand.bundle/OnDemand.m:178 */
 "Software Still Missing" = "Software fehlt weiterhin";
@@ -180,10 +177,10 @@
 "No package provides %@." = "Kein Paket stellt %@ bereit.";
 
 /* GWBundle */
-"Reading the package list…" = "Paketliste wird gelesen…";
+"Reading the package list..." = "Paketliste wird gelesen...";
 
 /* GWBundle */
-"Downloading %d packages…" = "%d Pakete werden heruntergeladen…";
+"Downloading %d packages..." = "%d Pakete werden heruntergeladen...";
 
 /* GWBundle */
-"Unpacking…" = "Wird entpackt…";
+"Unpacking..." = "Wird entpackt...";

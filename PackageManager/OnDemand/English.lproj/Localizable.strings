@@ -50,19 +50,19 @@
 "Download" = "Download";
 
 /* ./OnDemandController.m:870 */
-"Preparing…" = "Preparing…";
+"Preparing..." = "Preparing...";
 
 /* ./OnDemandController.m:920, ./OnDemandController.m:1109 */
 "Downloading %@" = "Downloading %@";
 
 /* ./OnDemandController.m:1136, ./OnDemandController.m:1196 */
-"Downloading…" = "Downloading…";
+"Downloading..." = "Downloading...";
 
 /* ./OnDemandController.m:1163 */
 "%@ has no AppImage for this system architecture." = "%@ has no AppImage for this system architecture.";
 
 /* ./OnDemandController.m:1218 */
-"Recovering from interrupted package configuration…" = "Recovering from interrupted package configuration…";
+"Recovering from interrupted package configuration..." = "Recovering from interrupted package configuration...";
 
 /* ./OnDemandController.m:1281 */
 "Application" = "Application";

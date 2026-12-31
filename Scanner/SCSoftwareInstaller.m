@@ -8,13 +8,13 @@
 #import <AppKit/AppKit.h>
 #import <PackageManager/GWPackageManager.h>
 #import <PackageManager/GWOSDetector.h>
-#import <PackageManager/ODProgressWindow.h>
+#import "BWProgressPanel.h"
 
 /* Carries one install to its worker thread, and progress back to the window */
 @interface SCInstallJob : NSObject <GWInstallProgressHandler>
 @property (nonatomic, copy) NSArray *packages;
 @property (nonatomic, copy) NSString *what;
-@property (nonatomic, strong) ODProgressWindow *window;
+@property (nonatomic, strong) BWProgressPanel *panel;
 @property (nonatomic, copy) void (^completion)(BOOL installed);
 @property (nonatomic, strong) NSError *error;
 @property (nonatomic) BOOL succeeded;
@@ -34,8 +34,14 @@ static NSMutableSet *runningJobs;
 
 - (void) showProgress: (NSDictionary *)p
 {
-  [_window updateProgress: [[p objectForKey: @"progress"] floatValue]
-                  message: [p objectForKey: @"message"]];
+  BWProgressRow *row = [_panel row];
+
+  if ([row isIndeterminate])
+    {
+      [row setMaxValue: 1.0];
+    }
+  [row setDoubleValue: [[p objectForKey: @"progress"] doubleValue]];
+  [row setStatus: [p objectForKey: @"message"]];
 }
 
 - (void) run: (id)unused
@@ -57,7 +63,7 @@ static NSMutableSet *runningJobs;
 
 - (void) finish: (id)unused
 {
-  [_window orderOut: nil];
+  [_panel close];
   if (!_succeeded)
     {
       NSAlert *alert = [NSAlert new];
@@ -214,6 +220,7 @@ static NSMutableSet *runningJobs;
 {
   NSAlert *alert = [NSAlert new];
   SCInstallJob *job;
+  BWProgressRow *row;
 
   if ([packages count] == 0)
     {
@@ -243,13 +250,14 @@ static NSMutableSet *runningJobs;
   [job setPackages: packages];
   [job setWhat: what];
   [job setCompletion: completion];
-  [job setWindow: [[ODProgressWindow alloc]
-                    initWithTitle: [NSString stringWithFormat: NSLocalizedString(@"Installing %@", nil),
-                                             what]
-                          message: [NSString stringWithFormat:
-                                     NSLocalizedString(@"Installing %@...", nil), what]
-                         packages: packages]];
-  [[job window] showWindow: nil];
+  [job setPanel: [[BWProgressPanel alloc] initWithRowDelegate: nil
+                                                 autosaveName: @"SoftwareInstallProgress"]];
+  row = [[job panel] row];
+  [row setIcon: [NSApp applicationIconImage]];
+  [row setTitle: [NSString stringWithFormat: NSLocalizedString(@"Installing %@", nil), what]];
+  /* A package tool must not be interrupted halfway */
+  [row setStopHidden: YES];
+  [[job panel] makeKeyAndOrderFront: nil];
   if (runningJobs == nil)
     {
       runningJobs = [NSMutableSet set];

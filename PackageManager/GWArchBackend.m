@@ -116,7 +116,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
             NSLog(@"GWArchBackend -> lock detected, retrying (%d/%d)...", retries, maxRetries);
             [NSThread sleepForTimeInterval:2.0];
             [progressHandler installDidProgress:0.5f
-                                       message:PMLocalized(@"Waiting for other installations to finish…")];
+                                       message:PMLocalized(@"Waiting for other installations to finish...")];
           }
 
         NSLog(@"GWArchBackend -> pacman -S --noconfirm %@", packageNames);
@@ -137,7 +137,7 @@ static NSString *const kPacmanPath = @"/usr/bin/pacman";
                          {
                            waitingWasReported = YES;
                            [progressHandler installDidProgress:0.5f
-                                                      message:PMLocalized(@"Waiting for other installations to finish…")];
+                                                      message:PMLocalized(@"Waiting for other installations to finish...")];
                          }
                      }
                capturedErrorOutput:&capturedStderr];

@@ -50,19 +50,19 @@
 "Download" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9";
 
 /* ./OnDemandController.m:870 */
-"Preparing\U2026" = "\U6E96\U5099\U4E2D\U2026";
+"Preparing..." = "\U6E96\U5099\U4E2D\U2026";
 
 /* ./OnDemandController.m:920, ./OnDemandController.m:1109 */
 "Downloading %@" = "%@\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D";
 
 /* ./OnDemandController.m:1136, ./OnDemandController.m:1196 */
-"Downloading\U2026" = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
+"Downloading..." = "\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U4E2D\U2026";
 
 /* ./OnDemandController.m:1163 */
 "%@ has no AppImage for this system architecture." = "%@\U306B\U306F\U3001\U3053\U306E\U30B7\U30B9\U30C6\U30E0\U306E\U30A2\U30FC\U30AD\U30C6\U30AF\U30C1\U30E3\U7528\U306EAppImage\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
 
 /* ./OnDemandController.m:1218 */
-"Recovering from interrupted package configuration\U2026" = "\U4E2D\U65AD\U3057\U305F\U30D1\U30C3\U30B1\U30FC\U30B8\U306E\U8A2D\U5B9A\U304B\U3089\U5FA9\U65E7\U3057\U3066\U3044\U307E\U3059\U2026";
+"Recovering from interrupted package configuration..." = "\U4E2D\U65AD\U3057\U305F\U30D1\U30C3\U30B1\U30FC\U30B8\U306E\U8A2D\U5B9A\U304B\U3089\U5FA9\U65E7\U3057\U3066\U3044\U307E\U3059\U2026";
 
 /* ./OnDemandController.m:1281 */
 "Application" = "\U30A2\U30D7\U30EA\U30B1\U30FC\U30B7\U30E7\U30F3";
