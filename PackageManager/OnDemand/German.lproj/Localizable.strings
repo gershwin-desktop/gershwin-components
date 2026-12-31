@@ -1,0 +1,121 @@
+/* ./OnDemandController.m:317 */
+"\n\nNo additional packages will be downloaded - the package is self-contained." = "\n\nEs werden keine weiteren Pakete heruntergeladen - das Paket ist in sich geschlossen.";
+
+/* ./OnDemandController.m:330 */
+"\n\nThis will install/affect %lu package(s)." = "\n\nDabei werden %lu Paket(e) installiert oder verändert.";
+
+/* ./OnDemandController.m:334 */
+"\n\nNo additional packages will be downloaded." = "\n\nEs werden keine weiteren Pakete heruntergeladen.";
+
+/* ./OnDemandController.m:340 */
+"\n\nDependencies will be resolved by the system package manager." = "\n\nAbhängigkeiten werden vom Paketverwaltungsprogramm des Systems aufgelöst.";
+
+/* ./OnDemandController.m:344 */
+"The package “%@” will be installed using the system package manager.\nThe file itself is already downloaded.%@" = "Das Paket „%@“ wird mit dem Paketverwaltungsprogramm des Systems installiert.\nDie Datei selbst ist bereits heruntergeladen.%@";
+
+/* ./OnDemandController.m:353 */
+"Install %@?" = "%@ installieren?";
+
+/* ./OnDemandController.m:355, ./OnDemandController.m:693 */
+"Install" = "Installieren";
+
+/* ./OnDemandController.m:356, ./OnDemandController.m:732, ./OnDemandController.m:1283 */
+"Cancel" = "Abbrechen";
+
+/* ./OnDemandController.m:507 */
+"Installing package..." = "Paket wird installiert...";
+
+/* ./OnDemandController.m:528 */
+"Creating application wrappers..." = "Programmhüllen werden erstellt...";
+
+/* ./OnDemandController.m:536 */
+"Installation complete" = "Installation abgeschlossen";
+
+/* ./OnDemandController.m:541 */
+"Installation failed" = "Installation fehlgeschlagen";
+
+/* ./OnDemandController.m:543 */
+"Package installation failed.\n\nCheck the installer log for details." = "Die Paketinstallation ist fehlgeschlagen.\n\nDetails finden Sie im Installationsprotokoll.";
+
+/* ./OnDemandController.m:552 */
+"Installation Error" = "Installationsfehler";
+
+/* ./OnDemandController.m:585 */
+"Launch" = "Starten";
+
+/* ./OnDemandController.m:595, ./OnDemandController.m:603, ./OnDemandController.m:607, ./OnDemandController.m:661 */
+"Close" = "Schließen";
+
+/* ./OnDemandController.m:691 */
+"Install %@ (%@ format).\n\nThe package will be installed using the system package manager." = "%@ (Format %@) installieren.\n\nDas Paket wird mit dem Paketverwaltungsprogramm des Systems installiert.";
+
+/* ./OnDemandController.m:698 */
+"%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?" = "%@ ist auf diesem System noch nicht verfügbar und muss aus dem Internet heruntergeladen werden.\nMöchten Sie es jetzt herunterladen?";
+
+/* ./OnDemandController.m:699 */
+"Download" = "Herunterladen";
+
+/* ./OnDemandController.m:870 */
+"Preparing…" = "Vorbereitung…";
+
+/* ./OnDemandController.m:920, ./OnDemandController.m:1109 */
+"Downloading %@" = "%@ wird heruntergeladen";
+
+/* ./OnDemandController.m:1136, ./OnDemandController.m:1196 */
+"Downloading…" = "Wird heruntergeladen…";
+
+/* ./OnDemandController.m:1163 */
+"%@ has no AppImage for this system architecture." = "%@ hat kein AppImage für die Prozessorarchitektur dieses Systems.";
+
+/* ./OnDemandController.m:1218 */
+"Recovering from interrupted package configuration…" = "Unterbrochene Paketeinrichtung wird wiederhergestellt…";
+
+/* ./OnDemandController.m:1281 */
+"Application" = "Programm";
+
+/* ./OnDemandController.m:1611 */
+"About" = "Info";
+
+/* ./OnDemandController.m:1615 */
+"Quit" = "Beenden";
+
+/* ./OnDemandController.m:1621, ./OnDemandController.m:1625 */
+"Edit" = "Bearbeiten";
+
+/* ./OnDemandController.m:1626 */
+"Undo" = "Widerrufen";
+
+/* ./OnDemandController.m:1627 */
+"Redo" = "Wiederholen";
+
+/* ./OnDemandController.m:1629 */
+"Cut" = "Ausschneiden";
+
+/* ./OnDemandController.m:1630 */
+"Copy" = "Kopieren";
+
+/* ./OnDemandController.m:1631 */
+"Paste" = "Einsetzen";
+
+/* ./OnDemandController.m:1632 */
+"Select All" = "Alles auswählen";
+
+/* ./OnDemandController.m:1636, ./OnDemandController.m:1640 */
+"Window" = "Fenster";
+
+/* ./OnDemandController.m:1641 */
+"Minimize" = "Minimieren";
+
+/* ./OnDemandController.m:1644 */
+"Zoom" = "Zoomen";
+
+/* ./OnDemandController.m:1648 */
+"Installer Log" = "Installationsprotokoll";
+
+/* ./OnDemandController.m:1652 */
+"Bring All to Front" = "Alle nach vorne bringen";
+
+/* ./main.m:70 */
+"Could not install %@.\n\nThe format may not be supported or the file may be corrupt." = "%@ konnte nicht installiert werden.\n\nDas Format wird möglicherweise nicht unterstützt, oder die Datei ist beschädigt.";
+
+"%@ is made by the application Build, which is not installed." = "%@ wird vom Programm Build erstellt, das nicht installiert ist.";

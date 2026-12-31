@@ -12,7 +12,7 @@
 "Connect" = "Verbinden";
 "Participants:" = "Teilnehmer:";
 "Disconnect" = "Trennen";
-"Connecting..." = "Verbinde ...";
+"Connecting..." = "Verbindung wird hergestellt...";
 "%.0f ms" = "%.0f ms";
 "Live Routing" = "Live-Routing";
 "From:" = "Von:";
@@ -55,7 +55,7 @@
 "The session is missing an identifier." = "Der Sitzung fehlt eine Kennung.";
 "The session needs a local name." = "Die Sitzung braucht einen lokalen Namen.";
 "The session needs an advertised name." = "Die Sitzung braucht einen Netzwerknamen.";
-"Turn the session on before connecting." = "Schalte die Sitzung vor dem Verbinden ein.";
+"Turn the session on before connecting." = "Schalten Sie die Sitzung vor dem Verbinden ein.";
 "Network MIDI is unavailable: the ALSA sequencer (%@) is missing. The snd-seq kernel module is not loaded." = "Netzwerk-MIDI ist nicht verf\U00fcgbar: Der ALSA-Sequencer (%@) fehlt. Das Kernelmodul snd-seq ist nicht geladen.";
 "Network MIDI is unavailable: the ALSA sequencer (%@) is missing. alsa-seq-server is not running." = "Netzwerk-MIDI ist nicht verf\U00fcgbar: Der ALSA-Sequencer (%@) fehlt. alsa-seq-server l\U00e4uft nicht.";
 "Network MIDI is unavailable: the ALSA sequencer (%@) is missing. alsa-seq-server cannot run because this kernel has no cuse support." = "Netzwerk-MIDI ist nicht verf\U00fcgbar: Der ALSA-Sequencer (%@) fehlt. alsa-seq-server kann nicht laufen, weil dieser Kernel kein cuse hat.";

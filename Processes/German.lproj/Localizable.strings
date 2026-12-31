@@ -1,0 +1,233 @@
+/* ./ProcessInfo.m:169 */
+"Busy" = "Ausgelastet";
+
+/* ./ProcessInfo.m:172 */
+"Working" = "Arbeitet";
+
+/* ./ProcessInfo.m:174, ./ProcessHealth.m:82 */
+"Idle" = "Inaktiv";
+
+/* ./ProcessesController.m:302 */
+" (cut short)" = " (gekürzt)";
+
+/* ./ProcessesController.m:427 */
+"%lu of %lu processes shown" = "%lu von %lu Prozessen angezeigt";
+
+/* ./ProcessesController.m:431 */
+"%lu processes" = "%lu Prozesse";
+
+/* ./ProcessesController.m:434 */
+", no problems" = ", keine Probleme";
+
+/* ./ProcessesController.m:438 */
+"%lu with problems" = "%lu mit Problemen";
+
+/* ./ProcessesController.m:444 */
+"%lu to watch" = "%lu zu beobachten";
+
+/* ./ProcessesController.m:562 */
+"Force \"%@\" to quit?" = "„%@“ sofort beenden?";
+
+/* ./ProcessesController.m:563 */
+"It stops at once, without saving. Anything not yet saved in it is lost, and applications that rely on it may stop working properly." = "Es wird sofort ohne Sichern beendet. Alles darin, was noch nicht gesichert ist, geht verloren, und Programme, die darauf angewiesen sind, funktionieren möglicherweise nicht mehr richtig.";
+
+/* ./ProcessesController.m:565 */
+"Cancel" = "Abbrechen";
+
+/* ./ProcessesController.m:565, ./ProcessesController.m:823 */
+"Force Quit" = "Sofort beenden";
+
+/* ./ProcessesController.m:790, ./ProcessesController.m:1194 */
+"Memory" = "Speicher";
+
+/* ./ProcessesController.m:820 */
+"Quit" = "Beenden";
+
+/* ./ProcessesController.m:826, ./ProcessesController.m:1018 */
+"Suspend" = "Anhalten";
+
+/* ./ProcessesController.m:829, ./ProcessesController.m:1022 */
+"Resume" = "Fortsetzen";
+
+/* ./ProcessesController.m:922 */
+"No problems found" = "Keine Probleme gefunden";
+
+/* ./ProcessesController.m:932 */
+"Memory, last %@" = "Speicher, letzte %@";
+
+/* ./ProcessesController.m:938 */
+"%@ now, up to %@" = "%@ jetzt, maximal %@";
+
+/* ./ProcessesController.m:943 */
+"CPU, last %@" = "CPU, letzte %@";
+
+/* ./ProcessesController.m:945 */
+"%.1f%% now" = "%.1f%% jetzt";
+
+/* ./ProcessesController.m:953 */
+"Owner: %@\n" = "Eigentümer: %@\n";
+
+/* ./ProcessesController.m:954 */
+"Started by: %d%@\n" = "Gestartet von: %d%@\n";
+
+/* ./ProcessesController.m:957 */
+"State: %@\n" = "Status: %@\n";
+
+/* ./ProcessesController.m:959 */
+"Threads: %d\n" = "Threads: %d\n";
+
+/* ./ProcessesController.m:961 */
+"Memory: %@ (%.1f%% of the machine)\n" = "Speicher: %@ (%.1f%% des Rechners)\n";
+
+/* ./ProcessesController.m:967 */
+"Most it ever held: %@\n" = "Höchstwert bisher: %@\n";
+
+/* ./ProcessesController.m:971 */
+"Address space: %@\n" = "Adressraum: %@\n";
+
+/* ./ProcessesController.m:976 */
+"Memory trend: %+.2f MB per minute\n" = "Speichertrend: %+.2f MB pro Minute\n";
+
+/* ./ProcessesController.m:978 */
+"Watched for: %@\n" = "Beobachtet seit: %@\n";
+
+/* ./ProcessesController.m:979 */
+"Command: %@\n" = "Befehl: %@\n";
+
+/* ./ProcessesController.m:1001 */
+"Process" = "Prozess";
+
+/* ./ProcessesController.m:1004 */
+"Get Info" = "Informationen";
+
+/* ./ProcessesController.m:1009 */
+"Quit Process" = "Prozess beenden";
+
+/* ./ProcessesController.m:1013 */
+"Force Quit Process" = "Prozess sofort beenden";
+
+/* ./ProcessesController.m:1027 */
+"Refresh Now" = "Jetzt aktualisieren";
+
+/* ./ProcessesController.m:1041 */
+"About Processes" = "Über Processes";
+
+/* ./ProcessesController.m:1043 */
+"Hide Processes" = "Processes ausblenden";
+
+/* ./ProcessesController.m:1044 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./ProcessesController.m:1045 */
+"Show All" = "Alle anzeigen";
+
+/* ./ProcessesController.m:1047 */
+"Quit Processes" = "Processes beenden";
+
+/* ./ProcessesController.m:1056, ./ProcessesController.m:1057 */
+"Window" = "Fenster";
+
+/* ./ProcessesController.m:1058 */
+"Minimize" = "Minimieren";
+
+/* ./ProcessesController.m:1059 */
+"Zoom" = "Zoomen";
+
+/* ./ProcessesController.m:1060 */
+"Close" = "Schließen";
+
+/* ./ProcessesController.m:1100 */
+"Processes" = "Processes";
+
+/* ./ProcessesController.m:1112 */
+"Show only processes with problems" = "Nur Prozesse mit Problemen zeigen";
+
+/* ./ProcessesController.m:1123 */
+"Filter processes..." = "Prozesse filtern...";
+
+/* ./ProcessesController.m:1140 */
+"Reading the process list..." = "Prozessliste wird gelesen...";
+
+/* ./ProcessesController.m:1188 */
+"User" = "Benutzer";
+
+/* ./ProcessesController.m:1191 */
+"CPU %" = "CPU %";
+
+/* ./ProcessesController.m:1197 */
+"Status" = "Status";
+
+/* ./ProcessesController.m:1200 */
+"Command" = "Befehl";
+
+/* ./ProcessHealth.m:79 */
+"Running" = "Läuft";
+
+/* ./ProcessHealth.m:80 */
+"Sleeping" = "Schläft";
+
+/* ./ProcessHealth.m:81 */
+"Waiting for I/O" = "Wartet auf E/A";
+
+/* ./ProcessHealth.m:83 */
+"Stopped" = "Gestoppt";
+
+/* ./ProcessHealth.m:84 */
+"Traced" = "Verfolgt";
+
+/* ./ProcessHealth.m:85 */
+"Paging" = "Auslagerung";
+
+/* ./ProcessHealth.m:86 */
+"Dead" = "Beendet";
+
+/* ./ProcessHealth.m:87, ./ProcessHealth.m:698 */
+"Zombie" = "Zombie";
+
+/* ./ProcessHealth.m:88 */
+"Waiting for locks" = "Wartet auf Sperren";
+
+/* ./ProcessHealth.m:623 */
+"Memory +%.1f MB/min" = "Speicher +%.1f MB/min";
+
+/* ./ProcessHealth.m:627 */
+"Resident memory grew by %@ over the last %@ (%.1f MB/min) and never fell back. Memory that only ever grows is the usual sign of a leak; quitting and reopening the program gives it back." = "Der residente Speicher ist um %@ gewachsen, in den letzten %@ (%.1f MB/min), und nie zurückgegangen. Speicher, der nur wächst, ist das typische Anzeichen eines Speicherlecks; Beenden und erneutes Öffnen des Programms gibt ihn frei.";
+
+/* ./ProcessHealth.m:651 */
+"CPU %.0f%% for %@" = "CPU %.0f%% seit %@";
+
+/* ./ProcessHealth.m:656 */
+"Has been using at least %.0f%% of a processor core without a break for %@, currently %.0f%%. If the program has nothing to compute, it is most likely spinning in a loop." = "Nutzt mindestens %.0f%% eines Prozessorkerns ohne Pause seit %@, derzeit %.0f%%. Wenn das Programm nichts zu berechnen hat, hängt es vermutlich in einer Schleife.";
+
+/* ./ProcessHealth.m:676 */
+"Blocked on I/O %@" = "Blockiert bei E/A seit %@";
+
+/* ./ProcessHealth.m:680 */
+"Waiting uninterruptibly for %@, which normally means a disk or a network mount is not answering. A process in this state ignores every signal, so it cannot be quit until the wait ends; check the storage it uses." = "Wartet seit %@ ununterbrechbar, was normalerweise bedeutet, dass eine Festplatte oder ein Netzlaufwerk nicht antwortet. Ein Prozess in diesem Zustand ignoriert jedes Signal und kann daher erst beendet werden, wenn das Warten endet. Prüfen Sie den Speicher, den er verwendet.";
+
+/* ./ProcessHealth.m:700 */
+"Has exited, but the program that started it never collected its exit status, so it keeps a slot in the process table. Killing it has no effect: quitting its parent is what clears it." = "Der Prozess ist beendet, aber das Programm, das ihn gestartet hat, hat seinen Exit-Status nie abgeholt, daher belegt er weiterhin einen Platz in der Prozesstabelle. Ihn zu beenden bewirkt nichts: Erst das Beenden seines übergeordneten Prozesses gibt den Platz frei.";
+
+/* ./ProcessHealth.m:711 */
+"Suspended %@" = "Angehalten seit %@";
+
+/* ./ProcessHealth.m:715 */
+"Stopped by a signal %@ ago and not running at all. It will do nothing until it is resumed." = "Vor %@ durch ein Signal angehalten und gar nicht mehr aktiv. Es tut nichts, bis es fortgesetzt wird.";
+
+/* ./ProcessHealth.m:750 */
+"Threads +%.0f" = "Threads +%.0f";
+
+/* ./ProcessHealth.m:753 */
+"The thread count climbed from %.0f to %.0f over the last %@ and never fell back, which points at threads that are started but never joined." = "Die Anzahl der Threads stieg von %.0f auf %.0f in den letzten %@ und ging nie zurück, was auf Threads hindeutet, die gestartet, aber nie zusammengeführt werden.";
+
+/* ./ProcessHealth.m:770 */
+"Swapping %.0f/s" = "Auslagerung %.0f/s";
+
+/* ./ProcessHealth.m:774 */
+"Fetching about %.0f memory pages a second back from disk, and has been doing so for %@. The machine is short of RAM; this process spends its time waiting for the disk rather than working." = "Holt etwa %.0f Speicherseiten pro Sekunde von der Festplatte zurück, und das seit %@. Dem Rechner fehlt RAM; dieser Prozess verbringt seine Zeit damit, auf die Festplatte zu warten, statt zu arbeiten.";
+
+/* ./ProcessHealth.m:794 */
+"Large footprint %.0f%%" = "Großer Speicherbedarf %.0f%%";
+
+/* ./ProcessHealth.m:798 */
+"Holds %@ of memory, %.0f%% of everything the machine has. That is what the rest of the system has to do without." = "Belegt %@ Speicher, %.0f%% von allem, was der Rechner hat. Das übrige System muss ohne diesen Speicher auskommen.";

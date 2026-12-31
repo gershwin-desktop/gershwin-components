@@ -5,7 +5,7 @@
 "Preferences..." = "Einstellungen...";
 "Hide Player" = "Player ausblenden";
 "Hide Others" = "Andere ausblenden";
-"Show All" = "Alle einblenden";
+"Show All" = "Alle anzeigen";
 "Quit Player" = "Player beenden";
 
 /* File and Edit menus */
@@ -13,7 +13,7 @@
 "Open..." = "Öffnen...";
 "Open URL..." = "URL öffnen...";
 "Edit" = "Bearbeiten";
-"Undo" = "Rückgängig";
+"Undo" = "Widerrufen";
 "Redo" = "Wiederholen";
 "Cut" = "Ausschneiden";
 "Copy" = "Kopieren";
@@ -24,7 +24,7 @@
 "Playback" = "Steuerung";
 "Play" = "Wiedergabe";
 "Pause" = "Pause";
-"Stop" = "Stopp";
+"Stop" = "Stoppen";
 "Stop Loading" = "Laden stoppen";
 "Next Track" = "Nächster Titel";
 "Previous Track" = "Vorheriger Titel";
@@ -191,7 +191,7 @@
 "Remove Bookmark" = "Lesezeichen entfernen";
 "< Audiobooks" = "< Hörbücher";
 "Add Bookmark" = "Lesezeichen hinzufügen";
-"Add audiobooks with File > Add Audiobook..., or drop them here." = "Fügen Sie Hörbücher mit Ablage > Hörbuch hinzufügen... hinzu oder legen Sie sie hier ab.";
+"Add audiobooks with File > Add Audiobook..., or drop them here." = "Fügen Sie Hörbücher mit „Ablage“ > „Hörbuch hinzufügen...“ hinzu oder legen Sie sie hier ab.";
 "Add Audiobook" = "Hörbuch hinzufügen";
 "Adding audiobook..." = "Hörbuch wird hinzugefügt...";
 "\"%@\" has no audio to play." = "\"%@\" enthält nichts zum Abspielen.";
@@ -231,7 +231,7 @@
 
 "The feed is damaged and cannot be read." = "Der Feed ist beschädigt und kann nicht gelesen werden.";
 
-"Subscribe to Podcast..." = "Podcast abonnieren ...";
+"Subscribe to Podcast..." = "Podcast abonnieren...";
 
 "Subscribe to Podcast" = "Podcast abonnieren";
 
@@ -239,9 +239,9 @@
 
 "Refresh All Podcasts" = "Alle Podcasts aktualisieren";
 
-"Import Podcasts..." = "Podcasts importieren ...";
+"Import Podcasts..." = "Podcasts importieren...";
 
-"Export Podcasts..." = "Podcasts exportieren ...";
+"Export Podcasts..." = "Podcasts exportieren...";
 
 "Import Podcasts" = "Podcasts importieren";
 
@@ -261,7 +261,7 @@
 
 "Skip Forward 30 Seconds" = "30 Sekunden vor";
 
-"Checking the feed..." = "Feed wird geprüft ...";
+"Checking the feed..." = "Feed wird geprüft...";
 
 "The podcast could not be subscribed to" = "Der Podcast konnte nicht abonniert werden";
 

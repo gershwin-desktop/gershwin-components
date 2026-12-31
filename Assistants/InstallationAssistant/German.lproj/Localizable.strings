@@ -17,7 +17,7 @@
 "The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk." = "Das Betriebssystem wurde erfolgreich installiert.\nStarten Sie Ihren Computer neu, um ihn von der neuen Festplatte zu starten.";
 "Finished" = "Fertig";
 "Installation complete" = "Die Installation ist abgeschlossen";
-"Restart" = "Neustart";
+"Restart" = "Neu starten";
 "Install Operating System" = "Betriebssystem installieren";
 
 /* InstallationSteps.m */

@@ -38,7 +38,7 @@
 "Brightness %d%%" = "Helligkeit %d%%";
 "Increase" = "Heller";
 "Decrease" = "Dunkler";
-"Display" = "Bildschirm";
+"Display" = "Monitor";
 "Keyboard" = "Tastatur";
 "Sound" = "Ton";
 "Volume %d%%" = "Lautstärke %d%%";
@@ -95,8 +95,8 @@
 "WLAN: Off" = "WLAN: Aus";
 "Turn WLAN On" = "WLAN aktivieren";
 "Network: %@" = "Netzwerk: %@";
-"Password: %@" = "Kennwort: %@";
-"Open: no password" = "Offen: kein Kennwort";
+"Password: %@" = "Passwort: %@";
+"Open: no password" = "Offen: kein Passwort";
 "Stop Network" = "Netzwerk beenden";
 "Connected: %@" = "Verbunden: %@";
 "Connected: %@ (No Internet)" = "Verbunden: %@ (kein Internet)";
@@ -109,7 +109,7 @@
 "The operation failed." = "Der Vorgang ist fehlgeschlagen.";
 "OK" = "OK";
 "Connect to \"%@\"" = "Mit „%@“ verbinden";
-"Enter the network password:" = "Geben Sie das Kennwort für das Netzwerk ein:";
+"Enter the network password:" = "Geben Sie das Passwort für das Netzwerk ein:";
 "Connect" = "Verbinden";
 "Cancel" = "Abbrechen";
 
@@ -117,7 +117,7 @@
 "Media" = "Medien";
 "No Media Player Running" = "Kein Medienprogramm aktiv";
 "Pause" = "Pause";
-"Play" = "Wiedergabe";
+"Play" = "Wiedergeben";
 "Next" = "Nächster Titel";
 "Previous" = "Vorheriger Titel";
 "Stop" = "Stopp";

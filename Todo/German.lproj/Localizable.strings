@@ -1,0 +1,134 @@
+/* ./TDMainWindowController.m:146 */
+"Todo" = "Todo";
+
+/* ./TDMainWindowController.m:154, ./TDAppDelegate.m:57 */
+"Sync Now" = "Jetzt synchronisieren";
+
+/* ./TDMainWindowController.m:168 */
+"Not synced yet" = "Noch nicht synchronisiert";
+
+/* ./TDMainWindowController.m:199 */
+"New list" = "Neue Liste";
+
+/* ./TDMainWindowController.m:205 */
+"Add List" = "Liste hinzufügen";
+
+/* ./TDMainWindowController.m:292 */
+"Select a task to see its notes." = "Wählen Sie eine Aufgabe aus, um ihre Notizen zu sehen.";
+
+/* ./TDMainWindowController.m:302 */
+"New task, e.g. Buy milk !important @2026-10-01" = "Neue Aufgabe, z. B. Milch kaufen !important @2026-10-01";
+
+/* ./TDMainWindowController.m:308 */
+"Add Task" = "Aufgabe hinzufügen";
+
+/* ./TDMainWindowController.m:316 */
+"Add Subtask" = "Unteraufgabe hinzufügen";
+
+/* ./TDMainWindowController.m:466 */
+"No lists yet. Type a name below and click Add List." = "Noch keine Listen vorhanden. Geben Sie unten einen Namen ein und klicken Sie auf „Liste hinzufügen“.";
+
+/* ./TDMainWindowController.m:470 */
+"Select a list to see its tasks." = "Wählen Sie eine Liste aus, um ihre Aufgaben zu sehen.";
+
+/* ./TDMainWindowController.m:474 */
+"No tasks yet. Type a task below and click Add Task." = "Noch keine Aufgaben vorhanden. Geben Sie unten eine Aufgabe ein und klicken Sie auf „Aufgabe hinzufügen“.";
+
+/* ./TDMainWindowController.m:667 */
+"Synced at %@" = "Synchronisiert um %@";
+
+/* ./TDMainWindowController.m:675 */
+"Saved on this computer only. Set up syncing in Preferences." = "Nur auf diesem Computer gesichert. Richten Sie die Synchronisierung in den Einstellungen ein.";
+
+/* ./TDMainWindowController.m:679 */
+"Could not sync (%@). Changes are saved on this computer." = "Die Synchronisierung ist fehlgeschlagen (%@). Änderungen werden auf diesem Computer gesichert.";
+
+/* ./TDStore.m:303 */
+"Set a gist ID and a GitHub personal access token in Preferences first." = "Legen Sie zuerst in den Einstellungen eine Gist-ID und ein persönliches GitHub-Zugriffstoken fest.";
+
+/* ./TDPreferencesWindowController.m:97 */
+"To keep your lists the same on several computers, Todo can save them in a gist on GitHub. Enter the gist and an access token that may change it." = "Damit Ihre Listen auf mehreren Computern gleich bleiben, kann Todo sie in einem Gist auf GitHub speichern. Geben Sie den Gist und ein Zugriffstoken ein, das ihn ändern darf.";
+
+/* ./TDPreferencesWindowController.m:100 */
+"Gist ID:" = "Gist-ID:";
+
+/* ./TDPreferencesWindowController.m:101 */
+"Access Token:" = "Zugriffstoken:";
+
+/* ./TDPreferencesWindowController.m:111 */
+"The gist ID is the last part of the gist's web address. The token is kept with your other Todo preferences." = "Die Gist-ID ist der letzte Teil der Webadresse des Gists. Das Token wird zusammen mit Ihren übrigen Todo-Einstellungen aufbewahrt.";
+
+/* ./TDPreferencesWindowController.m:126 */
+"Todo Preferences" = "Todo-Einstellungen";
+
+/* ./TDPreferencesWindowController.m:155 */
+"Save" = "Sichern";
+
+/* ./TDPreferencesWindowController.m:159 */
+"Cancel" = "Abbrechen";
+
+/* ./TDAppDelegate.m:34, ./TDAppDelegate.m:59 */
+"File" = "Ablage";
+
+/* ./TDAppDelegate.m:35, ./TDAppDelegate.m:65 */
+"Edit" = "Bearbeiten";
+
+/* ./TDAppDelegate.m:36, ./TDAppDelegate.m:70 */
+"Window" = "Fenster";
+
+/* ./TDAppDelegate.m:39 */
+"About Todo" = "Info zu Todo";
+
+/* ./TDAppDelegate.m:42 */
+"Preferences..." = "Einstellungen...";
+
+/* ./TDAppDelegate.m:45 */
+"Hide Todo" = "Todo ausblenden";
+
+/* ./TDAppDelegate.m:46 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./TDAppDelegate.m:47 */
+"Show All" = "Alle anzeigen";
+
+/* ./TDAppDelegate.m:49 */
+"Quit Todo" = "Todo beenden";
+
+/* ./TDAppDelegate.m:52 */
+"New Task" = "Neue Aufgabe";
+
+/* ./TDAppDelegate.m:54 */
+"New List" = "Neue Liste";
+
+/* ./TDAppDelegate.m:61 */
+"Cut" = "Ausschneiden";
+
+/* ./TDAppDelegate.m:62 */
+"Copy" = "Kopieren";
+
+/* ./TDAppDelegate.m:63 */
+"Paste" = "Einsetzen";
+
+/* ./TDAppDelegate.m:64 */
+"Select All" = "Alles auswählen";
+
+/* ./TDAppDelegate.m:67 */
+"Minimize" = "Minimieren";
+
+/* ./TDAppDelegate.m:68 */
+"Zoom" = "Zoomen";
+
+/* ./TDAppDelegate.m:69 */
+"Close" = "Schließen";
+
+/* ./TDGistClient.m:75 */
+"No response fetching the gist" = "Keine Antwort beim Abrufen des Gists";
+
+/* ./TDGistClient.m:85 */
+"GitHub returned HTTP %ld fetching the gist" = "GitHub hat beim Abrufen des Gists HTTP %ld zurückgegeben";
+
+/* ./TDGistClient.m:96 */
+"Gist response was not a JSON object" = "Die Antwort des Gists war kein JSON-Objekt";
+
+/* ./TDGistClient.m:158 */
+"GitHub returned HTTP %ld updating the gist" = "GitHub hat beim Aktualisieren des Gists HTTP %ld zurückgegeben";

@@ -1,0 +1,314 @@
+/* ./Controllers/SWCheckingWindowController.m:39, ./Controllers/SWMainWindowController.m:162, ./Controllers/SWCompletionWindowController.m:47, ./Controllers/SWProgressWindowController.m:119 */
+"Software Update" = "Software Update";
+
+/* ./Controllers/SWCheckingWindowController.m:59 */
+"Checking for updates…" = "Suche nach Aktualisierungen…";
+
+/* ./Controllers/SWCheckingWindowController.m:83 */
+"Contacting gershwin-desktop…" = "Verbindung zu gershwin-desktop wird hergestellt…";
+
+/* ./Controllers/SWCheckingWindowController.m:106, ./Controllers/SWProgressWindowController.m:212, ./Controllers/SWAppDelegate.m:880 */
+"Stop" = "Stoppen";
+
+/* ./Controllers/SWCheckingWindowController.m:128 */
+"Checked %@ (%lu of %lu)" = "%@ geprüft (%lu von %lu)";
+
+/* ./Controllers/SWCheckingWindowController.m:151 */
+"Stopping…" = "Wird gestoppt…";
+
+/* ./Controllers/SWStashAlertController.m:20 */
+"Your local changes to %@ could not be re-applied." = "Ihre lokalen Änderungen an %@ konnten nicht erneut angewendet werden.";
+
+/* ./Controllers/SWStashAlertController.m:26 */
+" and " = " und ";
+
+/* ./Controllers/SWStashAlertController.m:29 */
+"%@, and %@" = "%@ und %@";
+
+/* ./Controllers/SWStashAlertController.m:32 */
+"Your local changes to %lu repositories could not be re-applied." = "Ihre lokalen Änderungen an %lu Repositorys konnten nicht erneut angewendet werden.";
+
+/* ./Controllers/SWStashAlertController.m:46 */
+"\n\nNothing was lost; the changes are kept in a git stash." = "\n\nEs ging nichts verloren; die Änderungen sind in einem Git-Stash gesichert.";
+
+/* ./Controllers/SWStashAlertController.m:47 */
+"Nothing was lost; the changes are kept in a git stash." = "Es ging nichts verloren; die Änderungen sind in einem Git-Stash gesichert.";
+
+/* ./Controllers/SWStashAlertController.m:57, ./Controllers/SWAppDelegate.m:881 */
+"Continue" = "Fortfahren";
+
+/* ./Controllers/SWStashAlertController.m:58 */
+"Show in Filer" = "In Filer zeigen";
+
+/* ./Controllers/SWMainWindowController.m:192 */
+"Updates are available" = "Aktualisierungen sind verfügbar";
+
+/* ./Controllers/SWMainWindowController.m:204 */
+"Select the repositories to update." = "Wählen Sie die Repositorys aus, die aktualisiert werden sollen.";
+
+/* ./Controllers/SWMainWindowController.m:239 */
+"Use the development versions" = "Entwicklungsversionen verwenden";
+
+/* ./Controllers/SWMainWindowController.m:261, ./Controllers/SWMainWindowController.m:542, ./Controllers/SWMainWindowController.m:566 */
+"Update" = "Aktualisieren";
+
+/* ./Controllers/SWMainWindowController.m:272, ./Controllers/SWCompletionWindowController.m:122, ./Controllers/SWCompletionWindowController.m:154 */
+"Quit" = "Beenden";
+
+/* ./Controllers/SWMainWindowController.m:336 */
+"Install" = "Installieren";
+
+/* ./Controllers/SWMainWindowController.m:347, ./Controllers/SWMainWindowController.m:539, ./Controllers/SWMainWindowController.m:570 */
+"Repository" = "Repository";
+
+/* ./Controllers/SWMainWindowController.m:352 */
+"Branch" = "Branch";
+
+/* ./Controllers/SWMainWindowController.m:357 */
+"Commits" = "Commits";
+
+/* ./Controllers/SWMainWindowController.m:525 */
+"The %@ packages are upgraded first; if that fails, no repository is updated." = "Die %@-Pakete werden zuerst aktualisiert; schlägt das fehl, wird kein Repository aktualisiert.";
+
+/* ./Controllers/SWMainWindowController.m:528 */
+"Your computer will need to restart to finish this update." = "Ihr Computer muss neu gestartet werden, um diese Aktualisierung abzuschließen.";
+
+/* ./Controllers/SWMainWindowController.m:531 */
+"Some repositories will switch to their development versions." = "Einige Repositorys wechseln zu ihren Entwicklungsversionen.";
+
+/* ./Controllers/SWMainWindowController.m:534 */
+"Local changes in the affected repositories will be temporarily set aside and restored afterward." = "Lokale Änderungen in den betroffenen Repositorys werden vorübergehend beiseitegelegt und anschließend wiederhergestellt.";
+
+/* ./Controllers/SWMainWindowController.m:538 */
+"Update %lu %@?" = "%lu %@ aktualisieren?";
+
+/* ./Controllers/SWMainWindowController.m:539, ./Controllers/SWMainWindowController.m:570 */
+"Repositories" = "Repositorys";
+
+/* ./Controllers/SWMainWindowController.m:541 */
+"This will download and install the selected updates." = "Die ausgewählten Aktualisierungen werden heruntergeladen und installiert.";
+
+/* ./Controllers/SWMainWindowController.m:543 */
+"Cancel" = "Abbrechen";
+
+/* ./Controllers/SWMainWindowController.m:569 */
+"Update %lu %@" = "%lu %@ aktualisieren";
+
+/* ./Controllers/SWMainWindowController.m:576 */
+"%lu of %lu repositories selected · %lu up to date" = "%lu von %lu Repositorys ausgewählt · %lu aktuell";
+
+/* ./Controllers/SWMainWindowController.m:667 */
+"%lu modified file%@ will be set aside and restored after updating." = "%lu geänderte Datei%@ wird beiseitegelegt und nach der Aktualisierung wiederhergestellt.";
+
+/* ./Controllers/SWCompletionWindowController.m:65 */
+"Installation complete." = "Installation abgeschlossen.";
+
+/* ./Controllers/SWCompletionWindowController.m:133 */
+"Later" = "Später";
+
+/* ./Controllers/SWCompletionWindowController.m:151 */
+"Restart" = "Neu starten";
+
+/* ./Controllers/SWCompletionWindowController.m:167 */
+"local changes kept in stash" = "lokale Änderungen im Stash gesichert";
+
+/* ./Controllers/SWCompletionWindowController.m:168 */
+"diverged, not updated" = "abweichend, nicht aktualisiert";
+
+/* ./Controllers/SWCompletionWindowController.m:169 */
+"local files in the way" = "lokale Dateien stehen im Weg";
+
+/* ./Controllers/SWProgressWindowController.m:137 */
+"Updating…" = "Wird aktualisiert…";
+
+/* ./Controllers/SWProgressWindowController.m:200 */
+"Details" = "Details";
+
+/* ./Controllers/SWAppDelegate.m:72 */
+"About Software Update" = "Über Software Update";
+
+/* ./Controllers/SWAppDelegate.m:74 */
+"Hide Software Update" = "Software Update ausblenden";
+
+/* ./Controllers/SWAppDelegate.m:75 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./Controllers/SWAppDelegate.m:76 */
+"Show All" = "Alle anzeigen";
+
+/* ./Controllers/SWAppDelegate.m:78 */
+"Quit Software Update" = "Software Update beenden";
+
+/* ./Controllers/SWAppDelegate.m:81, ./Controllers/SWAppDelegate.m:83 */
+"File" = "Ablage";
+
+/* ./Controllers/SWAppDelegate.m:84 */
+"Check Now" = "Jetzt prüfen";
+
+/* ./Controllers/SWAppDelegate.m:87, ./Controllers/SWAppDelegate.m:89 */
+"Window" = "Fenster";
+
+/* ./Controllers/SWAppDelegate.m:90 */
+"Minimize" = "Minimieren";
+
+/* ./Controllers/SWAppDelegate.m:91 */
+"Zoom" = "Zoomen";
+
+/* ./Controllers/SWAppDelegate.m:93, ./Controllers/SWAppDelegate.m:110 */
+"Show Log" = "Protokoll zeigen";
+
+/* ./Controllers/SWAppDelegate.m:113 */
+"Hide Log" = "Protokoll ausblenden";
+
+/* ./Controllers/SWAppDelegate.m:158 */
+"A rebuild is in progress." = "Ein Neuaufbau läuft gerade.";
+
+/* ./Controllers/SWAppDelegate.m:158 */
+"An update is in progress." = "Eine Aktualisierung läuft gerade.";
+
+/* ./Controllers/SWAppDelegate.m:160 */
+"It is being stopped and rolled back. Software Update can be closed once that is done." = "Er wird gerade gestoppt und zurückgesetzt. Software Update kann danach geschlossen werden.";
+
+/* ./Controllers/SWAppDelegate.m:161 */
+"Quitting now could leave your system half updated. Click Stop to cancel it cleanly first." = "Wenn Sie jetzt beenden, könnte Ihr System nur teilweise aktualisiert sein. Klicken Sie zuerst auf Stoppen, um den Vorgang sauber abzubrechen.";
+
+/* ./Controllers/SWAppDelegate.m:175 */
+"Software Update can't read the repository list." = "Software Update kann die Liste der Repositorys nicht lesen.";
+
+/* ./Controllers/SWAppDelegate.m:284 */
+"Software Update needs administrator permission." = "Software Update benötigt Administratorrechte.";
+
+/* ./Controllers/SWAppDelegate.m:287 */
+"Software Update can't reach GitHub." = "Software Update kann GitHub nicht erreichen.";
+
+/* ./Controllers/SWAppDelegate.m:288 */
+"Check your network connection and try again." = "Prüfen Sie Ihre Netzwerkverbindung und versuchen Sie es erneut.";
+
+/* ./Controllers/SWAppDelegate.m:313 */
+"couldn't be checked" = "konnte nicht geprüft werden";
+
+/* ./Controllers/SWAppDelegate.m:317 */
+"%lu %@ could not be checked." = "%lu %@ konnte nicht geprüft werden.";
+
+/* ./Controllers/SWAppDelegate.m:318 */
+"repository" = "Repository";
+
+/* ./Controllers/SWAppDelegate.m:318 */
+"repositories" = "Repositorys";
+
+/* ./Controllers/SWAppDelegate.m:320 */
+"Software Update does not know whether these have updates, so it cannot tell you that your software is up to date:\n%@" = "Software Update weiß nicht, ob diese Aktualisierungen haben, daher kann nicht bestätigt werden, dass Ihre Software auf dem neuesten Stand ist:\n%@";
+
+/* ./Controllers/SWAppDelegate.m:340 */
+"Your software is up to date." = "Ihre Software ist auf dem neuesten Stand.";
+
+/* ./Controllers/SWAppDelegate.m:342 */
+"You can still rebuild the installed software from its sources and install it again." = "Sie können die installierte Software weiterhin aus ihrem Quellcode neu erstellen und erneut installieren.";
+
+/* ./Controllers/SWAppDelegate.m:348 */
+"Rebuild" = "Neu erstellen";
+
+/* ./Controllers/SWAppDelegate.m:492 */
+"Update %@" = "%@ aktualisieren";
+
+/* ./Controllers/SWAppDelegate.m:501 */
+"Update gershwin-developer" = "gershwin-developer aktualisieren";
+
+/* ./Controllers/SWAppDelegate.m:507 */
+"Install prerequisites" = "Voraussetzungen installieren";
+
+/* ./Controllers/SWAppDelegate.m:512 */
+"Rebuild repositories" = "Repositorys neu erstellen";
+
+/* ./Controllers/SWAppDelegate.m:512 */
+"Update repositories" = "Repositorys aktualisieren";
+
+/* ./Controllers/SWAppDelegate.m:539 */
+"Starting…" = "Wird gestartet…";
+
+/* ./Controllers/SWAppDelegate.m:590 */
+"Software Update could not start the rebuild." = "Software Update konnte den Neuaufbau nicht starten.";
+
+/* ./Controllers/SWAppDelegate.m:591 */
+"Software Update could not start the privileged update." = "Software Update konnte die privilegierte Aktualisierung nicht starten.";
+
+/* ./Controllers/SWAppDelegate.m:667 */
+"Updating %@…" = "%@ wird aktualisiert…";
+
+/* ./Controllers/SWAppDelegate.m:668 */
+"Updating gershwin-developer…" = "gershwin-developer wird aktualisiert…";
+
+/* ./Controllers/SWAppDelegate.m:669 */
+"Installing prerequisites…" = "Voraussetzungen werden installiert…";
+
+/* ./Controllers/SWAppDelegate.m:670 */
+"Rebuilding repositories…" = "Repositorys werden neu erstellt…";
+
+/* ./Controllers/SWAppDelegate.m:670 */
+"Applying updates…" = "Aktualisierungen werden angewendet…";
+
+/* ./Controllers/SWAppDelegate.m:684 */
+"%lu package%@ to install" = "%lu Paket%@ zu installieren";
+
+/* ./Controllers/SWAppDelegate.m:686 */
+"No missing packages" = "Keine fehlenden Pakete";
+
+/* ./Controllers/SWAppDelegate.m:694 */
+"Installing %@ (package %@ of %@)" = "%@ wird installiert (Paket %@ von %@)";
+
+/* ./Controllers/SWAppDelegate.m:711 */
+"Upgrading %@ packages" = "%@-Pakete werden aktualisiert";
+
+/* ./Controllers/SWAppDelegate.m:712 */
+"Checking out %@ (repository %@ of %@)" = "%@ wird ausgecheckt (Repository %@ von %@)";
+
+/* ./Controllers/SWAppDelegate.m:777 */
+"A required package could not be installed." = "Ein benötigtes Paket konnte nicht installiert werden.";
+
+/* ./Controllers/SWAppDelegate.m:786 */
+"%@ could not be updated." = "%@ konnte nicht aktualisiert werden.";
+
+/* ./Controllers/SWAppDelegate.m:788 */
+"%@ No repositories were updated, so that nothing is built on a partly upgraded system. The log shows what pkg reported." = "%@ Es wurden keine Repositorys aktualisiert, damit auf einem teilweise aktualisierten System nichts gebaut wird. Das Protokoll zeigt, was pkg gemeldet hat.";
+
+/* ./Controllers/SWAppDelegate.m:798 */
+"Software Update is already running." = "Software Update läuft bereits.";
+
+/* ./Controllers/SWAppDelegate.m:831 */
+"Rebuild stopped." = "Neuaufbau gestoppt.";
+
+/* ./Controllers/SWAppDelegate.m:831 */
+"Update stopped." = "Aktualisierung gestoppt.";
+
+/* ./Controllers/SWAppDelegate.m:834 */
+"Repositories already rebuilt stay installed." = "Bereits neu erstellte Repositorys bleiben installiert.";
+
+/* ./Controllers/SWAppDelegate.m:835 */
+"Repositories already finished stay updated." = "Bereits fertiggestellte Repositorys bleiben aktualisiert.";
+
+/* ./Controllers/SWAppDelegate.m:836 */
+"No repositories were changed." = "Es wurden keine Repositorys geändert.";
+
+/* ./Controllers/SWAppDelegate.m:841 */
+"Software Update could not complete the rebuild." = "Software Update konnte den Neuaufbau nicht abschließen.";
+
+/* ./Controllers/SWAppDelegate.m:842 */
+"Software Update could not complete the update." = "Software Update konnte die Aktualisierung nicht abschließen.";
+
+/* ./Controllers/SWAppDelegate.m:872 */
+"Stop rebuilding?" = "Neuaufbau stoppen?";
+
+/* ./Controllers/SWAppDelegate.m:874 */
+"The repository currently being built will be left as it is. Repositories already rebuilt stay installed." = "Das gerade erstellte Repository bleibt, wie es ist. Bereits neu erstellte Repositorys bleiben installiert.";
+
+/* ./Controllers/SWAppDelegate.m:876 */
+"Stop updating?" = "Aktualisierung stoppen?";
+
+/* ./Controllers/SWAppDelegate.m:878 */
+"The repository currently being updated will be rolled back. Repositories already finished stay updated." = "Das gerade aktualisierte Repository wird zurückgesetzt. Bereits fertiggestellte Repositorys bleiben aktualisiert.";
+
+/* ./Controllers/SWAppDelegate.m:942 */
+"Software Update could not restart your computer." = "Software Update konnte Ihren Computer nicht neu starten.";
+
+/* ./Controllers/SWAppDelegate.m:943 */
+"Restart it yourself to finish updating." = "Starten Sie ihn selbst neu, um die Aktualisierung abzuschließen.";

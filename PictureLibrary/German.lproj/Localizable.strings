@@ -1,0 +1,1089 @@
+/* ./Sources/UI/PLInfoPanel.m:80 */
+"Title:" = "Titel:";
+
+/* ./Sources/UI/PLInfoPanel.m:87 */
+"Rating:" = "Bewertung:";
+
+/* ./Sources/UI/PLInfoPanel.m:95 */
+"Keywords:" = "Schlagworte:";
+
+/* ./Sources/UI/PLInfoPanel.m:96 */
+"Separated by commas." = "Durch Kommas getrennt.";
+
+/* ./Sources/UI/PLInfoPanel.m:112 */
+"Description:" = "Beschreibung:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"Taken:" = "Aufgenommen:";
+
+/* ./Sources/UI/PLInfoPanel.m:124, ./Sources/UI/PLExportPanel.m:55 */
+"Size:" = "Größe:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"Edited:" = "Bearbeitet:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"Camera:" = "Kamera:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"Exposure:" = "Belichtung:";
+
+/* ./Sources/UI/PLInfoPanel.m:124, ./Sources/UI/PLExportPanel.m:49 */
+"Format:" = "Format:";
+
+/* ./Sources/UI/PLInfoPanel.m:124 */
+"File size:" = "Dateigröße:";
+
+/* ./Sources/UI/PLInfoPanel.m:125 */
+"Imported:" = "Importiert:";
+
+/* ./Sources/UI/PLInfoPanel.m:125 */
+"File:" = "Datei:";
+
+/* ./Sources/UI/PLInfoPanel.m:140, ./Sources/UI/PLMainWindowController+Toolbar.m:152 */
+"Info" = "Info";
+
+/* ./Sources/UI/PLInfoPanel.m:232 */
+"No Photo Chosen" = "Kein Foto ausgewählt";
+
+/* ./Sources/UI/PLInfoPanel.m:236 */
+"%@ Chosen" = "%@ ausgewählt";
+
+/* ./Sources/UI/PLInfoPanel.m:256 */
+"Added to every photo chosen" = "Zu jedem ausgewählten Foto hinzugefügt";
+
+/* ./Sources/UI/PLInfoPanel.m:263 */
+"Not recorded" = "Nicht erfasst";
+
+/* ./Sources/UI/PLInfoPanel.m:265, ./Sources/UI/PLMainWindowController+Viewer.m:65 */
+"Original" = "Original";
+
+/* ./Sources/UI/PLInfoPanel.m:271 */
+" (in place)" = " (am Ursprungsort)";
+
+/* ./Sources/UI/PLHelpWindow.m:51, ./Sources/UI/PLAppDelegate.m:143 */
+"PictureLibrary Help" = "PictureLibrary-Hilfe";
+
+/* ./Sources/UI/PLExportPanel.m:42 */
+"Export %@ as:" = "%@ exportieren als:";
+
+/* ./Sources/UI/PLExportPanel.m:51 */
+"Full Size" = "Originalgröße";
+
+/* ./Sources/UI/PLExportPanel.m:51 */
+"Large (2048 pixels)" = "Groß (2048 Pixel)";
+
+/* ./Sources/UI/PLExportPanel.m:51 */
+"Medium (1280 pixels)" = "Mittel (1280 Pixel)";
+
+/* ./Sources/UI/PLExportPanel.m:52 */
+"Small (640 pixels)" = "Klein (640 Pixel)";
+
+/* ./Sources/UI/PLExportPanel.m:56 */
+"The longer side. Smaller photos keep their size." = "Die längere Seite. Kleinere Fotos behalten ihre Größe.";
+
+/* ./Sources/UI/PLExportPanel.m:58 */
+"Names of the files" = "Namen der Dateien";
+
+/* ./Sources/UI/PLExportPanel.m:58 */
+"Titles of the photos" = "Titel der Fotos";
+
+/* ./Sources/UI/PLExportPanel.m:60 */
+"File names:" = "Dateinamen:";
+
+/* ./Sources/UI/PLExportPanel.m:61 */
+"The edits are applied: rotation, crop and colors." = "Die Bearbeitungen werden übernommen: Drehung, Zuschnitt und Farben.";
+
+/* ./Sources/UI/PLExportPanel.m:69, ./Sources/UI/PLMainWindowController+Actions.m:433, ./Sources/UI/PLMainWindowController+Toolbar.m:158 */
+"Export" = "Exportieren";
+
+/* ./Sources/UI/PLExportPanel.m:72, ./Sources/UI/PLMainWindowController+Actions.m:176, ./Sources/UI/PLMainWindowController+Actions.m:371, ./Sources/UI/PLPrompt.m:22, ./Sources/UI/PLMainWindowController+Viewer.m:68, ./Sources/UI/PLAppDelegate.m:232, ./Sources/UI/PLSlideshowPanel.m:108, ./Sources/UI/PLSlideshowPanel.m:312, ./Sources/UI/PLSmartAlbumEditor.m:307 */
+"Cancel" = "Abbrechen";
+
+/* ./Sources/UI/PLExportPanel.m:75, ./Sources/UI/PLAppDelegate.m:79, ./Sources/UI/PLMainWindowController.m:285 */
+"Export..." = "Exportieren...";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:39 */
+"Import Photos" = "Fotos importieren";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:40, ./Sources/UI/PLMainWindowController+Toolbar.m:143 */
+"Import" = "Importieren";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:98, ./Sources/UI/PLMainWindowController+Actions.m:118, ./Sources/UI/PLMainWindowController+Sources.m:436 */
+"Untitled Album" = "Album ohne Namen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:105 */
+"Untitled Folder" = "Ordner ohne Namen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:117, ./Sources/UI/PLAppDelegate.m:71, ./Sources/UI/PLMainWindowController+Sources.m:216 */
+"New Album" = "Neues Album";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:117 */
+"Name of the new album:" = "Name des neuen Albums:";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:118 */
+"Create" = "Erstellen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:129 */
+"Untitled Smart Album" = "Smart-Album ohne Namen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:130 */
+"New Smart Album" = "Neues Smart-Album";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:147 */
+"Edit Smart Album" = "Smart-Album bearbeiten";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:173 */
+"The folder and the albums in it will be deleted. The photos stay in the library." = "Der Ordner und die Alben darin werden gelöscht. Die Fotos bleiben in der Mediathek.";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:174 */
+"The album will be deleted. The photos stay in the library." = "Das Album wird gelöscht. Die Fotos bleiben in der Mediathek.";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:175 */
+"Delete \"%@\"?" = "„%@“ löschen?";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:176, ./Sources/UI/PLMainWindowController+Actions.m:371 */
+"Delete" = "Löschen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:233 */
+"Rename Event" = "Ereignis umbenennen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:233 */
+"Name of the event:" = "Name des Ereignisses:";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:233, ./Sources/UI/PLMainWindowController+Sources.m:220 */
+"Rename" = "Umbenennen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:367 */
+"The photos copied into the library are deleted from the disk. This cannot be undone." = "Die in die Mediathek kopierten Fotos werden von der Festplatte gelöscht. Dies kann nicht rückgängig gemacht werden.";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:368 */
+"The photos are taken out of the library; their files stay where they are." = "Die Fotos werden aus der Mediathek entfernt; ihre Dateien bleiben, wo sie sind.";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:369 */
+"Delete %@ permanently?" = "%@ endgültig löschen?";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:432 */
+"Export To" = "Exportieren nach";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:455 */
+"Exporting %@..." = "%@ wird exportiert...";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:460 */
+"Exporting %@ of %@..." = "%@ von %@ wird exportiert...";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:470 */
+"Some photos were not exported" = "Einige Fotos wurden nicht exportiert";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:471 */
+"%@ exported. These could not be: %@" = "%@ exportiert. Diese konnten nicht exportiert werden: %@";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:627, ./Sources/UI/PLAppDelegate.m:113, ./Sources/UI/PLMainWindowController.m:288, ./Sources/Model/PLViewState.m:106 */
+"Move to Trash" = "In den Papierkorb legen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:666 */
+"Hide Info" = "Info ausblenden";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:666, ./Sources/UI/PLAppDelegate.m:92 */
+"Show Info" = "Info zeigen";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:670, ./Sources/UI/PLAppDelegate.m:135 */
+"Hide Toolbar" = "Werkzeugleiste ausblenden";
+
+/* ./Sources/UI/PLMainWindowController+Actions.m:670 */
+"Show Toolbar" = "Werkzeugleiste zeigen";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:42 */
+"Previous photo" = "Vorheriges Foto";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:43 */
+"Next photo" = "Nächstes Foto";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:46, ./Sources/UI/PLMainWindowController+Toolbar.m:56 */
+"Rotate left" = "Nach links drehen";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:47, ./Sources/UI/PLMainWindowController+Toolbar.m:56 */
+"Rotate right" = "Nach rechts drehen";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:48, ./Sources/UI/PLAppDelegate.m:97 */
+"Crop" = "Zuschneiden";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:60 */
+"Straighten" = "Gerade richten";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:61 */
+"Adjust the colors" = "Farben anpassen";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:62, ./Sources/UI/PLAppDelegate.m:99 */
+"Revert to Original" = "Auf Original zurücksetzen";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:63 */
+"Done" = "Fertig";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:65 */
+"Any Shape" = "Beliebige Form";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:65 */
+"Square" = "Quadrat";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:69 */
+"Apply" = "Anwenden";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:266 */
+"Loading..." = "Wird geladen...";
+
+/* ./Sources/UI/PLMainWindowController+Viewer.m:279 */
+"The photo's file cannot be read." = "Die Datei des Fotos kann nicht gelesen werden.";
+
+/* ./Sources/UI/PLAppDelegate.m:61 */
+"About PictureLibrary" = "Über PictureLibrary";
+
+/* ./Sources/UI/PLAppDelegate.m:63 */
+"Preferences..." = "Einstellungen...";
+
+/* ./Sources/UI/PLAppDelegate.m:65 */
+"Hide PictureLibrary" = "PictureLibrary ausblenden";
+
+/* ./Sources/UI/PLAppDelegate.m:66 */
+"Quit PictureLibrary" = "PictureLibrary beenden";
+
+/* ./Sources/UI/PLAppDelegate.m:68 */
+"File" = "Ablage";
+
+/* ./Sources/UI/PLAppDelegate.m:69 */
+"Import..." = "Importieren...";
+
+/* ./Sources/UI/PLAppDelegate.m:72, ./Sources/UI/PLMainWindowController.m:283 */
+"New Album from Selection" = "Neues Album aus Auswahl";
+
+/* ./Sources/UI/PLAppDelegate.m:73, ./Sources/UI/PLMainWindowController+Sources.m:217 */
+"New Smart Album..." = "Neues Smart-Album...";
+
+/* ./Sources/UI/PLAppDelegate.m:74, ./Sources/UI/PLMainWindowController+Sources.m:218 */
+"New Folder" = "Neuer Ordner";
+
+/* ./Sources/UI/PLAppDelegate.m:75, ./Sources/UI/PLMainWindowController+Sources.m:221 */
+"Edit Smart Album..." = "Smart-Album bearbeiten...";
+
+/* ./Sources/UI/PLAppDelegate.m:76 */
+"Rename Album" = "Album umbenennen";
+
+/* ./Sources/UI/PLAppDelegate.m:77, ./Sources/UI/PLMainWindowController+Sources.m:222 */
+"Delete Album" = "Album löschen";
+
+/* ./Sources/UI/PLAppDelegate.m:81 */
+"Close Window" = "Fenster schließen";
+
+/* ./Sources/UI/PLAppDelegate.m:83, ./Sources/UI/PLMainWindowController.m:278, ./Sources/UI/PLMainWindowController+Toolbar.m:149 */
+"Edit" = "Bearbeiten";
+
+/* ./Sources/UI/PLAppDelegate.m:84 */
+"Cut" = "Ausschneiden";
+
+/* ./Sources/UI/PLAppDelegate.m:85 */
+"Copy" = "Kopieren";
+
+/* ./Sources/UI/PLAppDelegate.m:86 */
+"Paste" = "Einsetzen";
+
+/* ./Sources/UI/PLAppDelegate.m:87 */
+"Select All" = "Alles auswählen";
+
+/* ./Sources/UI/PLAppDelegate.m:89 */
+"Find" = "Suchen";
+
+/* ./Sources/UI/PLAppDelegate.m:91, ./Sources/UI/PLAppDelegate.m:120, ./Sources/UI/PLMainWindowController.m:276, ./Sources/UI/PLMainWindowController+Sources.m:44 */
+"Photos" = "Fotos";
+
+/* ./Sources/UI/PLAppDelegate.m:93 */
+"Edit Photo" = "Foto bearbeiten";
+
+/* ./Sources/UI/PLAppDelegate.m:95, ./Sources/UI/PLMainWindowController.m:281 */
+"Rotate Right" = "Nach rechts drehen";
+
+/* ./Sources/UI/PLAppDelegate.m:96, ./Sources/UI/PLMainWindowController.m:280 */
+"Rotate Left" = "Nach links drehen";
+
+/* ./Sources/UI/PLAppDelegate.m:98 */
+"Adjust..." = "Anpassen...";
+
+/* ./Sources/UI/PLAppDelegate.m:101, ./Sources/Model/PLSmartRules.m:83 */
+"Rating" = "Bewertung";
+
+/* ./Sources/UI/PLAppDelegate.m:102, ./Sources/UI/PLSlideshowPanel.m:282 */
+"None" = "Keine";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"1 Star" = "1 Stern";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"2 Stars" = "2 Sterne";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"3 Stars" = "3 Sterne";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"4 Stars" = "4 Sterne";
+
+/* ./Sources/UI/PLAppDelegate.m:102 */
+"5 Stars" = "5 Sterne";
+
+/* ./Sources/UI/PLAppDelegate.m:109, ./Sources/UI/PLMainWindowController.m:284 */
+"Make Key Photo" = "Als Schlüsselfoto festlegen";
+
+/* ./Sources/UI/PLAppDelegate.m:110 */
+"Rename Event..." = "Ereignis umbenennen...";
+
+/* ./Sources/UI/PLAppDelegate.m:111 */
+"Merge Events" = "Ereignisse zusammenführen";
+
+/* ./Sources/UI/PLAppDelegate.m:115, ./Sources/UI/PLMainWindowController.m:287 */
+"Put Back" = "Zurücklegen";
+
+/* ./Sources/UI/PLAppDelegate.m:116, ./Sources/UI/PLMainWindowController+Sources.m:224 */
+"Empty Trash..." = "Papierkorb leeren...";
+
+/* ./Sources/UI/PLAppDelegate.m:118 */
+"View" = "Darstellung";
+
+/* ./Sources/UI/PLAppDelegate.m:119, ./Sources/UI/PLMainWindowController+Sources.m:43 */
+"Events" = "Ereignisse";
+
+/* ./Sources/UI/PLAppDelegate.m:121 */
+"Back to Events" = "Zurück zu den Ereignissen";
+
+/* ./Sources/UI/PLAppDelegate.m:122 */
+"Back to Photos" = "Zurück zu den Fotos";
+
+/* ./Sources/UI/PLAppDelegate.m:124 */
+"Previous Photo" = "Vorheriges Foto";
+
+/* ./Sources/UI/PLAppDelegate.m:125 */
+"Next Photo" = "Nächstes Foto";
+
+/* ./Sources/UI/PLAppDelegate.m:127 */
+"Larger" = "Größer";
+
+/* ./Sources/UI/PLAppDelegate.m:128 */
+"Smaller" = "Kleiner";
+
+/* ./Sources/UI/PLAppDelegate.m:129 */
+"Titles" = "Titel";
+
+/* ./Sources/UI/PLAppDelegate.m:130 */
+"Ratings" = "Bewertungen";
+
+/* ./Sources/UI/PLAppDelegate.m:132 */
+"Play Slideshow" = "Diashow abspielen";
+
+/* ./Sources/UI/PLAppDelegate.m:137 */
+"Window" = "Fenster";
+
+/* ./Sources/UI/PLAppDelegate.m:138 */
+"Minimize" = "Minimieren";
+
+/* ./Sources/UI/PLAppDelegate.m:139 */
+"Library Window" = "Mediathek-Fenster";
+
+/* ./Sources/UI/PLAppDelegate.m:142 */
+"Help" = "Hilfe";
+
+/* ./Sources/UI/PLAppDelegate.m:162 */
+"The library folder cannot be made" = "Der Ordner der Mediathek kann nicht angelegt werden";
+
+/* ./Sources/UI/PLAppDelegate.m:163, ./Sources/UI/PLAppDelegate.m:171, ./Sources/UI/PLAppDelegate.m:232 */
+"Quit" = "Beenden";
+
+/* ./Sources/UI/PLAppDelegate.m:170 */
+"The library cannot be opened" = "Die Mediathek kann nicht geöffnet werden";
+
+/* ./Sources/UI/PLAppDelegate.m:172 */
+"The database could not be read." = "Die Datenbank konnte nicht gelesen werden.";
+
+/* ./Sources/UI/PLAppDelegate.m:190 */
+"Changes could not be saved" = "Änderungen konnten nicht gesichert werden";
+
+/* ./Sources/UI/PLAppDelegate.m:191 */
+"%@\n\nPictureLibrary keeps the changes and tries again with the next ones." = "%@\n\nPictureLibrary behält die Änderungen und versucht es mit den nächsten erneut.";
+
+/* ./Sources/UI/PLAppDelegate.m:192 */
+"Writing the library failed." = "Das Schreiben der Mediathek ist fehlgeschlagen.";
+
+/* ./Sources/UI/PLAppDelegate.m:231 */
+"Photos are being imported" = "Fotos werden importiert";
+
+/* ./Sources/UI/PLAppDelegate.m:232 */
+"Quitting now stops the import; the photos imported so far are not added." = "Beim Beenden wird der Import abgebrochen; die bisher importierten Fotos werden nicht übernommen.";
+
+/* ./Sources/UI/PLSlideshowPanel.m:37 */
+"less than a minute" = "weniger als eine Minute";
+
+/* ./Sources/UI/PLSlideshowPanel.m:40 */
+"1 minute" = "1 Minute";
+
+/* ./Sources/UI/PLSlideshowPanel.m:40 */
+"%ld minutes" = "%ld Minuten";
+
+/* ./Sources/UI/PLSlideshowPanel.m:42 */
+"%ld h %02ld min" = "%ld h %02ld min";
+
+/* ./Sources/UI/PLSlideshowPanel.m:48 */
+"1 song" = "1 Titel";
+
+/* ./Sources/UI/PLSlideshowPanel.m:48 */
+"%lu songs" = "%lu Titel";
+
+/* ./Sources/UI/PLSlideshowPanel.m:89 */
+"Name" = "Name";
+
+/* ./Sources/UI/PLSlideshowPanel.m:89 */
+"Artist" = "Interpret";
+
+/* ./Sources/UI/PLSlideshowPanel.m:90 */
+"Album" = "Album";
+
+/* ./Sources/UI/PLSlideshowPanel.m:106 */
+"Choose Songs" = "Titel auswählen";
+
+/* ./Sources/UI/PLSlideshowPanel.m:111 */
+"Choose" = "Auswählen";
+
+/* ./Sources/UI/PLSlideshowPanel.m:185 */
+"1 second" = "1 Sekunde";
+
+/* ./Sources/UI/PLSlideshowPanel.m:187 */
+"%g seconds" = "%g Sekunden";
+
+/* ./Sources/UI/PLSlideshowPanel.m:247 */
+"Play a slideshow of %@" = "Diashow mit %@ abspielen";
+
+/* ./Sources/UI/PLSlideshowPanel.m:254 */
+"%@ per photo" = "%@ pro Foto";
+
+/* ./Sources/UI/PLSlideshowPanel.m:257 */
+"Show each:" = "Jedes Foto zeigen:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:260 */
+"Dissolve" = "Überblenden";
+
+/* ./Sources/UI/PLSlideshowPanel.m:260 */
+"Fade through black" = "Über Schwarz ausblenden";
+
+/* ./Sources/UI/PLSlideshowPanel.m:266 */
+"Transition:" = "Übergang:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:269 */
+"Pan and zoom" = "Schwenken und Zoomen";
+
+/* ./Sources/UI/PLSlideshowPanel.m:270 */
+"Subtle" = "Dezent";
+
+/* ./Sources/UI/PLSlideshowPanel.m:270 */
+"Medium" = "Mittel";
+
+/* ./Sources/UI/PLSlideshowPanel.m:270 */
+"Strong" = "Stark";
+
+/* ./Sources/UI/PLSlideshowPanel.m:271 */
+"Motion:" = "Bewegung:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:272 */
+"Each photo slowly pans and zooms (the Ken Burns effect)." = "Jedes Foto schwenkt und zoomt langsam (der Ken-Burns-Effekt).";
+
+/* ./Sources/UI/PLSlideshowPanel.m:275 */
+"Shuffle photos" = "Fotos mischen";
+
+/* ./Sources/UI/PLSlideshowPanel.m:276 */
+"Order:" = "Reihenfolge:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:278 */
+"Repeat" = "Wiederholen";
+
+/* ./Sources/UI/PLSlideshowPanel.m:291 */
+"Chosen songs" = "Ausgewählte Titel";
+
+/* ./Sources/UI/PLSlideshowPanel.m:294 */
+"Choose Songs..." = "Titel auswählen...";
+
+/* ./Sources/UI/PLSlideshowPanel.m:295 */
+"Music:" = "Musik:";
+
+/* ./Sources/UI/PLSlideshowPanel.m:297 */
+"No music" = "Keine Musik";
+
+/* ./Sources/UI/PLSlideshowPanel.m:299 */
+"Fit slideshow to music" = "Diashow an die Musik anpassen";
+
+/* ./Sources/UI/PLSlideshowPanel.m:301 */
+"The photos are spread over the songs, %g to %g seconds each." = "Die Fotos verteilen sich auf die Titel, je %g bis %g Sekunden.";
+
+/* ./Sources/UI/PLSlideshowPanel.m:310, ./Sources/UI/PLMainWindowController+Toolbar.m:155 */
+"Slideshow" = "Diashow";
+
+/* ./Sources/UI/PLSlideshowPanel.m:315 */
+"Play" = "Abspielen";
+
+/* ./Sources/UI/PLSlideshowPanel.m:357 */
+"No SoundLibrary library was found to choose music from." = "Es wurde keine SoundLibrary-Mediathek zur Auswahl von Musik gefunden.";
+
+/* ./Sources/UI/PLSlideshowPanel.m:359 */
+"Choose a playlist, or songs, from SoundLibrary." = "Wählen Sie in SoundLibrary eine Playlist oder Titel aus.";
+
+/* ./Sources/UI/PLSlideshowPanel.m:361 */
+"None of these songs can be found." = "Keiner dieser Titel kann gefunden werden.";
+
+/* ./Sources/UI/PLMainWindowController.m:162 */
+"New album" = "Neues Album";
+
+/* ./Sources/UI/PLMainWindowController.m:163, ./Sources/UI/PLMainWindowController+Toolbar.m:60 */
+"Show or hide the Info panel" = "Infofeld ein- oder ausblenden";
+
+/* ./Sources/UI/PLMainWindowController.m:164, ./Sources/UI/PLMainWindowController+Toolbar.m:62 */
+"Play a slideshow" = "Diashow abspielen";
+
+/* ./Sources/UI/PLMainWindowController.m:185 */
+"Size of the photos" = "Größe der Fotos";
+
+/* ./Sources/UI/PLMainWindowController.m:244 */
+"Back to all events" = "Zurück zu allen Ereignissen";
+
+/* ./Sources/UI/PLMainWindowController.m:277 */
+"Get Info" = "Informationen";
+
+/* ./Sources/UI/PLMainWindowController.m:930 */
+"%@ already in the library was left out." = "%@ ist bereits in der Mediathek und wurde ausgelassen.";
+
+/* ./Sources/UI/PLMainWindowController.m:931 */
+"%@ already in the library were left out." = "%@ sind bereits in der Mediathek und wurden ausgelassen.";
+
+/* ./Sources/UI/PLMainWindowController.m:941 */
+"%lu file could not be read: %@%@" = "%lu Datei konnte nicht gelesen werden: %@%@";
+
+/* ./Sources/UI/PLMainWindowController.m:942 */
+"%lu files could not be read: %@%@" = "%lu Dateien konnten nicht gelesen werden: %@%@";
+
+/* ./Sources/UI/PLMainWindowController.m:946 */
+"Some files were not imported" = "Einige Dateien wurden nicht importiert";
+
+/* ./Sources/UI/PLMainWindowController.m:946 */
+"Nothing was imported" = "Es wurde nichts importiert";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:42 */
+"LIBRARY" = "MEDIATHEK";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:45, ./Sources/UI/PLMainWindowController+Sources.m:260 */
+"Trash" = "Papierkorb";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:46 */
+"RECENT" = "ZULETZT";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:47 */
+"Last Import" = "Letzter Import";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:48 */
+"Last 12 Months" = "Letzte 12 Monate";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:49 */
+"ALBUMS" = "ALBEN";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:215 */
+"Sources" = "Quellen";
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:260 */
+"Trash (%lu)" = "Papierkorb (%lu)";
+
+/* ./Sources/UI/PLAdjustPanel.m:34 */
+"Brightness:" = "Helligkeit:";
+
+/* ./Sources/UI/PLAdjustPanel.m:34 */
+"Contrast:" = "Kontrast:";
+
+/* ./Sources/UI/PLAdjustPanel.m:34 */
+"Saturation:" = "Sättigung:";
+
+/* ./Sources/UI/PLAdjustPanel.m:55 */
+"Reset" = "Zurücksetzen";
+
+/* ./Sources/UI/PLAdjustPanel.m:62 */
+"Adjust" = "Anpassen";
+
+/* ./Sources/UI/PLSlideshow.m:607 */
+"Paused   -   Space plays on   -   Left and Right go back and on   -   Escape ends" = "Pausiert   -   Leertaste spielt weiter   -   Links und Rechts springen zurück und vor   -   Esc beendet";
+
+/* ./Sources/UI/PLSlideshow.m:608 */
+"Left and Right go back and on   -   Space pauses   -   Escape or a click ends" = "Links und Rechts springen zurück und vor   -   Leertaste pausiert   -   Esc oder ein Klick beendet";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:53 */
+"Import photos" = "Fotos importieren";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:58 */
+"Edit the photo" = "Foto bearbeiten";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:64 */
+"Export the photos" = "Fotos exportieren";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:146 */
+"Rotate" = "Drehen";
+
+/* ./Sources/UI/PLMainWindowController+Toolbar.m:161 */
+"Search" = "Suchen";
+
+/* ./Sources/UI/PLPreferencesWindow.m:66 */
+"Copy photos into the library folder" = "Fotos in den Mediathek-Ordner kopieren";
+
+/* ./Sources/UI/PLPreferencesWindow.m:67 */
+"Importing:" = "Importieren:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:68 */
+"Otherwise the photos stay where they are, and the library refers to them there." = "Andernfalls bleiben die Fotos, wo sie sind, und die Mediathek verweist dorthin.";
+
+/* ./Sources/UI/PLPreferencesWindow.m:72 */
+"One event per day" = "Ein Ereignis pro Tag";
+
+/* ./Sources/UI/PLPreferencesWindow.m:72 */
+"One event per week" = "Ein Ereignis pro Woche";
+
+/* ./Sources/UI/PLPreferencesWindow.m:73 */
+"A new event after 8 hours" = "Ein neues Ereignis nach 8 Stunden";
+
+/* ./Sources/UI/PLPreferencesWindow.m:73 */
+"One event per import" = "Ein Ereignis pro Import";
+
+/* ./Sources/UI/PLPreferencesWindow.m:75 */
+"Events:" = "Ereignisse:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:76 */
+"How the photos of an import are put into events." = "Wie die Fotos eines Imports zu Ereignissen zusammengefasst werden.";
+
+/* ./Sources/UI/PLPreferencesWindow.m:79 */
+"Titles under the photos" = "Titel unter den Fotos";
+
+/* ./Sources/UI/PLPreferencesWindow.m:80 */
+"Show:" = "Anzeigen:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:82 */
+"Ratings under the photos" = "Bewertungen unter den Fotos";
+
+/* ./Sources/UI/PLPreferencesWindow.m:88 */
+"%ld seconds per photo" = "%ld Sekunden pro Foto";
+
+/* ./Sources/UI/PLPreferencesWindow.m:91 */
+"Slideshow:" = "Diashow:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:98 */
+"Library:" = "Mediathek:";
+
+/* ./Sources/UI/PLPreferencesWindow.m:105 */
+"Preferences" = "Einstellungen";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:92 */
+"0 to 5 stars" = "0 bis 5 Sterne";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:94 */
+"Number" = "Nummer";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:99 */
+"Keywords in the library: %@" = "Schlagworte in der Mediathek: %@";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:115 */
+"edited" = "bearbeitet";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:128 */
+"Remove this rule" = "Diese Regel entfernen";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:278 */
+"Name:" = "Name:";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:284 */
+"Match" = "Übereinstimmung";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:287 */
+"all" = "alle";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:287 */
+"any" = "beliebige";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:290 */
+"of the following rules:" = "der folgenden Regeln:";
+
+/* ./Sources/UI/PLSmartAlbumEditor.m:305 */
+"Add a rule" = "Regel hinzufügen";
+
+/* ./Sources/Model/PLFormat.m:11 */
+"Jan" = "Jan";
+
+/* ./Sources/Model/PLFormat.m:11 */
+"Feb" = "Feb";
+
+/* ./Sources/Model/PLFormat.m:11 */
+"Mar" = "Mär";
+
+/* ./Sources/Model/PLFormat.m:12 */
+"Apr" = "Apr";
+
+/* ./Sources/Model/PLFormat.m:12, ./Sources/Model/PLFormat.m:21 */
+"May" = "Mai";
+
+/* ./Sources/Model/PLFormat.m:12 */
+"Jun" = "Jun";
+
+/* ./Sources/Model/PLFormat.m:13 */
+"Jul" = "Jul";
+
+/* ./Sources/Model/PLFormat.m:13 */
+"Aug" = "Aug";
+
+/* ./Sources/Model/PLFormat.m:13 */
+"Sep" = "Sep";
+
+/* ./Sources/Model/PLFormat.m:14 */
+"Oct" = "Okt";
+
+/* ./Sources/Model/PLFormat.m:14 */
+"Nov" = "Nov";
+
+/* ./Sources/Model/PLFormat.m:14 */
+"Dec" = "Dez";
+
+/* ./Sources/Model/PLFormat.m:19 */
+"January" = "Januar";
+
+/* ./Sources/Model/PLFormat.m:19 */
+"February" = "Februar";
+
+/* ./Sources/Model/PLFormat.m:20 */
+"March" = "März";
+
+/* ./Sources/Model/PLFormat.m:20 */
+"April" = "April";
+
+/* ./Sources/Model/PLFormat.m:21 */
+"June" = "Juni";
+
+/* ./Sources/Model/PLFormat.m:22 */
+"July" = "Juli";
+
+/* ./Sources/Model/PLFormat.m:22 */
+"August" = "August";
+
+/* ./Sources/Model/PLFormat.m:23 */
+"September" = "September";
+
+/* ./Sources/Model/PLFormat.m:23 */
+"October" = "Oktober";
+
+/* ./Sources/Model/PLFormat.m:24 */
+"November" = "November";
+
+/* ./Sources/Model/PLFormat.m:24 */
+"December" = "Dezember";
+
+/* ./Sources/Model/PLFormat.m:55 */
+"1 photo" = "1 Foto";
+
+/* ./Sources/Model/PLFormat.m:55 */
+"%@ photos" = "%@ Fotos";
+
+/* ./Sources/Model/PLFormat.m:60 */
+"1 event" = "1 Ereignis";
+
+/* ./Sources/Model/PLFormat.m:60 */
+"%@ events" = "%@ Ereignisse";
+
+/* ./Sources/Model/PLFormat.m:66 */
+"%lld bytes" = "%lld Byte";
+
+/* ./Sources/Model/PLFormat.m:70 */
+"%.0f KB" = "%.0f KB";
+
+/* ./Sources/Model/PLFormat.m:74 */
+"%.1f MB" = "%.1f MB";
+
+/* ./Sources/Model/PLFormat.m:76 */
+"%.2f GB" = "%.2f GB";
+
+/* ./Sources/Model/PLFormat.m:85 */
+"%@ %ld, %ld" = "%@ %ld, %ld";
+
+/* ./Sources/Model/PLFormat.m:94 */
+"%@ %ld, %ld at %02ld:%02ld" = "%@ %ld, %ld um %02ld:%02ld";
+
+/* ./Sources/Model/PLFormat.m:111 */
+"%@ - %@" = "%@ - %@";
+
+/* ./Sources/Model/PLFormat.m:114 */
+"%@ %ld - %@ %ld, %ld" = "%@ %ld - %@ %ld, %ld";
+
+/* ./Sources/Model/PLFormat.m:118 */
+"%@ %ld - %ld, %ld" = "%@ %ld - %ld, %ld";
+
+/* ./Sources/Model/PLViewState.m:34 */
+"Importing %@ of %@..." = "%@ von %@ wird importiert...";
+
+/* ./Sources/Model/PLViewState.m:37 */
+"Importing..." = "Importieren...";
+
+/* ./Sources/Model/PLViewState.m:39, ./Sources/Model/PLViewState.m:117 */
+"%@ of %@" = "%@ von %@";
+
+/* ./Sources/Model/PLViewState.m:44 */
+"%@ of %@ selected" = "%@ von %@ ausgewählt";
+
+/* ./Sources/Model/PLViewState.m:58 */
+"No photos match the search." = "Keine Fotos entsprechen der Suche.";
+
+/* ./Sources/Model/PLViewState.m:62 */
+"The Trash is empty." = "Der Papierkorb ist leer.";
+
+/* ./Sources/Model/PLViewState.m:65 */
+"Drag photos here to add them to the album." = "Ziehen Sie Fotos hierher, um sie dem Album hinzuzufügen.";
+
+/* ./Sources/Model/PLViewState.m:68 */
+"No photos match the album's rules." = "Keine Fotos entsprechen den Regeln des Albums.";
+
+/* ./Sources/Model/PLViewState.m:71 */
+"Choose an album in the folder." = "Wählen Sie ein Album im Ordner aus.";
+
+/* ./Sources/Model/PLViewState.m:74 */
+"Photos you import show here." = "Importierte Fotos werden hier angezeigt.";
+
+/* ./Sources/Model/PLViewState.m:77 */
+"No photos were taken in the last 12 months." = "In den letzten 12 Monaten wurden keine Fotos aufgenommen.";
+
+/* ./Sources/Model/PLViewState.m:80 */
+"Drag photos or folders here, or choose File > Import, to add them to your library." = "Ziehen Sie Fotos oder Ordner hierher oder wählen Sie Ablage > Importieren, um sie Ihrer Mediathek hinzuzufügen.";
+
+/* ./Sources/Model/PLViewState.m:84 */
+"Search Events" = "Ereignisse durchsuchen";
+
+/* ./Sources/Model/PLViewState.m:84 */
+"Search Photos" = "Fotos durchsuchen";
+
+/* ./Sources/Model/PLViewState.m:100 */
+"Remove from Album" = "Aus Album entfernen";
+
+/* ./Sources/Model/PLViewState.m:103 */
+"Delete Permanently" = "Endgültig löschen";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:60 */
+"There is no music library." = "Es gibt keine Musikmediathek.";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:68 */
+"The music library cannot be opened." = "Die Musikmediathek kann nicht geöffnet werden.";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:97 */
+"The music library cannot be read." = "Die Musikmediathek kann nicht gelesen werden.";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:100 */
+"The music library was made by a version of SoundLibrary this version cannot read." = "Die Musikmediathek wurde von einer Version von SoundLibrary erstellt, die diese Version nicht lesen kann.";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:103 */
+"The music library is busy." = "Die Musikmediathek ist belegt.";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:105 */
+"The songs of the music library cannot be read." = "Die Titel der Musikmediathek können nicht gelesen werden.";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:107 */
+"The playlists of the music library cannot be read." = "Die Playlists der Musikmediathek können nicht gelesen werden.";
+
+/* ./Sources/Model/PLSoundtrackLibrary.m:199 */
+"Playlist" = "Playlist";
+
+/* ./Sources/Model/PLSmartRules.m:84 */
+"Keyword" = "Schlagwort";
+
+/* ./Sources/Model/PLSmartRules.m:85 */
+"Title" = "Titel";
+
+/* ./Sources/Model/PLSmartRules.m:86 */
+"Description" = "Beschreibung";
+
+/* ./Sources/Model/PLSmartRules.m:87 */
+"Event" = "Ereignis";
+
+/* ./Sources/Model/PLSmartRules.m:88 */
+"Date Taken" = "Aufnahmedatum";
+
+/* ./Sources/Model/PLSmartRules.m:89 */
+"Camera" = "Kamera";
+
+/* ./Sources/Model/PLSmartRules.m:90 */
+"Photo" = "Foto";
+
+/* ./Sources/Model/PLSmartRules.m:98 */
+"is" = "ist";
+
+/* ./Sources/Model/PLSmartRules.m:99 */
+"is not" = "ist nicht";
+
+/* ./Sources/Model/PLSmartRules.m:100 */
+"contains" = "enthält";
+
+/* ./Sources/Model/PLSmartRules.m:101 */
+"does not contain" = "enthält nicht";
+
+/* ./Sources/Model/PLSmartRules.m:102 */
+"starts with" = "beginnt mit";
+
+/* ./Sources/Model/PLSmartRules.m:103 */
+"is more than" = "ist mehr als";
+
+/* ./Sources/Model/PLSmartRules.m:104 */
+"is less than" = "ist weniger als";
+
+/* ./Sources/Model/PLSmartRules.m:105 */
+"is in the last" = "liegt in den letzten";
+
+/* ./Sources/Model/PLSmartRules.m:106 */
+"is not in the last" = "liegt nicht in den letzten";
+
+/* ./Sources/Model/PLSmartRules.m:107 */
+"is before" = "ist vor";
+
+/* ./Sources/Model/PLSmartRules.m:108 */
+"is after" = "ist nach";
+
+/* ./Sources/Model/PLSmartRules.m:116 */
+"days" = "Tage";
+
+/* ./Sources/Model/PLSmartRules.m:117 */
+"weeks" = "Wochen";
+
+/* ./Sources/Model/PLSmartRules.m:118 */
+"months" = "Monate";
+
+/* ./Sources/Model/PLSmartRules.m:119 */
+"years" = "Jahre";
+
+/* ./Sources/Model/PLEventGrouping.m:98 */
+"Imported %@" = "Importiert %@";
+
+/* ./Sources/Model/PLEventGrouping.m:98 */
+"Untitled Event" = "Ereignis ohne Namen";
+
+/* ./Sources/Model/PLDatabase.m:215 */
+"The library could not be written: %s" = "Die Mediathek konnte nicht geschrieben werden: %s";
+
+/* ./Sources/Model/PLDatabase.m:235 */
+"The library could not be read" = "Die Mediathek konnte nicht gelesen werden";
+
+/* ./Sources/Model/PLDatabase.m:250 */
+"The library could not be written" = "Die Mediathek konnte nicht geschrieben werden";
+
+/* ./Sources/Model/PLDatabase.m:320 */
+"The library at %@ could not be opened" = "Die Mediathek unter %@ konnte nicht geöffnet werden";
+
+/* ./Sources/Model/PLDatabase.m:331 */
+"The library was made by a newer version of PictureLibrary." = "Die Mediathek wurde von einer neueren Version von PictureLibrary erstellt.";
+
+/* ./Sources/Model/PLDatabase.m:753 */
+"The library is closed." = "Die Mediathek ist geschlossen.";
+
+
+/* ./Sources/UI/PLMainWindowController+Sources.m:52 */
+"DEVICES" = "GERÄTE";
+
+/* ./Sources/UI/PLCardImportPane.m:94 */
+"Eject the card" = "Speicherkarte auswerfen";
+
+/* ./Sources/UI/PLCardImportPane.m:115 */
+"Event Name:" = "Name des Ereignisses:";
+
+/* ./Sources/UI/PLCardImportPane.m:122 */
+"Optional" = "Optional";
+
+/* ./Sources/UI/PLCardImportPane.m:124 */
+"The imported photos make one event with this name; without one they are grouped by date" = "Die importierten Fotos bilden ein Ereignis mit diesem Namen; ohne Namen werden sie nach Datum gruppiert";
+
+/* ./Sources/UI/PLCardImportPane.m:126 */
+"Import All New" = "Alle neuen importieren";
+
+/* ./Sources/UI/PLCardImportPane.m:127 */
+"Import Selected" = "Ausgewählte importieren";
+
+/* ./Sources/UI/PLCardImportPane.m:297 */
+"Reading the card..." = "Speicherkarte wird gelesen...";
+
+/* ./Sources/UI/PLCardImportPane.m:299, ./Sources/Model/PLViewState.m:82 */
+"There are no photos on this card." = "Auf dieser Speicherkarte befinden sich keine Fotos.";
+
+/* ./Sources/UI/PLCardImportPane.m:446 */
+"Video" = "Video";
+
+/* ./Sources/UI/PLCardImportPane.m:448 */
+"Imported" = "Importiert";
+
+/* ./Sources/UI/PLMainWindowController.m:1056, ./Sources/UI/PLMainWindowController.m:1123 */
+"OK" = "OK";
+
+/* ./Sources/UI/PLMainWindowController.m:1057 */
+"Eject" = "Auswerfen";
+
+/* ./Sources/UI/PLMainWindowController.m:1122 */
+"\"%@\" could not be ejected" = "„%@“ konnte nicht ausgeworfen werden";
+
+/* ./Sources/UI/PLMainWindowController.m:1124 */
+"A program may still be using the card. Close it and try again." = "Möglicherweise verwendet noch ein Programm die Speicherkarte. Schließen Sie es und versuchen Sie es erneut.";
+
+/* ./Sources/Model/PLCardImport.m:139 */
+"%@ item" = "%@ Objekt";
+
+/* ./Sources/Model/PLCardImport.m:140 */
+"%@ items" = "%@ Objekte";
+
+/* ./Sources/Model/PLCardImport.m:142 */
+"%@, %@ new" = "%@, %@ neu";
+
+/* ./Sources/Model/PLCardImport.m:144 */
+"%@, %@ selected" = "%@, %@ ausgewählt";
+
+/* ./Sources/Model/PLCardImport.m:224 */
+"Import complete" = "Import abgeschlossen";
+
+/* ./Sources/Model/PLCardImport.m:223 */
+"Some photos were not imported" = "Einige Fotos wurden nicht importiert";
+
+/* ./Sources/Model/PLCardImport.m:231 */
+"%@ was imported." = "%@ wurde importiert.";
+
+/* ./Sources/Model/PLCardImport.m:232 */
+"%@ were imported." = "%@ wurden importiert.";
+
+/* ./Sources/Model/PLCardImport.m:237 */
+"%@ already in the library was skipped." = "%@ ist bereits in der Mediathek und wurde übersprungen.";
+
+/* ./Sources/Model/PLCardImport.m:238 */
+"%@ already in the library were skipped." = "%@ sind bereits in der Mediathek und wurden übersprungen.";
+
+/* ./Sources/Model/PLCardImport.m:247 */
+"%lu file could not be read: %@" = "%lu Datei konnte nicht gelesen werden: %@";
+
+/* ./Sources/Model/PLCardImport.m:248 */
+"%lu files could not be read: %@" = "%lu Dateien konnten nicht gelesen werden: %@";
+
+/* ./Sources/Model/PLCardImport.m:254 */
+"%lu copy did not match the card and was not kept: %@" = "%lu Kopie stimmte nicht mit der Speicherkarte überein und wurde nicht behalten: %@";
+
+/* ./Sources/Model/PLCardImport.m:255 */
+"%lu copies did not match the card and were not kept: %@" = "%lu Kopien stimmten nicht mit der Speicherkarte überein und wurden nicht behalten: %@";
+
+/* ./Sources/Model/PLCardImport.m:260 */
+"%lu video was left on the card; the library keeps photos only." = "%lu Video wurde auf der Speicherkarte belassen; die Mediathek speichert nur Fotos.";
+
+/* ./Sources/Model/PLCardImport.m:261 */
+"%lu videos were left on the card; the library keeps photos only." = "%lu Videos wurden auf der Speicherkarte belassen; die Mediathek speichert nur Fotos.";
+
+/* ./Sources/Model/PLCardImport.m:265 */
+"The originals on the card were not changed." = "Die Originale auf der Speicherkarte wurden nicht verändert.";
+
+/* ./Sources/UI/PLCardImportPane.m:449 */
+"Unreadable" = "Nicht lesbar";
+
+/* ./Sources/Model/PLCameraCard.m:296 */
+"%@ could not be started." = "%@ konnte nicht gestartet werden.";
+
+/* ./Sources/Model/PLCameraCard.m:307 */
+"%@ failed: %@" = "%@ fehlgeschlagen: %@";
+
+/* ./Sources/Model/PLCameraCard.m:310 */
+"%@ failed with status %d." = "%@ fehlgeschlagen mit Status %d.";

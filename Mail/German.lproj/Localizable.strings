@@ -1,0 +1,2219 @@
+/* ./Sources/MailConnectionDoctor.m:121, ./Sources/main.m:875 */
+"Connection Doctor" = "Verbindungsdiagnose";
+
+/* ./Sources/MailConnectionDoctor.m:167, ./Sources/MailActivityWindow.m:195 */
+"No accounts" = "Keine Accounts";
+
+/* ./Sources/MailConnectionDoctor.m:185 */
+"Check Again" = "Erneut prüfen";
+
+/* ./Sources/MailConnectionDoctor.m:219 */
+"%@: connected and signed in" = "%@: verbunden und angemeldet";
+
+/* ./Sources/MailConnectionDoctor.m:222 */
+"%@: the server could not be reached" = "%@: Der Server ist nicht erreichbar";
+
+/* ./Sources/MailConnectionDoctor.m:228 */
+"Done. Each server's light shows how it answered." = "Fertig. Die Anzeige jedes Servers zeigt, wie er geantwortet hat.";
+
+/* ./Sources/MailConnectionDoctor.m:240 */
+"Checking that Mail can reach and sign in to each server…" = "Es wird geprüft, ob Mail jeden Server erreichen und sich dort anmelden kann …";
+
+/* ./Sources/MailConnectionDoctor.m:246 */
+"%@ - Incoming (IMAP)" = "%@ - Eingehend (IMAP)";
+
+/* ./Sources/MailConnectionDoctor.m:247 */
+"%@ - Outgoing (SMTP)" = "%@ - Ausgehend (SMTP)";
+
+/* ./Sources/MailConnectionDoctor.m:252, ./Sources/MailConnectionDoctor.m:253 */
+"%@: checking…" = "%@: wird geprüft …";
+
+/* ./Sources/MailSMTP.m:91, ./Sources/MailSMTP.m:187 */
+"The connection to the outgoing server was lost while logging in." = "Die Verbindung zum Server für ausgehende Nachrichten ging während der Anmeldung verloren.";
+
+/* ./Sources/MailSMTP.m:92 */
+"The outgoing server refused the login: %@" = "Der Server für ausgehende Nachrichten hat die Anmeldung abgelehnt: %@";
+
+/* ./Sources/MailSMTP.m:139 */
+"No outgoing mail server is set for this account." = "Für diesen Account ist kein Server für ausgehende Nachrichten eingerichtet.";
+
+/* ./Sources/MailSMTP.m:152, ./Sources/MailIMAP.m:236 */
+"Connecting to %@" = "Verbindung zu %@ wird hergestellt";
+
+/* ./Sources/MailSMTP.m:192 */
+"The outgoing server refused the sign-in" = "Der Server für ausgehende Nachrichten hat die Anmeldung abgelehnt";
+
+/* ./Sources/MailSMTP.m:212 */
+"Sending" = "Wird gesendet";
+
+/* ./Sources/MailCompose.m:200 */
+"No Guesses Found" = "Keine Vorschläge gefunden";
+
+/* ./Sources/MailCompose.m:202 */
+"Learn “%@”" = "„%@“ lernen";
+
+/* ./Sources/MailCompose.m:260, ./Sources/MailCompose.m:448, ./Sources/MailPreferences.m:145, ./Sources/MailPreviousRecipients.m:121, ./Sources/main.m:639, ./Sources/MailAddressPanel.m:83, ./Sources/MailWindow.m:205, ./Sources/MailViews.m:1040 */
+"New Message" = "Neue Nachricht";
+
+/* ./Sources/MailCompose.m:270 */
+"Send this message" = "Diese Nachricht senden";
+
+/* ./Sources/MailCompose.m:274 */
+"Attach a file" = "Eine Datei anhängen";
+
+/* ./Sources/MailCompose.m:274 */
+"Show the address book, to add people to the message" = "Adressbuch zeigen, um Personen zur Nachricht hinzuzufügen";
+
+/* ./Sources/MailCompose.m:297, ./Sources/MailCompose.m:785, ./Sources/MailWindow.m:1764, ./Sources/MailViews.m:866, ./Sources/MailViews.m:973, ./Sources/MailViews.m:1012 */
+"To:" = "An:";
+
+/* ./Sources/MailCompose.m:301, ./Sources/MailCompose.m:786, ./Sources/MailWindow.m:1765, ./Sources/MailViews.m:866, ./Sources/MailViews.m:976, ./Sources/MailViews.m:1012 */
+"Cc:" = "Kopie:";
+
+/* ./Sources/MailCompose.m:305, ./Sources/MailCompose.m:787, ./Sources/MailViews.m:866, ./Sources/MailViews.m:979, ./Sources/MailViews.m:1012 */
+"Bcc:" = "Blindkopie:";
+
+/* ./Sources/MailCompose.m:309, ./Sources/MailViews.m:866, ./Sources/MailViews.m:985, ./Sources/MailViews.m:1012 */
+"Reply-To:" = "Antworten an:";
+
+/* ./Sources/MailCompose.m:313, ./Sources/MailCompose.m:788, ./Sources/MailWindow.m:1762, ./Sources/MailViews.m:866, ./Sources/MailViews.m:966 */
+"Subject:" = "Betreff:";
+
+/* ./Sources/MailCompose.m:317, ./Sources/MailViews.m:866, ./Sources/MailViews.m:970 */
+"Priority:" = "Priorität:";
+
+/* ./Sources/MailCompose.m:321, ./Sources/MailViews.m:970 */
+"Low" = "Niedrig";
+
+/* ./Sources/MailCompose.m:321 */
+"Normal" = "Normal";
+
+/* ./Sources/MailCompose.m:321, ./Sources/MailViews.m:970 */
+"High" = "Hoch";
+
+/* ./Sources/MailCompose.m:333, ./Sources/MailCompose.m:784, ./Sources/MailWindow.m:1761, ./Sources/MailViews.m:866, ./Sources/MailViews.m:965, ./Sources/MailViews.m:1012 */
+"From:" = "Von:";
+
+/* ./Sources/MailCompose.m:357, ./Sources/MailAccountPanel.m:163 */
+"Signature:" = "Signatur:";
+
+/* ./Sources/MailCompose.m:503, ./Sources/MailCompose.m:1771, ./Sources/main.m:795 */
+"Send" = "Senden";
+
+/* ./Sources/MailCompose.m:506 */
+"Attach, Address" = "Anhängen, Adresse";
+
+/* ./Sources/MailCompose.m:510 */
+"Show the fonts" = "Schriften zeigen";
+
+/* ./Sources/MailCompose.m:510 */
+"Show the colors" = "Farben zeigen";
+
+/* ./Sources/MailCompose.m:514 */
+"Fonts, Colors" = "Schriften, Farben";
+
+/* ./Sources/MailCompose.m:517 */
+"Save this message in Drafts" = "Diese Nachricht in „Entwürfe“ sichern";
+
+/* ./Sources/MailCompose.m:519 */
+"Save As Draft" = "Als Entwurf sichern";
+
+/* ./Sources/MailCompose.m:534, ./Sources/MailPreferences.m:335, ./Sources/main.m:814, ./Sources/MailAccountPanel.m:43, ./Sources/MailWindow.m:1633 */
+"None" = "Keine";
+
+/* ./Sources/MailCompose.m:537 */
+"Account Signature" = "Account-Signatur";
+
+/* ./Sources/MailCompose.m:853 */
+"Offset" = "Versatz";
+
+/* ./Sources/MailCompose.m:994 */
+"Remove this attachment" = "Diesen Anhang entfernen";
+
+/* ./Sources/MailCompose.m:1042 */
+"Attach Files" = "Dateien anhängen";
+
+/* ./Sources/MailCompose.m:1061, ./Sources/MailCompose.m:1066 */
+"Cannot Attach" = "Anhängen nicht möglich";
+
+/* ./Sources/MailCompose.m:1061 */
+"%@ is a folder: attach the files in it." = "%@ ist ein Ordner: Hängen Sie die darin enthaltenen Dateien an.";
+
+/* ./Sources/MailCompose.m:1066 */
+"%@ could not be read." = "%@ konnte nicht gelesen werden.";
+
+/* ./Sources/MailCompose.m:1078 */
+"Large Attachments" = "Große Anhänge";
+
+/* ./Sources/MailCompose.m:1078 */
+"The attachments come to %@. Many mail servers refuse messages over 20 MB." = "Die Anhänge ergeben zusammen %@. Viele Mail-Server nehmen Nachrichten über 20 MB nicht an.";
+
+/* ./Sources/MailCompose.m:1170 */
+"Add Link" = "Link hinzufügen";
+
+/* ./Sources/MailCompose.m:1170 */
+"Link to (a web address):" = "Link zu (eine Webadresse):";
+
+/* ./Sources/MailCompose.m:1170, ./Sources/MailPreferences.m:507, ./Sources/MailWindow.m:3422 */
+"Add" = "Hinzufügen";
+
+/* ./Sources/MailCompose.m:1316 */
+"Make Plain Text?" = "In Nur-Text umwandeln?";
+
+/* ./Sources/MailCompose.m:1316 */
+"The formatting goes; pictures in the text become attachments." = "Die Formatierung entfällt; Bilder im Text werden zu Anhängen.";
+
+/* ./Sources/MailCompose.m:1317, ./Sources/MailCompose.m:1346, ./Sources/main.m:867 */
+"Make Plain Text" = "In Nur-Text umwandeln";
+
+/* ./Sources/MailCompose.m:1317, ./Sources/MailCompose.m:1771, ./Sources/MailCompose.m:1943, ./Sources/MailSmartMailboxPanel.m:72, ./Sources/main.m:338, ./Sources/MailMessageWindow.m:247, ./Sources/MailRulesWindow.m:139, ./Sources/MailRulesWindow.m:581, ./Sources/MailAccountPanel.m:204, ./Sources/MailWindow.m:2590, ./Sources/MailWindow.m:2601, ./Sources/MailWindow.m:2811, ./Sources/MailWindow.m:2860, ./Sources/MailWindow.m:2948, ./Sources/MailWindow.m:3225, ./Sources/MailWindow.m:3258, ./Sources/MailViews.m:1499, ./Sources/MailViews.m:2009, ./Sources/MailViews.m:2267 */
+"Cancel" = "Abbrechen";
+
+/* ./Sources/MailCompose.m:1346 */
+"Make Rich Text" = "In formatierten Text umwandeln";
+
+/* ./Sources/MailCompose.m:1416, ./Sources/MailViews.m:1101, ./Sources/MailViews.m:1170 */
+"Cannot Save" = "Sichern nicht möglich";
+
+/* ./Sources/MailCompose.m:1416 */
+"The draft could not be written." = "Der Entwurf konnte nicht geschrieben werden.";
+
+/* ./Sources/MailCompose.m:1421 */
+"%@ (saving…)" = "%@ (wird gesichert …)";
+
+/* ./Sources/MailCompose.m:1446 */
+"The Draft Was Not Saved" = "Der Entwurf wurde nicht gesichert";
+
+/* ./Sources/MailCompose.m:1628 */
+"Re:" = "AW:";
+
+/* ./Sources/MailCompose.m:1636 */
+"\n\nOn %@, %@ wrote:\n\n%@\n" = "\n\nAm %@ schrieb %@:\n\n%@\n";
+
+/* ./Sources/MailCompose.m:1681, ./Sources/MailCompose.m:1707 */
+"Fwd:" = "WG:";
+
+/* ./Sources/MailCompose.m:1684 */
+"\n\nBegin forwarded message:\n\n" = "\n\nAnfang der weitergeleiteten Nachricht:\n\n";
+
+/* ./Sources/MailCompose.m:1685 */
+"From: %@\n" = "Von: %@\n";
+
+/* ./Sources/MailCompose.m:1686 */
+"Subject: %@\n" = "Betreff: %@\n";
+
+/* ./Sources/MailCompose.m:1687 */
+"Date: %@\n" = "Datum: %@\n";
+
+/* ./Sources/MailCompose.m:1688 */
+"To: %@\n" = "An: %@\n";
+
+/* ./Sources/MailCompose.m:1689 */
+"Cc: %@\n" = "Kopie: %@\n";
+
+/* ./Sources/MailCompose.m:1713, ./Sources/main.m:793 */
+"Message" = "Nachricht";
+
+/* ./Sources/MailCompose.m:1733, ./Sources/MailCompose.m:1879 */
+"Redirect: %@" = "Umleiten: %@";
+
+/* ./Sources/MailCompose.m:1766 */
+"No Recipients" = "Keine Empfänger";
+
+/* ./Sources/MailCompose.m:1766 */
+"Enter at least one address in To, Cc or Bcc." = "Geben Sie mindestens eine Adresse bei An, Kopie oder Blindkopie ein.";
+
+/* ./Sources/MailCompose.m:1771 */
+"No Subject" = "Kein Betreff";
+
+/* ./Sources/MailCompose.m:1771 */
+"Send this message without a subject?" = "Diese Nachricht ohne Betreff senden?";
+
+/* ./Sources/MailCompose.m:1778, ./Sources/MailCompose.m:1813 */
+"Cannot Send" = "Senden nicht möglich";
+
+/* ./Sources/MailCompose.m:1778 */
+"One of the addresses could not be read. Check To, Cc, Bcc and Reply-To." = "Eine der Adressen konnte nicht gelesen werden. Prüfen Sie An, Kopie, Blindkopie und Antworten an.";
+
+/* ./Sources/MailCompose.m:1788, ./Sources/MailSmartMailboxPanel.m:43, ./Sources/main.m:695, ./Sources/MailWindow.m:427, ./Sources/MailWindow.m:519, ./Sources/MailRules.m:258 */
+"Subject" = "Betreff";
+
+/* ./Sources/MailCompose.m:1788, ./Sources/main.m:694, ./Sources/main.m:703, ./Sources/MailAddressPanel.m:89, ./Sources/MailWindow.m:427, ./Sources/MailWindow.m:518, ./Sources/MailWindow.m:624 */
+"To" = "An";
+
+/* ./Sources/MailCompose.m:1788, ./Sources/MailAddressPanel.m:89 */
+"Cc" = "Kopie";
+
+/* ./Sources/MailCompose.m:1789, ./Sources/MailAddressPanel.m:89 */
+"Bcc" = "Blindkopie";
+
+/* ./Sources/MailCompose.m:1789, ./Sources/MailSmartMailboxPanel.m:43, ./Sources/main.m:694, ./Sources/main.m:703, ./Sources/MailWindow.m:427, ./Sources/MailWindow.m:517, ./Sources/MailWindow.m:624, ./Sources/MailRules.m:258 */
+"From" = "Von";
+
+/* ./Sources/MailCompose.m:1813 */
+"The message could not be put in the Outbox (is the disk full?)." = "Die Nachricht konnte nicht in den Postausgang gelegt werden (ist der Datenträger voll?).";
+
+/* ./Sources/MailCompose.m:1835 */
+"%@ (reminder after 1 day)" = "%@ (Erinnerung nach 1 Tag)";
+
+/* ./Sources/MailCompose.m:1836 */
+"%@ (reminder after %d days)" = "%@ (Erinnerung nach %d Tagen)";
+
+/* ./Sources/MailCompose.m:1942 */
+"Save This Message as a Draft?" = "Diese Nachricht als Entwurf sichern?";
+
+/* ./Sources/MailCompose.m:1942 */
+"You can finish it later from the Drafts mailbox." = "Sie können sie später aus dem Postfach „Entwürfe“ fertigstellen.";
+
+/* ./Sources/MailCompose.m:1943, ./Sources/main.m:643, ./Sources/MailWindow.m:3146, ./Sources/MailViews.m:1155 */
+"Save" = "Sichern";
+
+/* ./Sources/MailCompose.m:1943 */
+"Don't Save" = "Nicht sichern";
+
+/* ./Sources/MailPreferences.m:14 */
+"General" = "Allgemein";
+
+/* ./Sources/MailPreferences.m:15, ./Sources/MailAccountPanel.m:608 */
+"Accounts" = "Accounts";
+
+/* ./Sources/MailPreferences.m:16, ./Sources/MailRulesWindow.m:412 */
+"Rules" = "Regeln";
+
+/* ./Sources/MailPreferences.m:17 */
+"Viewing" = "Darstellung";
+
+/* ./Sources/MailPreferences.m:18 */
+"Composing" = "Verfassen";
+
+/* ./Sources/MailPreferences.m:19 */
+"Fonts & Colors" = "Schriften und Farben";
+
+/* ./Sources/MailPreferences.m:20 */
+"Signatures" = "Signaturen";
+
+/* ./Sources/MailPreferences.m:128 */
+"%@ and %@" = "%@ und %@";
+
+/* ./Sources/MailPreferences.m:131 */
+"%@, %@ and 1 other" = "%@, %@ und 1 weiterer";
+
+/* ./Sources/MailPreferences.m:132 */
+"%@, %@ and %lu others" = "%@, %@ und %lu weitere";
+
+/* ./Sources/MailPreferences.m:146, ./Sources/MailMessageWindow.m:86, ./Sources/MailWindow.m:2694, ./Sources/MailViews.m:647, ./Sources/MailViews.m:779, ./Sources/MailViews.m:966 */
+"(no subject)" = "(kein Betreff)";
+
+/* ./Sources/MailPreferences.m:148 */
+"%lu New Messages" = "%lu neue Nachrichten";
+
+/* ./Sources/MailPreferences.m:149 */
+"From %@" = "Von %@";
+
+/* ./Sources/MailPreferences.m:329 */
+"Every minute" = "Jede Minute";
+
+/* ./Sources/MailPreferences.m:329 */
+"Every 2 minutes" = "Alle 2 Minuten";
+
+/* ./Sources/MailPreferences.m:329 */
+"Every 5 minutes" = "Alle 5 Minuten";
+
+/* ./Sources/MailPreferences.m:330 */
+"Every 15 minutes" = "Alle 15 Minuten";
+
+/* ./Sources/MailPreferences.m:330 */
+"Every 30 minutes" = "Alle 30 Minuten";
+
+/* ./Sources/MailPreferences.m:330 */
+"Every hour" = "Jede Stunde";
+
+/* ./Sources/MailPreferences.m:331 */
+"Check for new mail:" = "Auf neue Nachrichten prüfen:";
+
+/* ./Sources/MailPreferences.m:337 */
+"New mail sound:" = "Ton für neue Nachrichten:";
+
+/* ./Sources/MailPreferences.m:347 */
+"Dock unread count:" = "Anzahl ungelesener Nachrichten im Dock:";
+
+/* ./Sources/MailPreferences.m:348 */
+"Inbox Only" = "Nur Posteingang";
+
+/* ./Sources/MailPreferences.m:348, ./Sources/MailWindow.m:426, ./Sources/MailWindow.m:1039 */
+"All Mailboxes" = "Alle Postfächer";
+
+/* ./Sources/MailPreferences.m:353 */
+"Downloads folder:" = "Ordner für Downloads:";
+
+/* ./Sources/MailPreferences.m:358 */
+"Notifications:" = "Mitteilungen:";
+
+/* ./Sources/MailPreferences.m:359 */
+"Show new mail on the desktop" = "Neue Nachrichten auf dem Schreibtisch zeigen";
+
+/* ./Sources/MailPreferences.m:364 */
+"The last week" = "Die letzte Woche";
+
+/* ./Sources/MailPreferences.m:364 */
+"The last 30 days" = "Die letzten 30 Tage";
+
+/* ./Sources/MailPreferences.m:364 */
+"The last 3 months" = "Die letzten 3 Monate";
+
+/* ./Sources/MailPreferences.m:365 */
+"The last year" = "Das letzte Jahr";
+
+/* ./Sources/MailPreferences.m:366 */
+"Download messages from:" = "Nachrichten laden von:";
+
+/* ./Sources/MailPreferences.m:369 */
+"When a mailbox is opened for the first time. Older messages come with Get Older Messages." = "Wenn ein Postfach zum ersten Mal geöffnet wird. Ältere Nachrichten werden mit „Ältere Nachrichten abrufen“ geladen.";
+
+/* ./Sources/MailPreferences.m:379 */
+"List above message" = "Liste über der Nachricht";
+
+/* ./Sources/MailPreferences.m:379 */
+"List beside message" = "Liste neben der Nachricht";
+
+/* ./Sources/MailPreferences.m:380 */
+"Layout:" = "Layout:";
+
+/* ./Sources/MailPreferences.m:383 */
+"Message list:" = "Nachrichtenliste:";
+
+/* ./Sources/MailPreferences.m:384 */
+"Organize by conversation" = "Nach Unterhaltung ordnen";
+
+/* ./Sources/MailPreferences.m:387 */
+"Show unread messages in bold" = "Ungelesene Nachrichten fett zeigen";
+
+/* ./Sources/MailPreferences.m:390 */
+"Messages:" = "Nachrichten:";
+
+/* ./Sources/MailPreferences.m:391 */
+"Prefer plain text to formatted text" = "Nur-Text gegenüber formatiertem Text bevorzugen";
+
+/* ./Sources/MailPreferences.m:394 */
+"Use Smart Addresses (names only in the header)" = "Intelligente Adressen verwenden (nur Namen in der Kopfzeile)";
+
+/* ./Sources/MailPreferences.m:405, ./Sources/MailPreferences.m:410 */
+"11 points" = "11 Punkt";
+
+/* ./Sources/MailPreferences.m:405, ./Sources/MailPreferences.m:410 */
+"12 points" = "12 Punkt";
+
+/* ./Sources/MailPreferences.m:405, ./Sources/MailPreferences.m:410 */
+"13 points" = "13 Punkt";
+
+/* ./Sources/MailPreferences.m:405, ./Sources/MailPreferences.m:410 */
+"14 points" = "14 Punkt";
+
+/* ./Sources/MailPreferences.m:407 */
+"Message list text:" = "Text der Nachrichtenliste:";
+
+/* ./Sources/MailPreferences.m:410 */
+"16 points" = "16 Punkt";
+
+/* ./Sources/MailPreferences.m:411 */
+"18 points" = "18 Punkt";
+
+/* ./Sources/MailPreferences.m:413 */
+"Message text:" = "Nachrichtentext:";
+
+/* ./Sources/MailPreferences.m:416 */
+"Use a fixed-width font for message text" = "Für den Nachrichtentext eine Schrift mit fester Breite verwenden";
+
+/* ./Sources/MailPreferences.m:419 */
+"Quoted text:" = "Zitierter Text:";
+
+/* ./Sources/MailPreferences.m:420 */
+"Color quoted text by level" = "Zitierten Text nach Ebene färben";
+
+/* ./Sources/MailPreferences.m:431 */
+"Rich Text" = "Formatierter Text";
+
+/* ./Sources/MailPreferences.m:431, ./Sources/MailWindow.m:1793 */
+"Plain Text" = "Nur-Text";
+
+/* ./Sources/MailPreferences.m:432 */
+"Message format:" = "Nachrichtenformat:";
+
+/* ./Sources/MailPreferences.m:435 */
+"Off" = "Aus";
+
+/* ./Sources/MailPreferences.m:435 */
+"5 seconds" = "5 Sekunden";
+
+/* ./Sources/MailPreferences.m:435 */
+"10 seconds" = "10 Sekunden";
+
+/* ./Sources/MailPreferences.m:435 */
+"20 seconds" = "20 Sekunden";
+
+/* ./Sources/MailPreferences.m:435 */
+"30 seconds" = "30 Sekunden";
+
+/* ./Sources/MailPreferences.m:437 */
+"Undo Send delay:" = "Verzögerung für „Senden widerrufen“:";
+
+/* ./Sources/MailPreferences.m:440 */
+"Spelling:" = "Rechtschreibung:";
+
+/* ./Sources/MailPreferences.m:441 */
+"Check spelling as you type" = "Rechtschreibung während der Eingabe prüfen";
+
+/* ./Sources/MailPreferences.m:444 */
+"Addressing:" = "Adressierung:";
+
+/* ./Sources/MailPreferences.m:445 */
+"Automatically Bcc myself" = "Mich automatisch in Blindkopie setzen";
+
+/* ./Sources/MailPreferences.m:448 */
+"Responding:" = "Antworten:";
+
+/* ./Sources/MailPreferences.m:449 */
+"Quote the text of the original message" = "Den Text der ursprünglichen Nachricht zitieren";
+
+/* ./Sources/MailPreferences.m:452 */
+"Use the same message format as the original message" = "Dasselbe Nachrichtenformat wie die ursprüngliche Nachricht verwenden";
+
+/* ./Sources/MailPreferences.m:471 */
+"Choose a signature in a message, beside From. An account's own signature comes first." = "Wählen Sie eine Signatur für eine Nachricht neben „Von“. Die Signatur des Accounts steht an erster Stelle.";
+
+/* ./Sources/MailPreferences.m:485, ./Sources/MailPreviousRecipients.m:100, ./Sources/MailPreviousRecipients.m:100 */
+"Name" = "Name";
+
+/* ./Sources/MailPreferences.m:508, ./Sources/main.m:338, ./Sources/MailRulesWindow.m:455, ./Sources/MailWindow.m:2811 */
+"Remove" = "Entfernen";
+
+/* ./Sources/MailPreferences.m:517 */
+"Place signature above quoted text" = "Signatur über dem zitierten Text platzieren";
+
+/* ./Sources/MailPreferences.m:598 */
+"Signature %lu" = "Signatur %lu";
+
+/* ./Sources/MailPreferences.m:757 */
+"Other…" = "Andere …";
+
+/* ./Sources/MailPreferences.m:766 */
+"Downloads Folder" = "Ordner „Downloads“";
+
+/* ./Sources/MailPreferences.m:767 */
+"Select" = "Auswählen";
+
+/* ./Sources/MailAccount.m:80 */
+"A Gmail app password has only letters. Copy the 16 letters Google shows, or type them; the spaces between them do not matter." = "Ein Gmail-App-Passwort besteht nur aus Buchstaben. Kopieren Sie die 16 Buchstaben, die Google anzeigt, oder tippen Sie sie ab; die Leerzeichen dazwischen spielen keine Rolle.";
+
+/* ./Sources/MailAccount.m:84 */
+"A Gmail app password has 16 letters, this one has %lu. Copy the letters Google shows, or type them again; the spaces between them do not matter." = "Ein Gmail-App-Passwort hat 16 Buchstaben, dieses hat %lu. Kopieren Sie die Buchstaben, die Google anzeigt, oder tippen Sie sie erneut ab; die Leerzeichen dazwischen spielen keine Rolle.";
+
+/* ./Sources/MailAccount.m:104 */
+"Google wants this sign-in confirmed: sign in to Gmail in the browser, then choose Sign In again. Google answered: %@" = "Google verlangt eine Bestätigung dieser Anmeldung: Melden Sie sich im Browser bei Gmail an und wählen Sie dann erneut „Anmelden“. Google antwortete: %@";
+
+/* ./Sources/MailAccount.m:110 */
+"Google did not accept the password. Use an app password of this Google account (with 2-Step Verification on); changing the Google password revokes the old ones. Google answered: %@" = "Google hat das Passwort nicht akzeptiert. Verwenden Sie ein App-Passwort dieses Google-Accounts (mit aktivierter Bestätigung in zwei Schritten); das Ändern des Google-Passworts macht die alten ungültig. Google antwortete: %@";
+
+/* ./Sources/MailSubscriptions.m:42 */
+"Subscriptions" = "Abonnements";
+
+/* ./Sources/MailSubscriptions.m:52 */
+"Account:" = "Account:";
+
+/* ./Sources/MailSubscriptions.m:86, ./Sources/main.m:695, ./Sources/main.m:703, ./Sources/main.m:753, ./Sources/MailWindow.m:520 */
+"Mailbox" = "Postfach";
+
+/* ./Sources/MailSubscriptions.m:105 */
+"Show only subscribed mailboxes" = "Nur abonnierte Postfächer zeigen";
+
+/* ./Sources/MailSubscriptions.m:110 */
+"The Inbox and the mailboxes used for Sent, Drafts, Junk, Trash and Archive are always shown" = "Der Posteingang und die Postfächer für Gesendet, Entwürfe, Junk, Papierkorb und Archiv werden immer angezeigt";
+
+/* ./Sources/MailSubscriptions.m:112 */
+"Done" = "Fertig";
+
+/* ./Sources/MailIMAP.m:33 */
+"%@: the connection was lost." = "%@: Die Verbindung ging verloren.";
+
+/* ./Sources/MailIMAP.m:34 */
+"%@: the server's answer could not be read." = "%@: Die Antwort des Servers konnte nicht gelesen werden.";
+
+/* ./Sources/MailIMAP.m:36 */
+"Out of memory." = "Der Arbeitsspeicher ist voll.";
+
+/* ./Sources/MailIMAP.m:37 */
+"%@ failed (libetpan error %d)." = "%@ fehlgeschlagen (libetpan-Fehler %d).";
+
+/* ./Sources/MailIMAP.m:222 */
+"No incoming mail server is set for this account." = "Für diesen Account ist kein Server für eingehende Nachrichten eingerichtet.";
+
+/* ./Sources/MailIMAP.m:295 */
+"Listing mailboxes" = "Postfächer werden aufgelistet";
+
+/* ./Sources/MailIMAP.m:371 */
+"Listing the subscribed mailboxes" = "Abonnierte Postfächer werden aufgelistet";
+
+/* ./Sources/MailIMAP.m:395 */
+"Subscribing to the mailbox" = "Postfach wird abonniert";
+
+/* ./Sources/MailIMAP.m:395 */
+"Unsubscribing from the mailbox" = "Abonnement des Postfachs wird beendet";
+
+/* ./Sources/MailIMAP.m:424 */
+"Renaming the mailbox" = "Postfach wird umbenannt";
+
+/* ./Sources/MailIMAP.m:444 */
+"Deleting the mailbox" = "Postfach wird gelöscht";
+
+/* ./Sources/MailIMAP.m:459 */
+"Creating a mailbox" = "Postfach wird erstellt";
+
+/* ./Sources/MailIMAP.m:482, ./Sources/MailIMAP.m:507 */
+"Opening %@" = "%@ wird geöffnet";
+
+/* ./Sources/MailIMAP.m:534 */
+"Fetching changed flags" = "Geänderte Markierungen werden abgerufen";
+
+/* ./Sources/MailIMAP.m:569 */
+"Checking a mailbox" = "Ein Postfach wird geprüft";
+
+/* ./Sources/MailIMAP.m:654, ./Sources/MailIMAP.m:664 */
+"The connection to the server was lost." = "Die Verbindung zum Server ging verloren.";
+
+/* ./Sources/MailIMAP.m:684 */
+"The server refused %@: %@" = "Der Server hat %@ abgelehnt: %@";
+
+/* ./Sources/MailIMAP.m:787, ./Sources/MailIMAP.m:794, ./Sources/MailIMAP.m:809, ./Sources/MailIMAP.m:816, ./Sources/MailIMAP.m:821, ./Sources/MailIMAP.m:1101 */
+"Searching" = "Suche läuft";
+
+/* ./Sources/MailIMAP.m:861 */
+"Fetching messages" = "Nachrichten werden abgerufen";
+
+/* ./Sources/MailIMAP.m:978 */
+"Fetching flags" = "Markierungen werden abgerufen";
+
+/* ./Sources/MailIMAP.m:1014 */
+"Downloading the message" = "Nachricht wird geladen";
+
+/* ./Sources/MailIMAP.m:1032 */
+"The server did not return the message (it may have been deleted)." = "Der Server hat die Nachricht nicht zurückgegeben (sie wurde möglicherweise gelöscht).";
+
+/* ./Sources/MailIMAP.m:1045 */
+"Changing flags" = "Markierungen werden geändert";
+
+/* ./Sources/MailIMAP.m:1060 */
+"Moving messages" = "Nachrichten werden verschoben";
+
+/* ./Sources/MailIMAP.m:1069 */
+"Copying messages" = "Nachrichten werden kopiert";
+
+/* ./Sources/MailIMAP.m:1089, ./Sources/MailIMAP.m:1115 */
+"Expunging" = "Wird endgültig gelöscht";
+
+/* ./Sources/MailIMAP.m:1136 */
+"Erasing" = "Wird gelöscht";
+
+/* ./Sources/MailIMAP.m:1149 */
+"Copying to %@" = "Wird nach %@ kopiert";
+
+/* ./Sources/MailIMAP.m:1168 */
+"Reading labels" = "Etiketten werden gelesen";
+
+/* ./Sources/MailIMAP.m:1245 */
+"Saving to %@" = "Wird nach %@ gesichert";
+
+/* ./Sources/MailPreviousRecipients.m:68, ./Sources/main.m:877 */
+"Previous Recipients" = "Frühere Empfänger";
+
+/* ./Sources/MailPreviousRecipients.m:101, ./Sources/MailPreviousRecipients.m:101 */
+"Address" = "Adresse";
+
+/* ./Sources/MailPreviousRecipients.m:102 */
+"Last Used" = "Zuletzt verwendet";
+
+/* ./Sources/MailPreviousRecipients.m:117 */
+"Remove From List" = "Aus der Liste entfernen";
+
+/* ./Sources/MailPreviousRecipients.m:134, ./Sources/MailAddressPanel.m:96 */
+"Add the chosen people to %@ of the message being written" = "Die ausgewählten Personen zu %@ der gerade geschriebenen Nachricht hinzufügen";
+
+/* ./Sources/MailPreviousRecipients.m:190 */
+"Nobody written to yet" = "Noch niemandem geschrieben";
+
+/* ./Sources/MailPreviousRecipients.m:190 */
+"1 person" = "1 Person";
+
+/* ./Sources/MailPreviousRecipients.m:191 */
+"%lu people" = "%lu Personen";
+
+/* ./Sources/MailUtil.m:229 */
+"Yesterday" = "Gestern";
+
+/* ./Sources/MailUtil.m:250 */
+"Today %@" = "Heute, %@";
+
+/* ./Sources/MailUtil.m:253 */
+"Yesterday %@" = "Gestern, %@";
+
+/* ./Sources/MailUtil.m:264 */
+"%@ at %@" = "%@, %@";
+
+/* ./Sources/MailUtil.m:292 */
+"%llu bytes" = "%llu Byte";
+
+/* ./Sources/MailUtil.m:294 */
+"%llu KB" = "%llu KB";
+
+/* ./Sources/MailUtil.m:295 */
+"%.1f MB" = "%.1f MB";
+
+/* ./Sources/MailUtil.m:615 */
+"1 message" = "1 Nachricht";
+
+/* ./Sources/MailUtil.m:616, ./Sources/MailWindow.m:2808 */
+"%lu messages" = "%lu Nachrichten";
+
+/* ./Sources/MailUtil.m:619 */
+"1 mailbox" = "1 Postfach";
+
+/* ./Sources/MailUtil.m:620 */
+"%lu mailboxes" = "%lu Postfächer";
+
+/* ./Sources/MailSieve.m:133 */
+"The connection was closed." = "Die Verbindung wurde geschlossen.";
+
+/* ./Sources/MailSieve.m:186 */
+"%@ has no ManageSieve (port %d): %s" = "%@ hat kein ManageSieve (Port %d): %s";
+
+/* ./Sources/MailSieve.m:205 */
+"The server offers ManageSieve without TLS: Mail will not send the password that way." = "Der Server bietet ManageSieve ohne TLS an: Mail sendet das Passwort auf diesem Weg nicht.";
+
+/* ./Sources/MailSieve.m:226 */
+"The server's ManageSieve offers no login Mail knows (PLAIN)." = "Das ManageSieve des Servers bietet keine Anmeldung an, die Mail kennt (PLAIN).";
+
+/* ./Sources/MailSieve.m:248 */
+"%@ refused the rules: %@" = "%@ hat die Regeln abgelehnt: %@";
+
+/* ./Sources/MailSmartMailboxPanel.m:43, ./Sources/MailRules.m:258 */
+"To or Cc" = "An oder Kopie";
+
+/* ./Sources/MailSmartMailboxPanel.m:43 */
+"Any text" = "Beliebiger Text";
+
+/* ./Sources/MailSmartMailboxPanel.m:44 */
+"Message is unread" = "Nachricht ist ungelesen";
+
+/* ./Sources/MailSmartMailboxPanel.m:44 */
+"Message is read" = "Nachricht ist gelesen";
+
+/* ./Sources/MailSmartMailboxPanel.m:44 */
+"Message is flagged" = "Nachricht ist markiert";
+
+/* ./Sources/MailSmartMailboxPanel.m:44 */
+"Message has attachments" = "Nachricht hat Anhänge";
+
+/* ./Sources/MailSmartMailboxPanel.m:45 */
+"Date received is before" = "Empfangsdatum ist vor";
+
+/* ./Sources/MailSmartMailboxPanel.m:45 */
+"Date received is on or after" = "Empfangsdatum ist am oder nach";
+
+/* ./Sources/MailSmartMailboxPanel.m:58 */
+"Smart Mailbox Name:" = "Name des intelligenten Postfachs:";
+
+/* ./Sources/MailSmartMailboxPanel.m:64 */
+"Contains messages that match all of the following conditions:" = "Enthält Nachrichten, die alle der folgenden Bedingungen erfüllen:";
+
+/* ./Sources/MailSmartMailboxPanel.m:104 */
+"YYYY-MM-DD" = "JJJJ-MM-TT";
+
+/* ./Sources/MailSmartMailboxPanel.m:223 */
+"Value" = "Wert";
+
+/* ./Sources/MailSmartMailboxPanel.m:231 */
+"Enter a name for the smart mailbox." = "Geben Sie einen Namen für das intelligente Postfach ein.";
+
+/* ./Sources/MailSmartMailboxPanel.m:243 */
+"Enter the text to look for in each condition." = "Geben Sie für jede Bedingung den Text ein, nach dem gesucht werden soll.";
+
+/* ./Sources/MailSmartMailboxPanel.m:248 */
+"\"%@\" is not a date (YYYY-MM-DD)." = "„%@“ ist kein Datum (JJJJ-MM-TT).";
+
+/* ./Sources/main.m:215 */
+"Cannot Save the Accounts" = "Accounts können nicht gesichert werden";
+
+/* ./Sources/main.m:215 */
+"The account settings could not be written to %@." = "Die Account-Einstellungen konnten nicht in %@ geschrieben werden.";
+
+/* ./Sources/main.m:338 */
+"Remove Account?" = "Account entfernen?";
+
+/* ./Sources/main.m:338 */
+"Remove %@ from Mail? Its downloaded mail is deleted from this computer; nothing changes on the server." = "%@ aus Mail entfernen? Die heruntergeladenen Nachrichten werden von diesem Computer gelöscht; auf dem Server ändert sich nichts.";
+
+/* ./Sources/main.m:414, ./Sources/main.m:615, ./Sources/main.m:620, ./Sources/MailWindow.m:294, ./Sources/MailWindow.m:1035 */
+"Mail" = "Mail";
+
+/* ./Sources/main.m:415 */
+"Reads and sends your mail." = "Liest und sendet Ihre Nachrichten.";
+
+/* ./Sources/main.m:417 */
+"Anurodh Pokharel" = "Anurodh Pokharel";
+
+/* ./Sources/main.m:417 */
+"Simon Peter" = "Simon Peter";
+
+/* ./Sources/main.m:417 */
+"Authors" = "Autoren";
+
+/* ./Sources/main.m:418 */
+"Copyright (c) 2026 Anurodh Pokharel and Simon Peter. MIT license." = "Copyright (c) 2026 Anurodh Pokharel und Simon Peter. MIT-Lizenz.";
+
+/* ./Sources/main.m:418 */
+"Copyright" = "Copyright";
+
+/* ./Sources/main.m:419 */
+"Adopted from Mail2. Uses libetpan (BSD), SQLite (public domain) and OpenSSL. Icons from Lucide (ISC)." = "Übernommen von Mail2. Verwendet libetpan (BSD), SQLite (Public Domain) und OpenSSL. Symbole von Lucide (ISC).";
+
+/* ./Sources/main.m:546, ./Sources/MailMessageWindow.m:257, ./Sources/MailWindow.m:2196, ./Sources/MailWindow.m:2926, ./Sources/MailViews.m:1368 */
+"Not Junk" = "Kein Junk";
+
+/* ./Sources/main.m:546, ./Sources/main.m:808, ./Sources/MailMessageWindow.m:257, ./Sources/MailWindow.m:1628, ./Sources/MailWindow.m:2196, ./Sources/MailWindow.m:2926 */
+"Mark as Junk" = "Als Junk markieren";
+
+/* ./Sources/main.m:562 */
+"Show Mailboxes" = "Postfächer zeigen";
+
+/* ./Sources/main.m:562, ./Sources/main.m:689 */
+"Hide Mailboxes" = "Postfächer ausblenden";
+
+/* ./Sources/main.m:621 */
+"About Mail" = "Über Mail";
+
+/* ./Sources/main.m:623 */
+"Preferences…" = "Einstellungen…";
+
+/* ./Sources/main.m:625, ./Sources/MailWindow.m:3441 */
+"Accounts…" = "Accounts…";
+
+/* ./Sources/main.m:626, ./Sources/MailWindow.m:3427 */
+"Add Account…" = "Account hinzufügen…";
+
+/* ./Sources/main.m:627 */
+"Rules…" = "Regeln…";
+
+/* ./Sources/main.m:629 */
+"Services" = "Dienste";
+
+/* ./Sources/main.m:632 */
+"Hide Mail" = "Mail ausblenden";
+
+/* ./Sources/main.m:633 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./Sources/main.m:634 */
+"Show All" = "Alle anzeigen";
+
+/* ./Sources/main.m:636 */
+"Quit Mail" = "Mail beenden";
+
+/* ./Sources/main.m:638 */
+"File" = "Ablage";
+
+/* ./Sources/main.m:640, ./Sources/MailWindow.m:1618 */
+"Open Message" = "Nachricht öffnen";
+
+/* ./Sources/main.m:641 */
+"Close Window" = "Fenster schließen";
+
+/* ./Sources/main.m:644 */
+"Save As…" = "Sichern unter…";
+
+/* ./Sources/main.m:645 */
+"Save Attachments…" = "Anhänge sichern…";
+
+/* ./Sources/main.m:647 */
+"Attach File…" = "Datei anhängen…";
+
+/* ./Sources/main.m:648 */
+"Send Later…" = "Später senden…";
+
+/* ./Sources/main.m:649 */
+"Remind Me If No Reply…" = "Erinnern, wenn keine Antwort kommt…";
+
+/* ./Sources/main.m:651 */
+"Import Mailboxes…" = "Postfächer importieren…";
+
+/* ./Sources/main.m:654 */
+"Page Setup…" = "Seite einrichten…";
+
+/* ./Sources/main.m:655 */
+"Print…" = "Drucken…";
+
+/* ./Sources/main.m:657 */
+"Edit" = "Bearbeiten";
+
+/* ./Sources/main.m:658, ./Sources/MailWindow.m:366 */
+"Undo" = "Widerrufen";
+
+/* ./Sources/main.m:659 */
+"Redo" = "Wiederholen";
+
+/* ./Sources/main.m:661 */
+"Cut" = "Ausschneiden";
+
+/* ./Sources/main.m:662, ./Sources/MailWindow.m:2900 */
+"Copy" = "Kopieren";
+
+/* ./Sources/main.m:663 */
+"Paste" = "Einsetzen";
+
+/* ./Sources/main.m:665 */
+"Paste As Quotation" = "Als Zitat einsetzen";
+
+/* ./Sources/main.m:667 */
+"Paste and Match Style" = "Einsetzen und Stil anpassen";
+
+/* ./Sources/main.m:669 */
+"Select All" = "Alles auswählen";
+
+/* ./Sources/main.m:672, ./Sources/main.m:696, ./Sources/main.m:702 */
+"Attachments" = "Anhänge";
+
+/* ./Sources/main.m:673 */
+"Include Original Attachments in Reply" = "Originalanhänge in Antwort einschließen";
+
+/* ./Sources/main.m:674 */
+"Find" = "Suchen";
+
+/* ./Sources/main.m:675 */
+"Mailbox Search" = "Postfachsuche";
+
+/* ./Sources/main.m:677 */
+"Find…" = "Suchen…";
+
+/* ./Sources/main.m:678 */
+"Find Next" = "Weitersuchen";
+
+/* ./Sources/main.m:679 */
+"Find Previous" = "Zurücksuchen";
+
+/* ./Sources/main.m:680 */
+"Use Selection for Find" = "Auswahl für Suche verwenden";
+
+/* ./Sources/main.m:681 */
+"Spelling" = "Rechtschreibung";
+
+/* ./Sources/main.m:682 */
+"Spelling…" = "Rechtschreibung…";
+
+/* ./Sources/main.m:683 */
+"Check Spelling" = "Rechtschreibung prüfen";
+
+/* ./Sources/main.m:684 */
+"Check Spelling as You Type" = "Rechtschreibung während der Eingabe prüfen";
+
+/* ./Sources/main.m:686 */
+"View" = "Darstellung";
+
+/* ./Sources/main.m:687 */
+"Classic Layout" = "Klassisches Layout";
+
+/* ./Sources/main.m:688 */
+"Widescreen Layout" = "Breitbild-Layout";
+
+/* ./Sources/main.m:694, ./Sources/main.m:704, ./Sources/MailWindow.m:521, ./Sources/MailWindow.m:626 */
+"Date Received" = "Empfangsdatum";
+
+/* ./Sources/main.m:695, ./Sources/main.m:704, ./Sources/MailWindow.m:522 */
+"Size" = "Größe";
+
+/* ./Sources/main.m:696, ./Sources/main.m:701 */
+"Flags" = "Markierungen";
+
+/* ./Sources/main.m:696, ./Sources/main.m:701 */
+"Priority" = "Priorität";
+
+/* ./Sources/main.m:697, ./Sources/main.m:701, ./Sources/MailStore.m:64 */
+"Unread" = "Ungelesen";
+
+/* ./Sources/main.m:706 */
+"Columns" = "Spalten";
+
+/* ./Sources/main.m:710 */
+"Sort By" = "Sortieren nach";
+
+/* ./Sources/main.m:715 */
+"Ascending" = "Aufsteigend";
+
+/* ./Sources/main.m:716 */
+"Descending" = "Absteigend";
+
+/* ./Sources/main.m:718 */
+"Organize by Conversation" = "Nach Unterhaltung ordnen";
+
+/* ./Sources/main.m:720 */
+"All Headers" = "Alle Kopfzeilen";
+
+/* ./Sources/main.m:721, ./Sources/MailWindow.m:2683 */
+"Raw Source" = "Quelltext";
+
+/* ./Sources/main.m:723 */
+"Text Encoding" = "Textkodierung";
+
+/* ./Sources/main.m:726 */
+"Automatic" = "Automatisch";
+
+/* ./Sources/main.m:727 */
+"Unicode (UTF-8)" = "Unicode (UTF-8)";
+
+/* ./Sources/main.m:728 */
+"Western (ISO Latin 1)" = "Westeuropäisch (ISO Latin 1)";
+
+/* ./Sources/main.m:728 */
+"Western (Windows Latin 1)" = "Westeuropäisch (Windows Latin 1)";
+
+/* ./Sources/main.m:729 */
+"Western (ISO Latin 9)" = "Westeuropäisch (ISO Latin 9)";
+
+/* ./Sources/main.m:729 */
+"Central European (ISO Latin 2)" = "Mitteleuropäisch (ISO Latin 2)";
+
+/* ./Sources/main.m:730 */
+"Central European (Windows Latin 2)" = "Mitteleuropäisch (Windows Latin 2)";
+
+/* ./Sources/main.m:730 */
+"Cyrillic (ISO 8859-5)" = "Kyrillisch (ISO 8859-5)";
+
+/* ./Sources/main.m:731 */
+"Cyrillic (KOI8-R)" = "Kyrillisch (KOI8-R)";
+
+/* ./Sources/main.m:731 */
+"Cyrillic (Windows)" = "Kyrillisch (Windows)";
+
+/* ./Sources/main.m:732 */
+"Greek (ISO 8859-7)" = "Griechisch (ISO 8859-7)";
+
+/* ./Sources/main.m:732 */
+"Turkish (ISO Latin 5)" = "Türkisch (ISO Latin 5)";
+
+/* ./Sources/main.m:733 */
+"Japanese (ISO 2022-JP)" = "Japanisch (ISO 2022-JP)";
+
+/* ./Sources/main.m:733 */
+"Japanese (Shift JIS)" = "Japanisch (Shift JIS)";
+
+/* ./Sources/main.m:734 */
+"Japanese (EUC)" = "Japanisch (EUC)";
+
+/* ./Sources/main.m:734 */
+"Simplified Chinese (GB 18030)" = "Vereinfachtes Chinesisch (GB 18030)";
+
+/* ./Sources/main.m:735 */
+"Traditional Chinese (Big 5)" = "Traditionelles Chinesisch (Big 5)";
+
+/* ./Sources/main.m:735 */
+"Korean (EUC)" = "Koreanisch (EUC)";
+
+/* ./Sources/main.m:747 */
+"Bcc Address Field" = "Feld Blindkopie";
+
+/* ./Sources/main.m:748 */
+"Reply-To Address Field" = "Feld Antworten an";
+
+/* ./Sources/main.m:749 */
+"Priority Field" = "Feld Priorität";
+
+/* ./Sources/main.m:751 */
+"Hide Toolbar" = "Werkzeugleiste ausblenden";
+
+/* ./Sources/main.m:754 */
+"Get All New Mail" = "Alle neuen Nachrichten abrufen";
+
+/* ./Sources/main.m:755 */
+"Get Older Messages" = "Ältere Nachrichten abrufen";
+
+/* ./Sources/main.m:756, ./Sources/MailWindow.m:1648, ./Sources/MailWindow.m:3435 */
+"Mark All Messages as Read" = "Alle Nachrichten als gelesen markieren";
+
+/* ./Sources/main.m:758, ./Sources/MailWindow.m:1650, ./Sources/MailWindow.m:3423 */
+"New Mailbox…" = "Neues Postfach…";
+
+/* ./Sources/main.m:759, ./Sources/MailWindow.m:3424 */
+"New Smart Mailbox…" = "Neues intelligentes Postfach…";
+
+/* ./Sources/main.m:760, ./Sources/MailWindow.m:3438 */
+"Edit Smart Mailbox…" = "Intelligentes Postfach bearbeiten…";
+
+/* ./Sources/main.m:761, ./Sources/MailWindow.m:1651, ./Sources/MailWindow.m:3437 */
+"Rename Mailbox…" = "Postfach umbenennen…";
+
+/* ./Sources/main.m:762, ./Sources/MailWindow.m:1652, ./Sources/MailWindow.m:3439 */
+"Delete Mailbox…" = "Postfach löschen…";
+
+/* ./Sources/main.m:763 */
+"Subscriptions…" = "Abonnements…";
+
+/* ./Sources/main.m:765, ./Sources/MailWindow.m:1655 */
+"Erase Deleted Items…" = "Gelöschte Objekte endgültig löschen…";
+
+/* ./Sources/main.m:766 */
+"Erase Junk Mail…" = "Junk-Mail endgültig löschen…";
+
+/* ./Sources/main.m:768, ./Sources/MailWindow.m:1654 */
+"Export Mailbox…" = "Postfach exportieren…";
+
+/* ./Sources/main.m:769, ./Sources/MailWindow.m:1656 */
+"Rebuild" = "Neu aufbauen";
+
+/* ./Sources/main.m:771 */
+"Use This Mailbox For" = "Dieses Postfach verwenden für";
+
+/* ./Sources/main.m:773, ./Sources/main.m:784 */
+"Drafts" = "Entwürfe";
+
+/* ./Sources/main.m:773, ./Sources/main.m:784 */
+"Sent" = "Gesendet";
+
+/* ./Sources/main.m:773, ./Sources/main.m:785, ./Sources/MailMessageWindow.m:17, ./Sources/MailWindow.m:200 */
+"Junk" = "Junk";
+
+/* ./Sources/main.m:774, ./Sources/main.m:785 */
+"Trash" = "Papierkorb";
+
+/* ./Sources/main.m:774, ./Sources/main.m:823, ./Sources/MailMessageWindow.m:262, ./Sources/MailWindow.m:201, ./Sources/MailWindow.m:1640, ./Sources/MailWindow.m:2581 */
+"Archive" = "Archiv";
+
+/* ./Sources/main.m:780 */
+"Save Search as Smart Mailbox…" = "Suche als intelligentes Postfach sichern…";
+
+/* ./Sources/main.m:784, ./Sources/MailWindow.m:426, ./Sources/MailStore.m:392 */
+"Inbox" = "Posteingang";
+
+/* ./Sources/main.m:787 */
+"Go To" = "Gehe zu";
+
+/* ./Sources/main.m:797, ./Sources/MailMessageWindow.m:19, ./Sources/MailWindow.m:202, ./Sources/MailWindow.m:1620 */
+"Reply" = "Antworten";
+
+/* ./Sources/main.m:798, ./Sources/MailMessageWindow.m:20, ./Sources/MailWindow.m:203, ./Sources/MailWindow.m:1621 */
+"Reply All" = "Allen antworten";
+
+/* ./Sources/main.m:799, ./Sources/MailMessageWindow.m:21, ./Sources/MailWindow.m:204, ./Sources/MailWindow.m:1622 */
+"Forward" = "Weiterleiten";
+
+/* ./Sources/main.m:800, ./Sources/MailWindow.m:1623 */
+"Forward as Attachment" = "Als Anhang weiterleiten";
+
+/* ./Sources/main.m:801, ./Sources/MailWindow.m:1624 */
+"Redirect" = "Umleiten";
+
+/* ./Sources/main.m:802 */
+"Edit Draft" = "Entwurf bearbeiten";
+
+/* ./Sources/main.m:803 */
+"Send Again" = "Erneut senden";
+
+/* ./Sources/main.m:804 */
+"Send Now" = "Jetzt senden";
+
+/* ./Sources/main.m:806, ./Sources/MailRulesWindow.m:115, ./Sources/MailWindow.m:1626, ./Sources/MailWindow.m:2190, ./Sources/MailRules.m:225 */
+"Mark as Read" = "Als gelesen markieren";
+
+/* ./Sources/main.m:807, ./Sources/MailRulesWindow.m:116, ./Sources/MailWindow.m:206, ./Sources/MailWindow.m:1627, ./Sources/MailWindow.m:2192, ./Sources/MailRules.m:226 */
+"Flag" = "Markieren";
+
+/* ./Sources/main.m:811, ./Sources/MailWindow.m:1630, ./Sources/MailWindow.m:1637 */
+"Color" = "Farbe";
+
+/* ./Sources/main.m:824, ./Sources/MailRulesWindow.m:117, ./Sources/MailWindow.m:1641, ./Sources/MailRules.m:232 */
+"Move to Trash" = "In den Papierkorb legen";
+
+/* ./Sources/main.m:825, ./Sources/MailWindow.m:1642 */
+"Move To…" = "Verschieben nach…";
+
+/* ./Sources/main.m:826, ./Sources/MailWindow.m:2169 */
+"Move Again" = "Erneut verschieben";
+
+/* ./Sources/main.m:827, ./Sources/MailWindow.m:1643, ./Sources/MailWindow.m:2178 */
+"Copy To…" = "Kopieren nach…";
+
+/* ./Sources/main.m:828, ./Sources/MailWindow.m:1644 */
+"Apply Rules" = "Regeln anwenden";
+
+/* ./Sources/main.m:829 */
+"Add Sender to Address Book" = "Absender zum Adressbuch hinzufügen";
+
+/* ./Sources/main.m:830 */
+"Make Rule from Sender…" = "Regel für Absender erstellen…";
+
+/* ./Sources/main.m:831, ./Sources/MailWindow.m:1646, ./Sources/MailWindow.m:2805, ./Sources/MailWindow.m:2820 */
+"Remove Attachments" = "Anhänge entfernen";
+
+/* ./Sources/main.m:833, ./Sources/MailWindow.m:2180 */
+"Snooze…" = "Zurückstellen…";
+
+/* ./Sources/main.m:834 */
+"Stop Reminding" = "Erinnerung beenden";
+
+/* ./Sources/main.m:835, ./Sources/MailWindow.m:2200 */
+"Mute Conversation" = "Unterhaltung stummschalten";
+
+/* ./Sources/main.m:836, ./Sources/MailWindow.m:2202, ./Sources/MailWindow.m:2876 */
+"Block Sender" = "Absender blockieren";
+
+/* ./Sources/main.m:839 */
+"Format" = "Format";
+
+/* ./Sources/main.m:840 */
+"Show Fonts" = "Schriften zeigen";
+
+/* ./Sources/main.m:841 */
+"Show Colors" = "Farben zeigen";
+
+/* ./Sources/main.m:843 */
+"Bold" = "Fett";
+
+/* ./Sources/main.m:845 */
+"Italic" = "Kursiv";
+
+/* ./Sources/main.m:847 */
+"Underline" = "Unterstreichen";
+
+/* ./Sources/main.m:848 */
+"Bigger" = "Größer";
+
+/* ./Sources/main.m:850 */
+"Smaller" = "Kleiner";
+
+/* ./Sources/main.m:854 */
+"Alignment" = "Ausrichtung";
+
+/* ./Sources/main.m:855 */
+"Align Left" = "Linksbündig";
+
+/* ./Sources/main.m:856 */
+"Center" = "Zentriert";
+
+/* ./Sources/main.m:857 */
+"Justify" = "Blocksatz";
+
+/* ./Sources/main.m:858 */
+"Align Right" = "Rechtsbündig";
+
+/* ./Sources/main.m:860 */
+"Add Link…" = "Link hinzufügen…";
+
+/* ./Sources/main.m:861 */
+"Bulleted List" = "Aufzählungsliste";
+
+/* ./Sources/main.m:862 */
+"Numbered List" = "Nummerierte Liste";
+
+/* ./Sources/main.m:864 */
+"Increase Quote Level" = "Zitatebene erhöhen";
+
+/* ./Sources/main.m:865 */
+"Decrease Quote Level" = "Zitatebene verringern";
+
+/* ./Sources/main.m:869 */
+"Window" = "Fenster";
+
+/* ./Sources/main.m:870 */
+"Minimize" = "Minimieren";
+
+/* ./Sources/main.m:871 */
+"Zoom" = "Zoomen";
+
+/* ./Sources/main.m:873 */
+"Message Viewer" = "Nachrichtenanzeige";
+
+/* ./Sources/main.m:874, ./Sources/MailActivityWindow.m:135 */
+"Activity" = "Aktivität";
+
+/* ./Sources/main.m:876 */
+"Address Panel" = "Adressfenster";
+
+/* ./Sources/main.m:879 */
+"Bring All to Front" = "Alle nach vorne bringen";
+
+/* ./Sources/main.m:900 */
+"Mail Cannot Start" = "Mail kann nicht gestartet werden";
+
+/* ./Sources/main.m:900 */
+"The mail index in %@ could not be opened." = "Der Nachrichtenindex in %@ konnte nicht geöffnet werden.";
+
+/* ./Sources/main.m:900 */
+"Quit" = "Beenden";
+
+/* ./Sources/main.m:936 */
+"Mail has no account to send from yet." = "Mail hat noch keinen Account, von dem aus gesendet werden kann.";
+
+/* ./Sources/main.m:952 */
+"There is no text to send." = "Es ist kein Text zum Senden vorhanden.";
+
+/* ./Sources/main.m:964 */
+"There is no file to send." = "Es ist keine Datei zum Senden vorhanden.";
+
+/* ./Sources/MailAddressPanel.m:52 */
+"Addresses" = "Adressen";
+
+/* ./Sources/MailAddressPanel.m:64 */
+"Email" = "E-Mail";
+
+/* ./Sources/MailAddressPanel.m:79 */
+"Open Address Book" = "Adressbuch öffnen";
+
+/* ./Sources/MailMessageWindow.m:16, ./Sources/MailMessageWindow.m:247, ./Sources/MailMessageWindow.m:251, ./Sources/MailWindow.m:199, ./Sources/MailWindow.m:2590, ./Sources/MailWindow.m:2601, ./Sources/MailWindow.m:2609, ./Sources/MailWindow.m:3225, ./Sources/MailWindow.m:3258 */
+"Delete" = "Löschen";
+
+/* ./Sources/MailMessageWindow.m:16 */
+"Move this message to the Trash" = "Diese Nachricht in den Papierkorb legen";
+
+/* ./Sources/MailMessageWindow.m:17 */
+"Mark this message as junk mail" = "Diese Nachricht als Junk-Mail markieren";
+
+/* ./Sources/MailMessageWindow.m:19, ./Sources/MailWindow.m:202 */
+"Reply to the sender" = "Dem Absender antworten";
+
+/* ./Sources/MailMessageWindow.m:20, ./Sources/MailWindow.m:203 */
+"Reply to the sender and all recipients" = "Dem Absender und allen Empfängern antworten";
+
+/* ./Sources/MailMessageWindow.m:21, ./Sources/MailWindow.m:204 */
+"Forward the message" = "Die Nachricht weiterleiten";
+
+/* ./Sources/MailMessageWindow.m:23 */
+"Print" = "Drucken";
+
+/* ./Sources/MailMessageWindow.m:23 */
+"Print this message" = "Diese Nachricht drucken";
+
+/* ./Sources/MailMessageWindow.m:246, ./Sources/MailWindow.m:2600 */
+"Delete Permanently?" = "Endgültig löschen?";
+
+/* ./Sources/MailMessageWindow.m:246 */
+"A message deleted from the Trash cannot be recovered." = "Eine aus dem Papierkorb gelöschte Nachricht kann nicht wiederhergestellt werden.";
+
+/* ./Sources/MailRulesWindow.m:96, ./Sources/MailRulesWindow.m:441 */
+"Rule" = "Regel";
+
+/* ./Sources/MailRulesWindow.m:100 */
+"For mail to:" = "Für Nachrichten an:";
+
+/* ./Sources/MailRulesWindow.m:102 */
+"Every account" = "Jeder Account";
+
+/* ./Sources/MailRulesWindow.m:108 */
+"If:" = "Wenn:";
+
+/* ./Sources/MailRulesWindow.m:110 */
+"any of these conditions is met" = "eine dieser Bedingungen zutrifft";
+
+/* ./Sources/MailRulesWindow.m:111 */
+"all of these conditions are met" = "alle diese Bedingungen zutreffen";
+
+/* ./Sources/MailRulesWindow.m:112 */
+"Then:" = "Dann:";
+
+/* ./Sources/MailRulesWindow.m:114 */
+"Move to mailbox" = "In Postfach verschieben";
+
+/* ./Sources/MailRulesWindow.m:118 */
+"Set the Color" = "Farbe festlegen";
+
+/* ./Sources/MailRulesWindow.m:119 */
+"Copy to mailbox" = "In Postfach kopieren";
+
+/* ./Sources/MailRulesWindow.m:120 */
+"Play a Sound" = "Einen Ton abspielen";
+
+/* ./Sources/MailRulesWindow.m:130 */
+"(no sounds installed)" = "(keine Töne installiert)";
+
+/* ./Sources/MailRulesWindow.m:224 */
+"Remove this condition" = "Diese Bedingung entfernen";
+
+/* ./Sources/MailRulesWindow.m:225 */
+"Add a condition" = "Eine Bedingung hinzufügen";
+
+/* ./Sources/MailRulesWindow.m:227 */
+"Minus" = "Minus";
+
+/* ./Sources/MailRulesWindow.m:227 */
+"Plus" = "Plus";
+
+/* ./Sources/MailRulesWindow.m:274 */
+"(choose one account to move or copy mail)" = "(wählen Sie einen Account, um Nachrichten zu verschieben oder zu kopieren)";
+
+/* ./Sources/MailRulesWindow.m:321 */
+"Enter the text each condition looks for." = "Geben Sie den Text ein, nach dem jede Bedingung sucht.";
+
+/* ./Sources/MailRulesWindow.m:329 */
+"Copying needs one account and one of its mailboxes." = "Zum Kopieren werden ein Account und eines seiner Postfächer benötigt.";
+
+/* ./Sources/MailRulesWindow.m:329 */
+"Moving needs one account and one of its mailboxes." = "Zum Verschieben werden ein Account und eines seiner Postfächer benötigt.";
+
+/* ./Sources/MailRulesWindow.m:333 */
+"There are no sounds to play." = "Es sind keine Töne zum Abspielen vorhanden.";
+
+/* ./Sources/MailRulesWindow.m:418 */
+"Rules apply to new mail as it arrives in an Inbox." = "Regeln gelten für neue Nachrichten, sobald sie im Posteingang eintreffen.";
+
+/* ./Sources/MailRulesWindow.m:434 */
+"On" = "An";
+
+/* ./Sources/MailRulesWindow.m:453, ./Sources/MailAccountPanel.m:639 */
+"Add…" = "Hinzufügen…";
+
+/* ./Sources/MailRulesWindow.m:454, ./Sources/MailAccountPanel.m:640 */
+"Edit…" = "Bearbeiten…";
+
+/* ./Sources/MailRulesWindow.m:466 */
+"Put on Server…" = "Auf den Server legen…";
+
+/* ./Sources/MailRulesWindow.m:469 */
+"Run these rules on the server too (Sieve), even while Mail is closed" = "Diese Regeln auch auf dem Server (Sieve) ausführen, auch wenn Mail geschlossen ist";
+
+/* ./Sources/MailRulesWindow.m:485 */
+"Cannot Save the Rules" = "Regeln können nicht gesichert werden";
+
+/* ./Sources/MailRulesWindow.m:485 */
+"Rules.plist could not be written." = "Rules.plist konnte nicht geschrieben werden.";
+
+/* ./Sources/MailRulesWindow.m:581 */
+"Put the Rules on the Server?" = "Regeln auf den Server legen?";
+
+/* ./Sources/MailRulesWindow.m:581 */
+"Each account's server will run these rules (and the blocked senders) on new mail even while Mail is closed, as a Sieve script named mail that replaces the active one. Servers with ManageSieve only (Dovecot, Fastmail; not Gmail or iCloud)." = "Der Server jedes Accounts führt diese Regeln (und die blockierten Absender) für neue Nachrichten auch aus, wenn Mail geschlossen ist, als Sieve-Skript namens mail, das das aktive ersetzt. Nur für Server mit ManageSieve (Dovecot, Fastmail; nicht Gmail oder iCloud).";
+
+/* ./Sources/MailRulesWindow.m:581 */
+"Put on Server" = "Auf den Server legen";
+
+/* ./Sources/MailRulesWindow.m:608 */
+"on the server" = "auf dem Server";
+
+/* ./Sources/MailRulesWindow.m:612 */
+"Rules on the Server" = "Regeln auf dem Server";
+
+/* ./Sources/MailOAuth.m:133 */
+"Not a web address: %@" = "Keine Webadresse: %@";
+
+/* ./Sources/MailOAuth.m:150 */
+"%@ did not take the request." = "%@ hat die Anfrage nicht angenommen.";
+
+/* ./Sources/MailOAuth.m:162 */
+"%@ gave no answer that could be read." = "%@ hat keine lesbare Antwort gegeben.";
+
+/* ./Sources/MailOAuth.m:196 */
+"Not a secure web address: %@" = "Keine sichere Webadresse: %@";
+
+/* ./Sources/MailOAuth.m:213 */
+"Too many redirects." = "Zu viele Weiterleitungen.";
+
+/* ./Sources/MailOAuth.m:265 */
+"the sign-in server answered %d" = "der Anmeldeserver antwortete mit %d";
+
+/* ./Sources/MailOAuth.m:289 */
+"This copy of Mail has no Google sign-in. Choose Password and use an app password, or set an OAuth client ID: defaults write io.github.gershwin-desktop.Mail MailGoogleClientID <id> (see Mail's README)." = "Diese Mail-Version hat keine Google-Anmeldung. Wählen Sie Passwort und verwenden Sie ein App-Passwort, oder legen Sie eine OAuth-Client-ID fest: defaults write io.github.gershwin-desktop.Mail MailGoogleClientID <id> (siehe README von Mail).";
+
+/* ./Sources/MailOAuth.m:291 */
+"This copy of Mail has no Microsoft sign-in. Set an OAuth client ID: defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id> (see Mail's README)." = "Diese Mail-Version hat keine Microsoft-Anmeldung. Legen Sie eine OAuth-Client-ID fest: defaults write io.github.gershwin-desktop.Mail MailMicrosoftClientID <id> (siehe README von Mail).";
+
+/* ./Sources/MailOAuth.m:309 */
+"Sign in to %@ again (Accounts…)." = "Melden Sie sich erneut bei %@ an (Accounts…).";
+
+/* ./Sources/MailOAuth.m:330 */
+"%@ refused to renew the sign-in of %@: %@. Sign in again (Accounts…)." = "%@ hat die Erneuerung der Anmeldung von %@ abgelehnt: %@. Melden Sie sich erneut an (Accounts…).";
+
+/* ./Sources/MailOAuth.m:393 */
+"Could not listen for the browser's answer on 127.0.0.1." = "Die Antwort des Browsers konnte auf 127.0.0.1 nicht empfangen werden.";
+
+/* ./Sources/MailOAuth.m:403 */
+"Sign in to Google in the browser window. Mail continues by itself when you are done." = "Melden Sie sich im Browserfenster bei Google an. Mail fährt danach automatisch fort.";
+
+/* ./Sources/MailOAuth.m:409 */
+"The sign-in took too long." = "Die Anmeldung hat zu lange gedauert.";
+
+/* ./Sources/MailOAuth.m:409, ./Sources/MailOAuth.m:488 */
+"Cancelled." = "Abgebrochen.";
+
+/* ./Sources/MailOAuth.m:449 */
+"Google did not allow it (%@)." = "Google hat es nicht erlaubt (%@).";
+
+/* ./Sources/MailOAuth.m:460 */
+"Google refused the sign-in: %@." = "Google hat die Anmeldung abgelehnt: %@.";
+
+/* ./Sources/MailOAuth.m:478, ./Sources/MailOAuth.m:505 */
+"Microsoft refused the sign-in: %@." = "Microsoft hat die Anmeldung abgelehnt: %@.";
+
+/* ./Sources/MailOAuth.m:483 */
+"On this or any other device, go to %@ and enter the code %@." = "Rufen Sie auf diesem oder einem anderen Gerät %@ auf und geben Sie den Code %@ ein.";
+
+/* ./Sources/MailOAuth.m:508 */
+"The code expired before the sign-in was finished." = "Der Code ist abgelaufen, bevor die Anmeldung abgeschlossen war.";
+
+/* ./Sources/MailOAuth.m:526 */
+"The sign-in gave no lasting permission (no refresh token)." = "Die Anmeldung hat keine dauerhafte Berechtigung erteilt (kein Aktualisierungstoken).";
+
+/* ./Sources/MailAccountPanel.m:108 */
+"Mail Account" = "Mail-Account";
+
+/* ./Sources/MailAccountPanel.m:112 */
+"Sign in to your mail account. iCloud and Yahoo need an app password." = "Melden Sie sich bei Ihrem Mail-Account an. iCloud und Yahoo benötigen ein App-Passwort.";
+
+/* ./Sources/MailAccountPanel.m:116 */
+"Full Name:" = "Vollständiger Name:";
+
+/* ./Sources/MailAccountPanel.m:119 */
+"Email Address:" = "E-Mail-Adresse:";
+
+/* ./Sources/MailAccountPanel.m:123 */
+"Sign in with:" = "Anmelden mit:";
+
+/* ./Sources/MailAccountPanel.m:125, ./Sources/MailAccountPanel.m:702 */
+"Password" = "Passwort";
+
+/* ./Sources/MailAccountPanel.m:126 */
+"Google (OAuth)" = "Google (OAuth)";
+
+/* ./Sources/MailAccountPanel.m:127 */
+"Microsoft (OAuth)" = "Microsoft (OAuth)";
+
+/* ./Sources/MailAccountPanel.m:133 */
+"Password:" = "Passwort:";
+
+/* ./Sources/MailAccountPanel.m:142 */
+"Incoming Mail (IMAP)" = "Eingehende Nachrichten (IMAP)";
+
+/* ./Sources/MailAccountPanel.m:142 */
+"Outgoing Mail (SMTP)" = "Ausgehende Nachrichten (SMTP)";
+
+/* ./Sources/MailAccountPanel.m:148 */
+"Server:" = "Server:";
+
+/* ./Sources/MailAccountPanel.m:150 */
+"Port:" = "Port:";
+
+/* ./Sources/MailAccountPanel.m:153 */
+"User Name:" = "Benutzername:";
+
+/* ./Sources/MailAccountPanel.m:159 */
+"Other Addresses:" = "Weitere Adressen:";
+
+/* ./Sources/MailAccountPanel.m:161 */
+"me@example.org, Me <work@example.com>" = "me@example.org, Ich <work@example.com>";
+
+/* ./Sources/MailAccountPanel.m:185 */
+"Opens Google's page for app passwords in the browser" = "Öffnet Googles Seite für App-Passwörter im Browser";
+
+/* ./Sources/MailAccountPanel.m:196, ./Sources/MailAccountPanel.m:430 */
+"Sign In" = "Anmelden";
+
+/* ./Sources/MailAccountPanel.m:315, ./Sources/MailAccountPanel.m:449 */
+"Looking up the mail servers of %@…" = "Die Mail-Server von %@ werden gesucht …";
+
+/* ./Sources/MailAccountPanel.m:358 */
+"Found the mail servers of %@ (from %@)." = "Die Mail-Server von %@ wurden gefunden (aus %@).";
+
+/* ./Sources/MailAccountPanel.m:359 */
+"Mail could not find the servers of %@. Enter the ones your mail provider names." = "Mail konnte die Server von %@ nicht finden. Geben Sie die Server ein, die Ihr Mail-Anbieter nennt.";
+
+/* ./Sources/MailAccountPanel.m:379 */
+"Gmail needs an app password: turn on 2-Step Verification for your Google account, create an app password on Google's page below, and enter the 16 letters Google shows as the password." = "Gmail benötigt ein App-Passwort: Aktivieren Sie die Bestätigung in zwei Schritten für Ihren Google-Account, erstellen Sie auf Googles Seite unten ein App-Passwort und geben Sie die 16 Buchstaben als Passwort ein, die Google anzeigt.";
+
+/* ./Sources/MailAccountPanel.m:386 */
+"Sign In opens Google's sign-in page in the browser. No app password is needed, with or without 2-Step Verification." = "„Anmelden“ öffnet Googles Anmeldeseite im Browser. Ein App-Passwort ist nicht nötig, mit oder ohne Bestätigung in zwei Schritten.";
+
+/* ./Sources/MailAccountPanel.m:387 */
+"Sign In shows a code to enter on Microsoft's sign-in page." = "„Anmelden“ zeigt einen Code an, der auf Microsofts Anmeldeseite eingegeben wird.";
+
+/* ./Sources/MailAccountPanel.m:430 */
+"Signing In…" = "Anmeldung läuft …";
+
+/* ./Sources/MailAccountPanel.m:438 */
+"Enter your email address." = "Geben Sie Ihre E-Mail-Adresse ein.";
+
+/* ./Sources/MailAccountPanel.m:454 */
+"Enter your password." = "Geben Sie Ihr Passwort ein.";
+
+/* ./Sources/MailAccountPanel.m:473 */
+"Starting the %@ sign-in…" = "Die Anmeldung bei %@ wird gestartet …";
+
+/* ./Sources/MailAccountPanel.m:474, ./Sources/MailAccountPanel.m:497 */
+"Connecting to %@…" = "Verbindung zu %@ wird hergestellt …";
+
+/* ./Sources/MailAccountPanel.m:511 */
+"Cannot sign in." = "Anmeldung nicht möglich.";
+
+/* ./Sources/MailAccountPanel.m:623 */
+"Account" = "Account";
+
+/* ./Sources/MailAccountPanel.m:627 */
+"Signs in with" = "Meldet sich an mit";
+
+/* ./Sources/MailAccountPanel.m:641 */
+"Remove…" = "Entfernen…";
+
+/* ./Sources/MailAccountPanel.m:704 */
+" (sign in again)" = " (erneut anmelden)";
+
+/* ./Sources/MailWindow.m:198 */
+"Get Mail" = "Mail abrufen";
+
+/* ./Sources/MailWindow.m:198 */
+"Get new mail for all accounts" = "Neue Nachrichten für alle Accounts abrufen";
+
+/* ./Sources/MailWindow.m:199 */
+"Move the selected messages to the Trash" = "Die ausgewählten Nachrichten in den Papierkorb legen";
+
+/* ./Sources/MailWindow.m:200 */
+"Mark the selected messages as junk mail" = "Die ausgewählten Nachrichten als Junk-Mail markieren";
+
+/* ./Sources/MailWindow.m:201 */
+"Move the selected messages to the Archive" = "Die ausgewählten Nachrichten in das Archiv verschieben";
+
+/* ./Sources/MailWindow.m:205 */
+"Write a new message" = "Eine neue Nachricht schreiben";
+
+/* ./Sources/MailWindow.m:206 */
+"Flag or unflag the selected messages" = "Die ausgewählten Nachrichten markieren oder die Markierung aufheben";
+
+/* ./Sources/MailWindow.m:318, ./Sources/MailWindow.m:2114 */
+"Search" = "Suchen";
+
+/* ./Sources/MailWindow.m:364, ./Sources/MailWindow.m:2455, ./Sources/MailSession.m:1624 */
+"Sending…" = "Wird gesendet …";
+
+/* ./Sources/MailWindow.m:373 */
+"Add a mailbox or an account" = "Ein Postfach oder einen Account hinzufügen";
+
+/* ./Sources/MailWindow.m:374 */
+"Actions for the selected mailbox" = "Aktionen für das ausgewählte Postfach";
+
+/* ./Sources/MailWindow.m:427 */
+"Entire Message" = "Ganze Nachricht";
+
+/* ./Sources/MailWindow.m:626 */
+"Date Sent" = "Sendedatum";
+
+/* ./Sources/MailWindow.m:1040 */
+"%@ - %lu found for “%@”" = "%@ - %lu gefunden für „%@“";
+
+/* ./Sources/MailWindow.m:1045 */
+"%@ (%d unread)" = "%@ (%d ungelesen)";
+
+/* ./Sources/MailWindow.m:1338 */
+"%@ of %@" = "%@ von %@";
+
+/* ./Sources/MailWindow.m:1345, ./Sources/MailActivityWindow.m:273 */
+"Working…" = "Arbeitet …";
+
+/* ./Sources/MailWindow.m:1556 */
+"Searching the server…" = "Der Server wird durchsucht …";
+
+/* ./Sources/MailWindow.m:1763, ./Sources/MailViews.m:866, ./Sources/MailViews.m:967 */
+"Date:" = "Datum:";
+
+/* ./Sources/MailWindow.m:1792 */
+"Raw Message Source" = "Quelltext der Nachricht";
+
+/* ./Sources/MailWindow.m:1795 */
+"Format:" = "Format:";
+
+/* ./Sources/MailWindow.m:1820 */
+"Cannot Save the Message" = "Nachricht kann nicht gesichert werden";
+
+/* ./Sources/MailWindow.m:1820 */
+"The message could not be written to %@." = "Die Nachricht konnte nicht in %@ geschrieben werden.";
+
+/* ./Sources/MailWindow.m:1919 */
+"This message could not be read." = "Diese Nachricht konnte nicht gelesen werden.";
+
+/* ./Sources/MailWindow.m:1939 */
+"%lu messages selected" = "%lu Nachrichten ausgewählt";
+
+/* ./Sources/MailWindow.m:1940, ./Sources/MailViews.m:1431 */
+"No Message Selected" = "Keine Nachricht ausgewählt";
+
+/* ./Sources/MailWindow.m:1964 */
+"Downloading…" = "Wird geladen …";
+
+/* ./Sources/MailWindow.m:1972 */
+"The message could not be downloaded.\n\n%@" = "Die Nachricht konnte nicht geladen werden.\n\n%@";
+
+/* ./Sources/MailWindow.m:2086 */
+"Move the selected messages back to the Inbox (Not Junk)" = "Die ausgewählten Nachrichten zurück in den Posteingang verschieben (Kein Junk)";
+
+/* ./Sources/MailWindow.m:2114 */
+"Search the mailbox (%@)" = "Das Postfach durchsuchen (%@)";
+
+/* ./Sources/MailWindow.m:2115 */
+"Search the mailbox" = "Das Postfach durchsuchen";
+
+/* ./Sources/MailWindow.m:2169 */
+"Move Again to %@" = "Erneut nach %@ verschieben";
+
+/* ./Sources/MailWindow.m:2178 */
+"Label As…" = "Etikettieren als…";
+
+/* ./Sources/MailWindow.m:2180 */
+"Unsnooze" = "Zurückstellung aufheben";
+
+/* ./Sources/MailWindow.m:2190 */
+"Mark as Unread" = "Als ungelesen markieren";
+
+/* ./Sources/MailWindow.m:2192 */
+"Unflag" = "Markierung aufheben";
+
+/* ./Sources/MailWindow.m:2200 */
+"Unmute Conversation" = "Stummschaltung aufheben";
+
+/* ./Sources/MailWindow.m:2202 */
+"Unblock Sender" = "Blockierung des Absenders aufheben";
+
+/* ./Sources/MailWindow.m:2379 */
+"Downloading the conversation…" = "Die Unterhaltung wird geladen …";
+
+/* ./Sources/MailWindow.m:2385 */
+"The conversation could not be downloaded.\n\n%@" = "Die Unterhaltung konnte nicht geladen werden.\n\n%@";
+
+/* ./Sources/MailWindow.m:2442 */
+"To: %@" = "An: %@";
+
+/* ./Sources/MailWindow.m:2449 */
+"Sending now…" = "Wird jetzt gesendet …";
+
+/* ./Sources/MailWindow.m:2451 */
+"Not sent yet: %@" = "Noch nicht gesendet: %@";
+
+/* ./Sources/MailWindow.m:2453 */
+"Sends %@" = "Sendet %@";
+
+/* ./Sources/MailWindow.m:2472 */
+"Sending “%@”…" = "„%@“ wird gesendet …";
+
+/* ./Sources/MailWindow.m:2496 */
+"Undo Send" = "Senden widerrufen";
+
+/* ./Sources/MailWindow.m:2496 */
+"Too late: the message is on its way." = "Zu spät: Die Nachricht ist bereits unterwegs.";
+
+/* ./Sources/MailWindow.m:2576 */
+"No Archive Mailbox" = "Kein Archiv-Postfach";
+
+/* ./Sources/MailWindow.m:2576 */
+"The account has no Archive mailbox." = "Der Account hat kein Archiv-Postfach.";
+
+/* ./Sources/MailWindow.m:2590 */
+"Delete Unsent Messages?" = "Ungesendete Nachrichten löschen?";
+
+/* ./Sources/MailWindow.m:2590 */
+"They will not be sent." = "Sie werden nicht gesendet.";
+
+/* ./Sources/MailWindow.m:2600 */
+"Messages deleted from the Trash cannot be recovered." = "Aus dem Papierkorb gelöschte Nachrichten können nicht wiederhergestellt werden.";
+
+/* ./Sources/MailWindow.m:2636, ./Sources/MailWindow.m:2647 */
+"Move To" = "Verschieben nach";
+
+/* ./Sources/MailWindow.m:2636 */
+"The messages are in different accounts: move them from each account's own mailbox." = "Die Nachrichten liegen in verschiedenen Accounts: Verschieben Sie sie aus dem jeweiligen Postfach des Accounts.";
+
+/* ./Sources/MailWindow.m:2647 */
+"Move the message to:" = "Die Nachricht verschieben nach:";
+
+/* ./Sources/MailWindow.m:2648 */
+"Move the %lu messages to:" = "Die %lu Nachrichten verschieben nach:";
+
+/* ./Sources/MailWindow.m:2648, ./Sources/MailWindow.m:2650, ./Sources/MailWindow.m:2672, ./Sources/MailWindow.m:3384 */
+"Move" = "Verschieben";
+
+/* ./Sources/MailWindow.m:2683 */
+"The message is not downloaded yet: show it first." = "Die Nachricht ist noch nicht geladen: Zeigen Sie sie zuerst an.";
+
+/* ./Sources/MailWindow.m:2694 */
+"Source: %@" = "Quelle: %@";
+
+/* ./Sources/MailWindow.m:2805 */
+"The attachments of these messages cannot be taken out: each is the whole message." = "Die Anhänge dieser Nachrichten können nicht entfernt werden: Jeder ist die ganze Nachricht.";
+
+/* ./Sources/MailWindow.m:2809 */
+"Remove the attachments of %@?" = "Die Anhänge von %@ entfernen?";
+
+/* ./Sources/MailWindow.m:2810 */
+"The files are deleted from the server and cannot be brought back. A note in each message names them." = "Die Dateien werden vom Server gelöscht und können nicht zurückgeholt werden. Ein Hinweis in jeder Nachricht nennt sie.";
+
+/* ./Sources/MailWindow.m:2820 */
+"The attachments could not be removed: %@" = "Die Anhänge konnten nicht entfernt werden: %@";
+
+/* ./Sources/MailWindow.m:2859 */
+"Block Sender?" = "Absender blockieren?";
+
+/* ./Sources/MailWindow.m:2859 */
+"New mail from %@ will go straight to the Trash." = "Neue Nachrichten von %@ werden direkt in den Papierkorb gelegt.";
+
+/* ./Sources/MailWindow.m:2860 */
+"Block and Move Their Mail" = "Blockieren und deren Nachrichten verschieben";
+
+/* ./Sources/MailWindow.m:2860 */
+"Block" = "Blockieren";
+
+/* ./Sources/MailWindow.m:2896, ./Sources/MailWindow.m:2899 */
+"Label As" = "Etikettieren als";
+
+/* ./Sources/MailWindow.m:2896, ./Sources/MailWindow.m:2899 */
+"Copy To" = "Kopieren nach";
+
+/* ./Sources/MailWindow.m:2896 */
+"There is no label or folder of your own to use yet." = "Es gibt noch kein eigenes Etikett und keinen eigenen Ordner zur Verwendung.";
+
+/* ./Sources/MailWindow.m:2900 */
+"Add the label:" = "Das Etikett hinzufügen:";
+
+/* ./Sources/MailWindow.m:2900 */
+"Put a copy in:" = "Eine Kopie legen in:";
+
+/* ./Sources/MailWindow.m:2900 */
+"Label" = "Etikett";
+
+/* ./Sources/MailWindow.m:2920 */
+"No Junk Mailbox" = "Kein Junk-Postfach";
+
+/* ./Sources/MailWindow.m:2920 */
+"The account has no Junk mailbox." = "Der Account hat kein Junk-Postfach.";
+
+/* ./Sources/MailWindow.m:2948 */
+"Erase" = "Endgültig löschen";
+
+/* ./Sources/MailWindow.m:2963 */
+"Erase Deleted Items?" = "Gelöschte Objekte endgültig löschen?";
+
+/* ./Sources/MailWindow.m:2964 */
+"The messages in the Trash of every account are erased for good. This cannot be undone." = "Die Nachrichten im Papierkorb aller Accounts werden endgültig gelöscht. Dies kann nicht rückgängig gemacht werden.";
+
+/* ./Sources/MailWindow.m:2969 */
+"Erase Junk Mail?" = "Junk-Mail endgültig löschen?";
+
+/* ./Sources/MailWindow.m:2970 */
+"The messages in the Junk mailbox of every account are erased for good. This cannot be undone." = "Die Nachrichten im Junk-Postfach aller Accounts werden endgültig gelöscht. Dies kann nicht rückgängig gemacht werden.";
+
+/* ./Sources/MailWindow.m:2979 */
+"New Mailbox" = "Neues Postfach";
+
+/* ./Sources/MailWindow.m:2979 */
+"A new mailbox in %@:" = "Ein neues Postfach in %@:";
+
+/* ./Sources/MailWindow.m:2980 */
+"Create" = "Erstellen";
+
+/* ./Sources/MailWindow.m:3039 */
+"Import Mailboxes" = "Postfächer importieren";
+
+/* ./Sources/MailWindow.m:3059 */
+"Nothing to Import" = "Nichts zu importieren";
+
+/* ./Sources/MailWindow.m:3059 */
+"The chosen files hold no messages. Choose mbox files, or folders of them." = "Die ausgewählten Dateien enthalten keine Nachrichten. Wählen Sie mbox-Dateien oder Ordner mit solchen Dateien.";
+
+/* ./Sources/MailWindow.m:3077 */
+"Import Stopped" = "Import abgebrochen";
+
+/* ./Sources/MailWindow.m:3077 */
+"Imported %@ before this happened: %@" = "%@ vor diesem Ereignis importiert: %@";
+
+/* ./Sources/MailWindow.m:3082 */
+"Import Finished" = "Import abgeschlossen";
+
+/* ./Sources/MailWindow.m:3082 */
+"Imported %@ into %@ of %@." = "%@ in %@ von %@ importiert.";
+
+/* ./Sources/MailWindow.m:3119 */
+"Nothing to Export" = "Nichts zu exportieren";
+
+/* ./Sources/MailWindow.m:3119 */
+"There are no messages in “%@” on this computer." = "Auf diesem Computer befinden sich keine Nachrichten in „%@“.";
+
+/* ./Sources/MailWindow.m:3124 */
+"Export Mailbox" = "Postfach exportieren";
+
+/* ./Sources/MailWindow.m:3130 */
+"Export Failed" = "Export fehlgeschlagen";
+
+/* ./Sources/MailWindow.m:3130 */
+"“%@” could not be written." = "„%@“ konnte nicht geschrieben werden.";
+
+/* ./Sources/MailWindow.m:3135 */
+"Mailbox Exported" = "Postfach exportiert";
+
+/* ./Sources/MailWindow.m:3135 */
+"Exported %@. Older messages on the server were not: use Get Older Messages to bring them here first." = "%@ exportiert. Ältere Nachrichten auf dem Server wurden nicht exportiert: Verwenden Sie zuerst „Ältere Nachrichten abrufen“, um sie hierher zu holen.";
+
+/* ./Sources/MailWindow.m:3146 */
+"Save Search" = "Suche sichern";
+
+/* ./Sources/MailWindow.m:3146 */
+"Name of the smart mailbox:" = "Name des intelligenten Postfachs:";
+
+/* ./Sources/MailWindow.m:3175 */
+"New Smart Mailbox" = "Neues intelligentes Postfach";
+
+/* ./Sources/MailWindow.m:3195 */
+"Edit Smart Mailbox" = "Intelligentes Postfach bearbeiten";
+
+/* ./Sources/MailWindow.m:3225 */
+"Delete Smart Mailbox?" = "Intelligentes Postfach löschen?";
+
+/* ./Sources/MailWindow.m:3225 */
+"Delete “%@”? The messages stay where they are." = "„%@“ löschen? Die Nachrichten bleiben, wo sie sind.";
+
+/* ./Sources/MailWindow.m:3243 */
+"Rename Mailbox" = "Postfach umbenennen";
+
+/* ./Sources/MailWindow.m:3243 */
+"Rename “%@” to:" = "„%@“ umbenennen in:";
+
+/* ./Sources/MailWindow.m:3244 */
+"Rename" = "Umbenennen";
+
+/* ./Sources/MailWindow.m:3257 */
+"Delete Mailbox?" = "Postfach löschen?";
+
+/* ./Sources/MailWindow.m:3257 */
+"Delete “%@” and every message in it, on the server too? This cannot be undone." = "„%@“ und alle darin enthaltenen Nachrichten auch auf dem Server löschen? Dies kann nicht rückgängig gemacht werden.";
+
+/* ./Sources/MailWindow.m:3425 */
+"New Smart Mailbox from Search…" = "Neues intelligentes Postfach aus Suche…";
+
+/* ./Sources/MailWindow.m:3433 */
+"Actions" = "Aktionen";
+
+/* ./Sources/MailWindow.m:3434 */
+"Get New Mail" = "Neue Nachrichten abrufen";
+
+/* ./Sources/MailStore.m:29, ./Sources/MailViews.m:785 */
+"Outbox" = "Postausgang";
+
+/* ./Sources/MailStore.m:52 */
+"Follow Up" = "Wiedervorlage";
+
+/* ./Sources/MailStore.m:76 */
+"Flagged" = "Markiert";
+
+/* ./Sources/MailStore.m:88 */
+"All Inboxes" = "Alle Posteingänge";
+
+/* ./Sources/MailStore.m:112 */
+"(no sender)" = "(kein Absender)";
+
+/* ./Sources/MailSession.m:142 */
+"Subscribing…" = "Abonnieren …";
+
+/* ./Sources/MailSession.m:142, ./Sources/MailViews.m:2016 */
+"Unsubscribing…" = "Abonnement wird beendet …";
+
+/* ./Sources/MailSession.m:158 */
+"Stopping…" = "Wird gestoppt …";
+
+/* ./Sources/MailSession.m:307 */
+"The message could not be saved (is the disk full?)." = "Die Nachricht konnte nicht gesichert werden (ist der Datenträger voll?).";
+
+/* ./Sources/MailSession.m:354 */
+"Getting mail in %@" = "Nachrichten werden in %@ abgerufen";
+
+/* ./Sources/MailSession.m:567 */
+"Checking mailboxes…" = "Postfächer werden geprüft …";
+
+/* ./Sources/MailSession.m:577 */
+"Checking %@…" = "%@ wird geprüft …";
+
+/* ./Sources/MailSession.m:594 */
+"Rebuilding %@…" = "%@ wird neu aufgebaut …";
+
+/* ./Sources/MailSession.m:724 */
+"Checking mail…" = "Nachrichten werden geprüft …";
+
+/* ./Sources/MailSession.m:814 */
+"Downloading message…" = "Nachricht wird geladen …";
+
+/* ./Sources/MailSession.m:823 */
+"The mailbox is gone." = "Das Postfach ist nicht mehr vorhanden.";
+
+/* ./Sources/MailSession.m:903 */
+"Erasing…" = "Wird gelöscht …";
+
+/* ./Sources/MailSession.m:921, ./Sources/MailSession.m:958 */
+"This account has no Junk mailbox." = "Dieser Account hat kein Junk-Postfach.";
+
+/* ./Sources/MailSession.m:922, ./Sources/MailSession.m:959 */
+"This account has no Archive mailbox." = "Dieser Account hat kein Archiv-Postfach.";
+
+/* ./Sources/MailSession.m:944 */
+"Deleting…" = "Wird gelöscht …";
+
+/* ./Sources/MailSession.m:944 */
+"Archiving…" = "Wird archiviert …";
+
+/* ./Sources/MailSession.m:945 */
+"Moving…" = "Wird verschoben …";
+
+/* ./Sources/MailSession.m:1114 */
+"Applying rules…" = "Regeln werden angewendet …";
+
+/* ./Sources/MailSession.m:1133 */
+"Undoing…" = "Wird widerrufen …";
+
+/* ./Sources/MailSession.m:1184 */
+"Labelling…" = "Wird etikettiert …";
+
+/* ./Sources/MailSession.m:1184 */
+"Copying…" = "Wird kopiert …";
+
+/* ./Sources/MailSession.m:1238 */
+"Making %@…" = "%@ wird erstellt …";
+
+/* ./Sources/MailSession.m:1261 */
+"Bringing back…" = "Wird zurückgeholt …";
+
+/* ./Sources/MailSession.m:1325 */
+"Creating the mailbox…" = "Postfach wird erstellt …";
+
+/* ./Sources/MailSession.m:1340 */
+"Renaming the mailbox…" = "Postfach wird umbenannt …";
+
+/* ./Sources/MailSession.m:1357 */
+"Deleting the mailbox…" = "Postfach wird gelöscht …";
+
+/* ./Sources/MailSession.m:1376 */
+"Getting older messages…" = "Ältere Nachrichten werden abgerufen …";
+
+/* ./Sources/MailSession.m:1462 */
+"The Drafts mailbox could not be made." = "Das Postfach „Entwürfe“ konnte nicht erstellt werden.";
+
+/* ./Sources/MailSession.m:1491 */
+"Saving draft…" = "Entwurf wird gesichert …";
+
+/* ./Sources/MailSession.m:1524 */
+"Importing %lu messages…" = "%lu Nachrichten werden importiert …";
+
+/* ./Sources/MailSession.m:1577 */
+"Removing attachments…" = "Anhänge werden entfernt …";
+
+/* ./Sources/MailViews.m:641, ./Sources/MailViews.m:774 */
+"Draft" = "Entwurf";
+
+/* ./Sources/MailViews.m:866, ./Sources/MailViews.m:988 */
+"Labels:" = "Etiketten:";
+
+/* ./Sources/MailViews.m:866, ./Sources/MailViews.m:991 */
+"Attachments:" = "Anhänge:";
+
+/* ./Sources/MailViews.m:1042 */
+"Search for “%@”" = "Nach „%@“ suchen";
+
+/* ./Sources/MailViews.m:1044 */
+"Copy Address" = "Adresse kopieren";
+
+/* ./Sources/MailViews.m:1098 */
+"Save Attachment" = "Anhang sichern";
+
+/* ./Sources/MailViews.m:1101, ./Sources/MailViews.m:1170 */
+"%@ could not be written." = "%@ konnte nicht geschrieben werden.";
+
+/* ./Sources/MailViews.m:1114 */
+"Cannot Open" = "Öffnen nicht möglich";
+
+/* ./Sources/MailViews.m:1114 */
+"No application here opens %@. Save it instead." = "Hier gibt es kein Programm, das %@ öffnet. Sichern Sie die Datei stattdessen.";
+
+/* ./Sources/MailViews.m:1130 */
+"%lu Attachment, %@" = "%lu Anhang, %@";
+
+/* ./Sources/MailViews.m:1131 */
+"%lu Attachments, %@" = "%lu Anhänge, %@";
+
+/* ./Sources/MailViews.m:1154 */
+"Save Attachments" = "Anhänge sichern";
+
+/* ./Sources/MailViews.m:1167, ./Sources/MailViews.m:1260 */
+"Attachment" = "Anhang";
+
+/* ./Sources/MailViews.m:1266, ./Sources/MailViews.m:1499 */
+"Open" = "Öffnen";
+
+/* ./Sources/MailViews.m:1267, ./Sources/MailViews.m:1499 */
+"Save…" = "Sichern…";
+
+/* ./Sources/MailViews.m:1359 */
+"This message is in Junk Mail." = "Diese Nachricht befindet sich in der Junk-Mail.";
+
+/* ./Sources/MailViews.m:1374 */
+"Move the message back to the Inbox" = "Die Nachricht zurück in den Posteingang verschieben";
+
+/* ./Sources/MailViews.m:1530 */
+"Click to preview or save; drag to put it somewhere" = "Klicken, um eine Vorschau anzuzeigen oder zu sichern; ziehen, um es irgendwohin zu legen";
+
+/* ./Sources/MailViews.m:1543 */
+"Save All…" = "Alle sichern…";
+
+/* ./Sources/MailViews.m:1549 */
+"Save every attachment into a folder" = "Jeden Anhang in einen Ordner sichern";
+
+/* ./Sources/MailViews.m:1649 */
+"(not downloaded)" = "(nicht geladen)";
+
+/* ./Sources/MailViews.m:1989, ./Sources/MailViews.m:2009, ./Sources/MailViews.m:2026 */
+"Unsubscribe" = "Abmelden";
+
+/* ./Sources/MailViews.m:1996 */
+"Ask the sender to stop sending this list (List-Unsubscribe)" = "Den Absender bitten, diese Liste nicht mehr zu senden (List-Unsubscribe)";
+
+/* ./Sources/MailViews.m:2009 */
+"Unsubscribe?" = "Abmelden?";
+
+/* ./Sources/MailViews.m:2009 */
+"Ask %@ to stop sending you this mail?" = "%@ bitten, Ihnen diese Post nicht mehr zu senden?";
+
+/* ./Sources/MailViews.m:2029 */
+"Unsubscribed" = "Abgemeldet";
+
+/* ./Sources/MailViews.m:2029 */
+"Not Unsubscribed" = "Nicht abgemeldet";
+
+/* ./Sources/MailViews.m:2029 */
+"The sender was asked to stop sending this mail." = "Der Absender wurde gebeten, diese Post nicht mehr zu senden.";
+
+/* ./Sources/MailViews.m:2030 */
+"The request failed (%@)." = "Die Anfrage ist fehlgeschlagen (%@).";
+
+/* ./Sources/MailViews.m:2030 */
+"HTTP %d" = "HTTP %d";
+
+/* ./Sources/MailViews.m:2323 */
+"In an hour" = "In einer Stunde";
+
+/* ./Sources/MailViews.m:2323, ./Sources/MailViews.m:2356 */
+"This evening (%@)" = "Heute Abend (%@)";
+
+/* ./Sources/MailViews.m:2324, ./Sources/MailViews.m:2357 */
+"Tomorrow morning (%@)" = "Morgen früh (%@)";
+
+/* ./Sources/MailViews.m:2325 */
+"Monday morning (%@)" = "Montagmorgen (%@)";
+
+/* ./Sources/MailViews.m:2325, ./Sources/MailViews.m:2358 */
+"At a time I type…" = "Zu einer Uhrzeit, die ich eingebe …";
+
+/* ./Sources/MailViews.m:2328, ./Sources/MailViews.m:2333, ./Sources/MailViews.m:2337 */
+"Send Later" = "Später senden";
+
+/* ./Sources/MailViews.m:2328 */
+"Send the message:" = "Die Nachricht senden:";
+
+/* ./Sources/MailViews.m:2328, ./Sources/MailViews.m:2334 */
+"Schedule" = "Terminieren";
+
+/* ./Sources/MailViews.m:2333, ./Sources/MailViews.m:2366 */
+"Date and time (YYYY-MM-DD HH:MM):" = "Datum und Uhrzeit (JJJJ-MM-TT HH:MM):";
+
+/* ./Sources/MailViews.m:2337, ./Sources/MailViews.m:2370 */
+"“%@” is not a time to come (YYYY-MM-DD HH:MM)." = "„%@“ ist kein Zeitpunkt in der Zukunft (JJJJ-MM-TT HH:MM).";
+
+/* ./Sources/MailViews.m:2356 */
+"Later today (in 3 hours)" = "Später heute (in 3 Stunden)";
+
+/* ./Sources/MailViews.m:2358 */
+"Next week (%@)" = "Nächste Woche (%@)";
+
+/* ./Sources/MailViews.m:2361, ./Sources/MailViews.m:2361, ./Sources/MailViews.m:2366, ./Sources/MailViews.m:2367, ./Sources/MailViews.m:2370 */
+"Snooze" = "Zurückstellen";
+
+/* ./Sources/MailViews.m:2361 */
+"Bring it back:" = "Zurückholen:";
+
+/* ./Sources/MailViews.m:2383 */
+"After a day" = "Nach einem Tag";
+
+/* ./Sources/MailViews.m:2383 */
+"After %d days" = "Nach %d Tagen";
+
+/* ./Sources/MailViews.m:2385 */
+"Remind Me If No Reply" = "Erinnern, wenn keine Antwort kommt";
+
+/* ./Sources/MailViews.m:2385 */
+"If nobody answers, list it in Follow Up:" = "Wenn niemand antwortet, in „Wiedervorlage“ auflisten:";
+
+/* ./Sources/MailViews.m:2385 */
+"Remind Me" = "Erinnern";
+
+/* ./Sources/MailActivityWindow.m:222 */
+"Stop" = "Stoppen";
+
+/* ./Sources/MailActivityWindow.m:270 */
+"%@ - %@ of %@ messages" = "%@ - %@ von %@ Nachrichten";
+
+/* ./Sources/MailActivityWindow.m:281 */
+"Stopped" = "Gestoppt";
+
+/* ./Sources/MailActivityWindow.m:283 */
+"Up to date, last checked %@" = "Auf dem neuesten Stand, zuletzt geprüft %@";
+
+/* ./Sources/MailActivityWindow.m:285 */
+"Waiting to check for mail" = "Wartet auf die Prüfung von Nachrichten";
+
+/* ./Sources/MailRules.m:223 */
+"Move to %@" = "Nach %@ verschieben";
+
+/* ./Sources/MailRules.m:224 */
+"Copy to %@" = "Nach %@ kopieren";
+
+/* ./Sources/MailRules.m:228 */
+"Color %@" = "Farbe %@";
+
+/* ./Sources/MailRules.m:231 */
+"Play %@" = "%@ abspielen";
+
+/* ./Sources/MailRules.m:243 */
+" and " = " und ";
+
+/* ./Sources/MailRules.m:243 */
+" or " = " oder ";
+
+/* ./Sources/MailRules.m:258 */
+"From, To or Subject" = "Von, An oder Betreff";
+
+/* ./Sources/MailRules.m:264 */
+"Contains" = "Enthält";
+
+/* ./Sources/MailRules.m:264 */
+"Does Not Contain" = "Enthält nicht";
+
+/* ./Sources/MailRules.m:264 */
+"Begins With" = "Beginnt mit";
+
+/* ./Sources/MailRules.m:264 */
+"Ends With" = "Endet mit";
+
+/* ./Sources/MailRules.m:264 */
+"Is Equal To" = "Ist gleich";
+
+/* ./Sources/MailRules.m:270 */
+"Red" = "Rot";
+
+/* ./Sources/MailRules.m:270 */
+"Orange" = "Orange";
+
+/* ./Sources/MailRules.m:270 */
+"Yellow" = "Gelb";
+
+/* ./Sources/MailRules.m:270 */
+"Green" = "Grün";
+
+/* ./Sources/MailRules.m:270 */
+"Blue" = "Blau";
+
+/* ./Sources/MailRules.m:270 */
+"Purple" = "Lila";
+
+/* ./Sources/MailRules.m:270 */
+"Gray" = "Grau";

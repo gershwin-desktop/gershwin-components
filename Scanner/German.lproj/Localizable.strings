@@ -1,0 +1,671 @@
+/* ./SCSoftwareInstaller.m:66 */
+"%@ could not be installed." = "%@ konnte nicht installiert werden.";
+
+/* ./SCSoftwareInstaller.m:68 */
+"The package manager reported a failure." = "Der Paketmanager hat einen Fehler gemeldet.";
+
+/* ./SCSoftwareInstaller.m:205 */
+"Scanned PDFs become searchable once the text on them can be recognized." = "Gescannte PDFs werden durchsuchbar, sobald der Text darauf erkannt werden kann.";
+
+/* ./SCSoftwareInstaller.m:221 */
+"%@ is not installed." = "%@ ist nicht installiert.";
+
+/* ./SCSoftwareInstaller.m:223 */
+"%@ Scanner does not know the package names on this system; install %@ with the system's package manager." = "%@ Scanner kennt die Paketnamen auf diesem System nicht; installieren Sie %@ mit dem Paketmanager des Systems.";
+
+/* ./SCSoftwareInstaller.m:230 */
+"Install %@?" = "%@ installieren?";
+
+/* ./SCSoftwareInstaller.m:232 */
+"%@ This needs these packages from the Internet:\n\n%@" = "%@ Dafür werden diese Pakete aus dem Internet benötigt:\n\n%@";
+
+/* ./SCSoftwareInstaller.m:234 */
+"Install" = "Installieren";
+
+/* ./SCSoftwareInstaller.m:235, ./SCAppDelegate.m:171 */
+"Not Now" = "Nicht jetzt";
+
+/* ./SCSoftwareInstaller.m:247 */
+"Installing %@" = "%@ wird installiert";
+
+/* ./SCSoftwareInstaller.m:250 */
+"Installing %@..." = "%@ wird installiert...";
+
+/* ./SCPermissionCheck.m:119 */
+"You were added to the group \"%@\", but this session started before that. Log out and log in again." = "Sie wurden der Gruppe „%@“ hinzugefügt, diese Sitzung wurde aber davor gestartet. Melden Sie sich ab und wieder an.";
+
+/* ./SCPermissionCheck.m:123 */
+"Your account \"%@\" is not in the group \"%@\". An administrator can add it with \"sudo usermod -aG %@ %@\"; then log out and log in again." = "Ihr Konto „%@“ ist nicht in der Gruppe „%@“. Ein Administrator kann es mit „sudo usermod -aG %@ %@“ hinzufügen; melden Sie sich danach ab und wieder an.";
+
+/* ./SCPermissionCheck.m:158 */
+"%@ is not accessible to the group \"%@\" either; check that the udev rules of sane-backends are installed, then reconnect the scanner." = "%@ ist auch für die Gruppe „%@“ nicht zugänglich; prüfen Sie, ob die udev-Regeln von sane-backends installiert sind, und verbinden Sie den Scanner dann erneut.";
+
+/* ./SCPermissionCheck.m:163 */
+"A USB scanner is connected, but you cannot use it. %@" = "Ein USB-Scanner ist angeschlossen, aber Sie können ihn nicht verwenden. %@";
+
+/* ./SCPermissionCheck.m:228 */
+"USB scanners need access to %@ and the other USB device nodes. %@" = "USB-Scanner benötigen Zugriff auf %@ und die anderen USB-Gerätedateien. %@";
+
+/* ./SCPermissionCheck.m:234 */
+"USB scanners need read and write access to %@ and the other USB device nodes, but only their owner may use them (mode %03o, group \"%@\"). An administrator has to allow a group access, with devfs rules on FreeBSD or the permissions of /dev/ugen* on OpenBSD, and add your account to it." = "USB-Scanner benötigen Lese- und Schreibzugriff auf %@ und die anderen USB-Gerätedateien, aber nur ihr Besitzer darf sie verwenden (Modus %03o, Gruppe „%@“). Ein Administrator muss einer Gruppe den Zugriff erlauben, mit devfs-Regeln unter FreeBSD oder den Rechten von /dev/ugen* unter OpenBSD, und Ihr Konto darin aufnehmen.";
+
+/* ./SCDeviceChooser.m:84 */
+"Choose a Scanner" = "Scanner auswählen";
+
+/* ./SCDeviceChooser.m:130, ./SCAppDelegate.m:66, ./SCAppDelegate.m:69 */
+"Scanner" = "Scanner";
+
+/* ./SCDeviceChooser.m:163 */
+"Open" = "Öffnen";
+
+/* ./SCDeviceChooser.m:167 */
+"Search Again" = "Erneut suchen";
+
+/* ./SCDeviceChooser.m:256 */
+"Looking for Scanners..." = "Suche nach Scannern...";
+
+/* ./SCDeviceChooser.m:258 */
+"Looking for scanners..." = "Suche nach Scannern...";
+
+/* ./SCDeviceChooser.m:286 */
+"No Scanners Found" = "Keine Scanner gefunden";
+
+/* ./SCDeviceChooser.m:298 */
+"If your scanner is connected by USB: " = "Wenn Ihr Scanner per USB angeschlossen ist: ";
+
+/* ./SCDeviceChooser.m:299 */
+"Check that the scanner is switched on and connected, then click Search Again." = "Prüfen Sie, ob der Scanner eingeschaltet und angeschlossen ist, und klicken Sie dann auf „Erneut suchen“.";
+
+/* ./SCDeviceChooser.m:305 */
+"1 scanner found." = "1 Scanner gefunden.";
+
+/* ./SCDeviceChooser.m:306 */
+"%lu scanners found." = "%lu Scanner gefunden.";
+
+/* ./SCTextRecognizer.m:22 */
+"Could not make the PDF searchable: %@" = "Das PDF konnte nicht durchsuchbar gemacht werden: %@";
+
+/* ./SCTextRecognizer.m:295 */
+"Simplified " = "Vereinfacht ";
+
+/* ./SCTextRecognizer.m:299 */
+"Traditional " = "Traditionell ";
+
+/* ./SCTextRecognizer.m:425 */
+"tesseract or its language data is not installed." = "tesseract oder seine Sprachdaten sind nicht installiert.";
+
+/* ./SCImageWriter.m:20, ./SCPDFWriter.m:38, ./SCFax.m:21 */
+"Could not save \"%@\": %@" = "„%@“ konnte nicht gesichert werden: %@";
+
+/* ./SCImageWriter.m:143 */
+"the image could not be encoded." = "das Bild konnte nicht kodiert werden.";
+
+/* ./SCSaneLibrary.m:53 */
+"The installed SANE library lacks %s." = "Der installierten SANE-Bibliothek fehlt %s.";
+
+/* ./SCWSDClient.m:39 */
+"Scanning from the printer's panel failed: %@" = "Das Scannen über das Bedienfeld des Druckers ist fehlgeschlagen: %@";
+
+/* ./SCWSDClient.m:278 */
+"the printer did not answer." = "der Drucker hat nicht geantwortet.";
+
+/* ./SCWSDClient.m:302 */
+"%@ was refused (%@%@)." = "%@ wurde abgelehnt (%@%@).";
+
+/* ./SCWSDClient.m:304 */
+"no reason given" = "kein Grund angegeben";
+
+/* ./SCWSDClient.m:315 */
+"the printer answered with HTTP error %ld." = "der Drucker antwortete mit dem HTTP-Fehler %ld.";
+
+/* ./SCWSDClient.m:474 */
+"the printer did not accept Scanner." = "der Drucker hat Scanner nicht akzeptiert.";
+
+/* ./SCWSDClient.m:567 */
+"the printer did not start the scan." = "der Drucker hat den Scan nicht gestartet.";
+
+/* ./SCWSDClient.m:596 */
+"the printer sent no image." = "der Drucker hat kein Bild gesendet.";
+
+/* ./SCScanWindow.m:65 */
+"Letter" = "Letter";
+
+/* ./SCScanWindow.m:66 */
+"Legal" = "Legal";
+
+/* ./SCScanWindow.m:66 */
+"Photo 10 x 15 cm" = "Foto 10 x 15 cm";
+
+/* ./SCScanWindow.m:67 */
+"Photo 13 x 18 cm" = "Foto 13 x 18 cm";
+
+/* ./SCScanWindow.m:68 */
+"Business Card" = "Visitenkarte";
+
+/* ./SCScanWindow.m:249 */
+"Basic" = "Einfach";
+
+/* ./SCScanWindow.m:253 */
+"Advanced" = "Erweitert";
+
+/* ./SCScanWindow.m:293, ./SCAppDelegate.m:92, ./SCAppDelegate.m:94 */
+"Scan" = "Scannen";
+
+/* ./SCScanWindow.m:296, ./SCAppDelegate.m:93 */
+"Preview" = "Vorschau";
+
+/* ./SCScanWindow.m:298, ./SCScanWindow.m:1859, ./SCScanWindow.m:1888, ./SCPasswordPanel.m:96 */
+"Cancel" = "Abbrechen";
+
+/* ./SCScanWindow.m:337 */
+"Save as:" = "Sichern unter:";
+
+/* ./SCScanWindow.m:356 */
+"PDF puts all pages into one file; the other formats save one file per page." = "PDF legt alle Seiten in eine Datei; die anderen Formate sichern je Seite eine Datei.";
+
+/* ./SCScanWindow.m:384, ./SCScanWindow.m:1179, ./SCScanWindow.m:1887 */
+"Save" = "Sichern";
+
+/* ./SCScanWindow.m:393, ./SCAppDelegate.m:98 */
+"Discard Pages" = "Seiten verwerfen";
+
+/* ./SCScanWindow.m:445 */
+"Custom" = "Benutzerdefiniert";
+
+/* ./SCScanWindow.m:446 */
+"Whole Bed" = "Ganze Auflagefläche";
+
+/* ./SCScanWindow.m:493 */
+"Page Size:" = "Seitengröße:";
+
+/* ./SCScanWindow.m:518 */
+"Document type:" = "Dokumenttyp:";
+
+/* ./SCScanWindow.m:528 */
+"Invert colors" = "Farben invertieren";
+
+/* ./SCScanWindow.m:529 */
+"Turns negatives into positives and white text on black into black on white." = "Macht aus Negativen Positive und aus weißer Schrift auf Schwarz schwarze Schrift auf Weiß.";
+
+/* ./SCScanWindow.m:541 */
+"Move right if thin lines get lost, left if the paper turns gray or spotty." = "Nach rechts verschieben, wenn dünne Linien verloren gehen, nach links, wenn das Papier grau oder fleckig wird.";
+
+/* ./SCScanWindow.m:548 */
+"Threshold:" = "Schwellenwert:";
+
+/* ./SCScanWindow.m:553 */
+"Searchable text (OCR)" = "Durchsuchbarer Text (OCR)";
+
+/* ./SCScanWindow.m:677, ./SCScanWindow.m:681 */
+"Black and White" = "Schwarzweiß";
+
+/* ./SCScanWindow.m:758 */
+"Needs the tesseract text recognition program and a language for it, which are not installed." = "Benötigt das Texterkennungsprogramm tesseract und eine Sprache dafür, die nicht installiert sind.";
+
+/* ./SCScanWindow.m:763 */
+"Only for PDFs: choose PDF under \"Save as\"." = "Nur für PDFs: Wählen Sie unter „Sichern unter“ PDF aus.";
+
+/* ./SCScanWindow.m:770 */
+"Recognizes the text (OCR) and hides it behind the page, so it can be searched and copied. Languages: %@. Works best at 300 dpi." = "Erkennt den Text (OCR) und legt ihn unsichtbar hinter die Seite, sodass er durchsucht und kopiert werden kann. Sprachen: %@. Am besten funktioniert es bei 300 dpi.";
+
+/* ./SCScanWindow.m:781 */
+" Not installed for text recognition: %@ (%@)." = " Für die Texterkennung nicht installiert: %@ (%@).";
+
+/* ./SCScanWindow.m:802 */
+"language data for tesseract: %@" = "Sprachdaten für tesseract: %@";
+
+/* ./SCScanWindow.m:805 */
+"Scan > Install Text Recognition, or packages " = "Scannen > Texterkennung installieren, oder Pakete ";
+
+/* ./SCScanWindow.m:820 */
+"text recognition" = "Texterkennung";
+
+/* ./SCScanWindow.m:824 */
+" text recognition" = " Texterkennung";
+
+/* ./SCScanWindow.m:826 */
+"%@ and %@ text recognition" = "Texterkennung für %@ und %@";
+
+/* ./SCScanWindow.m:866 */
+"%@ is installed." = "%@ ist installiert.";
+
+/* ./SCScanWindow.m:1121 */
+"Make a preview first, so the document can be found." = "Erstellen Sie zuerst eine Vorschau, damit das Dokument gefunden werden kann.";
+
+/* ./SCScanWindow.m:1127 */
+"No document found on the preview." = "Auf der Vorschau wurde kein Dokument gefunden.";
+
+/* ./SCScanWindow.m:1178 */
+"Save %lu Pages" = "%lu Seiten sichern";
+
+/* ./SCScanWindow.m:1249 */
+"Making a preview..." = "Vorschau wird erstellt...";
+
+/* ./SCScanWindow.m:1308 */
+"Scanning... Text recognition works best at 300 dpi." = "Wird gescannt... Die Texterkennung funktioniert am besten bei 300 dpi.";
+
+/* ./SCScanWindow.m:1309 */
+"Scanning..." = "Wird gescannt...";
+
+/* ./SCScanWindow.m:1356 */
+"Saved %@ in %@." = "%@ in %@ gesichert.";
+
+/* ./SCScanWindow.m:1358 */
+"Saved %lu files in %@." = "%lu Dateien in %@ gesichert.";
+
+/* ./SCScanWindow.m:1415 */
+"Scanned page %lu." = "Seite %lu gescannt.";
+
+/* ./SCScanWindow.m:1448 */
+"Cancelled." = "Abgebrochen.";
+
+/* ./SCScanWindow.m:1460 */
+"Drag over the preview to choose what to scan." = "Ziehen Sie über die Vorschau, um den Scanbereich auszuwählen.";
+
+/* ./SCScanWindow.m:1570 */
+"Scanning from the printer's panel..." = "Scannen über das Bedienfeld des Druckers...";
+
+/* ./SCScanWindow.m:1584 */
+"Scanning from the printer's panel... page %lu." = "Scannen über das Bedienfeld des Druckers... Seite %lu.";
+
+/* ./SCScanWindow.m:1613 */
+"Put the pages into the document feeder, then choose Scan, or \"%@\" on the printer's panel." = "Legen Sie die Seiten in den Dokumenteneinzug und wählen Sie dann Scannen oder „%@“ am Bedienfeld des Druckers.";
+
+/* ./SCScanWindow.m:1615 */
+"Put the pages into the document feeder, then choose Scan." = "Legen Sie die Seiten in den Dokumenteneinzug und wählen Sie dann Scannen.";
+
+/* ./SCScanWindow.m:1621 */
+"You can also scan from the printer's panel: choose \"%@\" there." = "Sie können auch am Bedienfeld des Druckers scannen: Wählen Sie dort „%@“.";
+
+/* ./SCScanWindow.m:1625 */
+"%lu %@ to save. Scan more, or choose Save." = "%lu %@ zum Sichern. Scannen Sie weitere oder wählen Sie Sichern.";
+
+/* ./SCScanWindow.m:1626 */
+"page" = "Seite";
+
+/* ./SCScanWindow.m:1626 */
+"pages" = "Seiten";
+
+/* ./SCScanWindow.m:1678 */
+"Reading text..." = "Text wird gelesen...";
+
+/* ./SCScanWindow.m:1679 */
+"Text recognized" = "Text erkannt";
+
+/* ./SCScanWindow.m:1680 */
+"Text not recognized" = "Text nicht erkannt";
+
+/* ./SCScanWindow.m:1740 */
+"This page looks like %@ text, which is not recognized well yet. With %@ text recognition installed, its words can be searched and copied correctly." = "Diese Seite sieht nach %@-Text aus, der noch nicht gut erkannt wird. Mit installierter %@-Texterkennung können ihre Wörter richtig durchsucht und kopiert werden.";
+
+/* ./SCScanWindow.m:1746 */
+"%@ text recognition" = "%@-Texterkennung";
+
+/* ./SCScanWindow.m:1830 */
+"Saving, with the recognized text..." = "Wird mit dem erkannten Text gesichert...";
+
+/* ./SCScanWindow.m:1830 */
+"Saving..." = "Wird gesichert...";
+
+/* ./SCScanWindow.m:1857 */
+"Discard the scanned pages?" = "Gescannte Seiten verwerfen?";
+
+/* ./SCScanWindow.m:1858 */
+"%lu pages have not been saved and will be lost." = "%lu Seiten wurden nicht gesichert und gehen verloren.";
+
+/* ./SCScanWindow.m:1859, ./SCScanWindow.m:1888 */
+"Discard" = "Verwerfen";
+
+/* ./SCScanWindow.m:1886 */
+"Save the scanned pages?" = "Gescannte Seiten sichern?";
+
+/* ./SCScanWindow.m:1887 */
+"%lu scanned pages have not been saved yet." = "%lu gescannte Seiten wurden noch nicht gesichert.";
+
+/* ./SCScanWindow.m:1909 */
+"Cancelling..." = "Wird abgebrochen...";
+
+/* ./SCPreferences.m:78 */
+"Scanner Preferences" = "Scanner-Einstellungen";
+
+/* ./SCPreferences.m:114 */
+"Choose..." = "Auswählen...";
+
+/* ./SCPreferences.m:130 */
+"#### becomes the number of the scan." = "#### wird zur Nummer des Scans.";
+
+/* ./SCPreferences.m:150 */
+"%@ dpi" = "%@ dpi";
+
+/* ./SCPreferences.m:159 */
+"Scan from the printer's panel" = "Vom Bedienfeld des Druckers scannen";
+
+/* ./SCPreferences.m:160 */
+"While Scanner is open, network scanners list this computer on their panel, so scanning can be started there. Takes effect when a scanner is opened next." = "Solange Scanner geöffnet ist, zeigen Netzwerkscanner diesen Computer auf ihrem Bedienfeld an, sodass das Scannen dort gestartet werden kann. Wirkt, wenn ein Scanner das nächste Mal geöffnet wird.";
+
+/* ./SCPreferences.m:167 */
+"Save in:" = "Sichern in:";
+
+/* ./SCPreferences.m:168 */
+"File name:" = "Dateiname:";
+
+/* ./SCPreferences.m:170 */
+"JPEG quality:" = "JPEG-Qualität:";
+
+/* ./SCPreferences.m:171 */
+"Preview resolution:" = "Auflösung der Vorschau:";
+
+/* ./SCPDFWriter.m:264 */
+"there are no pages." = "es gibt keine Seiten.";
+
+/* ./SCPDFWriter.m:281 */
+"the font for the text layer (%@) is missing." = "die Schrift für die Textebene (%@) fehlt.";
+
+/* ./SCPDFWriter.m:330, ./SCFax.m:70 */
+"the image could not be compressed." = "das Bild konnte nicht komprimiert werden.";
+
+/* ./SCScanner.m:258 */
+"Could not initialize scanner support" = "Scannerunterstützung konnte nicht initialisiert werden";
+
+/* ./SCScanner.m:296 */
+"Could not look for scanners" = "Scanner konnten nicht gesucht werden";
+
+/* ./SCScanner.m:326 */
+"Could not open %@" = "%@ konnte nicht geöffnet werden";
+
+/* ./SCScanner.m:465 */
+"Could not change \"%@\"" = "„%@“ konnte nicht geändert werden";
+
+/* ./SCScanner.m:490 */
+"\"%@\" is not a valid value for \"%@\"." = "„%@“ ist kein gültiger Wert für „%@“.";
+
+/* ./SCScanner.m:628 */
+"This scanner does not support selecting an area." = "Dieser Scanner unterstützt die Auswahl eines Bereichs nicht.";
+
+/* ./SCScanner.m:778 */
+"Could not start scanning" = "Scannen konnte nicht gestartet werden";
+
+/* ./SCScanner.m:784 */
+"Could not read the image format" = "Das Bildformat konnte nicht gelesen werden";
+
+/* ./SCScanner.m:820 */
+"Scanning failed" = "Scannen fehlgeschlagen";
+
+/* ./SCPasswordPanel.m:66 */
+"Authentication Required" = "Authentifizierung erforderlich";
+
+/* ./SCPasswordPanel.m:70 */
+"Enter your name and password for \"%@\"." = "Geben Sie Name und Passwort für „%@“ ein.";
+
+/* ./SCPasswordPanel.m:78 */
+"Password:" = "Passwort:";
+
+/* ./SCPasswordPanel.m:87 */
+"Name:" = "Name:";
+
+/* ./SCIPPUSB.m:73 */
+"USB printer" = "USB-Drucker";
+
+/* ./SCImageBuilder.m:49 */
+"The scanner delivers %d bits per sample, which is not supported." = "Der Scanner liefert %d Bit pro Abtastwert, was nicht unterstützt wird.";
+
+/* ./SCImageBuilder.m:58 */
+"The scanner reported an empty image." = "Der Scanner hat ein leeres Bild gemeldet.";
+
+/* ./SCImageBuilder.m:85 */
+"The scanner delivers an unknown frame format." = "Der Scanner liefert ein unbekanntes Bildformat.";
+
+/* ./SCImageBuilder.m:165 */
+"The scan ended before the image was complete." = "Der Scan endete, bevor das Bild vollständig war.";
+
+/* ./SCImageBuilder.m:176 */
+"The scanner did not deliver all three color passes." = "Der Scanner hat nicht alle drei Farbdurchgänge geliefert.";
+
+/* ./SCImageBuilder.m:198 */
+"The scanner delivered no image data." = "Der Scanner hat keine Bilddaten geliefert.";
+
+/* ./SCHTTPPost.m:351 */
+"%@ was not found (%s)." = "%@ wurde nicht gefunden (%s).";
+
+/* ./SCHTTPPost.m:386 */
+"%@ did not accept the connection." = "%@ hat die Verbindung nicht angenommen.";
+
+/* ./SCHTTPPost.m:411 */
+"%@ is not an http address." = "%@ ist keine HTTP-Adresse.";
+
+/* ./SCHTTPPost.m:464 */
+"the request could not be sent." = "die Anfrage konnte nicht gesendet werden.";
+
+/* ./SCHTTPPost.m:476 */
+"the printer stopped answering." = "der Drucker hat nicht mehr geantwortet.";
+
+/* ./SCHTTPPost.m:486 */
+"the connection broke (%s)." = "die Verbindung ist abgebrochen (%s).";
+
+/* ./SCHTTPPost.m:495 */
+"the answer ended too early." = "die Antwort endete zu früh.";
+
+/* ./SCHTTPPost.m:496 */
+"the answer was not valid HTTP." = "die Antwort war kein gültiges HTTP.";
+
+/* ./SCFax.m:39 */
+"the file could not be created." = "die Datei konnte nicht erstellt werden.";
+
+/* ./SCFax.m:112 */
+"the compressed image could not be read back." = "das komprimierte Bild konnte nicht zurückgelesen werden.";
+
+/* ./SCFax.m:123 */
+"Could not read the scanned page: %@" = "Die gescannte Seite konnte nicht gelesen werden: %@";
+
+/* ./SCFax.m:146 */
+"it could not be stored for reading." = "es konnte nicht zum Lesen gespeichert werden.";
+
+/* ./SCFax.m:156 */
+"the printer sent no TIFF image." = "der Drucker hat kein TIFF-Bild gesendet.";
+
+/* ./SCFax.m:188 */
+"the printer sent an image layout Scanner cannot read." = "der Drucker hat ein Bildlayout gesendet, das Scanner nicht lesen kann.";
+
+/* ./SCFax.m:233 */
+"it is incomplete." = "es ist unvollständig.";
+
+/* ./SCPageListView.m:200 */
+"Scanner Bed" = "Auflagefläche";
+
+/* ./SCPageListView.m:201 */
+"Page %lu" = "Seite %lu";
+
+/* ./SCAppDelegate.m:70 */
+"About Scanner" = "Über Scanner";
+
+/* ./SCAppDelegate.m:73 */
+"Preferences..." = "Einstellungen...";
+
+/* ./SCAppDelegate.m:75 */
+"Hide Scanner" = "Scanner ausblenden";
+
+/* ./SCAppDelegate.m:76 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./SCAppDelegate.m:77 */
+"Show All" = "Alle anzeigen";
+
+/* ./SCAppDelegate.m:79 */
+"Quit Scanner" = "Scanner beenden";
+
+/* ./SCAppDelegate.m:81 */
+"File" = "Ablage";
+
+/* ./SCAppDelegate.m:82 */
+"Choose Scanner..." = "Scanner auswählen...";
+
+/* ./SCAppDelegate.m:83 */
+"Show Saved File" = "Gesicherte Datei zeigen";
+"Filer could not show the saved file." = "Filer konnte die gesicherte Datei nicht zeigen.";
+
+/* ./SCAppDelegate.m:85 */
+"Edit" = "Bearbeiten";
+
+/* ./SCAppDelegate.m:86 */
+"Cut" = "Ausschneiden";
+
+/* ./SCAppDelegate.m:87 */
+"Copy" = "Kopieren";
+
+/* ./SCAppDelegate.m:88 */
+"Paste" = "Einsetzen";
+
+/* ./SCAppDelegate.m:89 */
+"Delete" = "Löschen";
+
+/* ./SCAppDelegate.m:90 */
+"Select All" = "Alles auswählen";
+
+/* ./SCAppDelegate.m:95 */
+"Cancel Scan" = "Scannen abbrechen";
+
+/* ./SCAppDelegate.m:97 */
+"Save Pages" = "Seiten sichern";
+
+/* ./SCAppDelegate.m:100 */
+"Move Page Up" = "Seite nach oben bewegen";
+
+/* ./SCAppDelegate.m:101 */
+"Move Page Down" = "Seite nach unten bewegen";
+
+/* ./SCAppDelegate.m:102 */
+"Delete Page" = "Seite löschen";
+
+/* ./SCAppDelegate.m:104 */
+"Install Text Recognition..." = "Texterkennung installieren...";
+
+/* ./SCAppDelegate.m:107 */
+"View" = "Darstellung";
+
+/* ./SCAppDelegate.m:108 */
+"Zoom In" = "Vergrößern";
+
+/* ./SCAppDelegate.m:109 */
+"Zoom Out" = "Verkleinern";
+
+/* ./SCAppDelegate.m:110 */
+"Zoom to Fit" = "An Fenster anpassen";
+
+/* ./SCAppDelegate.m:112 */
+"Select Document Automatically" = "Dokument automatisch auswählen";
+
+/* ./SCAppDelegate.m:114 */
+"Remove All Selections" = "Alle Auswahlen entfernen";
+
+/* ./SCAppDelegate.m:117 */
+"Window" = "Fenster";
+
+/* ./SCAppDelegate.m:118 */
+"Minimize" = "Minimieren";
+
+/* ./SCAppDelegate.m:119 */
+"Zoom" = "Zoomen";
+
+/* ./SCAppDelegate.m:120 */
+"Close" = "Schließen";
+
+/* ./SCAppDelegate.m:157 */
+"USB scanning for %@" = "USB-Scannen für %@";
+
+/* ./SCAppDelegate.m:160 */
+"%@ is connected by USB. Like most current printers with a scanner, it scans over USB through IPP-over-USB, which needs the ipp-usb service." = "%@ ist per USB angeschlossen. Wie die meisten aktuellen Drucker mit Scanner scannt es über USB per IPP-over-USB, wofür der Dienst ipp-usb benötigt wird.";
+
+/* ./SCAppDelegate.m:167 */
+"Start %@?" = "%@ starten?";
+
+/* ./SCAppDelegate.m:169 */
+" It is installed but not running; starting it needs your password." = " Er ist installiert, läuft aber nicht; zum Starten wird Ihr Passwort benötigt.";
+
+/* ./SCAppDelegate.m:170 */
+"Start" = "Starten";
+
+/* ./SCAppDelegate.m:190 */
+"Starting USB scanning..." = "USB-Scannen wird gestartet...";
+
+/* ./SCAppDelegate.m:193 */
+"USB scanning could not be started." = "USB-Scannen konnte nicht gestartet werden.";
+
+/* ./SCAppDelegate.m:216 */
+"Scanner support (SANE) is not installed yet." = "Die Scannerunterstützung (SANE) ist noch nicht installiert.";
+
+/* ./SCAppDelegate.m:219 */
+"Scanner talks to scanners through SANE, which comes with drivers for most scanners, connected by USB or over the network." = "Scanner kommuniziert über SANE mit Scannern; SANE bringt Treiber für die meisten Scanner mit, die per USB oder über das Netzwerk angeschlossen sind.";
+
+/* ./SCAppDelegate.m:230 */
+"Scanner support (SANE) is not installed. Choose Search Again to install it." = "Die Scannerunterstützung (SANE) ist nicht installiert. Wählen Sie „Erneut suchen“, um sie zu installieren.";
+
+/* ./SCAppDelegate.m:376 */
+"Opening %@..." = "%@ wird geöffnet...";
+
+/* ./SCOptionControl.m:53 */
+"Document Feeder (%@)" = "Dokumenteneinzug (%@)";
+
+/* ./SCOptionControl.m:54 */
+"Document Feeder" = "Dokumenteneinzug";
+
+/* ./SCOptionControl.m:369 */
+"Brightness" = "Helligkeit";
+
+/* ./SCOptionControl.m:369 */
+"Contrast" = "Kontrast";
+
+/* ./SCOptionControl.m:369 */
+"Gamma" = "Gamma";
+
+
+/* SCScanWindow.m */
+"Scan both sides (semi-manual)" = "Beidseitig scannen (halbautomatisch)";
+
+/* SCScanWindow.m */
+"For pages printed on both sides: the front sides are scanned first, then you turn the stack over and the back sides are scanned. The pages are put into the right order for you." = "Für beidseitig bedruckte Seiten: Zuerst werden die Vorderseiten gescannt, dann drehen Sie den Stapel um und die Rückseiten werden gescannt. Die Seiten werden für Sie in die richtige Reihenfolge gebracht.";
+
+/* SCScanWindow.m */
+"Scanned front side %lu." = "Vorderseite %lu gescannt.";
+
+/* SCScanWindow.m */
+"Scanned back side %lu of %lu." = "Rückseite %lu von %lu gescannt.";
+
+/* SCScanWindow.m */
+"Scanning the back sides was cancelled." = "Das Scannen der Rückseiten wurde abgebrochen.";
+
+/* SCScanWindow.m */
+"Front sides scanned: %lu\n\n1. Take all the pages out of the scanner.\n2. Turn the whole stack over like the page of a book. Do not sort the pages.\n3. Put the stack back into the document feeder, then choose Scan Back Sides." = "Gescannte Vorderseiten: %lu\n\n1. Nehmen Sie alle Seiten aus dem Scanner.\n2. Drehen Sie den ganzen Stapel wie eine Buchseite um. Sortieren Sie die Seiten nicht.\n3. Legen Sie den Stapel wieder in den Dokumenteneinzug und wählen Sie dann „Rückseiten scannen“.";
+
+/* SCScanWindow.m */
+"Now turn the stack over" = "Drehen Sie jetzt den Stapel um";
+
+/* SCScanWindow.m */
+"Scan Back Sides" = "Rückseiten scannen";
+
+/* SCScanWindow.m */
+"Keep Fronts Only" = "Nur Vorderseiten behalten";
+
+/* SCScanWindow.m */
+"Front and back sides do not match" = "Vorder- und Rückseiten stimmen nicht überein";
+
+/* SCScanWindow.m */
+"Front sides: %lu, back sides: %lu. Two sheets may have gone through together.\n\nPut the whole stack back into the document feeder the same way as before, then choose Scan Back Sides." = "Vorderseiten: %lu, Rückseiten: %lu. Möglicherweise sind zwei Blätter zusammen eingezogen worden.\n\nLegen Sie den ganzen Stapel wie zuvor wieder in den Dokumenteneinzug und wählen Sie dann „Rückseiten scannen“.";
+
+/* SCScanWindow.m */
+"Keep All Unsorted" = "Alle unsortiert behalten";
+
+/* SCScanWindow.m */
+"Both sides scanned: %lu pages in reading order. Choose Save." = "Beide Seiten gescannt: %lu Seiten in Leserichtung. Wählen Sie Sichern.";
+
+/* SCScanWindow.m */
+"Put the pages into the document feeder, then choose Scan. You will be asked to turn them over." = "Legen Sie die Seiten in den Dokumenteneinzug und wählen Sie dann Scannen. Sie werden aufgefordert, sie umzudrehen.";
+
+/* SCScanWindow.m */
+"Scan both sides (Duplex)" = "Beidseitig scannen (Duplex)";
+
+/* SCScanWindow.m */
+"The scanner reads both sides of each page at once." = "Der Scanner liest beide Seiten jeder Seite auf einmal.";
+"E-Mail" = "E-Mail";
+"E-Mail Pages" = "Seiten per E-Mail senden";
+"Save the pages and send them in a new message." = "Sichern Sie die Seiten und senden Sie sie in einer neuen Nachricht.";
+"Mail could not be opened." = "Mail konnte nicht geöffnet werden.";

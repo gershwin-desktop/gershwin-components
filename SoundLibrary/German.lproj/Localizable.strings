@@ -42,7 +42,7 @@
 "Sort Composer" = "Komponist für Sortierung";
 "A song is sorted by these instead of the names shown, when they are filled in." = "Ein Titel wird nach diesen Angaben statt der angezeigten Namen sortiert, wenn sie ausgefüllt sind.";
 "Drag a picture here, or add one from a file." = "Ziehen Sie ein Bild hierher oder fügen Sie eines aus einer Datei hinzu.";
-"Add..." = "Hinzufügen ...";
+"Add..." = "Hinzufügen...";
 "Remove" = "Entfernen";
 "Summary" = "Übersicht";
 "Info" = "Info";
@@ -132,7 +132,7 @@
 "Last Skipped" = "Zuletzt übersprungen";
 "Columns" = "Spalten";
 "The song \"%@\" could not be found." = "Der Titel „%@“ ist nicht auffindbar.";
-"Locate..." = "Suchen ...";
+"Locate..." = "Suchen...";
 "Locate \"%@\"" = "„%@“ suchen";
 "That file is another song's" = "Diese Datei gehört zu einem anderen Titel";
 "%@ is in the library already." = "%@ ist schon in der Mediathek.";
@@ -167,8 +167,8 @@
 "New Playlist" = "Neue Wiedergabeliste";
 "Playlist" = "Wiedergabeliste";
 "Rename" = "Umbenennen";
-"Edit Smart Playlist..." = "Intelligente Wiedergabeliste bearbeiten ...";
-"New Smart Playlist..." = "Neue intelligente Wiedergabeliste ...";
+"Edit Smart Playlist..." = "Intelligente Wiedergabeliste bearbeiten...";
+"New Smart Playlist..." = "Neue intelligente Wiedergabeliste...";
 "New Folder" = "Neuer Ordner";
 "Equalizer" = "Equalizer";
 "On" = "Ein";
@@ -176,24 +176,24 @@
 "0 dB" = "0 dB";
 "+12 dB" = "+12 dB";
 "Preamp" = "Vorverstärkung";
-"Make Preset..." = "Voreinstellung erstellen ...";
+"Make Preset..." = "Voreinstellung erstellen...";
 "Delete \"%@\"" = "„%@“ löschen";
 "Make Preset" = "Voreinstellung erstellen";
 "Name of the new preset:" = "Name der neuen Voreinstellung:";
 "My Preset" = "Meine Voreinstellung";
 "About SoundLibrary" = "Über SoundLibrary";
-"Preferences..." = "Einstellungen ...";
+"Preferences..." = "Einstellungen...";
 "Hide SoundLibrary" = "SoundLibrary ausblenden";
 "Quit SoundLibrary" = "SoundLibrary beenden";
 "File" = "Ablage";
 "Delete Playlist" = "Wiedergabeliste löschen";
-"Add to Library..." = "Zur Mediathek hinzufügen ...";
-"Import Library..." = "Mediathek importieren ...";
-"Export Library..." = "Mediathek exportieren ...";
-"Export Playlist..." = "Wiedergabeliste exportieren ...";
-"Organize Library..." = "Mediathek organisieren ...";
-"Subscribe to Podcast..." = "Podcast abonnieren ...";
-"Print..." = "Drucken ...";
+"Add to Library..." = "Zur Mediathek hinzufügen...";
+"Import Library..." = "Mediathek importieren...";
+"Export Library..." = "Mediathek exportieren...";
+"Export Playlist..." = "Wiedergabeliste exportieren...";
+"Organize Library..." = "Mediathek organisieren...";
+"Subscribe to Podcast..." = "Podcast abonnieren...";
+"Print..." = "Drucken...";
 "Close Window" = "Fenster schließen";
 "Edit" = "Bearbeiten";
 "Undo" = "Widerrufen";
@@ -255,12 +255,12 @@
 "Reorganize the files in the music folder" = "Dateien im Musikordner neu ordnen";
 "The library is organized" = "Die Mediathek ist geordnet";
 "No file needs to move." = "Keine Datei muss bewegt werden.";
-"Organizing %lu files..." = "%lu Dateien werden geordnet ...";
+"Organizing %lu files..." = "%lu Dateien werden geordnet...";
 "%lu files were put in place; %lu could not be." = "%lu Dateien wurden abgelegt, %lu nicht.";
 "%lu files were put in place." = "%lu Dateien wurden abgelegt.";
 "Nothing to convert" = "Nichts umzuwandeln";
 "The selected songs are %@ files already, or their files are not here." = "Die ausgewählten Titel sind schon %@-Dateien, oder ihre Dateien sind nicht hier.";
-"Converting %lu of %lu to %@..." = "%lu von %lu wird in %@ umgewandelt ...";
+"Converting %lu of %lu to %@..." = "%lu von %lu wird in %@ umgewandelt...";
 "Some songs were not converted" = "Einige Titel wurden nicht umgewandelt";
 "%lu of %lu songs could not be converted to %@: %@" = "%lu von %lu Titeln konnten nicht in %@ umgewandelt werden: %@";
 "the new file could not be read." = "die neue Datei konnte nicht gelesen werden.";
@@ -334,10 +334,10 @@
 "12 seconds" = "12 Sekunden";
 "Level loudness" = "Lautstärke angleichen";
 "Plays every song at the same loudness. Songs are measured once, in the background." = "Spielt jeden Titel gleich laut. Titel werden einmal im Hintergrund gemessen.";
-"Equalizer..." = "Equalizer ...";
+"Equalizer..." = "Equalizer...";
 "Music folder location:" = "Ort des Musikordners:";
 "Reset" = "Zurücksetzen";
-"Change..." = "Ändern ...";
+"Change..." = "Ändern...";
 "Copy files to the music folder when adding to the library" = "Dateien beim Hinzufügen zur Mediathek in den Musikordner kopieren";
 "Keep the music folder organized" = "Musikordner geordnet halten";
 "Files in it are named after their songs and kept in artist and album folders." = "Dateien darin werden nach ihren Titeln benannt und in Künstler- und Albumordnern abgelegt.";
@@ -368,9 +368,9 @@
 "This podcast has no episodes." = "Dieser Podcast hat keine Episoden.";
 "Radio Station" = "Radiosender";
 "Untitled" = "Ohne Titel";
-"Connecting..." = "Verbinden ...";
-"Opening..." = "Öffnen ...";
-"Buffering..." = "Puffern ...";
+"Connecting..." = "Verbinden...";
+"Opening..." = "Öffnen...";
+"Buffering..." = "Puffern...";
 "Live" = "Live";
 "No items match \"%@\"." = "Keine Objekte entsprechen „%@“.";
 "No songs match the browser's choice." = "Keine Titel entsprechen der Auswahl in der Spaltenübersicht.";
@@ -431,7 +431,7 @@
 "The file could not be replaced." = "Die Datei konnte nicht ersetzt werden.";
 "This is not the address of a podcast feed" = "Das ist nicht die Adresse eines Podcast-Feeds";
 "Type the address of the feed, as in https://example.com/feed.xml." = "Geben Sie die Adresse des Feeds ein, etwa https://example.com/feed.xml.";
-"Checking the feed..." = "Feed wird geprüft ...";
+"Checking the feed..." = "Feed wird geprüft...";
 "The podcast could not be subscribed to" = "Der Podcast konnte nicht abonniert werden";
 "The feed could not be read." = "Der Feed konnte nicht gelesen werden.";
 "The server answered with error %ld." = "Der Server antwortete mit Fehler %ld.";
@@ -439,7 +439,7 @@
 "Refresh Podcast" = "Podcast aktualisieren";
 "Refresh All Podcasts" = "Alle Podcasts aktualisieren";
 "Unsubscribe" = "Abo beenden";
-"Checking..." = "Wird geprüft ...";
+"Checking..." = "Wird geprüft...";
 "Every hour" = "Jede Stunde";
 "Every day" = "Jeden Tag";
 "Every week" = "Jede Woche";
@@ -456,7 +456,7 @@
 "New" = "Neu";
 "Every episode of this podcast was played." = "Alle Episoden dieses Podcasts wurden gespielt.";
 "No episode of this podcast is downloaded." = "Keine Episode dieses Podcasts ist geladen.";
-"Podcast Settings..." = "Podcast-Einstellungen ...";
+"Podcast Settings..." = "Podcast-Einstellungen...";
 "As in Preferences" = "Wie in den Einstellungen";
 "Most Recent" = "Die neuesten";
 "All New Episodes" = "Alle neuen Episoden";
@@ -477,8 +477,8 @@
 "Episode Info" = "Episodeninfo";
 "No Episode Chosen" = "Keine Episode ausgewählt";
 "This episode has no notes." = "Diese Episode hat keine Notizen.";
-"Import Podcasts..." = "Podcasts importieren ...";
-"Export Podcasts..." = "Podcasts exportieren ...";
+"Import Podcasts..." = "Podcasts importieren...";
+"Export Podcasts..." = "Podcasts exportieren...";
 "Import Podcasts" = "Podcasts importieren";
 "Export Podcasts" = "Podcasts exportieren";
 "The podcasts could not be imported" = "Die Podcasts konnten nicht importiert werden";
@@ -553,7 +553,7 @@
 
 "The feed is damaged and cannot be read." = "Der Feed ist beschädigt und kann nicht gelesen werden.";
 
-"Loading Episodes..." = "Episoden werden geladen ...";
+"Loading Episodes..." = "Episoden werden geladen...";
 
 "Next Episode" = "Nächste Episode";
 

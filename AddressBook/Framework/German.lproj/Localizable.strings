@@ -1,0 +1,233 @@
+/* ABAddressBook.m:381 */
+"The folder %@ could not be made." = "Der Ordner %@ konnte nicht angelegt werden.";
+
+/* ABAddressBook.m:435 */
+"Not every card could be written." = "Nicht alle Karten konnten gesichert werden.";
+
+/* ABAddressBook.m:527 */
+"Only cards and groups go into an address book." = "In ein Adressbuch gehören nur Karten und Gruppen.";
+
+/* ABAddressBook.m:533 */
+"The record is in an address book already." = "Der Datensatz ist bereits in einem Adressbuch enthalten.";
+
+/* ABGlobals.m:143, ABPersonView.m:502 */
+"First" = "Vorname";
+
+/* ABGlobals.m:143, ABPersonView.m:504 */
+"Last" = "Nachname";
+
+/* ABGlobals.m:143 */
+"Middle" = "Zweitname";
+
+/* ABGlobals.m:144 */
+"Phonetic First" = "Phonetischer Vorname";
+
+/* ABGlobals.m:144 */
+"Phonetic Last" = "Phonetischer Nachname";
+
+/* ABGlobals.m:145 */
+"Phonetic Middle" = "Phonetischer Zweitname";
+
+/* ABGlobals.m:145, ABPersonView.m:524 */
+"Nickname" = "Spitzname";
+
+/* ABGlobals.m:146 */
+"Maiden Name" = "Geburtsname";
+
+/* ABGlobals.m:146 */
+"Title" = "Titel";
+
+/* ABGlobals.m:146 */
+"Suffix" = "Namenszusatz";
+
+/* ABGlobals.m:147, ABPersonView.m:512, ABPersonView.m:515 */
+"Company" = "Firma";
+
+/* ABGlobals.m:147, ABPersonView.m:509 */
+"Department" = "Abteilung";
+
+/* ABGlobals.m:147, ABPersonView.m:507 */
+"Job Title" = "Berufsbezeichnung";
+
+/* ABGlobals.m:148, ABGlobals.m:148, ABPersonView.m:700 */
+"Birthday" = "Geburtstag";
+
+/* ABGlobals.m:149 */
+"Email" = "E-Mail";
+
+/* ABGlobals.m:149 */
+"Phone" = "Telefon";
+
+/* ABGlobals.m:149 */
+"Address" = "Adresse";
+
+/* ABGlobals.m:150 */
+"URL" = "URL";
+
+/* ABGlobals.m:150 */
+"Home Page" = "Homepage";
+
+/* ABGlobals.m:150, ABPersonView.m:714 */
+"Note" = "Notiz";
+
+/* ABGlobals.m:151 */
+"Instant Message" = "Sofortnachricht";
+
+/* ABGlobals.m:151 */
+"AIM" = "AIM";
+
+/* ABGlobals.m:152 */
+"Jabber" = "Jabber";
+
+/* ABGlobals.m:152 */
+"MSN" = "MSN";
+
+/* ABGlobals.m:152 */
+"Yahoo" = "Yahoo";
+
+/* ABGlobals.m:153 */
+"ICQ" = "ICQ";
+
+/* ABGlobals.m:153 */
+"Profile" = "Profil";
+
+/* ABGlobals.m:153 */
+"Related Name" = "Verwandter Name";
+
+/* ABGlobals.m:154, ABGlobals.m:154, ABPersonView.m:672 */
+"Date" = "Datum";
+
+/* ABGlobals.m:154 */
+"Calendar" = "Kalender";
+
+/* ABGlobals.m:155 */
+"Group Name" = "Gruppenname";
+
+/* ABGlobals.m:155 */
+"Created" = "Erstellt";
+
+/* ABGlobals.m:155 */
+"Modified" = "Geändert";
+
+/* ABGlobals.m:156, ABPersonView.m:630 */
+"Street" = "Straße";
+
+/* ABGlobals.m:156, ABPersonView.m:633 */
+"City" = "Ort";
+
+/* ABGlobals.m:156, ABPersonView.m:635 */
+"State" = "Bundesland";
+
+/* ABGlobals.m:157 */
+"ZIP" = "PLZ";
+
+/* ABGlobals.m:157, ABPersonView.m:640 */
+"Country" = "Land";
+
+/* ABGlobals.m:157 */
+"Country Code" = "Ländercode";
+
+/* ABGlobals.m:158 */
+"iPhone" = "iPhone";
+
+/* ABGlobals.m:158 */
+"MobileMe" = "MobileMe";
+
+/* ABGlobals.m:158 */
+"home page" = "Homepage";
+
+/* ABGlobals.m:159 */
+"home" = "privat";
+
+/* ABGlobals.m:159 */
+"work" = "geschäftlich";
+
+/* ABGlobals.m:159 */
+"other" = "andere";
+
+/* ABGlobals.m:160 */
+"main" = "Hauptnummer";
+
+/* ABGlobals.m:160 */
+"mobile" = "Mobil";
+
+/* ABGlobals.m:161 */
+"pager" = "Pager";
+
+/* ABGlobals.m:161 */
+"home fax" = "Fax privat";
+
+/* ABGlobals.m:162 */
+"work fax" = "Fax geschäftlich";
+
+/* ABGlobals.m:162 */
+"anniversary" = "Jahrestag";
+
+/* ABGlobals.m:163 */
+"assistant" = "Assistent";
+
+/* ABGlobals.m:163 */
+"brother" = "Bruder";
+
+/* ABGlobals.m:164 */
+"child" = "Kind";
+
+/* ABGlobals.m:164 */
+"father" = "Vater";
+
+/* ABGlobals.m:165 */
+"friend" = "Freund";
+
+/* ABGlobals.m:165 */
+"manager" = "Vorgesetzter";
+
+/* ABGlobals.m:166 */
+"mother" = "Mutter";
+
+/* ABGlobals.m:166 */
+"parent" = "Elternteil";
+
+/* ABGlobals.m:167 */
+"partner" = "Partner";
+
+/* ABGlobals.m:167 */
+"sister" = "Schwester";
+
+/* ABGlobals.m:168 */
+"spouse" = "Ehepartner";
+
+/* ABPeoplePickerView.m:66 */
+"Search" = "Suchen";
+
+/* ABPeoplePickerView.m:72 */
+"Group" = "Gruppe";
+
+/* ABPeoplePickerView.m:74, ABPersonView.m:646 */
+"Name" = "Name";
+
+/* ABPeoplePickerView.m:304 */
+"All" = "Alle";
+
+/* ABPerson.m:242 */
+"No Name" = "Kein Name";
+
+/* ABPersonView.m:372 */
+"No Card Selected" = "Keine Karte ausgewählt";
+
+/* ABPersonView.m:601 */
+"Add %@" = "%@ hinzufügen";
+
+/* ABPersonView.m:981 */
+"Send Email" = "E-Mail senden";
+
+/* ABPersonView.m:986 */
+"Large Type" = "Große Schrift";
+
+/* ABPersonView.m:992 */
+"Open URL" = "URL öffnen";
+
+/* ABPersonView.m:1015 */
+"Copy" = "Kopieren";
+
+/* ABRecord.m:36 */
+"The value of %@ cannot be set." = "Der Wert von %@ kann nicht geändert werden.";

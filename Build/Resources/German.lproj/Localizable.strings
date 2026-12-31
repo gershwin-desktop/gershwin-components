@@ -1,269 +1,318 @@
-/* Title of the build log window and menu item */
+/* Title of the build log window; Build Log menu item - ./BuildController.m:124, ./BuildController.m:278 */
 "Build Log" = "Bauprotokoll";
 
-/* Status: building a named app or dependency */
-"Building %@\u2026" = "Erstelle %@\u2026";
+/* About menu item - ./BuildController.m:231 */
+"About %@" = "Über %@";
 
-/* Status: building (no name) */
-"Building\u2026" = "Erstelle\u2026";
-
-/* Window title while building */
-"Building %@" = "Erstelle %@";
-
-/* Window title and build button */
-"Build" = "Erstellen";
-
-/* Status: running autoreconf */
-"Running autoreconf\u2026" = "F\u00fchre autoreconf aus\u2026";
-
-/* Status: autoreconf failed */
-"autoreconf failed" = "autoreconf fehlgeschlagen";
-
-/* Status: running configure */
-"Running configure\u2026" = "F\u00fchre configure aus\u2026";
-
-/* Status: running configure via sh */
-"Running configure (sh)\u2026" = "F\u00fchre configure (sh) aus\u2026";
-
-/* Status: no makefile given */
-"Error: No GNUmakefile specified" = "Fehler: Kein GNUmakefile angegeben";
-
-/* Status: makefile not found at path */
-"Error: GNUmakefile not found: %@" = "Fehler: GNUmakefile nicht gefunden: %@";
-
-/* Status: copying source files */
-"Copying source to temp directory\u2026" = "Kopiere Quellen in tempor\u00e4res Verzeichnis\u2026";
-
-/* Status: make tool not found */
-"Error: neither gmake nor make found in PATH" = "Fehler: Weder gmake noch make im PATH gefunden";
-
-/* Status: build failed to start */
-"Error: Failed to start build: %@" = "Fehler: Build konnte nicht gestartet werden: %@";
-
-/* Status: build succeeded for app */
-"%@ built successfully" = "%@ erfolgreich erstellt";
-
-/* Status: build succeeded (no name) */
-"Build completed successfully" = "Build erfolgreich abgeschlossen";
-
-/* Status: build failed for app */
-"Failed to build %@" = "Erstellung von %@ fehlgeschlagen";
-
-/* Status: build failed (no name) */
-"Build failed" = "Build fehlgeschlagen";
-
-/* Window title and status during install */
-"Installing\u2026" = "Installiere\u2026";
-
-/* Status: gmake not found */
-"Error: gmake not found in PATH" = "Fehler: gmake nicht im PATH gefunden";
-
-/* Status: install failed with reason */
-"Install failed: %@" = "Installation fehlgeschlagen: %@";
-
-/* Status: install failed */
-"Install failed" = "Installation fehlgeschlagen";
-
-/* Status: install finished */
-"Install completed" = "Installation abgeschlossen";
-
-/* Status: downloading dependency */
-"Downloading %@\u2026" = "Lade %@ herunter\u2026";
-
-/* Cancel button */
-"Cancel" = "Abbrechen";
-
-/* About menu item */
-"About %@" = "\u00dcber %@";
+/* Hide menu item - ./BuildController.m:235 */
 "Hide %@" = "%@ ausblenden";
-"Hide Others" = "Andere ausblenden";
-"Show All" = "Alle einblenden";
 
-/* Quit menu item */
+/* Hide Others menu item - ./BuildController.m:238 */
+"Hide Others" = "Andere ausblenden";
+
+/* Show All menu item - ./BuildController.m:241 */
+"Show All" = "Alle anzeigen";
+
+/* Quit menu item - ./BuildController.m:245 */
 "Quit %@" = "%@ beenden";
 
-/* Edit menu title */
+/* Edit menu title - ./BuildController.m:251, ./BuildController.m:255 */
 "Edit" = "Bearbeiten";
 
-/* Undo menu item */
-"Undo" = "R\u00fcckg\u00e4ngig";
+/* Undo menu item - ./BuildController.m:256 */
+"Undo" = "Widerrufen";
 
-/* Redo menu item */
+/* Redo menu item - ./BuildController.m:257 */
 "Redo" = "Wiederholen";
 
-/* Cut menu item */
+/* Cut menu item - ./BuildController.m:259 */
 "Cut" = "Ausschneiden";
 
-/* Copy menu item */
+/* Copy menu item - ./BuildController.m:260 */
 "Copy" = "Kopieren";
 
-/* Paste menu item */
+/* Paste menu item - ./BuildController.m:261 */
 "Paste" = "Einsetzen";
 
-/* Select All menu item */
-"Select All" = "Alles ausw\u00e4hlen";
+/* Select All menu item - ./BuildController.m:262 */
+"Select All" = "Alles auswählen";
 
-/* Window menu title */
+/* Window menu title - ./BuildController.m:266, ./BuildController.m:270 */
 "Window" = "Fenster";
 
-/* Minimize menu item */
+/* Minimize menu item - ./BuildController.m:271 */
 "Minimize" = "Minimieren";
 
-/* Zoom menu item */
+/* Zoom menu item - ./BuildController.m:274 */
 "Zoom" = "Zoomen";
 
-/* Bring All to Front menu item */
+/* Bring All to Front menu item - ./BuildController.m:282 */
 "Bring All to Front" = "Alle nach vorne bringen";
 
-/* Close menu item */
-"Close" = "Schlie\u00dfen";
+/* Close menu item - ./BuildController.m:286 */
+"Close" = "Schließen";
 
-/* Alert title: build succeeded */
-"Build Succeeded" = "Build erfolgreich";
+/* Cancel button - ./BuildController.m:320, ./BuildController.m:1220, ./BuildController.m:1417, ./BuildController.m:2309 */
+"Cancel" = "Abbrechen";
 
-/* Button: install and launch app */
-"Install and Launch" = "Installieren und starten";
+/* Status: building a named app; Status: building dependency - ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:2812 */
+"Building %@…" = "%@ wird erstellt…";
 
-/* Button: install app */
-"Install" = "Installieren";
+/* Status: building (no name); Window title while building (no name) - ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:897, ./BuildController.m:3018, ./BuildController.m:3046 */
+"Building…" = "Wird erstellt…";
 
-/* OK button */
-"OK" = "OK";
+/* Window title; Build button - ./BuildController.m:386, ./BuildController.m:1168, ./BuildController.m:1171, ./BuildController.m:1403, ./CatalogController.m:114, ./CatalogController.m:124 */
+"Build" = "Erstellen";
 
-/* Button: show build log */
-"Show Build Log" = "Bauprotokoll anzeigen";
+/* Status: running autoreconf - ./BuildController.m:712 */
+"Running autoreconf…" = "autoreconf wird ausgeführt…";
 
-/* Alert title: install failed */
-"Install Failed" = "Installation fehlgeschlagen";
+/* Status: autoreconf failed - ./BuildController.m:722 */
+"autoreconf failed" = "autoreconf fehlgeschlagen";
 
-/* Alert title: launch failed */
-"Launch Failed" = "Start fehlgeschlagen";
+/* Status: running configure - ./BuildController.m:749 */
+"Running configure…" = "configure wird ausgeführt…";
 
-/* Alert: installed but failed to launch */
-"The application was installed, but could not be launched." = "Die Anwendung wurde installiert, konnte aber nicht gestartet werden.";
+/* Status: running configure via sh - ./BuildController.m:757 */
+"Running configure (sh)…" = "configure (sh) wird ausgeführt…";
 
-/* Open panel title */
-"Select GNUmakefile" = "GNUmakefile ausw\u00e4hlen";
+/* Status: no makefile given - ./BuildController.m:785 */
+"Error: No GNUmakefile specified" = "Fehler: Kein GNUmakefile angegeben";
 
-/* Dialog: build succeeded for app */
-"%@ built successfully." = "%@ erfolgreich erstellt.";
+/* Status: copying source files - ./BuildController.m:814 */
+"Copying source to temp directory…" = "Quellcode wird in ein temporäres Verzeichnis kopiert…";
 
-/* Dialog: build succeeded (no name) */
-"The build completed successfully." = "Der Build wurde erfolgreich abgeschlossen.";
+/* Status: make tool not found - ./BuildController.m:834 */
+"Error: neither gmake nor make found in PATH" = "Fehler: Weder gmake noch make im PATH gefunden";
 
-/* Dialog title: build failed (no name) */
-"Build Failed" = "Build fehlgeschlagen";
+/* Window title while building - ./BuildController.m:897 */
+"Building %@" = "%@ wird erstellt";
 
-/* Error: no build output */
-"No output captured" = "Keine Ausgabe erfasst";
-
-/* Error: unsupported technology */
-"The build failed because it requires an unsupported technology:\n\n" = "Der Build ist fehlgeschlagen, da er eine nicht unterst\u00fctzte Technologie ben\u00f6tigt:\n\n";
-
-/* Error: also missing package */
-"\nAdditionally, a required package is missing:\n\n" = "\nZus\u00e4tzlich fehlt ein ben\u00f6tigtes Paket:\n\n";
-
-/* Error: missing item of kind */
-"The build failed because a required %@ is missing:\n\n" = "Der Build ist fehlgeschlagen, da ein ben\u00f6tigtes %@ fehlt:\n\n";
-
-/* Hint: install dev package */
-"\nAfter installing the corresponding development package, try building again." = "\nNach der Installation des entsprechenden Entwicklungspakets versuchen Sie es erneut.";
-
-/* Alert title: install missing packages and rebuild */
-"Install missing packages and rebuild?" = "Fehlende Pakete installieren und neu erstellen?";
-
-/* Alert message: install packages to fix build */
-"The build needs headers from these packages:\n\n%@\n\nInstall them now and try building again?" = "Der Build ben\u00f6tigt Header aus diesen Paketen:\n\n%@\n\nJetzt installieren und erneut versuchen?";
-
-/* Button: install packages and rebuild */
-"Install and Rebuild" = "Installieren und neu erstellen";
-
-/* Hint: use alternative */
-"\nPlease consider an alternative, as this technology is not planned to be supported on this system." = "\nBitte ziehen Sie eine Alternative in Betracht, da diese Technologie auf diesem System nicht unterst\u00fctzt werden wird.";
-
-/* Log: build started */
+/* Log: build started - ./BuildController.m:899 */
 "=== Build started in %@ ===\n" = "=== Build gestartet in %@ ===\n";
 
-/* Log: install started */
-"\n=== Install started ===\n" = "\n=== Installation gestartet ===\n";
+/* Status: build failed to start - ./BuildController.m:1010 */
+"Error: Failed to start build: %@" = "Fehler: Build konnte nicht gestartet werden: %@";
 
-/* Log: downloading */
-"=== Downloading %@ from %@ ===\n" = "=== Lade %@ von %@ herunter ===\n";
+/* Open panel title - ./BuildController.m:1017, ./CatalogController.m:533 */
+"Select GNUmakefile" = "GNUmakefile auswählen";
 
-/* Log: building dep */
-"=== Building %@ ===\n" = "=== Erstelle %@ ===\n";
+/* Status: build succeeded for app - ./BuildController.m:1167 */
+"%@ built successfully" = "%@ erfolgreich erstellt";
 
-/* Log: running configure in dep */
-"=== Running configure in %@ ===\n" = "=== F\u00fchre configure in %@ aus ===\n";
+/* Status: build succeeded (no name) - ./BuildController.m:1167 */
+"Build completed successfully" = "Build erfolgreich abgeschlossen";
 
-/* Log: resolving transitive dep */
-"=== Resolving transitive dependency %@ ===\n" = "=== L\u00f6se transitive Abh\u00e4ngigkeit %@ auf ===\n";
+/* Status: build failed for app; Dialog title: build failed for app - ./BuildController.m:1170, ./BuildController.m:1191 */
+"Failed to build %@" = "Erstellung von %@ fehlgeschlagen";
 
-/* Log: dep built at path */
-"=== %@ built in %@ ===\n" = "=== %@ erstellt in %@ ===\n";
+/* Status: build failed (no name) - ./BuildController.m:1170 */
+"Build failed" = "Build fehlgeschlagen";
 
-/* Log: git clone failed */
-"git clone failed\n" = "git clone fehlgeschlagen\n";
-
-/* Log: build failed */
-"build failed\n" = "Build fehlgeschlagen\n";
-
-/* Log: configure failed */
-"configure failed: %@\n" = "configure fehlgeschlagen: %@\n";
-
-/* Log: build failed with reason */
-"build failed: %@\n" = "Build fehlgeschlagen: %@\n";
-
-/* Log: git clone failed with reason */
-"git clone failed: %@\n" = "git clone fehlgeschlagen: %@\n";
-
-/* Log: build result */
+/* Log: build result - ./BuildController.m:1175 */
 "\n=== Build %@ (exit %d) ===\n\n" = "\n=== Build %@ (Exit %d) ===\n\n";
 
-/* Log: install result */
-"\n=== Install %@ (exit %d) ===\n" = "\n=== Installation %@ (Exit %d) ===\n";
-
-/* Build status: succeeded */
+/* Build status - ./BuildController.m:1175, ./BuildController.m:1406 */
 "succeeded" = "erfolgreich";
 
-/* Build status: failed */
+/* Build status - ./BuildController.m:1175, ./BuildController.m:1406 */
 "failed" = "fehlgeschlagen";
 
-/* Alert title: catalog entry missing */
-"Catalog Entry Not Found" = "Katalogeintrag nicht gefunden";
+/* Dialog: build succeeded for app - ./BuildController.m:1190 */
+"%@ built successfully." = "%@ erfolgreich erstellt.";
 
-/* Alert: no entry with name */
-"No catalog entry named '%@'." = "Kein Katalogeintrag mit dem Namen '%@'.";
+/* Dialog: build succeeded (no name) - ./BuildController.m:1190 */
+"The build completed successfully." = "Der Build wurde erfolgreich abgeschlossen.";
 
-/* Alert title: clone failed */
+/* Dialog title: build failed (no name) - ./BuildController.m:1191 */
+"Build Failed" = "Build fehlgeschlagen";
+
+/* Alert title: build succeeded - ./BuildController.m:1194 */
+"Build Succeeded" = "Build erfolgreich";
+
+/* Button: install and launch app - ./BuildController.m:1216 */
+"Install and Launch" = "Installieren und starten";
+
+/* Button: install app - ./BuildController.m:1218 */
+"Install" = "Installieren";
+
+/* OK button - ./BuildController.m:1220, ./BuildController.m:1472, ./BuildController.m:2573, ./CatalogController.m:395, ./CatalogController.m:467, ./CatalogController.m:480, ./CatalogController.m:515, ./CatalogController.m:794, ./BuildApplication.m:149, ./BuildApplication.m:161, ./BuildApplication.m:237, ./BuildApplication.m:250, ./BuildApplication.m:283 */
+"OK" = "OK";
+
+/* Button: show build log - ./BuildController.m:1222, ./BuildController.m:1418 */
+"Show Build Log" = "Bauprotokoll anzeigen";
+
+/* Window title during install; Status: installing - ./BuildController.m:1309, ./BuildController.m:1311 */
+"Installing…" = "Wird installiert…";
+
+/* Status: sudo not found - ./BuildController.m:1322 */
+"Error: sudo not found in PATH" = "Fehler: sudo nicht im PATH gefunden";
+
+/* Status: gmake not found - ./BuildController.m:1327 */
+"Error: gmake not found in PATH" = "Fehler: gmake nicht im PATH gefunden";
+
+/* Status: install failed with reason - ./BuildController.m:1357 */
+"Install failed: %@" = "Installation fehlgeschlagen: %@";
+
+/* Log: install result - ./BuildController.m:1406 */
+"\n=== Install %@ (exit %d) ===\n" = "\n=== Installation von %@ (Exit %d) ===\n";
+
+/* Status: install failed - ./BuildController.m:1411 */
+"Install failed" = "Installation fehlgeschlagen";
+
+/* Alert title: install failed - ./BuildController.m:1415 */
+"Install Failed" = "Installation fehlgeschlagen";
+
+/* Status: install finished - ./BuildController.m:1430 */
+"Install completed" = "Installation abgeschlossen";
+
+/* Alert title: launch failed - ./BuildController.m:1470 */
+"Launch Failed" = "Start fehlgeschlagen";
+
+/* Alert: installed but failed to launch - ./BuildController.m:1471 */
+"The application was installed, but could not be launched." = "Das Programm wurde installiert, konnte aber nicht gestartet werden.";
+
+/* Error: unsupported technology - ./BuildController.m:2204 */
+"The build failed because it requires an unsupported technology:\n\n" = "Der Build ist fehlgeschlagen, da er eine nicht unterstützte Technologie benötigt:\n\n";
+
+/* Error: also missing package - ./BuildController.m:2212 */
+"\nAdditionally, a required package is missing:\n\n" = "\nZusätzlich fehlt ein benötigtes Paket:\n\n";
+
+/* Error: missing item of kind - ./BuildController.m:2214 */
+"The build failed because a required %@ is missing:\n\n" = "Der Build ist fehlgeschlagen, da ein benötigtes %@ fehlt:\n\n";
+
+/* Hint: install dev package - ./BuildController.m:2222 */
+"\nAfter installing the corresponding development package, try building again." = "\nNach der Installation des entsprechenden Entwicklungspakets versuchen Sie es erneut.";
+
+/* Hint: use alternative - ./BuildController.m:2224 */
+"\nPlease consider an alternative, as this technology is not planned to be supported on this system." = "\nBitte ziehen Sie eine Alternative in Betracht, da diese Technologie auf diesem System nicht unterstützt werden wird.";
+
+/* Error: no build output - ./BuildController.m:2248 */
+"No output captured" = "Keine Ausgabe erfasst";
+
+/* Alert title: install missing packages and rebuild - ./BuildController.m:2305 */
+"Install missing packages and rebuild?" = "Fehlende Pakete installieren und neu erstellen?";
+
+/* Alert message: install packages to fix build - ./BuildController.m:2307 */
+"The build needs headers from these packages:\n\n%@\n\nInstall them now and try building again?" = "Der Build benötigt Header aus diesen Paketen:\n\n%@\n\nJetzt installieren und erneut versuchen?";
+
+/* Button: install packages and rebuild - ./BuildController.m:2308 */
+"Install and Rebuild" = "Installieren und neu erstellen";
+
+/* Status: preflight aborted build - ./BuildController.m:2560 */
+"Preflight failed; build aborted" = "Vorabprüfung fehlgeschlagen, Build abgebrochen";
+
+/* Alert title: preflight abort - ./BuildController.m:2569 */
+"Build cannot start" = "Build kann nicht gestartet werden";
+
+/* Status: downloading dependency - ./BuildController.m:2728 */
+"Downloading %@…" = "%@ wird heruntergeladen…";
+
+/* Log: downloading - ./BuildController.m:2729 */
+"=== Downloading %@ from %@ ===\n" = "=== %@ wird von %@ heruntergeladen ===\n";
+
+/* Log: git clone failed - ./BuildController.m:2745 */
+"git clone failed: %@\n" = "git clone fehlgeschlagen: %@\n";
+
+/* Log: git clone failed - ./BuildController.m:2750 */
+"git clone failed\n" = "git clone fehlgeschlagen\n";
+
+/* Log: resolving transitive dep - ./BuildController.m:2802 */
+"=== Resolving transitive dependency %@ ===\n" = "=== Transitive Abhängigkeit %@ wird aufgelöst ===\n";
+
+/* Log: building dep - ./BuildController.m:2813 */
+"=== Building %@ ===\n" = "=== %@ wird erstellt ===\n";
+
+/* Log: running configure in dep - ./BuildController.m:2818 */
+"=== Running configure in %@ ===\n" = "=== configure wird in %@ ausgeführt ===\n";
+
+/* Log: configure failed - ./BuildController.m:2836 */
+"configure failed: %@\n" = "configure fehlgeschlagen: %@\n";
+
+/* Log: build failed - ./BuildController.m:2916 */
+"build failed: %@\n" = "Build fehlgeschlagen: %@\n";
+
+/* Log: build failed - ./BuildController.m:2951 */
+"build failed\n" = "Build fehlgeschlagen\n";
+
+/* Log: dep built at path - ./BuildController.m:2976 */
+"=== %@ built in %@ ===\n" = "=== %@ erstellt in %@ ===\n";
+
+/* Open button - ./CatalogController.m:135 */
+"Open…" = "Öffnen…";
+
+/* Table column header: app name - ./CatalogController.m:161 */
+"App" = "Programm";
+
+/* Hint when the filter matches nothing - ./CatalogController.m:188 */
+"No Matching Apps" = "Keine passenden Programme";
+
+/* Search placeholder - ./CatalogController.m:210 */
+"Filter…" = "Filtern…";
+
+/* Status while refreshing catalog - ./CatalogController.m:248 */
+"Updating catalog…" = "Katalog wird aktualisiert…";
+
+/* Alert title: clone failed - ./CatalogController.m:393, ./CatalogController.m:465, ./CatalogController.m:478, ./BuildApplication.m:159, ./BuildApplication.m:235, ./BuildApplication.m:248 */
 "Clone Failed" = "Klonen fehlgeschlagen";
 
-/* Alert: temp dir error */
-"Could not create temporary directory." = "Tempor\u00e4res Verzeichnis konnte nicht erstellt werden.";
+/* Alert: temp dir error - ./CatalogController.m:394, ./BuildApplication.m:160 */
+"Could not create temporary directory." = "Temporäres Verzeichnis konnte nicht erstellt werden.";
 
-/* Alert: git clone error with reason */
+/* Log: cloning repo - ./CatalogController.m:428, ./BuildApplication.m:198 */
+"=== Cloning %@ ===\n" = "=== %@ wird geklont ===\n";
+
+/* Alert: git clone error with reason - ./CatalogController.m:466, ./BuildApplication.m:236 */
 "git clone failed: %@" = "git clone fehlgeschlagen: %@";
 
-/* Alert: git clone error */
-"git clone returned an error." = "git clone hat einen Fehler zur\u00fcckgegeben.";
+/* Alert: git clone error - ./CatalogController.m:479, ./BuildApplication.m:249 */
+"git clone returned an error." = "git clone hat einen Fehler zurückgegeben.";
 
-/* Alert title: no makefile */
+/* Alert title: no makefile - ./CatalogController.m:513, ./BuildApplication.m:281 */
 "No Makefile Found" = "Kein Makefile gefunden";
 
-/* Alert: no makefile in clone */
-"The cloned repository does not contain a GNUmakefile or Makefile." = "Das geklonte Repository enth\u00e4lt kein GNUmakefile oder Makefile.";
+/* Alert: no makefile in clone - ./CatalogController.m:514, ./BuildApplication.m:282 */
+"The cloned repository does not contain a GNUmakefile or Makefile." = "Das geklonte Repository enthält kein GNUmakefile oder Makefile.";
 
-/* Log: cloning repo */
-"=== Cloning %@ ===\n" = "=== Klone %@ ===\n";
+/* Catalog fetch error - ./CatalogController.m:635 */
+"The catalog address is invalid." = "Die Adresse des Katalogs ist ungültig.";
 
-/* Open button */
-"Open\u2026" = "\u00d6ffnen\u2026";
+/* Catalog fetch error - ./CatalogController.m:641 */
+"The catalog download tool (curl) is missing." = "Das Werkzeug zum Laden des Katalogs (curl) fehlt.";
 
-/* Search placeholder */
-"Filter\u2026" = "Filtern\u2026";
+/* Catalog fetch error - ./CatalogController.m:644 */
+"The catalog cache directory is unavailable." = "Das Zwischenspeicherverzeichnis des Katalogs ist nicht verfügbar.";
 
-/* Table column header: app name */
-"App" = "App";
+/* Catalog fetch error: host name not resolved */
+"Cannot find the server %@. Check that this computer is connected to the network." = "Der Server %@ wurde nicht gefunden. Prüfen Sie, ob dieser Computer mit dem Netzwerk verbunden ist.";
+
+/* Catalog fetch error: no connection */
+"Cannot connect to the server %@. Check the network connection and try again." = "Keine Verbindung zum Server %@. Prüfen Sie die Netzwerkverbindung und versuchen Sie es erneut.";
+
+/* Catalog fetch error with server and curl status */
+"Could not download the catalog from %@ (curl exit %d)." = "Der Katalog konnte nicht von %@ geladen werden (curl-Status %d).";
+
+/* Catalog fetch error with status code - ./CatalogController.m:699 */
+"The catalog server returned an error (HTTP %d)." = "Der Katalogserver hat einen Fehler gemeldet (HTTP %d).";
+
+/* Catalog fetch error: empty - ./CatalogController.m:705 */
+"The downloaded catalog is empty." = "Der heruntergeladene Katalog ist leer.";
+
+/* Catalog fetch error: bad plist - ./CatalogController.m:714 */
+"The downloaded catalog is not valid." = "Der heruntergeladene Katalog ist ungültig.";
+
+/* Alert title: catalog fetch failed - ./CatalogController.m:791 */
+"Catalog Update Failed" = "Aktualisierung des Katalogs fehlgeschlagen";
+
+/* Alert title: catalog entry missing - ./BuildApplication.m:147 */
+"Catalog Entry Not Found" = "Katalogeintrag nicht gefunden";
+
+/* Alert: no entry with name - ./BuildApplication.m:148 */
+"No catalog entry named '%@'." = "Kein Katalogeintrag mit dem Namen „%@“.";
+
+/* Preflight error: missing headers - ./GWBuildPreflight.m:1011 */
+"The following header(s) are missing and must be installed before building: %@" = "Die folgenden Header fehlen und müssen vor dem Erstellen installiert werden: %@";
+
 
 /* Title of the progress window */
 "Progress" = "Fortschritt";
@@ -272,7 +321,7 @@
 "Stop" = "Stoppen";
 
 /* Status: the build is being stopped */
-"Stopping\u2026" = "Wird gestoppt\u2026";
+"Stopping…" = "Wird gestoppt…";
 
 /* Files compiled of the total */
 "%ld of %ld files" = "%ld von %ld Dateien";
@@ -294,14 +343,5 @@
 
 /* Time left */
 "About %lu hours" = "Etwa %lu Stunden";
-
-/* Catalog fetch error: host name not resolved */
-"Cannot find the server %@. Check that this computer is connected to the network." = "Der Server %@ wurde nicht gefunden. Pr\U00FCfen Sie, ob dieser Computer mit dem Netzwerk verbunden ist.";
-
-/* Catalog fetch error: no connection */
-"Cannot connect to the server %@. Check the network connection and try again." = "Keine Verbindung zum Server %@. Pr\U00FCfen Sie die Netzwerkverbindung und versuchen Sie es erneut.";
-
-/* Catalog fetch error with server and curl status */
-"Could not download the catalog from %@ (curl exit %d)." = "Der Katalog konnte nicht von %@ geladen werden (curl-Status %d).";
 "Nothing to Build" = "Nichts zu erstellen";
 "%@ does not say what to build." = "%@ sagt nicht, was zu erstellen ist.";

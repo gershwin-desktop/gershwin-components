@@ -1,0 +1,200 @@
+/* ./SystemProfilerController.m:261 */
+"About %@" = "Über %@";
+
+/* ./SystemProfilerController.m:267, ./SystemProfilerController.m:270 */
+"Services" = "Dienste";
+
+/* ./SystemProfilerController.m:276 */
+"Hide %@" = "%@ ausblenden";
+
+/* ./SystemProfilerController.m:279 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./SystemProfilerController.m:282 */
+"Show All" = "Alle anzeigen";
+
+/* ./SystemProfilerController.m:288 */
+"Quit %@" = "%@ beenden";
+
+/* ./SystemProfilerController.m:296, ./SystemProfilerController.m:297 */
+"Edit" = "Bearbeiten";
+
+/* ./SystemProfilerController.m:299 */
+"Copy" = "Kopieren";
+
+/* ./SystemProfilerController.m:300 */
+"Select All" = "Alles auswählen";
+
+/* ./SystemProfilerController.m:306, ./SystemProfilerController.m:307 */
+"Window" = "Fenster";
+
+/* ./SystemProfilerController.m:309 */
+"Minimize" = "Minimieren";
+
+/* ./SystemProfilerController.m:310 */
+"Zoom" = "Zoomen";
+
+/* ./SystemProfilerController.m:311 */
+"Close" = "Schließen";
+
+/* ./SystemProfilerController.m:384 */
+"System Profiler" = "System Profiler";
+
+/* ./SystemProfilerController.m:620 */
+"No disks were found." = "Es wurden keine Datenträger gefunden.";
+
+/* ./SystemProfilerController.m:621 */
+"No mounted filesystems were found." = "Es wurden keine eingehängten Dateisysteme gefunden.";
+
+/* ./SystemProfilerController.m:622 */
+"No PCI devices were found." = "Es wurden keine PCI-Geräte gefunden.";
+
+/* ./SystemProfilerController.m:623 */
+"No USB devices were found." = "Es wurden keine USB-Geräte gefunden.";
+
+/* ./SystemProfilerController.m:624 */
+"No displays were found." = "Es wurden keine Monitore gefunden.";
+
+/* ./SystemProfilerController.m:625 */
+"No power sources were found." = "Es wurden keine Stromquellen gefunden.";
+
+/* ./SystemProfilerController.m:626 */
+"No Bluetooth controllers were found." = "Es wurden keine Bluetooth-Controller gefunden.";
+
+/* ./SystemProfilerController.m:627 */
+"No network interfaces were found." = "Es wurden keine Netzwerkschnittstellen gefunden.";
+
+/* ./SystemProfilerController.m:628 */
+"No sound devices were found." = "Es wurden keine Audiogeräte gefunden.";
+
+/* ./SystemProfilerController.m:629 */
+"No loaded kernel modules were found." = "Es wurden keine geladenen Kernelmodule gefunden.";
+
+/* ./SystemProfilerController.m:630 */
+"No keyboards or pointing devices were found." = "Es wurden keine Tastaturen oder Zeigegeräte gefunden.";
+
+/* ./SystemProfilerController.m:634 */
+"No information was found." = "Es wurden keine Informationen gefunden.";
+
+
+/* Looked up through a variable, kept from the earlier table */
+"About SystemProfiler..." = "Über SystemProfiler...";
+"Overview" = "Übersicht";
+"Device Tree" = "Gerätebaum";
+"Processor" = "Prozessor";
+"Processors" = "Prozessoren";
+"Memory" = "Speicher";
+"Storage" = "Datenspeicher";
+"Filesystems" = "Dateisysteme";
+"PCI / Hardware" = "PCI / Hardware";
+"USB" = "USB";
+"Displays" = "Monitore";
+"Energy" = "Energie";
+"Bluetooth" = "Bluetooth";
+"Network" = "Netzwerk";
+"Audio" = "Audio";
+"Kernel Extensions" = "Kernel-Erweiterungen";
+"Input" = "Eingabe";
+"Software" = "Software";
+"Startup" = "Systemstart";
+"Users" = "Benutzer";
+"ACPI Info:" = "ACPI-Info:";
+"APM Info:" = "APM-Info:";
+"Adapter Address:" = "Adresse des Adapters:";
+"Adapter Name:" = "Name des Adapters:";
+"Adapter:" = "Adapter:";
+"Alias:" = "Alias:";
+"Architecture:" = "Architektur:";
+"Battery Charge:" = "Batterieladung:";
+"Battery Health:" = "Batteriezustand:";
+"Battery Manufacturer:" = "Batteriehersteller:";
+"Battery Model:" = "Batteriemodell:";
+"Battery Serial:" = "Seriennummer der Batterie:";
+"Battery Status:" = "Batteriestatus:";
+"Battery Technology:" = "Batterietechnik:";
+"Bluetooth:" = "Bluetooth:";
+"Boot Mode:" = "Startmodus:";
+"CPU Freq Levels:" = "CPU-Frequenzstufen:";
+"CPU Frequency:" = "CPU-Frequenz:";
+"CPU Governor:" = "CPU-Governor:";
+"CPU Performance:" = "CPU-Leistung:";
+"Capacity Level:" = "Kapazitätsstufe:";
+"Charge Remaining:" = "Verbleibende Ladung:";
+"Compatible:" = "Kompatibel:";
+"Connected Devices:" = "Verbundene Geräte:";
+"Connections:" = "Verbindungen:";
+"Count:" = "Anzahl:";
+"Current User:" = "Aktueller Benutzer:";
+"Cycle Count:" = "Ladezyklen:";
+"Device:" = "Gerät:";
+"Direct Rendering:" = "Direktes Rendern:";
+"Discoverable:" = "Sichtbar:";
+"Display Brightness:" = "Helligkeit des Monitors:";
+"Distribution:" = "Distribution:";
+"Driver:" = "Treiber:";
+"GL Renderer:" = "GL-Renderer:";
+"GL Vendor:" = "GL-Hersteller:";
+"GL Version:" = "GL-Version:";
+"GLSL Version:" = "GLSL-Version:";
+"GPU:" = "GPU:";
+"Handlers:" = "Handler:";
+"Hardware UUID:" = "Hardware-UUID:";
+"Hostname:" = "Hostname:";
+"Init System:" = "Init-System:";
+"Kernel Driver:" = "Kerneltreiber:";
+"Kernel Version:" = "Kernelversion:";
+"Kernel:" = "Kernel:";
+"Manufacturer:" = "Hersteller:";
+"Model:" = "Modell:";
+"Monitor:" = "Monitor:";
+"Name:" = "Name:";
+"OpenGL:" = "OpenGL:";
+"Pairable:" = "Koppelbar:";
+"Paired Devices:" = "Gekoppelte Geräte:";
+"Phys:" = "Phys:";
+"Power Source:" = "Stromquelle:";
+"Powered:" = "Eingeschaltet:";
+"Product:" = "Produkt:";
+"Remaining Time:" = "Verbleibende Zeit:";
+"Renderer:" = "Renderer:";
+"Serial:" = "Seriennummer:";
+"Size:" = "Größe:";
+"Status:" = "Status:";
+"Swap:" = "Swap:";
+"Total:" = "Gesamt:";
+"Uptime:" = "Betriebszeit:";
+"Vendor:" = "Hersteller:";
+"Version:" = "Version:";
+"AC Power" = "Netzstrom";
+"Battery" = "Batterie";
+"Charged" = "Geladen";
+"Charging" = "Wird geladen";
+"Discharging" = "Entlädt";
+"Idle" = "Leerlauf";
+"High" = "Hoch";
+"Low" = "Niedrig";
+"Critical" = "Kritisch";
+"Performance" = "Leistung";
+"Power Save" = "Stromsparen";
+"Auto" = "Automatisch";
+"Yes" = "Ja";
+"No" = "Nein";
+"None" = "Keine";
+"Unknown" = "Unbekannt";
+"Not available" = "Nicht verfügbar";
+"Not available on this platform" = "Auf dieser Plattform nicht verfügbar";
+"(evdev devices present)" = "(evdev-Geräte vorhanden)";
+"(no connected displays)" = "(keine angeschlossenen Monitore)";
+"evdev subsystem present" = "evdev-Subsystem vorhanden";
+"EEEE, MMMM d  HH:mm:ss" = "EEEE, MMMM d  HH:mm:ss";
+"Other device" = "Anderes Gerät";
+"Bluetooth Service:" = "Bluetooth-Dienst:";
+"Not running" = "Läuft nicht";
+"Transport:" = "Transport:";
+"Controller State:" = "Status des Controllers:";
+"Features:" = "Funktionen:";
+"Controller:" = "Controller:";
+"Firmware:" = "Firmware:";
+"Connected" = "Verbunden";
+"Main Display:" = "Hauptmonitor:";
+"Refresh Rate:" = "Bildwiederholrate:";

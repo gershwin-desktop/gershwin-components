@@ -41,8 +41,8 @@
 "e.g., local, home" = "z. B. local, home";
 
 /* WLAN */
-"Turn WLAN Off" = "WLAN deaktivieren";
-"Turn WLAN On" = "WLAN aktivieren";
+"Turn WLAN Off" = "WLAN ausschalten";
+"Turn WLAN On" = "WLAN einschalten";
 "Create Network..." = "Netzwerk anlegen...";
 "Stop Network" = "Netzwerk beenden";
 "Network Name:" = "Netzwerkname:";
@@ -131,3 +131,7 @@
 "Sign In to the WLAN Network" = "Am WLAN-Netzwerk anmelden";
 "The network requires you to sign in before you can use the internet. Open the sign-in page in your browser?" = "Sie müssen sich an diesem Netzwerk anmelden, bevor Sie das Internet verwenden können. Möchten Sie die Anmeldeseite in Ihrem Browser öffnen?";
 "Open in Browser" = "Im Browser öffnen";
+
+/* Status line while Enable or Disable runs */
+"%@: Turning on..." = "%@: wird eingeschaltet...";
+"%@: Turning off..." = "%@: wird ausgeschaltet...";

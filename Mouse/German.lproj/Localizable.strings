@@ -1,0 +1,102 @@
+
+/* ./MouseController.m:137 */
+"Double-Click Speed:" = "Doppelklick-Geschwindigkeit:";
+
+/* ./MouseController.m:141, ./PointerSection.m:119, ./PointerSection.m:127 */
+"Slow" = "Langsam";
+
+/* ./MouseController.m:141, ./PointerSection.m:119, ./PointerSection.m:127 */
+"Fast" = "Schnell";
+
+/* ./MouseController.m:146, ./MouseController.m:254 */
+"Pointing Devices" = "Zeigegeräte";
+
+/* ./MouseController.m:159 */
+"No mouse, trackpad or TrackPoint found." = "Keine Maus, kein Trackpad und kein TrackPoint gefunden.";
+
+/* ./MouseController.m:211 */
+"The xinput tool is not installed, so mouse settings are not available." = "Das Programm xinput ist nicht installiert, daher sind die Mauseinstellungen nicht verfügbar.";
+
+/* ./MouseController.m:215 */
+"Looking for pointing devices..." = "Suche nach Zeigegeräten...";
+
+/* ./MouseController.m:261 */
+"No libinput pointing device found." = "Kein libinput-Zeigegerät gefunden.";
+
+/* ./PointerSection.m:70 */
+"Trackpad" = "Trackpad";
+
+/* ./PointerSection.m:74 */
+"Mouse" = "Maus";
+
+/* ./PointerSection.m:111 */
+"Device:" = "Gerät:";
+
+/* ./PointerSection.m:114 */
+"Tracking Speed:" = "Zeigergeschwindigkeit:";
+
+/* ./PointerSection.m:123 */
+"Scrolling Speed:" = "Scroll-Geschwindigkeit:";
+
+/* ./PointerSection.m:135 */
+"Swap left and right buttons" = "Linke und rechte Taste vertauschen";
+
+/* ./PointerSection.m:138 */
+"Reverse scrolling direction" = "Scrollrichtung umkehren";
+
+/* ./PointerSection.m:142 */
+"Tap to click" = "Tippen zum Klicken";
+
+/* ./PointerSection.m:148 */
+"Two-finger tap = right, three = middle" = "Zwei Finger tippen = rechts, drei = Mitte";
+
+/* ./PointerSection.m:151 */
+"Disable while typing" = "Beim Tippen deaktivieren";
+
+/* ./PointerSection.m:190 */
+"None" = "Keine";
+
+/* ./PointerSection.m:250 */
+"Could not change the %@ of the %@" = "Die Einstellung %@ des Geräts %@ konnte nicht geändert werden";
+
+/* ./PointerSection.m:299 */
+"Could not change %@" = "%@ konnte nicht geändert werden";
+
+/* ./PointerSection.m:309 */
+"tap to click" = "Tippen zum Klicken";
+
+/* ./PointerSection.m:318 */
+"the tap buttons" = "die Tipptasten";
+
+/* ./PointerSection.m:326 */
+"disable while typing" = "beim Tippen deaktivieren";
+
+/* ./PointerSection.m:347 */
+"Could not change the %@ acceleration" = "Die Beschleunigung für %@ konnte nicht geändert werden";
+
+/* ./CurveView.m:195, ./AccelerationEditor.m:168, ./AccelerationEditor.m:169 */
+"%.0f mm/s" = "%.0f mm/s";
+
+/* ./AccelerationEditor.m:113 */
+"Acceleration:" = "Beschleunigung:";
+
+/* ./AccelerationEditor.m:115 */
+"System" = "System";
+
+/* ./AccelerationEditor.m:115 */
+"Flat" = "Flach";
+
+/* ./AccelerationEditor.m:115 */
+"Custom" = "Benutzerdefiniert";
+
+/* ./AccelerationEditor.m:127 */
+"Precision:" = "Genauigkeit:";
+
+/* ./AccelerationEditor.m:130 */
+"Start:" = "Beginn:";
+
+/* ./AccelerationEditor.m:133 */
+"End:" = "Ende:";
+
+/* ./AccelerationEditor.m:136 */
+"Fast:" = "Schnell:";

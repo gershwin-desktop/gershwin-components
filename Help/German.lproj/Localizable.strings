@@ -1,0 +1,188 @@
+/* ./Sources/UI/HelpWindowController.m:206, ./Sources/UI/HelpWindowController.m:283, ./Sources/UI/HelpWindowController.m:550 */
+"Help" = "Hilfe";
+
+/* ./Sources/UI/HelpWindowController.m:228 */
+"Back" = "Zurück";
+
+/* ./Sources/UI/HelpWindowController.m:229 */
+"Forward" = "Vorwärts";
+
+/* ./Sources/UI/HelpWindowController.m:250 */
+"Search Help" = "Hilfe durchsuchen";
+
+/* ./Sources/UI/HelpWindowController.m:264 */
+"CONTENTS" = "INHALT";
+
+/* ./Sources/UI/HelpWindowController.m:307 */
+"No topics match your search." = "Keine Themen entsprechen Ihrer Suche.";
+
+/* ./Sources/UI/HelpWindowController.m:754, ./Sources/UI/HelpWindowController.m:758, ./Sources/Core/GSHelpCatalog.m:312, ./Sources/Core/GSHelpCatalog.m:315 */
+"Welcome" = "Willkommen";
+
+/* ./Sources/UI/HelpWindowController.m:761 */
+"Welcome to Help" = "Willkommen bei der Hilfe";
+
+/* ./Sources/UI/HelpWindowController.m:766 */
+"Help collects the guides of your applications and the manual pages of command line tools in one place." = "Die Hilfe sammelt die Anleitungen Ihrer Programme und die Handbuchseiten der Kommandozeilenwerkzeuge an einem Ort.";
+
+/* ./Sources/UI/HelpWindowController.m:775 */
+"Finding Your Way" = "So finden Sie sich zurecht";
+
+/* ./Sources/UI/HelpWindowController.m:780 */
+"Choose a topic in the list on the left to read it." = "Wählen Sie links in der Liste ein Thema aus, um es zu lesen.";
+
+/* ./Sources/UI/HelpWindowController.m:781 */
+"Type a word in the Search Help field to list only the topics whose names contain it." = "Geben Sie im Feld „Hilfe durchsuchen“ ein Wort ein, um nur die Themen anzuzeigen, deren Namen es enthalten.";
+
+/* ./Sources/UI/HelpWindowController.m:782 */
+"Click Back and Forward to return to pages you have already read." = "Klicken Sie auf Zurück und Vorwärts, um zu bereits gelesenen Seiten zurückzukehren.";
+
+/* ./Sources/UI/HelpWindowController.m:783 */
+"Select text and choose Edit > Copy to use it elsewhere." = "Markieren Sie Text und wählen Sie Bearbeiten > Kopieren, um ihn an anderer Stelle zu verwenden.";
+
+/* ./Sources/UI/HelpWindowController.m:787 */
+"What You Find Here" = "Was Sie hier finden";
+
+/* ./Sources/UI/HelpWindowController.m:793 */
+"Group" = "Gruppe";
+
+/* ./Sources/UI/HelpWindowController.m:794 */
+"Contents" = "Inhalt";
+
+/* ./Sources/UI/HelpWindowController.m:797, ./Sources/Core/GSHelpCatalog.m:332 */
+"Applications" = "Programme";
+
+/* ./Sources/UI/HelpWindowController.m:798 */
+"Guides to the applications on this computer" = "Anleitungen zu den Programmen auf diesem Computer";
+
+/* ./Sources/UI/HelpWindowController.m:801, ./Sources/Core/GSHelpCatalog.m:342 */
+"Manual Pages" = "Handbuchseiten";
+
+/* ./Sources/UI/HelpWindowController.m:802 */
+"How to use command line tools" = "Anleitungen zur Verwendung von Kommandozeilenwerkzeugen";
+
+/* ./Sources/UI/HelpWindowController.m:805, ./Sources/Core/GSHelpCatalog.m:450 */
+"Documentation" = "Dokumentation";
+
+/* ./Sources/UI/HelpWindowController.m:806 */
+"Other documents installed with the system" = "Weitere mit dem System installierte Dokumente";
+
+/* ./Sources/UI/HelpWindowController.m:1226 */
+"Not available" = "Nicht verfügbar";
+
+/* ./Sources/UI/HelpWindowController.m:1230 */
+"Documentation not available" = "Dokumentation nicht verfügbar";
+
+/* ./Sources/UI/HelpWindowController.m:1236 */
+"No documentation is registered for %@." = "Für %@ ist keine Dokumentation eingetragen.";
+
+/* ./Sources/Parsers/GSManParser.m:213 */
+"compression format '%@' not supported by this build" = "Komprimierungsformat „%@“ wird von diesem Build nicht unterstützt";
+
+/* ./Sources/Parsers/GSManParser.m:528 */
+"cannot read %@" = "%@ kann nicht gelesen werden";
+
+/* ./Sources/Parsers/GSGSdocParser.m:75 */
+"No file was given." = "Es wurde keine Datei angegeben.";
+
+/* ./Sources/Parsers/GSGSdocParser.m:109 */
+"The file is not a gsdoc document." = "Die Datei ist kein gsdoc-Dokument.";
+
+/* ./Sources/Parsers/GSGSdocParser.m:166 */
+"The gsdoc document has no renderable content." = "Das gsdoc-Dokument hat keinen darstellbaren Inhalt.";
+
+/* ./Sources/Parsers/GSGSdocParser.m:564 */
+"Declared in %@" = "Deklariert in %@";
+
+/* ./Sources/Parsers/GSGSdocParser.m:607 */
+"Instance variable" = "Instanzvariable";
+
+/* ./Sources/Core/GSHelpAppScanner.m:93 */
+"No help bundle at %@" = "Kein Hilfepaket unter %@";
+
+/* ./Sources/Core/GSHelpCatalog.m:100 */
+"User Commands" = "Benutzerbefehle";
+
+/* ./Sources/Core/GSHelpCatalog.m:101 */
+"System Calls" = "Systemaufrufe";
+
+/* ./Sources/Core/GSHelpCatalog.m:102 */
+"Library Functions" = "Bibliotheksfunktionen";
+
+/* ./Sources/Core/GSHelpCatalog.m:103 */
+"Special Files" = "Spezialdateien";
+
+/* ./Sources/Core/GSHelpCatalog.m:104 */
+"File Formats" = "Dateiformate";
+
+/* ./Sources/Core/GSHelpCatalog.m:105 */
+"Games" = "Spiele";
+
+/* ./Sources/Core/GSHelpCatalog.m:106 */
+"Miscellaneous" = "Verschiedenes";
+
+/* ./Sources/Core/GSHelpCatalog.m:107 */
+"System Administration" = "Systemverwaltung";
+
+/* ./Sources/Core/GSHelpCatalog.m:108 */
+"Kernel Routines" = "Kernelroutinen";
+
+/* ./Sources/Core/GSHelpCatalog.m:119 */
+" (POSIX)" = " (POSIX)";
+
+/* ./Sources/Core/GSHelpCatalog.m:129 */
+"Section " = "Abschnitt ";
+
+/* ./Sources/Core/GSHelpCatalog.m:132 */
+"Section %@: %@%@" = "Abschnitt %@: %@%@";
+
+/* ./Sources/Core/GSHelpCatalog.m:174 */
+"Overview" = "Übersicht";
+
+/* ./Sources/Core/GSHelpCatalog.m:444 */
+"Frameworks" = "Frameworks";
+
+/* ./Sources/AppController.m:36 */
+"About %@" = "Info zu %@";
+
+/* ./Sources/AppController.m:40 */
+"Hide %@" = "%@ ausblenden";
+
+/* ./Sources/AppController.m:43 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./Sources/AppController.m:46 */
+"Show All" = "Alle anzeigen";
+
+/* ./Sources/AppController.m:50 */
+"Quit %@" = "%@ beenden";
+
+/* ./Sources/AppController.m:55, ./Sources/AppController.m:59 */
+"Edit" = "Bearbeiten";
+
+/* ./Sources/AppController.m:60 */
+"Cut" = "Ausschneiden";
+
+/* ./Sources/AppController.m:63 */
+"Copy" = "Kopieren";
+
+/* ./Sources/AppController.m:66 */
+"Paste" = "Einsetzen";
+
+/* ./Sources/AppController.m:70 */
+"Select All" = "Alles auswählen";
+
+/* ./Sources/AppController.m:75, ./Sources/AppController.m:79 */
+"Window" = "Fenster";
+
+/* ./Sources/AppController.m:80 */
+"Minimize" = "Minimieren";
+
+/* ./Sources/AppController.m:83 */
+"Zoom" = "Zoomen";
+
+/* ./Sources/AppController.m:86 */
+"Close" = "Schließen";
+
+/* ./Sources/AppController.m:90 */
+"Bring All to Front" = "Alle nach vorne bringen";

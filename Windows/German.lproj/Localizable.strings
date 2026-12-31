@@ -1,0 +1,5 @@
+/* The checkbox */
+"Snap windows to screen edges" = "Fenster an den Bildschirmrändern einrasten lassen";
+
+/* The explanation below the checkbox */
+"When on, dragging a window to the edge or corner of the screen resizes it to half or quarter of the screen, or fills the screen at the top edge." = "Wenn diese Option aktiviert ist, wird ein Fenster, das Sie an den Rand oder in die Ecke des Bildschirms ziehen, auf die Hälfte oder ein Viertel des Bildschirms verkleinert. Am oberen Rand füllt es den Bildschirm aus.";

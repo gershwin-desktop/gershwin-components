@@ -1,0 +1,230 @@
+/* ./BookReaderController.m:188 */
+"Could not open book" = "Buch konnte nicht geöffnet werden";
+
+/* ./BookReaderController.m:347 */
+"Page numbers: left %@, right %@" = "Seitenzahlen: links %@, rechts %@";
+
+/* ./BookReaderController.m:379 */
+"Sepia" = "Sepia";
+
+/* ./BookReaderController.m:379 */
+"Night" = "Nacht";
+
+/* ./BookReaderController.m:379 */
+"White" = "Weiß";
+
+/* ./BookReaderController.m:690 */
+"Contents" = "Inhalt";
+
+/* ./BookReaderController.m:696, ./BookReaderController.m:977 */
+"Theme: %@" = "Design: %@";
+
+/* ./BookReaderController.m:712 */
+"Default" = "Standard";
+
+/* ./BookReaderController.m:756, ./OPDSBrowserController.m:114 */
+"Search" = "Suchen";
+
+/* ./BookReaderController.m:986 */
+"Pages: Authored" = "Seiten: Autor";
+
+/* ./BookReaderController.m:987 */
+"Pages: Off" = "Seiten: Aus";
+
+/* ./BookReaderController.m:988 */
+"Pages: Calc" = "Seiten: Berechnet";
+
+/* ./BookReaderController.m:1309, ./BookReaderController.m:1667 */
+"Page" = "Seite";
+
+/* ./BookReaderController.m:1313 */
+"Context" = "Kontext";
+
+/* ./BookReaderController.m:1384 */
+"No matches" = "Keine Treffer";
+
+/* ./BookReaderController.m:1386 */
+"%lu match" = "%lu Treffer";
+"%lu matches" = "%lu Treffer";
+
+/* ./BookReaderController.m:1670 */
+"Note / Quote" = "Notiz / Zitat";
+
+/* ./BookReaderController.m:1718 */
+"%lu annotation" = "%lu Anmerkung";
+"%lu annotations" = "%lu Anmerkungen";
+
+/* ./BookReaderController.m:1788 */
+"Add a note for the selected item…" = "Notiz für das ausgewählte Element hinzufügen…";
+
+/* ./OPDSBrowserController.m:90, ./BookshelfController.m:73, ./BooksAppDelegate.m:77 */
+"Book Store" = "Buchladen";
+
+/* ./OPDSBrowserController.m:121 */
+"Reload" = "Neu laden";
+
+/* ./OPDSBrowserController.m:129 */
+"Download" = "Laden";
+
+/* ./OPDSBrowserController.m:143 */
+"Ready" = "Bereit";
+
+/* ./OPDSBrowserController.m:207 */
+"Title" = "Titel";
+
+/* ./OPDSBrowserController.m:212 */
+"Author" = "Autor";
+
+/* ./OPDSBrowserController.m:217 */
+"Summary" = "Zusammenfassung";
+
+/* ./OPDSBrowserController.m:231 */
+"1 book" = "1 Buch";
+
+/* ./OPDSBrowserController.m:233 */
+"%lu books" = "%lu Bücher";
+
+/* ./OPDSBrowserController.m:249 */
+"Loading..." = "Wird geladen...";
+
+/* ./OPDSBrowserController.m:265, ./OPDSBrowserController.m:298 */
+"Finding downloads..." = "Downloads werden gesucht...";
+
+/* ./OPDSBrowserController.m:282 */
+"Searching..." = "Suche läuft...";
+
+/* ./OPDSBrowserController.m:339 */
+"This Book Cannot Be Downloaded" = "Dieses Buch kann nicht geladen werden";
+
+/* ./OPDSBrowserController.m:343 */
+"The store offers no EPUB file of this book." = "Der Buchladen bietet keine EPUB-Datei für dieses Buch an.";
+
+/* ./OPDSBrowserController.m:349 */
+"Downloading..." = "Wird geladen...";
+
+/* ./OPDSBrowserController.m:366 */
+"Added \"%@\" to your library" = "„%@“ wurde Ihrer Bibliothek hinzugefügt";
+
+/* ./BookshelfController.m:56 */
+"Books" = "Books";
+
+/* ./BookshelfController.m:66, ./BooksAppDelegate.m:74 */
+"Add Book..." = "Buch hinzufügen...";
+
+/* ./BookshelfController.m:67 */
+"Open" = "Öffnen";
+
+/* ./BookshelfController.m:69 */
+"Remove" = "Entfernen";
+
+/* ./BookshelfController.m:137 */
+"Add EPUB Books" = "EPUB-Bücher hinzufügen";
+
+/* ./BookshelfController.m:169 */
+"Book not found" = "Buch nicht gefunden";
+
+/* ./BookshelfController.m:174 */
+"The file %@ could not be found." = "Die Datei %@ konnte nicht gefunden werden.";
+
+/* ./OPDSFeedParser.m:52 */
+"(This is an automatically generated summary.)" = "(Dies ist eine automatisch erstellte Zusammenfassung.)";
+
+/* ./BookshelfView.m:725 */
+"No books yet. Click Add Book or drag EPUB files here." = "Noch keine Bücher. Klicken Sie auf Buch hinzufügen oder ziehen Sie EPUB-Dateien hierher.";
+
+/* ./BooksAppDelegate.m:53 */
+"About %@" = "Über %@";
+
+/* ./BooksAppDelegate.m:57 */
+"Hide %@" = "%@ ausblenden";
+
+/* ./BooksAppDelegate.m:60 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./BooksAppDelegate.m:63 */
+"Show All" = "Alle anzeigen";
+
+/* ./BooksAppDelegate.m:67 */
+"Quit %@" = "%@ beenden";
+
+/* ./BooksAppDelegate.m:73, ./BooksAppDelegate.m:83 */
+"File" = "Ablage";
+
+/* ./BooksAppDelegate.m:80 */
+"Open Library" = "Bibliothek öffnen";
+
+/* ./BooksAppDelegate.m:86, ./BooksAppDelegate.m:100 */
+"Edit" = "Bearbeiten";
+
+/* ./BooksAppDelegate.m:87 */
+"Undo" = "Widerrufen";
+
+/* ./BooksAppDelegate.m:88 */
+"Redo" = "Wiederholen";
+
+/* ./BooksAppDelegate.m:90 */
+"Cut" = "Ausschneiden";
+
+/* ./BooksAppDelegate.m:91, ./BookPageView.m:696 */
+"Copy" = "Kopieren";
+
+/* ./BooksAppDelegate.m:92 */
+"Paste" = "Einsetzen";
+
+/* ./BooksAppDelegate.m:93 */
+"Select All" = "Alles auswählen";
+
+/* ./BooksAppDelegate.m:97 */
+"Highlight Selection" = "Auswahl hervorheben";
+
+/* ./BooksAppDelegate.m:103, ./BooksAppDelegate.m:110 */
+"Window" = "Fenster";
+
+/* ./BooksAppDelegate.m:104 */
+"Minimize" = "Minimieren";
+
+/* ./BooksAppDelegate.m:105 */
+"Zoom" = "Zoomen";
+
+/* ./BooksAppDelegate.m:107 */
+"Bring All to Front" = "Alle nach vorne bringen";
+
+/* ./BookPageView.m:695 */
+"Text" = "Text";
+
+/* ./BookPageView.m:698 */
+"Highlight" = "Hervorheben";
+
+/* ./EPUBArchive.m:104 */
+"The book is not a ZIP container" = "Das Buch ist kein ZIP-Container";
+
+/* ./EPUBArchive.m:121 */
+"The book's ZIP directory is missing" = "Das ZIP-Verzeichnis des Buches fehlt";
+
+/* ./EPUBArchive.m:129, ./EPUBArchive.m:139, ./EPUBArchive.m:152 */
+"The book's ZIP directory is damaged" = "Das ZIP-Verzeichnis des Buches ist beschädigt";
+
+/* ./EPUBArchive.m:164 */
+"The book holds a file outside its container" = "Das Buch enthält eine Datei außerhalb seines Containers";
+
+/* ./LibraryBook.m:117 */
+"Untitled" = "Ohne Titel";
+
+/* ./LibraryBook.m:122 */
+"Unknown author" = "Unbekannter Autor";
+
+"Add Books" = "Bücher hinzufügen";
+"This comic book cannot be opened" = "Dieses Comicbuch kann nicht geöffnet werden";
+"The comic book is encrypted." = "Das Comicbuch ist verschlüsselt.";
+"The comic book has no pages." = "Das Comicbuch hat keine Seiten.";
+"Fit Window" = "An Fenster anpassen";
+"Fit Width" = "An Breite anpassen";
+"Actual Size" = "Originalgröße";
+"Two Pages" = "Zwei Seiten";
+"Right to Left" = "Von rechts nach links";
+"Pages %lu-%lu of %lu" = "Seiten %lu-%lu von %lu";
+"Page %lu of %lu" = "Seite %lu von %lu";
+"Back" = "Zurück";
+"Forward" = "Vorwärts";
+"Turn Page Left" = "Seite nach links blättern";
+"Turn Page Right" = "Seite nach rechts blättern";

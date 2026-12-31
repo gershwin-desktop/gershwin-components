@@ -1,0 +1,144 @@
+/* ./ConsoleController.m:240 */
+"About Console" = "Info zu Console";
+
+/* ./ConsoleController.m:242 */
+"Hide Console" = "Console ausblenden";
+
+/* ./ConsoleController.m:243 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./ConsoleController.m:244 */
+"Show All" = "Alle anzeigen";
+
+/* ./ConsoleController.m:246 */
+"Quit Console" = "Console beenden";
+
+/* ./ConsoleController.m:248 */
+"File" = "Ablage";
+
+/* ./ConsoleController.m:249 */
+"New System Log Query..." = "Neue Systemprotokollabfrage...";
+
+/* ./ConsoleController.m:251 */
+"Delete Log Query" = "Protokollabfrage löschen";
+
+/* ./ConsoleController.m:254 */
+"Save a Copy As..." = "Kopie sichern unter...";
+
+/* ./ConsoleController.m:259 */
+"Edit" = "Bearbeiten";
+
+/* ./ConsoleController.m:260 */
+"Cut" = "Ausschneiden";
+
+/* ./ConsoleController.m:261 */
+"Copy" = "Kopieren";
+
+/* ./ConsoleController.m:262 */
+"Paste" = "Einsetzen";
+
+/* ./ConsoleController.m:263 */
+"Select All" = "Alles auswählen";
+
+/* ./ConsoleController.m:265 */
+"Clear Log Entries" = "Protokolleinträge löschen";
+
+/* ./ConsoleController.m:268 */
+"View" = "Darstellung";
+
+/* ./ConsoleController.m:269, ./ConsoleController.m:285 */
+"Hide Log List" = "Protokollliste ausblenden";
+
+/* ./ConsoleController.m:272 */
+"Window" = "Fenster";
+
+/* ./ConsoleController.m:273 */
+"Minimize" = "Minimieren";
+
+/* ./ConsoleController.m:274 */
+"Zoom" = "Zoomen";
+
+/* ./ConsoleController.m:275 */
+"Close" = "Schließen";
+
+/* ./ConsoleController.m:285 */
+"Show Log List" = "Protokollliste zeigen";
+
+/* ./ConsoleController.m:324 */
+"Console" = "Console";
+
+/* ./ConsoleController.m:396 */
+"Search" = "Suchen";
+
+/* ./ConsoleController.m:415 */
+"Time" = "Zeit";
+
+/* ./ConsoleController.m:416 */
+"Process" = "Prozess";
+
+/* ./ConsoleController.m:417 */
+"Level" = "Stufe";
+
+/* ./ConsoleController.m:418 */
+"Message" = "Nachricht";
+
+/* ./ConsoleController.m:448 */
+"Select a message to see all of it here." = "Wählen Sie eine Nachricht aus, um sie hier vollständig zu sehen.";
+
+/* ./ConsoleController.m:683, ./ConsoleController.m:1323 */
+"All Messages" = "Alle Nachrichten";
+
+/* ./ConsoleController.m:688 */
+"Errors & Warnings" = "Fehler & Warnungen";
+
+/* ./ConsoleController.m:700 */
+"System Events" = "Systemereignisse";
+
+/* ./ConsoleController.m:1228 */
+"Clear All Logs" = "Alle Protokolle löschen";
+
+/* ./ConsoleController.m:1229 */
+"Clear" = "Löschen";
+
+/* ./ConsoleController.m:1230, ./ConsoleController.m:1350 */
+"Cancel" = "Abbrechen";
+
+/* ./ConsoleController.m:1232 */
+"This will clear all log entries from memory. This action cannot be undone." = "Dadurch werden alle Protokolleinträge aus dem Speicher gelöscht. Diese Aktion kann nicht widerrufen werden.";
+
+/* ./ConsoleController.m:1297 */
+"New System Log Query" = "Neue Systemprotokollabfrage";
+
+/* ./ConsoleController.m:1306 */
+"Query name:" = "Name der Abfrage:";
+
+/* ./ConsoleController.m:1310 */
+"Process contains:" = "Prozess enthält:";
+
+/* ./ConsoleController.m:1314 */
+"Message contains:" = "Nachricht enthält:";
+
+/* ./ConsoleController.m:1318 */
+"Show:" = "Zeigen:";
+
+/* ./ConsoleController.m:1323 */
+"Errors and Worse" = "Fehler und Schlimmeres";
+
+/* ./ConsoleController.m:1323 */
+"Warnings and Worse" = "Warnungen und Schlimmeres";
+
+/* ./ConsoleController.m:1323 */
+"Notices and Worse" = "Hinweise und Schlimmeres";
+
+/* ./ConsoleController.m:1340 */
+"Create" = "Erstellen";
+
+/* ./ConsoleController.m:1430 */
+"Search Results" = "Suchergebnisse";
+
+
+/* Looked up through a variable, kept from the earlier table */
+"System Log Queries" = "Systemprotokollabfragen";
+"Log Files" = "Protokolldateien";
+"User Logs" = "Benutzerprotokolle";
+"Name of the new query:" = "Name der neuen Abfrage:";

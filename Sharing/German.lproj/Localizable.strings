@@ -1,19 +1,263 @@
+/* ./SharingController.m:513 */
+"No network connection" = "Keine Netzwerkverbindung";
+
+/* ./SharingController.m:524, ./SharingController.m:539 */
+"Invalid Hostname" = "Ungültiger Rechnername";
+
+/* ./SharingController.m:525 */
+"Hostname cannot be empty." = "Der Rechnername darf nicht leer sein.";
+
+/* ./SharingController.m:540 */
+"Hostname must contain only letters, numbers, and hyphens, cannot start or end with a hyphen, and must be 63 characters or less." = "Der Rechnername darf nur Buchstaben, Ziffern und Bindestriche enthalten, weder mit einem Bindestrich beginnen noch enden und höchstens 63 Zeichen lang sein.";
+
+/* ./SharingController.m:570 */
+"Hostname Error" = "Fehler beim Rechnernamen";
+
+/* ./SharingController.m:571 */
+"Failed to change hostname. Check system logs for details." = "Der Rechnername konnte nicht geändert werden. Details finden Sie im Systemprotokoll.";
+
+/* ./SharingController.m:623 */
+"Remote Login" = "Entfernte Anmeldung";
+
+/* ./SharingController.m:663 */
+"SSH Error" = "SSH-Fehler";
+
+/* ./SharingController.m:664 */
+"Failed to modify SSH service. Check system logs for details." = "Der SSH-Dienst konnte nicht geändert werden. Details finden Sie im Systemprotokoll.";
+
+/* ./SharingController.m:675 */
 "X11 Forwarding Error" = "Fehler bei der X11-Weiterleitung";
-"The sshd configuration could not be changed. It may use a layout this pane does not handle, or sshd rejected the change. Check the system log for details." = "Die sshd-Konfiguration konnte nicht geaendert werden. Sie hat moeglicherweise einen Aufbau, den dieses Fenster nicht unterstuetzt, oder sshd hat die Aenderung abgelehnt. Details stehen im Systemprotokoll.";
+
+/* ./SharingController.m:676 */
+"The sshd configuration could not be changed. It may use a layout this pane does not handle, or sshd rejected the change. Check the system log for details." = "Die sshd-Konfiguration konnte nicht geändert werden. Sie hat möglicherweise einen Aufbau, den dieses Fenster nicht unterstützt, oder sshd hat die Änderung abgelehnt. Details finden Sie im Systemprotokoll.";
+
+/* ./SharingController.m:677 */
 "OK" = "OK";
+
+/* ./SharingController.m:694, ./SharingController.m:1334, ./SharingController.m:1379, ./SharingController.m:1424, ./SharingController.m:1467, ./SharingController.m:1512, ./SharingController.m:1555, ./SharingController.m:1598, ./SharingController.m:1641, ./SharingController.m:1689 */
 "Not Installed" = "Nicht installiert";
+
+/* ./SharingController.m:696 */
+"Install the OpenSSH server and xauth to allow X11 forwarding." = "Installieren Sie den OpenSSH-Server und xauth, um die X11-Weiterleitung zu erlauben.";
+
+/* ./SharingController.m:701 */
 "Unknown" = "Unbekannt";
+
+/* ./SharingController.m:703 */
+"The sshd configuration could not be read or is not understood; edit it by hand." = "Die sshd-Konfiguration konnte nicht gelesen werden oder ist nicht verständlich. Bearbeiten Sie sie von Hand.";
+
+/* ./SharingController.m:710, ./SharingController.m:1346, ./SharingController.m:1391, ./SharingController.m:1434, ./SharingController.m:1479, ./SharingController.m:1522, ./SharingController.m:1565, ./SharingController.m:1608, ./SharingController.m:1653, ./SharingController.m:1701 */
 "On" = "An";
-"Off" = "Aus";
-"Install the OpenSSH server and xauth to allow X11 forwarding." = "Installiere den OpenSSH-Server und xauth, um die X11-Weiterleitung zu erlauben.";
-"The sshd configuration could not be read or is not understood; edit it by hand." = "Die sshd-Konfiguration konnte nicht gelesen werden oder wird nicht verstanden; bearbeite sie von Hand.";
+
+/* ./SharingController.m:715 */
 "To use it: ssh -X user@host" = "Verwendung: ssh -X Benutzer@Rechner";
-"X11 Forwarding over SSH" = "X11-Weiterleitung ueber SSH";
+
+/* ./SharingController.m:716 */
+"Takes effect when Remote Login is turned on." = "Wirkt, sobald die entfernte Anmeldung eingeschaltet ist.";
+
+/* ./SharingController.m:719, ./SharingController.m:1361, ./SharingController.m:1406, ./SharingController.m:1449, ./SharingController.m:1494, ./SharingController.m:1537, ./SharingController.m:1580, ./SharingController.m:1623, ./SharingController.m:1671, ./SharingController.m:1708, ./SharingController.m:1870, ./SharingController.m:1872, ./SharingController.m:1874, ./SharingController.m:1888, ./SharingController.m:1890, ./SharingController.m:1892, ./SharingController.m:1894, ./SharingController.m:1908, ./SharingController.m:1910, ./SharingController.m:1924 */
+"Off" = "Aus";
+
+/* ./SharingController.m:729 */
+"Screen Sharing" = "Bildschirmfreigabe";
+
+/* ./SharingController.m:769 */
+"VNC Error" = "VNC-Fehler";
+
+/* ./SharingController.m:770 */
+"Failed to modify VNC service. Check system logs for details." = "Der VNC-Dienst konnte nicht geändert werden. Details finden Sie im Systemprotokoll.";
+
+/* ./SharingController.m:799 */
+"SFTP Warning" = "SFTP-Warnung";
+
+/* ./SharingController.m:800 */
+"SFTP service started but could not be announced on the network." = "Der SFTP-Dienst wurde gestartet, konnte im Netzwerk aber nicht bekannt gemacht werden.";
+
+/* ./SharingController.m:817 */
+"SFTP Error" = "SFTP-Fehler";
+
+/* ./SharingController.m:818 */
+"Failed to modify SFTP service.\n\nSFTP requires SSH to be installed and properly configured. Please ensure OpenSSH server is installed and the SFTP subsystem is enabled in sshd_config." = "Der SFTP-Dienst konnte nicht geändert werden.\n\nSFTP setzt voraus, dass SSH installiert und richtig eingerichtet ist. Stellen Sie sicher, dass der OpenSSH-Server installiert ist und das SFTP-Teilsystem in sshd_config aktiviert ist.";
+
+/* ./SharingController.m:828, ./SharingController.m:1865 */
+"File Sharing" = "Dateifreigabe";
+
+/* ./SharingController.m:853 */
+"AFP Warning" = "AFP-Warnung";
+
+/* ./SharingController.m:854 */
+"AFP service started but could not be announced on the network." = "Der AFP-Dienst wurde gestartet, konnte im Netzwerk aber nicht bekannt gemacht werden.";
+
+/* ./SharingController.m:871 */
+"AFP Error" = "AFP-Fehler";
+
+/* ./SharingController.m:872 */
+"Failed to modify AFP service.\n\nSharing files over AFP requires Netatalk to be installed. Please install Netatalk using your system's package manager:\n• Debian/Ubuntu: sudo apt-get install netatalk\n• Fedora/RHEL: sudo dnf install netatalk\n• FreeBSD: sudo pkg install netatalk3\n• Arch: sudo pacman -S netatalk" = "Der AFP-Dienst konnte nicht geändert werden.\n\nDas Freigeben von Dateien über AFP setzt voraus, dass Netatalk installiert ist. Installieren Sie Netatalk mit der Paketverwaltung Ihres Systems:\n• Debian/Ubuntu: sudo apt-get install netatalk\n• Fedora/RHEL: sudo dnf install netatalk\n• FreeBSD: sudo pkg install netatalk3\n• Arch: sudo pacman -S netatalk";
+
+/* ./SharingController.m:907 */
+"SMB Warning" = "SMB-Warnung";
+
+/* ./SharingController.m:908 */
+"SMB service started but could not be announced on the network." = "Der SMB-Dienst wurde gestartet, konnte im Netzwerk aber nicht bekannt gemacht werden.";
+
+/* ./SharingController.m:925 */
+"Samba Error" = "Samba-Fehler";
+
+/* ./SharingController.m:926 */
+"Failed to modify Samba service.\n\nSamba (Windows file sharing) requires the Samba server to be installed. Please install Samba using your system's package manager:\n• Debian/Ubuntu: sudo apt-get install samba\n• Fedora/RHEL: sudo dnf install samba\n• FreeBSD: sudo pkg install samba413\n• Arch: sudo pacman -S samba\n\nYou may also need to configure Samba in /etc/samba/smb.conf" = "Der Samba-Dienst konnte nicht geändert werden.\n\nSamba (Windows-Dateifreigabe) setzt voraus, dass der Samba-Server installiert ist. Installieren Sie Samba mit der Paketverwaltung Ihres Systems:\n• Debian/Ubuntu: sudo apt-get install samba\n• Fedora/RHEL: sudo dnf install samba\n• FreeBSD: sudo pkg install samba413\n• Arch: sudo pacman -S samba\n\nUnter Umständen müssen Sie Samba außerdem in /etc/samba/smb.conf einrichten.";
+
+/* ./SharingController.m:941 */
+"Remote Desktop" = "Entfernter Schreibtisch";
+
+/* ./SharingController.m:963, ./SharingController.m:978 */
+"Remote Desktop Warning" = "Warnung zum entfernten Schreibtisch";
+
+/* ./SharingController.m:964 */
+"Could not set up the Gershwin session for Remote Desktop:\n%@" = "Die Gershwin-Sitzung für den entfernten Schreibtisch konnte nicht eingerichtet werden:\n%@";
+
+/* ./SharingController.m:979 */
+"Remote Desktop started but could not be announced on the network." = "Der entfernte Schreibtisch wurde gestartet, konnte im Netzwerk aber nicht bekannt gemacht werden.";
+
+/* ./SharingController.m:995 */
+"Remote Desktop Error" = "Fehler beim entfernten Schreibtisch";
+
+/* ./SharingController.m:996 */
+"Failed to modify Remote Desktop service.\n\nRemote Desktop requires xrdp to be installed.\nPlease install xrdp using your system's package manager:\n• Debian/Ubuntu: sudo apt-get install xrdp\n• Fedora/RHEL: sudo dnf install xrdp\n• FreeBSD: sudo pkg install xrdp\n• Arch: sudo pacman -S xrdp" = "Der Dienst für den entfernten Schreibtisch konnte nicht geändert werden.\n\nFür den entfernten Schreibtisch muss xrdp installiert sein.\nInstallieren Sie xrdp mit der Paketverwaltung Ihres Systems:\n• Debian/Ubuntu: sudo apt-get install xrdp\n• Fedora/RHEL: sudo dnf install xrdp\n• FreeBSD: sudo pkg install xrdp\n• Arch: sudo pacman -S xrdp";
+
+/* ./SharingController.m:1134 */
+"Media Sharing Warning" = "Warnung zur Medienfreigabe";
+
+/* ./SharingController.m:1135 */
+"Media Sharing started but could not be announced on the network." = "Die Medienfreigabe wurde gestartet, konnte im Netzwerk aber nicht bekannt gemacht werden.";
+
+/* ./SharingController.m:1151 */
+"Media Sharing Error" = "Fehler bei der Medienfreigabe";
+
+/* ./SharingController.m:1152 */
+"Failed to modify Media Sharing service.\n\nMedia Sharing requires MiniDLNA (ReadyMedia) to be installed.\nPlease install using your system's package manager:\n• Debian/Ubuntu: sudo apt-get install minidlna\n• Fedora/RHEL: sudo dnf install minidlna\n• FreeBSD: sudo pkg install minidlna\n• Arch: sudo pacman -S minidlna" = "Der Dienst für die Medienfreigabe konnte nicht geändert werden.\n\nFür die Medienfreigabe muss MiniDLNA (ReadyMedia) installiert sein.\nInstallieren Sie es mit der Paketverwaltung Ihres Systems:\n• Debian/Ubuntu: sudo apt-get install minidlna\n• Fedora/RHEL: sudo dnf install minidlna\n• FreeBSD: sudo pkg install minidlna\n• Arch: sudo pacman -S minidlna";
+
+/* ./SharingController.m:1185 */
+"Web Server Warning" = "Webserver-Warnung";
+
+/* ./SharingController.m:1186 */
+"Web Server started but could not be announced on the network." = "Der Webserver wurde gestartet, konnte im Netzwerk aber nicht bekannt gemacht werden.";
+
+/* ./SharingController.m:1202 */
+"Web Server Error" = "Webserver-Fehler";
+
+/* ./SharingController.m:1203 */
+"Failed to modify Web Server service.\n\nWeb Server requires nginx to be installed.\nPlease install nginx using your system's package manager:\n• Debian/Ubuntu: sudo apt-get install nginx\n• Fedora/RHEL: sudo dnf install nginx\n• FreeBSD: sudo pkg install nginx\n• Arch: sudo pacman -S nginx" = "Der Webserver-Dienst konnte nicht geändert werden.\n\nFür den Webserver muss nginx installiert sein.\nInstallieren Sie nginx mit der Paketverwaltung Ihres Systems:\n• Debian/Ubuntu: sudo apt-get install nginx\n• Fedora/RHEL: sudo dnf install nginx\n• FreeBSD: sudo pkg install nginx\n• Arch: sudo pacman -S nginx";
+
+/* ./SharingController.m:1280 */
 "Computers on your local network can reach this computer at %@.local." = "Computer im lokalen Netzwerk erreichen diesen Computer unter %@.local.";
+
+/* ./SharingController.m:1283 */
 "Computers on your local network can find this computer by its name." = "Computer im lokalen Netzwerk finden diesen Computer unter seinem Namen.";
+
+/* ./SharingController.m:1288 */
 "Other computers cannot find this computer by its name. Install Avahi to announce shared services on the local network." = "Andere Computer finden diesen Computer nicht unter seinem Namen. Installieren Sie Avahi, um freigegebene Dienste im lokalen Netzwerk bekannt zu machen.";
+
+/* ./SharingController.m:1337, ./SharingController.m:1382, ./SharingController.m:1470, ./SharingController.m:1644, ./SharingController.m:1692 */
+"It is installed when you turn this on." = "Er wird installiert, sobald Sie dies einschalten.";
+
+/* ./SharingController.m:1338 */
+"Install OpenSSH server (openssh-server) to enable Remote Login." = "Installieren Sie den OpenSSH-Server (openssh-server), um die entfernte Anmeldung zu aktivieren.";
+
+/* ./SharingController.m:1349 */
+"To connect: ssh user@%@" = "Zum Verbinden: ssh Benutzer@%@";
+
+/* ./SharingController.m:1383 */
+"Install a VNC server (x11vnc, TigerVNC, or TightVNC) to enable Screen Sharing." = "Installieren Sie einen VNC-Server (x11vnc, TigerVNC oder TightVNC), um die Bildschirmfreigabe zu aktivieren.";
+
+/* ./SharingController.m:1394 */
+"To connect: %@ (port 5900)" = "Zum Verbinden: %@ (Port 5900)";
+
+/* ./SharingController.m:1426 */
+"SFTP requires the OpenSSH server with SFTP subsystem enabled." = "SFTP setzt den OpenSSH-Server mit aktiviertem SFTP-Teilsystem voraus.";
+
+/* ./SharingController.m:1437 */
+"SFTP via SSH: sftp user@%@" = "SFTP über SSH: sftp Benutzer@%@";
+
+/* ./SharingController.m:1471 */
+"Install Netatalk to share files over AFP." = "Installieren Sie Netatalk, um Dateien über AFP freizugeben.";
+
+/* ./SharingController.m:1482 */
+"AFP available at: afp://%@ (port 548)" = "AFP verfügbar unter: afp://%@ (Port 548)";
+
+/* ./SharingController.m:1514 */
+"Install Samba to share files over SMB." = "Installieren Sie Samba, um Dateien über SMB freizugeben.";
+
+/* ./SharingController.m:1525 */
+"SMB available at: smb://%@" = "SMB verfügbar unter: smb://%@";
+
+/* ./SharingController.m:1557 */
+"Install nginx to enable Web Server." = "Installieren Sie nginx, um den Webserver zu aktivieren.";
+
+/* ./SharingController.m:1568 */
+"Web Server available at: http://%@" = "Webserver verfügbar unter: http://%@";
+
+/* ./SharingController.m:1600 */
+"Install MiniDLNA (ReadyMedia) to enable Media Sharing." = "Installieren Sie MiniDLNA (ReadyMedia), um die Medienfreigabe zu aktivieren.";
+
+/* ./SharingController.m:1611 */
+"Media Sharing available at: http://%@:8200" = "Medienfreigabe verfügbar unter: http://%@:8200";
+
+/* ./SharingController.m:1645 */
+"Install xrdp to enable Remote Desktop." = "Installieren Sie xrdp, um den entfernten Schreibtisch zu aktivieren.";
+
+/* ./SharingController.m:1656 */
+"Remote Desktop available at: %@:3389" = "Entfernter Schreibtisch verfügbar unter: %@:3389";
+
+/* ./SharingController.m:1658 */
+" (Gershwin session not set up)" = " (Gershwin-Sitzung nicht eingerichtet)";
+
+/* ./SharingController.m:1739 */
 "Computer Name:" = "Computername:";
-"Takes effect when Remote Login is turned on." = "Wirkt, sobald Remote Login eingeschaltet ist.";
+
+/* ./SharingController.m:1760 */
+"Apply" = "Anwenden";
+
+/* ./SharingController.m:1870 */
+"File Transfer (SFTP)" = "Dateiübertragung (SFTP)";
+
+/* ./SharingController.m:1872 */
+"AFP File Sharing" = "AFP-Dateifreigabe";
+
+/* ./SharingController.m:1874 */
+"Windows File Sharing (SMB)" = "Windows-Dateifreigabe (SMB)";
+
+/* ./SharingController.m:1883 */
+"Remote Access" = "Entfernter Zugriff";
+
+/* ./SharingController.m:1888 */
+"Remote Login (SSH)" = "Entfernte Anmeldung (SSH)";
+
+/* ./SharingController.m:1890 */
+"X11 Forwarding over SSH" = "X11-Weiterleitung über SSH";
+
+/* ./SharingController.m:1892 */
+"Screen Sharing (VNC)" = "Bildschirmfreigabe (VNC)";
+
+/* ./SharingController.m:1894 */
+"Remote Desktop (RDP)" = "Entfernter Schreibtisch (RDP)";
+
+/* ./SharingController.m:1903 */
+"Servers" = "Server";
+
+/* ./SharingController.m:1908 */
+"Web Server (nginx)" = "Webserver (nginx)";
+
+/* ./SharingController.m:1910 */
+"Media Sharing (MiniDLNA)" = "Medienfreigabe (MiniDLNA)";
+
+/* ./SharingController.m:1919 */
+"Cloud" = "Cloud";
+
+/* ./GSXrdpSession.m:66 */
+"%@ is not an executable session script" = "%@ ist kein ausführbares Sitzungsskript";
+
+/* ./GSServiceDiscoveryManager.m:182 */
+"None" = "Keine";
 
 /* Cloud Storage */
 "Cloud Storage" = "Cloud-Speicher";
@@ -22,10 +266,10 @@
 "Cloud Storage could not be turned on" = "Cloud-Speicher konnte nicht eingeschaltet werden";
 
 /* Cloud Storage */
-"rclone did not start. See ~/.cache/rclone/gershwin-rcd.log." = "rclone ist nicht gestartet. Siehe ~/.cache/rclone/gershwin-rcd.log.";
+"rclone did not start. See ~/.cache/rclone/gershwin-rcd.log." = "rclone wurde nicht gestartet. Siehe ~/.cache/rclone/gershwin-rcd.log.";
 
 /* Cloud Storage */
-"Install rclone to use Cloud Storage." = "Installieren Sie rclone, um Cloud-Speicher zu verwenden.";
+"Install rclone to use Cloud Storage." = "Installieren Sie rclone, um den Cloud-Speicher zu verwenden.";
 
 /* Cloud Storage */
-"Your cloud storages are in the Cloud menu of files in Filer." = "Ihre Cloud-Speicher finden Sie im Cloud-Men\U00FC von Dateien in Filer.";
+"Your cloud storages are in the Cloud menu of files in Filer." = "Ihre Cloud-Speicher finden Sie im Menü „Cloud“ in Filer.";

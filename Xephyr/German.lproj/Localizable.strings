@@ -3,7 +3,7 @@
 "About Xephyr" = "Über Xephyr";
 "Hide Xephyr" = "Xephyr ausblenden";
 "Hide Others" = "Andere ausblenden";
-"Show All" = "Alle einblenden";
+"Show All" = "Alle anzeigen";
 "Quit Xephyr" = "Xephyr beenden";
 "Edit" = "Bearbeiten";
 "Cut" = "Ausschneiden";
@@ -11,7 +11,7 @@
 "Paste" = "Einsetzen";
 "Select All" = "Alles auswählen";
 "Window" = "Fenster";
-"Minimize" = "Im Dock ablegen";
+"Minimize" = "Minimieren";
 "Zoom" = "Zoomen";
 "Bring All to Front" = "Alle nach vorne bringen";
 "Close" = "Schließen";

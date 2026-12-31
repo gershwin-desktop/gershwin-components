@@ -82,9 +82,9 @@
 "Command not found: %@\n\nThis may indicate that the required software is not installed or the path is incorrect." = "Befehl nicht gefunden: %@\n\nMöglicherweise ist die benötigte Software nicht installiert oder der Pfad ist falsch.";
 "Command timed out after 30 seconds: %@ %@\n\nThis may indicate that:\n• The command is waiting for user input\n• The system is under heavy load\n• There is a network connectivity issue\n• The command has hung\n\nPlease try again or run the command manually to diagnose the issue." = "Zeitüberschreitung des Befehls nach 30 Sekunden: %@ %@\n\nMögliche Ursachen:\n• Der Befehl wartet auf eine Eingabe\n• Das System ist stark ausgelastet\n• Es gibt ein Problem mit der Netzwerkverbindung\n• Der Befehl reagiert nicht mehr\n\nBitte versuchen Sie es erneut oder führen Sie den Befehl manuell aus, um das Problem einzugrenzen.";
 "Exception while executing: %@ %@\n\nException: %@\n\nThis may indicate a system-level problem or permission issue." = "Ausnahme beim Ausführen von: %@ %@\n\nAusnahme: %@\n\nMöglicherweise liegt ein Systemproblem oder ein Problem mit den Zugriffsrechten vor.";
-"%@\n\nThis error occurs when sudo requires a password but no terminal is available. Please configure sudo to allow passwordless access for the required commands, or run the installer from a terminal.\n\nCommand attempted: %@" = "%@\n\nDieser Fehler tritt auf, wenn sudo ein Kennwort verlangt, aber kein Terminal verfügbar ist. Erlauben Sie die benötigten Befehle in sudo ohne Kennwort oder starten Sie das Installationsprogramm aus einem Terminal.\n\nVersuchter Befehl: %@";
+"%@\n\nThis error occurs when sudo requires a password but no terminal is available. Please configure sudo to allow passwordless access for the required commands, or run the installer from a terminal.\n\nCommand attempted: %@" = "%@\n\nDieser Fehler tritt auf, wenn sudo ein Passwort verlangt, aber kein Terminal verfügbar ist. Erlauben Sie die benötigten Befehle in sudo ohne Passwort oder starten Sie das Installationsprogramm aus einem Terminal.\n\nVersuchter Befehl: %@";
 "%@\n\nYour user account is not configured to use sudo. Please add your user to the sudoers file or wheel group.\n\nCommand attempted: %@" = "%@\n\nIhr Benutzer-Account darf sudo nicht verwenden. Fügen Sie Ihren Benutzer der Datei „sudoers“ oder der Gruppe „wheel“ hinzu.\n\nVersuchter Befehl: %@";
-"%@\n\nIncorrect sudo password. Please ensure your sudo password is correct.\n\nCommand attempted: %@" = "%@\n\nFalsches sudo-Kennwort. Bitte überprüfen Sie Ihr sudo-Kennwort.\n\nVersuchter Befehl: %@";
+"%@\n\nIncorrect sudo password. Please ensure your sudo password is correct.\n\nCommand attempted: %@" = "%@\n\nFalsches sudo-Passwort. Bitte überprüfen Sie Ihr sudo-Passwort.\n\nVersuchter Befehl: %@";
 "%@\n\nPermission denied. This may indicate:\n• Insufficient privileges\n• File system protection\n• System integrity protection\n• Missing sudo configuration\n\nCommand attempted: %@" = "%@\n\nZugriff verweigert. Mögliche Ursachen:\n• Unzureichende Rechte\n• Schutz des Dateisystems\n• Schutz der Systemintegrität\n• Fehlende sudo-Konfiguration\n\nVersuchter Befehl: %@";
 "Operation not permitted" = "Vorgang nicht erlaubt";
 "%@\n\nThe requested command was not found. This may indicate:\n• Missing system utilities\n• Incorrect PATH configuration\n• Required software not installed\n\nCommand attempted: %@" = "%@\n\nDer angeforderte Befehl wurde nicht gefunden. Mögliche Ursachen:\n• Fehlende Systemprogramme\n• Falsch eingestellter Suchpfad (PATH)\n• Benötigte Software ist nicht installiert\n\nVersuchter Befehl: %@";
@@ -224,7 +224,7 @@
 "Setting up sound..." = "Ton wird eingerichtet...";
 "%@ is missing." = "%@ fehlt.";
 "Could not start %@: %@" = "%@ konnte nicht gestartet werden: %@";
-"%@ failed (%@ %d) during: %@" = "%1$@ ist fehlgeschlagen (%2$@ %3$d) bei: %4$@";
+"%@ failed (%@ %d) during: %@" = "%@ ist fehlgeschlagen (%@ %d) bei: %@";
 "signal" = "Signal";
 "exit status" = "Exit-Status";
 "Could not write %@: %@" = "%@ konnte nicht geschrieben werden: %@";

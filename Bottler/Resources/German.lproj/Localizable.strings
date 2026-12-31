@@ -2,13 +2,13 @@
 "About %@" = "Über %@";
 "Hide %@" = "%@ ausblenden";
 "Hide Others" = "Andere ausblenden";
-"Show All" = "Alle einblenden";
+"Show All" = "Alle anzeigen";
 "Quit %@" = "%@ beenden";
 "File" = "Ablage";
 "Open..." = "Öffnen...";
 "Close" = "Schließen";
 "Edit" = "Bearbeiten";
-"Undo" = "Rückgängig";
+"Undo" = "Widerrufen";
 "Redo" = "Wiederholen";
 "Cut" = "Ausschneiden";
 "Copy" = "Kopieren";
@@ -62,7 +62,7 @@
 "Use Folder" = "Ordner verwenden";
 "Only This File" = "Nur diese Datei";
 "Only this file is used. Name the folder instead of the file to use all of it." = "Nur diese Datei wird verwendet. Geben Sie statt der Datei den Ordner an, um alles zu verwenden.";
-"Use the whole folder? (y)es, (n)o, (c)ancel:" = "Den ganzen Ordner verwenden? (y) Ja, (n) Nein, (c) Abbrechen:";
+"Use the whole folder? (y)es, (n)o, (c)ancel:" = "Den ganzen Ordner verwenden? (j) Ja, (n) Nein, (c) Abbrechen:";
 "Install the software needed for Windows programs?" = "Software für Windows-Programme installieren?";
 "It lets Windows programs run on this computer. All of them share it, so it is downloaded only once (%lld MB)." = "Damit laufen Windows-Programme auf diesem Computer. Alle verwenden sie gemeinsam, daher wird sie nur einmal geladen (%lld MB).";
 "Install required parts?" = "Benötigte Komponenten installieren?";
@@ -130,9 +130,9 @@
 "Number (1):" = "Nummer (1):";
 "\nNobody answers. Use -program to name it." = "\nNiemand antwortet. Geben Sie das Programm mit -program an.";
 "The program needs parts of Windows that are missing:" = "Dem Programm fehlen diese Windows-Komponenten:";
-"Install it anyway? (y)es, (n)o:" = "Trotzdem installieren? (y) Ja, (n) Nein:";
+"Install it anyway? (y)es, (n)o:" = "Trotzdem installieren? (j) Ja, (n) Nein:";
 "\nNobody answers, so it is not installed." = "\nNiemand antwortet, daher wird es nicht installiert.";
-"Install them? (y)es, (s)kip, (c)ancel:" = "Installieren? (y) Ja, (s) Überspringen, (c) Abbrechen:";
+"Install them? (y)es, (s)kip, (c)ancel:" = "Installieren? (j) Ja, (s) Überspringen, (c) Abbrechen:";
 "\nNobody answers, so they are left out. Use -installMissing to install them." = "\nNiemand antwortet, daher werden sie weggelassen. Mit -installMissing werden sie installiert.";
 "There is no display. -noGui works in the terminal, but Windows installers need a display even then." = "Es gibt keinen Bildschirm. -noGui arbeitet im Terminal, aber Windows-Installationsprogramme benötigen auch dann einen Bildschirm.";
 "There is no display. Windows installers need one, even when they show nothing." = "Es gibt keinen Bildschirm. Windows-Installationsprogramme benötigen einen, auch wenn sie nichts anzeigen.";

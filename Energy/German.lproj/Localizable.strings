@@ -1,0 +1,72 @@
+
+/* ./EnergyController.m:170, ./EnergyController.m:216 */
+"Charge battery up to:" = "Batterie laden bis:";
+
+/* ./EnergyController.m:171, ./EnergyController.m:239 */
+"Processor Performance:" = "Prozessorleistung:";
+
+/* ./EnergyController.m:172, ./EnergyController.m:256 */
+"Brightness:" = "Helligkeit:";
+
+/* ./EnergyController.m:173, ./EnergyController.m:275 */
+"Screen blanks:" = "Monitor ausschalten nach:";
+
+/* ./EnergyController.m:184 */
+"Power" = "Energie";
+
+/* ./EnergyController.m:199 */
+"Battery Charge: 100%" = "Batterieladung: 100%";
+
+/* ./EnergyController.m:249 */
+"Display" = "Monitor";
+
+/* ./EnergyController.m:288 */
+"Power Management" = "Energieverwaltung";
+
+/* ./EnergyController.m:297 */
+"Prevent computer from sleeping when display is off" = "Ruhezustand des Computers verhindern, wenn der Monitor ausgeschaltet ist";
+
+/* ./EnergyController.m:304 */
+"Put hard disks to sleep when possible" = "Festplatten nach Möglichkeit in den Ruhezustand versetzen";
+
+/* ./EnergyController.m:311 */
+"Wake for network access" = "Für Netzwerkzugriff aufwecken";
+
+/* ./EnergyController.m:318 */
+"Start up automatically after a power failure" = "Nach einem Stromausfall automatisch starten";
+
+/* ./EnergyController.m:615 */
+"The battery charge limit could not be changed. You may not have permission." = "Die Ladegrenze der Batterie konnte nicht geändert werden. Möglicherweise fehlt Ihnen die Berechtigung.";
+
+/* ./EnergyController.m:871 */
+"Power Source: Power Adapter" = "Energiequelle: Netzteil";
+
+/* ./EnergyController.m:877 */
+"Power Source: Battery" = "Energiequelle: Batterie";
+
+/* ./EnergyController.m:884 */
+"Battery Charge: %d%%" = "Batterieladung: %d%%";
+
+/* ./CPUGovernorBackend.m:108, ./CPUGovernorBackend.m:114, ./CPUGovernorBackend.m:115 */
+"Highest" = "Höchste";
+
+/* ./CPUGovernorBackend.m:109, ./CPUGovernorBackend.m:116, ./CPUGovernorBackend.m:117 */
+"Reduced" = "Reduziert";
+
+/* ./CPUGovernorBackend.m:110, ./CPUGovernorBackend.m:118 */
+"Automatic" = "Automatisch";
+
+/* ./CPUGovernorBackend.m:111 */
+"Automatic (On Demand)" = "Automatisch (bei Bedarf)";
+
+/* ./CPUGovernorBackend.m:112 */
+"Automatic (Gradual)" = "Automatisch (schrittweise)";
+
+/* ./CPUGovernorBackend.m:113 */
+"Manual" = "Manuell";
+
+/* ./EnergyController.m, -applyAllSettings */
+"The setting could not be changed. You may not have permission." = "Die Einstellung konnte nicht geändert werden. Möglicherweise fehlt Ihnen die Berechtigung.";
+
+/* ./EnergyPane.m:26 */
+"xset not found - power management requires X11" = "xset nicht gefunden - die Energieverwaltung benötigt X11";

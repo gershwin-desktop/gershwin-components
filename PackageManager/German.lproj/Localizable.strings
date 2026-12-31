@@ -1,0 +1,189 @@
+/* GWAppImageDownloader.m:262 */
+"Saving AppImage..." = "AppImage wird gesichert...";
+
+/* GWAppImageDownloader.m:266 */
+"Installation complete" = "Installation abgeschlossen";
+
+/* GWAppImageDownloader.m:292 */
+"Resolving AppImage from GitHub Releases..." = "AppImage wird aus den GitHub-Releases ermittelt...";
+
+/* GWAppImageDownloader.m:333 */
+"Resolving AppImage from the download directory..." = "AppImage wird aus dem Download-Ordner ermittelt...";
+
+/* GWAppImageDownloader.m:361, GWAppImageDownloader.m:365 */
+"Downloading AppImage..." = "AppImage wird heruntergeladen...";
+
+/* GWAppImageDownloader.m:414 */
+"Could not download %@" = "%@ konnte nicht heruntergeladen werden";
+
+/* GWAppImageDownloader.m:427 */
+"Download failed for %@" = "Der Download von %@ ist fehlgeschlagen";
+
+/* GWAppImageDownloader.m:536 */
+"No release of %@ has an AppImage for the channel \"%@\"" = "Keine Version von %@ hat ein AppImage für den Kanal „%@“";
+
+/* GWAppImageDownloader.m:539, GWAppImageDownloader.m:631 */
+"No release of %@ has an AppImage" = "Keine Version von %@ hat ein AppImage";
+
+/* GWAppImageDownloader.m:577 */
+"Could not reach GitHub for %@" = "GitHub war für %@ nicht erreichbar";
+
+/* GWAppImageDownloader.m:594 */
+"GitHub release assets could not be read for %@" = "Die Dateien der GitHub-Releases für %@ konnten nicht gelesen werden";
+
+/* GWAppImageDownloader.m:644 */
+"No release assets found for %@" = "Für %@ wurden keine Dateien in den Releases gefunden";
+
+/* GWAppImageDownloader.m:672 */
+"The newest release of %@ has several AppImages and none of them is clearly the right one for this machine: %@" = "Die neueste Version von %@ hat mehrere AppImages, und keines davon ist für diesen Rechner eindeutig das richtige: %@";
+
+/* GWAppImageDownloader.m:677 */
+"No release of %@ has an AppImage for this machine" = "Keine Version von %@ hat ein AppImage für diesen Rechner";
+
+/* GWAppImageDownloader.m:1075 */
+"%@ is not a download directory, so no AppImage can be chosen from it" = "%@ ist kein Download-Ordner, daher kann daraus kein AppImage ausgewählt werden";
+
+/* GWAppImageDownloader.m:1080 */
+"The download directory %@ is empty" = "Der Download-Ordner %@ ist leer";
+
+/* GWAppImageDownloader.m:1086 */
+"Could not reach the download directory %@" = "Der Download-Ordner %@ war nicht erreichbar";
+
+/* GWAppImageDownloader.m:1101 */
+"it is empty" = "er ist leer";
+
+/* GWAppImageDownloader.m:1108 */
+"%@ and %lu more" = "%@ und %lu weitere";
+
+/* GWAppImageDownloader.m:1222 */
+"None of the %lu version directories under %@ could be read" = "Keines der %lu Versionsverzeichnisse unter %@ konnte gelesen werden";
+
+/* GWAppImageDownloader.m:1227 */
+"No version of the application at %@ has an AppImage for this machine" = "Keine Version des Programms unter %@ hat ein AppImage für diesen Rechner";
+
+/* GWAppImageDownloader.m:1243 */
+"%@ has no AppImage for this machine (%@); it holds %@" = "%@ hat kein AppImage für diesen Rechner (%@); enthalten sind %@";
+
+/* GWAppImageDownloader.m:1255 */
+"%@ holds several AppImages and none of them is clearly the right one: %@" = "%@ enthält mehrere AppImages, und keines davon ist eindeutig das richtige: %@";
+
+/* GWAppImageDownloader.m:1259, GWAppImageDownloader.m:1269 */
+"%@ has no AppImage" = "%@ hat kein AppImage";
+
+/* GWArchBackend.m:60, GWArchBackend.m:177, GWDebBackend.m:135, GWDebBackend.m:261, GWFreeBSDBackend.m:61, GWFreeBSDBackend.m:201, GWOpenBSDBackend.m:63, GWOpenBSDBackend.m:180 */
+"Preparing..." = "Vorbereitung...";
+
+/* GWArchBackend.m:96, GWDebBackend.m:174, GWFreeBSDBackend.m:97, GWOpenBSDBackend.m:97 */
+"Installing packages..." = "Pakete werden installiert...";
+
+/* GWArchBackend.m:119, GWArchBackend.m:140, GWDebBackend.m:198, GWDebBackend.m:223, GWFreeBSDBackend.m:120, GWFreeBSDBackend.m:141, GWOpenBSDBackend.m:120, GWOpenBSDBackend.m:143 */
+"Waiting for other installations to finish…" = "Warten auf das Ende anderer Installationen…";
+
+/* GWArchBackend.m:165, GWArchBackend.m:200, GWDebBackend.m:249, GWDebBackend.m:284, GWFreeBSDBackend.m:189, GWFreeBSDBackend.m:224, GWOpenBSDBackend.m:168, GWOpenBSDBackend.m:201 */
+"Completed" = "Abgeschlossen";
+
+/* GWArchBackend.m:178, GWDebBackend.m:262, GWFreeBSDBackend.m:202, GWOpenBSDBackend.m:181 */
+"Removing packages..." = "Pakete werden entfernt...";
+
+/* GWArchBackend.m:223, GWDebBackend.m:307, GWFreeBSDBackend.m:247, GWOpenBSDBackend.m:224 */
+"Failed to list files for package '%@'" = "Die Dateien des Pakets „%@“ konnten nicht aufgelistet werden";
+
+/* GWArchBackend.m:271, GWDebBackend.m:350, GWFreeBSDBackend.m:290, GWOpenBSDBackend.m:275 */
+"No package owns the file '%@'" = "Kein Paket gehört zur Datei „%@“";
+
+/* GWDebBackend.m:119 */
+"Finishing an interrupted installation..." = "Unterbrochene Installation wird abgeschlossen...";
+
+/* GWFreeBSDBackend.m:337 */
+"Updating package catalog..." = "Paketliste wird aktualisiert...";
+
+/* GWHeaderDatabase.m:68 */
+"The header database is missing at %@" = "Die Header-Datenbank fehlt unter %@";
+
+/* GWHeaderDatabase.m:84 */
+"Could not open the header database at %@" = "Die Header-Datenbank unter %@ konnte nicht geöffnet werden";
+
+/* GWHeaderDatabase.m:150 */
+"Failed to prepare header lookup" = "Die Suche nach Headern konnte nicht vorbereitet werden";
+
+/* GWHeaderDatabase.m:345 */
+"Failed to prepare basename lookup" = "Die Suche nach Dateinamen konnte nicht vorbereitet werden";
+
+/* GWPackageInstallSpec.m:58 */
+"Could not read plist at %@" = "Die plist-Datei unter %@ konnte nicht gelesen werden";
+
+/* GWPackageManager.m:303 */
+"Post command failed with exit code %d" = "Der Nachbefehl ist mit dem Exitcode %d fehlgeschlagen";
+
+/* GWPackageManager.m:318 */
+"Failed to run post command: %@" = "Der Nachbefehl konnte nicht ausgeführt werden: %@";
+
+/* GWPackageManager.m:446 */
+"This application" = "Dieses Programm";
+
+/* GWPackageManager.m:450, GWPackageManager.m:483 */
+"%@ could not be downloaded due to an unexpected error." = "%@ konnte wegen eines unerwarteten Fehlers nicht heruntergeladen werden.";
+
+/* GWPackageManager.m:454 */
+"%@ could not be downloaded. Please try again later." = "%@ konnte nicht heruntergeladen werden. Bitte versuchen Sie es später noch einmal.";
+
+/* GWPackageManager.m:460 */
+"%@ requires administrator access to be installed.\nPlease contact your system administrator." = "Zum Installieren von %@ ist Administratorzugriff erforderlich.\nBitte wenden Sie sich an Ihren Systemadministrator.";
+
+/* GWPackageManager.m:465 */
+"%@ was not found in the software repository.\nIt may have been removed or renamed." = "%@ wurde im Softwarearchiv nicht gefunden.\nEs wurde möglicherweise entfernt oder umbenannt.";
+
+/* GWPackageManager.m:470 */
+"%@ could not be installed because this system is not supported." = "%@ kann auf diesem System nicht installiert werden, da es nicht unterstützt wird.";
+
+/* GWPackageManager.m:474 */
+"%@ could not be downloaded.\nPlease check your internet connection and try again." = "%@ konnte nicht heruntergeladen werden.\nBitte prüfen Sie Ihre Internetverbindung und versuchen Sie es erneut.";
+
+/* GWPackageManager.m:479 */
+"The setup information for %@ could not be read." = "Die Einrichtungsinformationen für %@ konnten nicht gelesen werden.";
+
+/* ODLogWindowController.m:17 */
+"Installer Log" = "Installationsprotokoll";
+
+/* ODProgressWindow.m:39, OnDemand.bundle/OnDemand.m:254 */
+"Installing..." = "Installation läuft...";
+
+/* ODProgressWindow.m:48, OnDemand.bundle/OnDemand.m:255 */
+"Installing required packages..." = "Erforderliche Pakete werden installiert...";
+
+/* ODProgressWindow.m:82 */
+"Cancel" = "Abbrechen";
+
+/* OnDemand.bundle/OnDemand.m:178 */
+"Software Still Missing" = "Software fehlt weiterhin";
+
+/* OnDemand.bundle/OnDemand.m:180 */
+"The installation finished, but the system still does not list:\n\n• %@" = "Die Installation ist abgeschlossen, doch das System führt weiterhin nicht auf:\n\n• %@";
+
+/* OnDemand.bundle/OnDemand.m:228 */
+"%@ needs additional software to run." = "%@ benötigt zusätzliche Software zum Ausführen.";
+
+/* OnDemand.bundle/OnDemand.m:230 */
+"The following packages are missing and need to be installed:\n\n• %@\n\nWould you like to install them now?" = "Die folgenden Pakete fehlen und müssen installiert werden:\n\n• %@\n\nMöchten Sie sie jetzt installieren?";
+
+/* OnDemand.bundle/OnDemand.m:233 */
+"Install" = "Installieren";
+
+/* OnDemand.bundle/OnDemand.m:234 */
+"Skip" = "Überspringen";
+
+/* OnDemand.bundle/OnDemand.m:308 */
+"Installation Failed" = "Installation fehlgeschlagen";
+
+
+/* GWBundle */
+"No package provides %@." = "Kein Paket stellt %@ bereit.";
+
+/* GWBundle */
+"Reading the package list…" = "Paketliste wird gelesen…";
+
+/* GWBundle */
+"Downloading %d packages…" = "%d Pakete werden heruntergeladen…";
+
+/* GWBundle */
+"Unpacking…" = "Wird entpackt…";

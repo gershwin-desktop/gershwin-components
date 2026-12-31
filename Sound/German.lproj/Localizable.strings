@@ -1,0 +1,134 @@
+/* ./SoundPane.m:33 */
+"No audio system found - requires ALSA or OSS" = "Kein Audiosystem gefunden - ALSA oder OSS erforderlich";
+
+/* ./SoundController.m:163 */
+"Output" = "Ausgabe";
+
+/* ./SoundController.m:170 */
+"Input" = "Eingabe";
+
+/* ./SoundController.m:177 */
+"Sound Effects" = "Soundeffekte";
+
+/* ./SoundController.m:220 */
+"Select an alert sound:" = "Wählen Sie einen Alarmton:";
+
+/* ./SoundController.m:273 */
+"Alert volume:" = "Alarmlautstärke:";
+
+/* ./SoundController.m:307, ./SoundController.m:532 */
+"Output volume:" = "Ausgabelautstärke:";
+
+/* ./SoundController.m:334, ./SoundController.m:558, ./SoundController.m:973 */
+"Mute" = "Stummschalten";
+
+/* ./SoundController.m:349 */
+"Play user interface sound effects" = "Soundeffekte für die Benutzeroberfläche abspielen";
+
+/* ./SoundController.m:361 */
+"Play feedback when volume is changed" = "Rückmeldung beim Ändern der Lautstärke abspielen";
+
+/* ./SoundController.m:381 */
+"Select a device for sound output:" = "Wählen Sie ein Gerät für die Tonausgabe:";
+
+/* ./SoundController.m:417, ./SoundController.m:895 */
+"Name" = "Name";
+
+/* ./SoundController.m:425, ./SoundController.m:903 */
+"Type" = "Typ";
+
+/* ./SoundController.m:436 */
+"No output devices found.\nPlease check your audio hardware." = "Keine Ausgabegeräte gefunden.\nBitte prüfen Sie Ihre Audiohardware.";
+
+/* ./SoundController.m:464, ./SoundController.m:932 */
+"Settings for the selected device:" = "Einstellungen für das ausgewählte Gerät:";
+
+/* ./SoundController.m:479 */
+"Balance:" = "Balance:";
+
+/* ./SoundController.m:617 */
+"Use JACK" = "JACK verwenden";
+
+/* ./SoundController.m:619 */
+"JACK is a professional audio server for music production. It lets applications exchange sound with very little delay, at the price of more work for the computer." = "JACK ist ein professioneller Audioserver für die Musikproduktion. Er ermöglicht Programmen, Ton mit sehr geringer Verzögerung auszutauschen, dafür erfordert er mehr Rechenleistung vom Computer.";
+
+/* ./SoundController.m:630 */
+"Buffer size:" = "Puffergröße:";
+
+/* ./SoundController.m:636 */
+"Sample rate:" = "Abtastrate:";
+
+/* ./SoundController.m:741 */
+"The buffer size of the JACK server that is already running is changed live." = "Die Puffergröße des bereits laufenden JACK-Servers wird sofort geändert.";
+
+/* ./SoundController.m:818 */
+"The JACK setting could not be saved" = "Die JACK-Einstellung konnte nicht gesichert werden";
+
+/* ./SoundController.m:859 */
+"Select a device for sound input:" = "Wählen Sie ein Gerät für die Toneingabe:";
+
+/* ./SoundController.m:914 */
+"No input devices found.\nPlease check your audio hardware." = "Keine Eingabegeräte gefunden.\nBitte prüfen Sie Ihre Audiohardware.";
+
+/* ./SoundController.m:947 */
+"Input volume:" = "Eingangslautstärke:";
+
+/* ./SoundController.m:984 */
+"Input level:" = "Eingangspegel:";
+
+/* ./SoundController.m:1013 */
+"Sound is not available.\n\nNo sound hardware was found, or its driver is not loaded." = "Ton ist nicht verfügbar.\n\nEs wurde keine Audiohardware gefunden oder ihr Treiber ist nicht geladen.";
+
+/* ./SoundController.m:1501, ./SoundController.m:1516 */
+"Device Error" = "Gerätefehler";
+
+/* ./SoundController.m:1502 */
+"Could not select the output device. Please check your audio hardware and configuration." = "Das Ausgabegerät konnte nicht ausgewählt werden. Bitte prüfen Sie Ihre Audiohardware und die Konfiguration.";
+
+/* ./SoundController.m:1517 */
+"Could not select the input device. Please check your audio input hardware and configuration." = "Das Eingabegerät konnte nicht ausgewählt werden. Bitte prüfen Sie Ihre Audioeingabe-Hardware und die Konfiguration.";
+
+/* ./SoundController.m:1553, ./SoundController.m:1653 */
+"Sound Error" = "Tonfehler";
+
+/* ./SoundController.m:1554 */
+"Could not play the selected alert sound. Please check your audio hardware and settings." = "Der ausgewählte Alarmton konnte nicht abgespielt werden. Bitte prüfen Sie Ihre Audiohardware und die Einstellungen.";
+
+/* ./SoundController.m:1593, ./SoundController.m:1781, ./SoundController.m:1883 */
+"Volume Error" = "Lautstärkefehler";
+
+/* ./SoundController.m:1594 */
+"Could not change the alert volume. Please try again." = "Die Alarmlautstärke konnte nicht geändert werden. Bitte versuchen Sie es erneut.";
+
+/* ./SoundController.m:1612, ./SoundController.m:1630 */
+"Settings Error" = "Einstellungsfehler";
+
+/* ./SoundController.m:1613 */
+"Could not change the user interface sound effects setting." = "Die Einstellung für Soundeffekte der Benutzeroberfläche konnte nicht geändert werden.";
+
+/* ./SoundController.m:1631 */
+"Could not change the volume feedback setting." = "Die Einstellung für die Lautstärkerückmeldung konnte nicht geändert werden.";
+
+/* ./SoundController.m:1654 */
+"Could not play the alert sound. Please check your audio hardware and settings." = "Der Alarmton konnte nicht abgespielt werden. Bitte prüfen Sie Ihre Audiohardware und die Einstellungen.";
+
+/* ./SoundController.m:1782 */
+"Could not change the output volume. Please check your audio hardware and configuration." = "Die Ausgabelautstärke konnte nicht geändert werden. Bitte prüfen Sie Ihre Audiohardware und die Konfiguration.";
+
+/* ./SoundController.m:1820, ./SoundController.m:1904 */
+"Mute Error" = "Stummschaltfehler";
+
+/* ./SoundController.m:1821 */
+"Could not change the mute setting. Please check your audio hardware and configuration." = "Die Stummschaltung konnte nicht geändert werden. Bitte prüfen Sie Ihre Audiohardware und die Konfiguration.";
+
+/* ./SoundController.m:1840 */
+"Balance Error" = "Balancefehler";
+
+/* ./SoundController.m:1841 */
+"Could not change the audio balance. This feature may not be supported by your current audio device." = "Die Audiobalance konnte nicht geändert werden. Diese Funktion wird von Ihrem aktuellen Audiogerät möglicherweise nicht unterstützt.";
+
+/* ./SoundController.m:1884 */
+"Could not change the input volume. Please check your audio input device and configuration." = "Die Eingangslautstärke konnte nicht geändert werden. Bitte prüfen Sie Ihr Audioeingabegerät und die Konfiguration.";
+
+/* ./SoundController.m:1905 */
+"Could not change the input mute setting. Please check your audio input device and configuration." = "Die Stummschaltung des Eingangs konnte nicht geändert werden. Bitte prüfen Sie Ihr Audioeingabegerät und die Konfiguration.";

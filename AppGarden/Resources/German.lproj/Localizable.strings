@@ -108,7 +108,7 @@
 "Show" = "Zeigen";
 "Failed" = "Fehler";
 "Open Page" = "Seite öffnen";
-"Unavailable" = "Keine Datei";
+"Unavailable" = "Nicht verfügbar";
 "Downloading. Click to cancel." = "Wird geladen. Zum Abbrechen klicken.";
 
 /* Alert titles and the failed-state tooltip fallback: a download that did
@@ -205,7 +205,7 @@
 "About AppGarden" = "Über AppGarden";
 "Hide AppGarden" = "AppGarden ausblenden";
 "Hide Others" = "Andere ausblenden";
-"Show All" = "Alle einblenden";
+"Show All" = "Alle anzeigen";
 "Quit AppGarden" = "AppGarden beenden";
 "File" = "Ablage";
 "Close Window" = "Fenster schließen";

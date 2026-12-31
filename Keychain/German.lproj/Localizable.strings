@@ -1,0 +1,302 @@
+/* ./UI/KCItemEditor.m:43 */
+"New Password Item" = "Neues Passwortobjekt";
+
+/* ./UI/KCItemEditor.m:50, ./UI/KCPasswordPanel.m:61, ./UI/KCItemInspector.m:76 */
+"Name:" = "Name:";
+
+/* ./UI/KCItemEditor.m:50, ./UI/KCItemInspector.m:76 */
+"Service:" = "Dienst:";
+
+/* ./UI/KCItemEditor.m:51, ./UI/KCItemInspector.m:76 */
+"Account:" = "Konto:";
+
+/* ./UI/KCItemEditor.m:51, ./UI/KCPasswordPanel.m:64, ./UI/KCItemInspector.m:78 */
+"Password:" = "Passwort:";
+
+/* ./UI/KCItemEditor.m:62 */
+"Add" = "Hinzufügen";
+
+/* ./UI/KCItemEditor.m:63, ./UI/KCPasswordPanel.m:49, ./UI/KCKeychainWindowController.m:585, ./UI/KCKeychainWindowController.m:629 */
+"Cancel" = "Abbrechen";
+
+/* ./UI/KCItemEditor.m:100 */
+"The keychain was locked meanwhile." = "Der Schlüsselbund wurde inzwischen gesperrt.";
+
+/* ./UI/KCItemEditor.m:105 */
+"Enter at least a service and a password." = "Geben Sie mindestens einen Dienst und ein Passwort ein.";
+
+/* ./UI/KCPasswordPanel.m:48 */
+"Create" = "Erstellen";
+
+/* ./UI/KCPasswordPanel.m:68 */
+"Verify:" = "Bestätigen:";
+
+/* ./UI/KCPasswordPanel.m:165 */
+"Enter a name." = "Geben Sie einen Namen ein.";
+
+/* ./UI/KCPasswordPanel.m:171 */
+"Enter a password." = "Geben Sie ein Passwort ein.";
+
+/* ./UI/KCPasswordPanel.m:176 */
+"The passwords do not match." = "Die Passwörter stimmen nicht überein.";
+
+/* ./UI/KCItemInspector.m:65 */
+"Item Info" = "Objektinformationen";
+
+/* ./UI/KCItemInspector.m:77 */
+"Created:" = "Erstellt:";
+
+/* ./UI/KCItemInspector.m:77 */
+"Modified:" = "Geändert:";
+
+/* ./UI/KCItemInspector.m:81 */
+"Show password" = "Passwort anzeigen";
+
+/* ./UI/KCItemInspector.m:87 */
+"Save Changes" = "Änderungen sichern";
+
+/* ./UI/KCItemInspector.m:88 */
+"Copy Password" = "Passwort kopieren";
+
+/* ./UI/KCItemInspector.m:107 */
+"Hidden" = "Verborgen";
+
+/* ./UI/KCItemInspector.m:181 */
+"To show the password of \"%@\", enter the password of the keychain \"%@\"." = "Geben Sie zum Anzeigen des Passworts von „%@“ das Passwort des Schlüsselbunds „%@“ ein.";
+
+/* ./UI/KCAppDelegate.m:44 */
+"About Keychain" = "Über Keychain";
+
+/* ./UI/KCAppDelegate.m:46 */
+"Hide Keychain" = "Keychain ausblenden";
+
+/* ./UI/KCAppDelegate.m:47 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./UI/KCAppDelegate.m:48 */
+"Show All" = "Alle anzeigen";
+
+/* ./UI/KCAppDelegate.m:50 */
+"Quit Keychain" = "Keychain beenden";
+
+/* ./UI/KCAppDelegate.m:52 */
+"File" = "Ablage";
+
+/* ./UI/KCAppDelegate.m:53 */
+"New Password Item..." = "Neues Passwortobjekt...";
+
+/* ./UI/KCAppDelegate.m:54 */
+"New Keychain..." = "Neuer Schlüsselbund...";
+
+/* ./UI/KCAppDelegate.m:56 */
+"Get Info" = "Informationen";
+
+/* ./UI/KCAppDelegate.m:57 */
+"Delete Item" = "Objekt löschen";
+
+/* ./UI/KCAppDelegate.m:58 */
+"Delete Keychain..." = "Schlüsselbund löschen...";
+
+/* ./UI/KCAppDelegate.m:60 */
+"Close Window" = "Fenster schließen";
+
+/* ./UI/KCAppDelegate.m:62 */
+"Edit" = "Bearbeiten";
+
+/* ./UI/KCAppDelegate.m:63 */
+"Cut" = "Ausschneiden";
+
+/* ./UI/KCAppDelegate.m:64 */
+"Copy" = "Kopieren";
+
+/* ./UI/KCAppDelegate.m:65 */
+"Paste" = "Einsetzen";
+
+/* ./UI/KCAppDelegate.m:66 */
+"Select All" = "Alles auswählen";
+
+/* ./UI/KCAppDelegate.m:68 */
+"Copy Password to Clipboard" = "Passwort in die Zwischenablage kopieren";
+
+/* ./UI/KCAppDelegate.m:70 */
+"Find" = "Suchen";
+
+/* ./UI/KCAppDelegate.m:72, ./UI/KCKeychainWindowController.m:148 */
+"Keychains" = "Schlüsselbunde";
+
+/* ./UI/KCAppDelegate.m:73, ./UI/KCKeychainWindowController.m:545, ./UI/KCKeychainWindowController.m:690 */
+"Unlock Keychain" = "Schlüsselbund entsperren";
+
+/* ./UI/KCAppDelegate.m:74 */
+"Lock All Keychains" = "Alle Schlüsselbunde sperren";
+
+/* ./UI/KCAppDelegate.m:76 */
+"Make Keychain Default" = "Schlüsselbund als Standard festlegen";
+
+/* ./UI/KCAppDelegate.m:78 */
+"Window" = "Fenster";
+
+/* ./UI/KCAppDelegate.m:79, ./UI/KCKeychainWindowController.m:116 */
+"Keychain" = "Schlüsselbund";
+
+/* ./UI/KCAppDelegate.m:81 */
+"Minimize" = "Minimieren";
+
+/* ./UI/KCAppDelegate.m:82 */
+"Zoom" = "Zoomen";
+
+/* ./UI/KCAppDelegate.m:93 */
+"Quit" = "Beenden";
+
+/* ./UI/KCAppDelegate.m:108 */
+"The keychains could not be read" = "Die Schlüsselbunde konnten nicht gelesen werden";
+
+/* ./UI/KCAppDelegate.m:114 */
+"No session bus" = "Kein Sitzungsbus";
+
+/* ./UI/KCAppDelegate.m:118 */
+"Keychain cannot provide the Secret Service" = "Keychain kann den Secret Service nicht bereitstellen";
+
+/* ./UI/KCKeychainWindowController.m:128, ./UI/KCKeychainWindowController.m:343 */
+"Unlock" = "Entsperren";
+
+/* ./UI/KCKeychainWindowController.m:137 */
+"Search" = "Suchen";
+
+/* ./UI/KCKeychainWindowController.m:160 */
+"Name" = "Name";
+
+/* ./UI/KCKeychainWindowController.m:161 */
+"Service" = "Dienst";
+
+/* ./UI/KCKeychainWindowController.m:162 */
+"Account" = "Konto";
+
+/* ./UI/KCKeychainWindowController.m:163 */
+"Created" = "Erstellt";
+
+/* ./UI/KCKeychainWindowController.m:164 */
+"Modified" = "Geändert";
+
+/* ./UI/KCKeychainWindowController.m:343 */
+"Lock" = "Sperren";
+
+/* ./UI/KCKeychainWindowController.m:351 */
+"No keychains yet. Choose File > New Keychain, or let an application create one." = "Noch keine Schlüsselbunde. Wählen Sie Ablage > Neuer Schlüsselbund, oder lassen Sie ein Programm einen anlegen.";
+
+/* ./UI/KCKeychainWindowController.m:352 */
+"No Keychains" = "Keine Schlüsselbunde";
+
+/* ./UI/KCKeychainWindowController.m:360 */
+"\"%@\" is locked and has no items. Click Unlock to add some." = "„%@“ ist gesperrt und hat keine Objekte. Klicken Sie auf „Entsperren“, um welche hinzuzufügen.";
+
+/* ./UI/KCKeychainWindowController.m:365 */
+"\"%@\" is locked (%lu item). Click Unlock to see it." = "„%@“ ist gesperrt (%lu Objekt). Klicken Sie auf „Entsperren“, um es zu sehen.";
+
+/* ./UI/KCKeychainWindowController.m:366 */
+"\"%@\" is locked (%lu items). Click Unlock to see them." = "„%@“ ist gesperrt (%lu Objekte). Klicken Sie auf „Entsperren“, um sie zu sehen.";
+
+/* ./UI/KCKeychainWindowController.m:369 */
+"Keychain Locked" = "Schlüsselbund gesperrt";
+
+/* ./UI/KCKeychainWindowController.m:376 */
+"No items" = "Keine Objekte";
+
+/* ./UI/KCKeychainWindowController.m:380 */
+"%lu of %lu item" = "%lu von %lu Objekt";
+
+/* ./UI/KCKeychainWindowController.m:380 */
+"%lu of %lu items" = "%lu von %lu Objekten";
+
+/* ./UI/KCKeychainWindowController.m:386 */
+"No Matching Items" = "Keine passenden Objekte";
+
+/* ./UI/KCKeychainWindowController.m:388 */
+"No Items" = "Keine Objekte";
+
+/* ./UI/KCKeychainWindowController.m:419 */
+"The keychain could not be saved" = "Der Schlüsselbund konnte nicht gesichert werden";
+
+/* ./UI/KCKeychainWindowController.m:442 */
+"%@ (locked)" = "%@ (gesperrt)";
+
+/* ./UI/KCKeychainWindowController.m:516 */
+"Confirm Access" = "Zugriff bestätigen";
+
+/* ./UI/KCKeychainWindowController.m:522 */
+"The password is not correct." = "Das Passwort ist nicht korrekt.";
+
+/* ./UI/KCKeychainWindowController.m:547 */
+"Enter the password of the keychain \"%@\"." = "Geben Sie das Passwort des Schlüsselbunds „%@“ ein.";
+
+/* ./UI/KCKeychainWindowController.m:582 */
+"Delete this item?" = "Dieses Objekt löschen?";
+
+/* ./UI/KCKeychainWindowController.m:583 */
+"\"%@\" will be removed from the keychain \"%@\". Applications that stored it will ask for the password again." = "„%@“ wird aus dem Schlüsselbund „%@“ entfernt. Programme, die es gespeichert haben, fragen dann erneut nach dem Passwort.";
+
+/* ./UI/KCKeychainWindowController.m:585, ./UI/KCKeychainWindowController.m:629 */
+"Delete" = "Löschen";
+
+/* ./UI/KCKeychainWindowController.m:595 */
+"New Keychain" = "Neuer Schlüsselbund";
+
+/* ./UI/KCKeychainWindowController.m:596 */
+"Enter a name for the new keychain and choose its password." = "Geben Sie einen Namen für den neuen Schlüsselbund ein und wählen Sie dessen Passwort.";
+
+/* ./UI/KCKeychainWindowController.m:626 */
+"Delete this keychain?" = "Diesen Schlüsselbund löschen?";
+
+/* ./UI/KCKeychainWindowController.m:627 */
+"The keychain \"%@\" and all %lu items in it will be deleted. This cannot be undone." = "Der Schlüsselbund „%@“ und alle %lu Objekte darin werden gelöscht. Dies kann nicht rückgängig gemacht werden.";
+
+/* ./UI/KCKeychainWindowController.m:635 */
+"The keychain could not be deleted" = "Der Schlüsselbund konnte nicht gelöscht werden";
+
+/* ./UI/KCKeychainWindowController.m:645 */
+"The default keychain could not be changed" = "Der Standardschlüsselbund konnte nicht geändert werden";
+
+/* ./UI/KCKeychainWindowController.m:666 */
+"To copy the password of \"%@\" to the clipboard, enter the password of the keychain \"%@\"." = "Geben Sie zum Kopieren des Passworts von „%@“ in die Zwischenablage das Passwort des Schlüsselbunds „%@“ ein.";
+
+/* ./UI/KCKeychainWindowController.m:690 */
+"Lock Keychain" = "Schlüsselbund sperren";
+
+/* ./DBus/KCSecretService.m:422 */
+"An application wants to use the keyring \"%@\". Enter the keyring password to unlock it." = "Ein Programm möchte den Schlüsselring „%@“ verwenden. Geben Sie das Passwort des Schlüsselrings ein, um ihn zu entsperren.";
+
+/* ./DBus/KCSecretService.m:425 */
+"Unlock Keyring" = "Schlüsselring entsperren";
+
+/* ./DBus/KCSecretService.m:696 */
+"An application wants to create a new keyring called \"%@\". Choose a password for it." = "Ein Programm möchte einen neuen Schlüsselring namens „%@“ anlegen. Wählen Sie dafür ein Passwort.";
+
+/* ./DBus/KCSecretService.m:699 */
+"New Keyring" = "Neuer Schlüsselring";
+
+/* ./DBus/KCDBusConnection.m:99 */
+"Cannot connect to the session bus" = "Verbindung zum Sitzungsbus nicht möglich";
+
+/* ./DBus/KCDBusConnection.m:120 */
+"The session bus has no socket" = "Der Sitzungsbus hat keinen Socket";
+
+/* ./DBus/KCDBusConnection.m:171 */
+"Another program already provides %@ on this session bus." = "Ein anderes Programm stellt %@ bereits auf diesem Sitzungsbus bereit.";
+
+/* ./Model/KCCollection.m:91 */
+"Keyring \"%@\" is not readable." = "Der Schlüsselring „%@“ ist nicht lesbar.";
+
+/* ./Model/KCCollection.m:102 */
+"Keyring \"%@\" has a format this version cannot read." = "Der Schlüsselring „%@“ hat ein Format, das diese Version nicht lesen kann.";
+
+/* ./Model/KCCollection.m:117 */
+"Keyring \"%@\" is incomplete." = "Der Schlüsselring „%@“ ist unvollständig.";
+
+/* ./Model/KCCollection.m:188 */
+"The password is not correct, or the keyring file was modified." = "Das Passwort ist nicht korrekt, oder die Schlüsselringdatei wurde verändert.";
+
+/* ./Model/KCCollection.m:203 */
+"The keyring decrypted but its contents are damaged." = "Der Schlüsselring wurde entschlüsselt, aber sein Inhalt ist beschädigt.";
+
+/* ./Model/KCKeyring.m:159 */
+"%@ is not readable." = "%@ ist nicht lesbar.";

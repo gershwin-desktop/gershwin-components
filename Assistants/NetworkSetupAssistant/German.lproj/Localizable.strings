@@ -29,10 +29,10 @@
 "Subnet Mask:" = "Teilnetzmaske:";
 "Router:" = "Router:";
 "DNS Server:" = "DNS-Server:";
-"Authentication" = "Identifizierung";
-"Only needed when the network asks for a name and password." = "Nur erforderlich, wenn das Netzwerk nach einem Namen und Kennwort fragt.";
+"Authentication" = "Authentifizierung";
+"Only needed when the network asks for a name and password." = "Nur erforderlich, wenn das Netzwerk nach einem Namen und Passwort fragt.";
 "User Name:" = "Benutzername:";
-"Password:" = "Kennwort:";
+"Password:" = "Passwort:";
 "Domain:" = "Domain:";
 "Use WPA or WPA2" = "WPA oder WPA2 verwenden";
-"WLAN Password:" = "WLAN-Kennwort:";
+"WLAN Password:" = "WLAN-Passwort:";

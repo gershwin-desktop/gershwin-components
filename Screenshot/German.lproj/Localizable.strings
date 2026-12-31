@@ -5,7 +5,7 @@
 "Preferences..." = "Einstellungen...";
 "Hide Screenshot" = "Screenshot ausblenden";
 "Hide Others" = "Andere ausblenden";
-"Show All" = "Alle einblenden";
+"Show All" = "Alle anzeigen";
 "Quit Screenshot" = "Screenshot beenden";
 
 /* Edit and Window menus */
@@ -85,7 +85,7 @@
 /* Screen recording */
 "Screen Recording" = "Bildschirmaufnahme";
 "Record" = "Aufnehmen";
-"Stop" = "Stopp";
+"Stop" = "Stoppen";
 "Saving..." = "Wird gesichert...";
 "Recording in %d..." = "Aufnahme in %d...";
 "Recording canceled" = "Aufnahme abgebrochen";

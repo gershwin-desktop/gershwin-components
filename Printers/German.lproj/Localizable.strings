@@ -1,0 +1,245 @@
+/* ./CupsAuthentication.m:50 */
+"Enter your password to change printer settings." = "Geben Sie Ihr Passwort ein, um die Druckereinstellungen zu ändern.";
+
+/* ./PrinterListing.m:49 */
+"1 printer" = "1 Drucker";
+
+/* ./PrinterListing.m:51 */
+"%lu printers" = "%lu Drucker";
+
+/* ./PrinterOptionsPanel.m:195 */
+"%@ Options" = "Optionen für %@";
+
+/* ./PrinterOptionsPanel.m:217, ./PrintersController.m:1038, ./PrintersController.m:1395 */
+"Cancel" = "Abbrechen";
+
+/* ./PrinterOptionsPanel.m:234 */
+"General" = "Allgemein";
+
+/* ./PrinterOptionsPanel.m:239 */
+"Options" = "Optionen";
+
+/* ./PrinterOptionsPanel.m:244 */
+"Supplies" = "Verbrauchsmaterial";
+
+/* ./PrinterOptionsPanel.m:313, ./PrintersController.m:1365 */
+"Name:" = "Name:";
+
+/* ./PrinterOptionsPanel.m:314, ./PrintersController.m:1374 */
+"Driver:" = "Treiber:";
+
+/* ./PrinterOptionsPanel.m:315 */
+"Connection:" = "Verbindung:";
+
+/* ./PrinterOptionsPanel.m:325 */
+"Description:" = "Beschreibung:";
+
+/* ./PrinterOptionsPanel.m:333, ./PrintersController.m:1369 */
+"Location:" = "Standort:";
+
+/* ./PrinterOptionsPanel.m:341 */
+"Share this printer on the network" = "Diesen Drucker im Netzwerk freigeben";
+
+/* ./PrinterOptionsPanel.m:347 */
+"Accept print jobs" = "Druckaufträge annehmen";
+
+/* ./PrinterOptionsPanel.m:353 */
+"Pause printing" = "Drucken pausieren";
+
+/* ./PrinterOptionsPanel.m:354, ./PrinterOptionsPanel.m:592, ./PrintersController.m:752, ./PrintersController.m:831 */
+"Stopped" = "Gestoppt";
+
+/* ./PrinterOptionsPanel.m:381 */
+"This printer's driver has no settings to change." = "Der Treiber dieses Druckers hat keine Einstellungen zum Ändern.";
+
+/* ./PrinterOptionsPanel.m:468 */
+"This printer does not report its supply levels." = "Dieser Drucker meldet seine Füllstände nicht.";
+
+/* ./PrinterOptionsPanel.m:495, ./PrintersController.m:753, ./PrintersController.m:843 */
+"Unknown" = "Unbekannt";
+
+/* ./PrinterOptionsPanel.m:504 */
+"Supplies Web Page..." = "Webseite für Verbrauchsmaterial...";
+
+/* ./PrinterOptionsPanel.m:528 */
+"You are not allowed to change printers.\n\n" = "Sie dürfen keine Drucker ändern.\n\n";
+
+/* ./PrinterOptionsPanel.m:533 */
+"The Printer Could Not Be Changed" = "Der Drucker konnte nicht geändert werden";
+
+/* ./PrinterOptionsPanel.m:562 */
+"The settings were not saved." = "Die Einstellungen wurden nicht gesichert.";
+
+/* ./PrinterOptionsPanel.m:575 */
+"The change was not made." = "Die Änderung wurde nicht vorgenommen.";
+
+/* ./PrintersController.m:298 */
+"Printing is not available because the printing service is stopped." = "Drucken ist nicht verfügbar, weil der Druckdienst gestoppt ist.";
+
+/* ./PrintersController.m:301 */
+"Printing is not available because the printing service is not installed." = "Drucken ist nicht verfügbar, weil der Druckdienst nicht installiert ist.";
+
+/* ./PrintersController.m:366 */
+"Ask an administrator to let you manage printers." = "Bitten Sie einen Administrator, Ihnen die Verwaltung von Druckern zu erlauben.";
+
+/* ./PrintersController.m:379 */
+"To manage printers, you must be a member of the '%@' group. Run this command, then log out and back in:\n\n%@" = "Um Drucker zu verwalten, müssen Sie Mitglied der Gruppe „%@“ sein. Führen Sie diesen Befehl aus und melden Sie sich dann ab und wieder an:\n\n%@";
+
+/* ./PrintersController.m:393 */
+"Insufficient Privileges" = "Unzureichende Berechtigungen";
+
+/* ./PrintersController.m:434, ./PrintersController.m:715 */
+"No printers are set up. Click + to add one." = "Es sind keine Drucker eingerichtet. Klicken Sie auf +, um einen hinzuzufügen.";
+
+/* ./PrintersController.m:448 */
+"Make Default" = "Als Standard festlegen";
+
+/* ./PrintersController.m:450 */
+"Options..." = "Optionen...";
+
+/* ./PrintersController.m:469 */
+"Cancel Job" = "Auftrag abbrechen";
+
+/* ./PrintersController.m:471, ./PrintersController.m:911 */
+"Hold Job" = "Auftrag anhalten";
+
+/* ./PrintersController.m:559 */
+"Name" = "Name";
+
+/* ./PrintersController.m:565, ./PrintersController.m:607 */
+"Status" = "Status";
+
+/* ./PrintersController.m:571 */
+"Jobs" = "Aufträge";
+
+/* ./PrintersController.m:577 */
+"Default" = "Standard";
+
+/* ./PrintersController.m:595 */
+"Document" = "Dokument";
+
+/* ./PrintersController.m:601 */
+"User" = "Benutzer";
+
+/* ./PrintersController.m:750 */
+"Idle" = "Inaktiv";
+
+/* ./PrintersController.m:751, ./PrintersController.m:828 */
+"Printing" = "Druckt";
+
+/* ./PrintersController.m:822 */
+"Pending" = "Wartet";
+
+/* ./PrintersController.m:825, ./PrintersController.m:908, ./PrintersController.m:1226 */
+"Held" = "Angehalten";
+
+/* ./PrintersController.m:834 */
+"Canceled" = "Abgebrochen";
+
+/* ./PrintersController.m:837 */
+"Aborted" = "Fehlgeschlagen";
+
+/* ./PrintersController.m:840 */
+"Completed" = "Abgeschlossen";
+
+/* ./PrintersController.m:892 */
+"Location: %@" = "Standort: %@";
+
+/* ./PrintersController.m:909 */
+"Resume" = "Fortsetzen";
+
+/* ./PrintersController.m:965 */
+"Unknown Device" = "Unbekanntes Gerät";
+
+/* ./PrintersController.m:1034 */
+"Remove Printer" = "Drucker entfernen";
+
+/* ./PrintersController.m:1035 */
+"Are you sure you want to remove the printer \"%@\"?" = "Möchten Sie den Drucker „%@“ wirklich entfernen?";
+
+/* ./PrintersController.m:1037 */
+"Remove" = "Entfernen";
+
+/* ./PrintersController.m:1063 */
+"Printer \"%@\" removed" = "Drucker „%@“ entfernt";
+
+/* ./PrintersController.m:1075 */
+"Failed to remove printer. You are not allowed to manage printers." = "Der Drucker konnte nicht entfernt werden. Sie dürfen keine Drucker verwalten.";
+
+/* ./PrintersController.m:1101 */
+"\"%@\" is now the default printer" = "„%@“ ist jetzt der Standarddrucker";
+
+/* ./PrintersController.m:1144 */
+"Printer \"%@\" enabled" = "Drucker „%@“ aktiviert";
+
+/* ./PrintersController.m:1182 */
+"Printer \"%@\" disabled" = "Drucker „%@“ deaktiviert";
+
+/* ./PrintersController.m:1210 */
+"Job %d was canceled." = "Auftrag %d wurde abgebrochen.";
+
+/* ./PrintersController.m:1213 */
+"Failed to cancel job: %s" = "Auftrag konnte nicht abgebrochen werden: %s";
+
+/* ./PrintersController.m:1245 */
+"Job %d %@" = "Auftrag %d %@";
+
+/* ./PrintersController.m:1305 */
+"Add Printer" = "Drucker hinzufügen";
+
+/* ./PrintersController.m:1310 */
+"Select the printer to add, then name it and choose its driver." = "Wählen Sie den hinzuzufügenden Drucker aus, geben Sie ihm dann einen Namen und wählen Sie seinen Treiber.";
+
+/* ./PrintersController.m:1328 */
+"Printer" = "Drucker";
+
+/* ./PrintersController.m:1335 */
+"Type" = "Typ";
+
+/* ./PrintersController.m:1353 */
+"Search Again" = "Erneut suchen";
+
+/* ./PrintersController.m:1371 */
+"Optional" = "Optional";
+
+/* ./PrintersController.m:1376, ./PrintersController.m:1559 */
+"Generic PostScript Printer" = "Generischer PostScript-Drucker";
+
+/* ./PrintersController.m:1377, ./PrintersController.m:1561 */
+"Generic PCL Laser Printer" = "Generischer PCL-Laserdrucker";
+
+/* ./PrintersController.m:1378, ./PrintersController.m:1563 */
+"Raw Queue (No Driver)" = "Rohe Warteschlange (kein Treiber)";
+
+/* ./PrintersController.m:1379, ./PrintersController.m:1565 */
+"IPP Everywhere" = "IPP Everywhere";
+
+/* ./PrintersController.m:1386 */
+"Add" = "Hinzufügen";
+
+/* ./PrintersController.m:1483 */
+"Looking for printers..." = "Drucker werden gesucht...";
+
+/* ./PrintersController.m:1514 */
+"No printers were found. Check that the printer is turned on." = "Es wurden keine Drucker gefunden. Prüfen Sie, ob der Drucker eingeschaltet ist.";
+
+/* ./PrintersController.m:1526 */
+"Printer Name Required" = "Druckername erforderlich";
+
+/* ./PrintersController.m:1527 */
+"Please enter a name for the printer." = "Geben Sie einen Namen für den Drucker ein.";
+
+/* ./PrintersController.m:1545 */
+"Printer Not Selected" = "Kein Drucker ausgewählt";
+
+/* ./PrintersController.m:1546 */
+"Please select a printer from the discovered devices list." = "Wählen Sie einen Drucker aus der Liste der gefundenen Geräte aus.";
+
+/* ./PrintersController.m:1616 */
+"The printer \"%@\" was added." = "Der Drucker „%@“ wurde hinzugefügt.";
+
+/* ./PrintersController.m:1620 */
+"Failed to Add Printer" = "Drucker konnte nicht hinzugefügt werden";
+
+/* ./PrintersController.m:1621 */
+"Could not add the printer.\n\n" = "Der Drucker konnte nicht hinzugefügt werden.\n\n";

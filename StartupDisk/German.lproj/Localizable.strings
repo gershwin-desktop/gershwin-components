@@ -1,0 +1,122 @@
+/* ./StartupDiskController.m:32 */
+"No executable sudo was found in %@. Install sudo to change the startup disk." = "In %@ wurde kein ausführbares sudo gefunden. Installieren Sie sudo, um den Startdatenträger zu ändern.";
+
+/* ./StartupDiskController.m:291 */
+"Drag the startup disks into the order the computer tries them in." = "Ziehen Sie die Startdatenträger in die Reihenfolge, in der der Computer sie ausprobiert.";
+
+/* ./StartupDiskController.m:302 */
+"The computer starts up from the first one." = "Der Computer startet vom ersten Datenträger.";
+
+/* ./StartupDiskController.m:332 */
+"Startup Disks" = "Startdatenträger";
+
+/* ./StartupDiskController.m:350 */
+"Restart..." = "Neu starten...";
+
+/* ./StartupDiskController.m:358 */
+"Show Disks..." = "Datenträger zeigen...";
+
+/* ./StartupDiskController.m:523, ./StartupDiskController.m:781 */
+"Failed to start helper process" = "Der Hilfsprozess konnte nicht gestartet werden";
+
+/* ./StartupDiskController.m:586 */
+"The efibootmgr tool is not installed, so the startup disks cannot be listed." = "Das Werkzeug efibootmgr ist nicht installiert, daher können die Startdatenträger nicht aufgelistet werden.";
+
+/* ./StartupDiskController.m:588 */
+"This computer did not start up with EFI, so its startup disk cannot be chosen here." = "Dieser Computer wurde nicht mit EFI gestartet, daher kann sein Startdatenträger hier nicht gewählt werden.";
+
+/* ./StartupDiskController.m:593 */
+"Your administrator password is needed to read the startup disks." = "Zum Lesen der Startdatenträger wird Ihr Administratorpasswort benötigt.";
+
+/* ./StartupDiskController.m:595 */
+"The startup disks could not be read: %@" = "Die Startdatenträger konnten nicht gelesen werden: %@";
+
+/* ./StartupDiskController.m:597 */
+"The startup disks could not be read." = "Die Startdatenträger konnten nicht gelesen werden.";
+
+/* ./StartupDiskController.m:712, ./StartupDiskController.m:1467 */
+"The computer starts up from %@." = "Der Computer startet von %@.";
+
+/* ./StartupDiskController.m:716 */
+"No startup disks were found." = "Es wurden keine Startdatenträger gefunden.";
+
+/* ./StartupDiskController.m:730 */
+"No Boot Entries" = "Keine Starteinträge";
+
+/* ./StartupDiskController.m:731 */
+"There are no boot entries to configure." = "Es sind keine Starteinträge zum Konfigurieren vorhanden.";
+
+/* ./StartupDiskController.m:750 */
+"Invalid Boot Entries" = "Ungültige Starteinträge";
+
+/* ./StartupDiskController.m:751 */
+"No valid boot numbers found in the boot entries." = "In den Starteinträgen wurden keine gültigen Startnummern gefunden.";
+
+/* ./StartupDiskController.m:820 */
+"The Startup Order Was Not Changed" = "Die Startreihenfolge wurde nicht geändert";
+
+/* ./StartupDiskController.m:821, ./StartupDiskController.m:931 */
+"efibootmgr reported an error." = "efibootmgr hat einen Fehler gemeldet.";
+
+/* ./StartupDiskController.m:879 */
+"Invalid Boot Entry" = "Ungültiger Starteintrag";
+
+/* ./StartupDiskController.m:880 */
+"The selected entry is not a valid boot option.\n\nPlease select a different boot entry." = "Der ausgewählte Eintrag ist keine gültige Startoption.\n\nBitte wählen Sie einen anderen Starteintrag aus.";
+
+/* ./StartupDiskController.m:889 */
+"Are you sure you want to restart the computer?" = "Möchten Sie den Computer wirklich neu starten?";
+
+/* ./StartupDiskController.m:890 */
+"The computer will start up from %@ this time. Work that is not saved will be lost." = "Der Computer startet diesmal von %@. Nicht gesicherte Arbeit geht verloren.";
+
+/* ./StartupDiskController.m:891 */
+"Restart" = "Neu starten";
+
+/* ./StartupDiskController.m:892 */
+"Cancel" = "Abbrechen";
+
+/* ./StartupDiskController.m:921 */
+"The Computer Did Not Restart" = "Der Computer wurde nicht neu gestartet";
+
+/* ./StartupDiskController.m:922 */
+"It will start up from %@ when you restart it. %@" = "Er startet beim nächsten Neustart von %@. %@";
+
+/* ./StartupDiskController.m:930 */
+"The Startup Disk Was Not Changed" = "Der Startdatenträger wurde nicht geändert";
+
+/* ./StartupDiskController.m:940 */
+"No Boot Entries Available" = "Keine Starteinträge verfügbar";
+
+/* ./StartupDiskController.m:941 */
+"No boot entries are available to restart with.\n\nPlease refresh the boot entries or check your system configuration." = "Es sind keine Starteinträge zum Neustart verfügbar.\n\nBitte aktualisieren Sie die Starteinträge oder prüfen Sie Ihre Systemkonfiguration.";
+
+/* ./StartupDiskController.m:1019 */
+"SUDO_ASKPASS Not Set or Invalid" = "SUDO_ASKPASS nicht gesetzt oder ungültig";
+
+/* ./StartupDiskController.m:1020 */
+"The SUDO_ASKPASS environment variable must be set and point to an existing executable binary.\n\nPlease set SUDO_ASKPASS to a valid askpass helper and try again." = "Die Umgebungsvariable SUDO_ASKPASS muss gesetzt sein und auf ein vorhandenes ausführbares Programm zeigen.\n\nBitte setzen Sie SUDO_ASKPASS auf ein gültiges Askpass-Hilfsprogramm und versuchen Sie es erneut.";
+
+/* ./StartupDiskController.m:1131 */
+"Helper process not running" = "Hilfsprozess läuft nicht";
+
+/* ./StartupDiskController.m:1205 */
+"Command timed out after 30 seconds" = "Der Befehl hat nach 30 Sekunden das Zeitlimit überschritten";
+
+/* ./StartupDiskController.m:1513 */
+"Failed to start helper process for applying boot order" = "Der Hilfsprozess zum Anwenden der Startreihenfolge konnte nicht gestartet werden";
+
+/* ./StartupDiskController.m:1531 */
+"Unknown error occurred while applying boot order" = "Beim Anwenden der Startreihenfolge ist ein unbekannter Fehler aufgetreten";
+
+/* ./StartupDiskController.m:1541 */
+"Failed to Apply Boot Order" = "Startreihenfolge konnte nicht angewendet werden";
+
+/* ./StartupDiskController.m:1542 */
+"Could not update the boot priority order.\n\nError: %@" = "Die Reihenfolge der Startprioritäten konnte nicht aktualisiert werden.\n\nFehler: %@";
+
+/* ./StartupDiskPane.m:91 */
+"this system was not started via UEFI - startup disk selection requires UEFI" = "dieses System wurde nicht über UEFI gestartet - die Auswahl des Startdatenträgers erfordert UEFI";
+
+/* ./StartupDiskPane.m:92 */
+"efibootmgr not found - startup disk selection requires EFI boot manager" = "efibootmgr nicht gefunden - die Auswahl des Startdatenträgers erfordert den EFI-Boot-Manager";

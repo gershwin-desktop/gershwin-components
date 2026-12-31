@@ -1,0 +1,143 @@
+/* ./StickyInfoPanel.m:53 */
+"Created:" = "Erstellt:";
+
+/* ./StickyInfoPanel.m:53 */
+"Modified:" = "Geändert:";
+
+/* ./StickyInfoPanel.m:53 */
+"Color:" = "Farbe:";
+
+/* ./StickyInfoPanel.m:53 */
+"Characters:" = "Zeichen:";
+
+/* ./StickyInfoPanel.m:63, ./StickiesAppDelegate.m:184, ./StickyNoteView.m:258 */
+"Note Info" = "Notizinfo";
+
+/* ./StickiesAppDelegate.m:117 */
+"About Stickies" = "Info zu Stickies";
+
+/* ./StickiesAppDelegate.m:119 */
+"Hide Stickies" = "Stickies ausblenden";
+
+/* ./StickiesAppDelegate.m:120 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./StickiesAppDelegate.m:121 */
+"Show All" = "Alle anzeigen";
+
+/* ./StickiesAppDelegate.m:123 */
+"Quit Stickies" = "Stickies beenden";
+
+/* ./StickiesAppDelegate.m:128, ./StickiesAppDelegate.m:129 */
+"File" = "Ablage";
+
+/* ./StickiesAppDelegate.m:130 */
+"New Note" = "Neue Notiz";
+
+/* ./StickiesAppDelegate.m:131, ./StickyNoteView.m:253 */
+"Close" = "Schließen";
+
+/* ./StickiesAppDelegate.m:133 */
+"Print..." = "Drucken...";
+
+/* ./StickiesAppDelegate.m:138, ./StickiesAppDelegate.m:139 */
+"Edit" = "Bearbeiten";
+
+/* ./StickiesAppDelegate.m:140 */
+"Undo" = "Widerrufen";
+
+/* ./StickiesAppDelegate.m:141 */
+"Redo" = "Wiederholen";
+
+/* ./StickiesAppDelegate.m:143 */
+"Cut" = "Ausschneiden";
+
+/* ./StickiesAppDelegate.m:144 */
+"Copy" = "Kopieren";
+
+/* ./StickiesAppDelegate.m:145 */
+"Paste" = "Einsetzen";
+
+/* ./StickiesAppDelegate.m:146 */
+"Delete" = "Löschen";
+
+/* ./StickiesAppDelegate.m:147 */
+"Select All" = "Alles auswählen";
+
+/* ./StickiesAppDelegate.m:149 */
+"Find..." = "Suchen...";
+
+/* ./StickiesAppDelegate.m:153 */
+"Find Next" = "Weitersuchen";
+
+/* ./StickiesAppDelegate.m:157 */
+"Find Previous" = "Zurücksuchen";
+
+/* ./StickiesAppDelegate.m:165, ./StickiesAppDelegate.m:166 */
+"Font" = "Schrift";
+
+/* ./StickiesAppDelegate.m:167 */
+"Show Fonts" = "Schriften zeigen";
+
+/* ./StickiesAppDelegate.m:169 */
+"Copy Font" = "Schrift kopieren";
+
+/* ./StickiesAppDelegate.m:170 */
+"Paste Font" = "Schrift einsetzen";
+
+/* ./StickiesAppDelegate.m:175, ./StickiesAppDelegate.m:176, ./StickiesAppDelegate.m:188, ./StickiesAppDelegate.m:208 */
+"Color" = "Farbe";
+
+/* ./StickiesAppDelegate.m:177 */
+"Show Colors" = "Farben zeigen";
+
+/* ./StickiesAppDelegate.m:182, ./StickiesAppDelegate.m:183 */
+"Note" = "Notiz";
+
+/* ./StickiesAppDelegate.m:186 */
+"Use as Default" = "Als Standard verwenden";
+
+/* ./StickiesAppDelegate.m:190 */
+"Yellow" = "Gelb";
+
+/* ./StickiesAppDelegate.m:193 */
+"Blue" = "Blau";
+
+/* ./StickiesAppDelegate.m:196 */
+"Green" = "Grün";
+
+/* ./StickiesAppDelegate.m:199 */
+"Pink" = "Rosa";
+
+/* ./StickiesAppDelegate.m:202 */
+"Purple" = "Lila";
+
+/* ./StickiesAppDelegate.m:205 */
+"Gray" = "Grau";
+
+/* ./StickiesAppDelegate.m:215, ./StickiesAppDelegate.m:216 */
+"Window" = "Fenster";
+
+/* ./StickiesAppDelegate.m:217 */
+"Collapse" = "Einklappen";
+
+/* ./StickiesAppDelegate.m:218 */
+"Expand" = "Ausklappen";
+
+/* ./StickiesAppDelegate.m:219 */
+"Zoom" = "Zoomen";
+
+/* ./StickiesAppDelegate.m:221, ./StickyNoteView.m:255 */
+"Float on Top" = "Immer im Vordergrund";
+
+/* ./StickiesAppDelegate.m:225, ./StickyNoteView.m:256 */
+"Translucent" = "Durchscheinend";
+
+/* ./StickiesAppDelegate.m:230 */
+"Bring All to Front" = "Alle nach vorne bringen";
+
+/* ./StickyNoteController.m:92 */
+"Sticky Note" = "Klebezettel";
+
+/* ./StickyNoteDatabase.m:80 */
+"Welcome to Stickies!\n\nType or paste text here.\nTo change the color of a note, choose Note > Color.\nTo keep a note above other windows, choose Window > Float on Top. To see through it, choose Window > Translucent." = "Willkommen bei Stickies!\n\nGeben Sie hier Text ein oder fügen Sie ihn hier ein.\nUm die Farbe einer Notiz zu ändern, wählen Sie Notiz > Farbe.\nUm eine Notiz über anderen Fenstern zu halten, wählen Sie Fenster > Immer im Vordergrund. Um hindurchzusehen, wählen Sie Fenster > Durchscheinend.";

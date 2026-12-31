@@ -1,0 +1,242 @@
+/* ./Sources/ABAppController.m:201, ./Sources/ABAppController.m:335, ./Sources/ABAppController.m:337, ./Sources/ABAppController.m:395 */
+"Address Book" = "Adressbuch";
+
+/* ./Sources/ABAppController.m:213 */
+"Search" = "Suchen";
+
+/* ./Sources/ABAppController.m:219 */
+"Group" = "Gruppe";
+
+/* ./Sources/ABAppController.m:223 */
+"Name" = "Name";
+
+/* ./Sources/ABAppController.m:233 */
+"Add a group" = "Gruppe hinzufügen";
+
+/* ./Sources/ABAppController.m:234 */
+"Add a card" = "Karte hinzufügen";
+
+/* ./Sources/ABAppController.m:235, ./Sources/ABAppController.m:365 */
+"Edit" = "Bearbeiten";
+
+/* ./Sources/ABAppController.m:235 */
+"Edit the card" = "Karte bearbeiten";
+
+/* ./Sources/ABAppController.m:237 */
+"Show the previous card" = "Vorherige Karte zeigen";
+
+/* ./Sources/ABAppController.m:238 */
+"Show the next card" = "Nächste Karte zeigen";
+
+/* ./Sources/ABAppController.m:251, ./Sources/ABAppController.m:376 */
+"Card and Column" = "Karte und Spalte";
+
+/* ./Sources/ABAppController.m:252, ./Sources/ABAppController.m:377 */
+"Card Only" = "Nur Karte";
+
+/* ./Sources/ABAppController.m:338 */
+"About Address Book" = "Info zu Adressbuch";
+
+/* ./Sources/ABAppController.m:340 */
+"Preferences…" = "Einstellungen…";
+
+/* ./Sources/ABAppController.m:342 */
+"Services" = "Dienste";
+
+/* ./Sources/ABAppController.m:345 */
+"Hide Address Book" = "Adressbuch ausblenden";
+
+/* ./Sources/ABAppController.m:346 */
+"Hide Others" = "Andere ausblenden";
+
+/* ./Sources/ABAppController.m:348 */
+"Show All" = "Alle anzeigen";
+
+/* ./Sources/ABAppController.m:350 */
+"Quit Address Book" = "Adressbuch beenden";
+
+/* ./Sources/ABAppController.m:352 */
+"File" = "Ablage";
+
+/* ./Sources/ABAppController.m:353 */
+"New Card" = "Neue Karte";
+
+/* ./Sources/ABAppController.m:354 */
+"New Group" = "Neue Gruppe";
+
+/* ./Sources/ABAppController.m:355 */
+"New Group From Selection" = "Neue Gruppe aus Auswahl";
+
+/* ./Sources/ABAppController.m:357 */
+"Close" = "Schließen";
+
+/* ./Sources/ABAppController.m:358 */
+"Save" = "Sichern";
+
+/* ./Sources/ABAppController.m:360 */
+"Import vCards…" = "vCards importieren…";
+
+/* ./Sources/ABAppController.m:361 */
+"Export vCard…" = "vCard exportieren…";
+
+/* ./Sources/ABAppController.m:363 */
+"Print…" = "Drucken…";
+
+/* ./Sources/ABAppController.m:366 */
+"Cut" = "Ausschneiden";
+
+/* ./Sources/ABAppController.m:367 */
+"Copy" = "Kopieren";
+
+/* ./Sources/ABAppController.m:368 */
+"Paste" = "Einsetzen";
+
+/* ./Sources/ABAppController.m:369, ./Sources/ABAppController.m:849, ./Sources/ABAppController.m:871, ./Sources/ABAppController.m:877 */
+"Delete" = "Löschen";
+
+/* ./Sources/ABAppController.m:370 */
+"Select All" = "Alles auswählen";
+
+/* ./Sources/ABAppController.m:372, ./Sources/ABAppController.m:412 */
+"Edit Card" = "Karte bearbeiten";
+
+/* ./Sources/ABAppController.m:373 */
+"Find" = "Suchen";
+
+/* ./Sources/ABAppController.m:375 */
+"View" = "Darstellung";
+
+/* ./Sources/ABAppController.m:379 */
+"Card" = "Karte";
+
+/* ./Sources/ABAppController.m:380 */
+"Previous Card" = "Vorherige Karte";
+
+/* ./Sources/ABAppController.m:381 */
+"Next Card" = "Nächste Karte";
+
+/* ./Sources/ABAppController.m:383 */
+"Make This My Card" = "Diese Karte als meine Karte festlegen";
+
+/* ./Sources/ABAppController.m:384 */
+"Go to My Card" = "Zu meiner Karte gehen";
+
+/* ./Sources/ABAppController.m:386, ./Sources/ABAppController.m:423 */
+"Mark as a Company" = "Als Firma markieren";
+
+/* ./Sources/ABAppController.m:388 */
+"Choose Custom Image…" = "Eigenes Bild wählen…";
+
+/* ./Sources/ABAppController.m:389 */
+"Clear Custom Image" = "Eigenes Bild entfernen";
+
+/* ./Sources/ABAppController.m:391 */
+"Window" = "Fenster";
+
+/* ./Sources/ABAppController.m:392 */
+"Minimize" = "Minimieren";
+
+/* ./Sources/ABAppController.m:393 */
+"Zoom" = "Zoomen";
+
+/* ./Sources/ABAppController.m:397 */
+"Bring All to Front" = "Alle nach vorne bringen";
+
+/* ./Sources/ABAppController.m:412 */
+"Done Editing" = "Bearbeiten beenden";
+
+/* ./Sources/ABAppController.m:423 */
+"Mark as a Person" = "Als Person markieren";
+
+/* ./Sources/ABAppController.m:571 */
+"Card %lu of %lu" = "Karte %lu von %lu";
+
+/* ./Sources/ABAppController.m:573 */
+"1 card" = "1 Karte";
+
+/* ./Sources/ABAppController.m:573 */
+"%lu cards" = "%lu Karten";
+
+/* ./Sources/ABAppController.m:633 */
+"All" = "Alle";
+
+/* ./Sources/ABAppController.m:825, ./Sources/ABAppController.m:832 */
+"Group Name" = "Gruppenname";
+
+/* ./Sources/ABAppController.m:846 */
+"Delete the group “%@”?" = "Gruppe „%@“ löschen?";
+
+/* ./Sources/ABAppController.m:848 */
+"The cards in it stay in the address book." = "Die Karten darin bleiben im Adressbuch erhalten.";
+
+/* ./Sources/ABAppController.m:850, ./Sources/ABAppController.m:870, ./Sources/ABAppController.m:878, ./Sources/ABAppController.m:1036 */
+"Cancel" = "Abbrechen";
+
+/* ./Sources/ABAppController.m:866 */
+"Remove “%@” from the group, or delete it from the address book?" = "„%@“ aus der Gruppe entfernen oder aus dem Adressbuch löschen?";
+
+/* ./Sources/ABAppController.m:867 */
+"Remove these %lu cards from the group, or delete them from the address book?" = "Diese %lu Karten aus der Gruppe entfernen oder aus dem Adressbuch löschen?";
+
+/* ./Sources/ABAppController.m:869 */
+"Remove from Group" = "Aus Gruppe entfernen";
+
+/* ./Sources/ABAppController.m:874 */
+"Delete “%@”?" = "„%@“ löschen?";
+
+/* ./Sources/ABAppController.m:875 */
+"Delete these %lu cards?" = "Diese %lu Karten löschen?";
+
+/* ./Sources/ABAppController.m:876 */
+"The cards are taken out of every group too." = "Die Karten werden auch aus allen Gruppen entfernt.";
+
+/* ./Sources/ABAppController.m:1031 */
+"“%@” is already in your address book." = "„%@“ ist bereits in Ihrem Adressbuch.";
+
+/* ./Sources/ABAppController.m:1032 */
+"%lu of these cards are already in your address book." = "%lu dieser Karten sind bereits in Ihrem Adressbuch.";
+
+/* ./Sources/ABAppController.m:1034 */
+"A card with the same name or email address is there. Import the new cards only, or all of them?" = "Es ist bereits eine Karte mit demselben Namen oder derselben E-Mail-Adresse vorhanden. Sollen nur die neuen Karten oder alle importiert werden?";
+
+/* ./Sources/ABAppController.m:1035 */
+"Import New Cards" = "Neue Karten importieren";
+
+/* ./Sources/ABAppController.m:1037 */
+"Import All" = "Alle importieren";
+
+/* ./Sources/ABAppController.m:1060 */
+"No cards were found." = "Es wurden keine Karten gefunden.";
+
+/* ./Sources/ABAppController.m:1061 */
+"Only vCard files (.vcf) can be imported." = "Es können nur vCard-Dateien (.vcf) importiert werden.";
+
+/* ./Sources/ABAppController.m:1080 */
+"Import vCards" = "vCards importieren";
+
+/* ./Sources/ABAppController.m:1101 */
+"Cards" = "Karten";
+
+/* ./Sources/ABAppController.m:1109 */
+"The vCard could not be saved." = "Die vCard konnte nicht gesichert werden.";
+
+/* ./Sources/ABAppController.m:1181 */
+"Preferences" = "Einstellungen";
+
+/* ./Sources/ABAppController.m:1183 */
+"Show first name:" = "Vorname anzeigen:";
+
+/* ./Sources/ABAppController.m:1186 */
+"Before last name" = "Vor dem Nachnamen";
+
+/* ./Sources/ABAppController.m:1190 */
+"Following last name" = "Nach dem Nachnamen";
+
+/* ./Sources/ABAppController.m:1201 */
+"Sort by:" = "Sortieren nach:";
+
+/* ./Sources/ABAppController.m:1203 */
+"Last Name" = "Nachname";
+
+/* ./Sources/ABAppController.m:1203 */
+"First Name" = "Vorname";

@@ -1,0 +1,100 @@
+/* ./BootConfigController.m:127 */
+"The boot environments could not be read: %@" = "Die Boot-Umgebungen konnten nicht gelesen werden: %@";
+
+/* ./BootConfigController.m:129 */
+"There are no boot environments. Click + to make one from the running system." = "Es sind keine Boot-Umgebungen vorhanden. Klicken Sie auf +, um eine aus dem laufenden System zu erstellen.";
+
+/* ./BootConfigController.m:131 */
+"The computer starts up from the boot environment that is active on restart." = "Der Computer startet beim Neustart von der Boot-Umgebung, die dann aktiv ist.";
+
+/* ./BootConfigController.m:158 */
+"New Boot Environment" = "Neue Boot-Umgebung";
+
+/* ./BootConfigController.m:159 */
+"The new boot environment starts as a copy of the system that is running now." = "Die neue Boot-Umgebung entsteht als Kopie des gerade laufenden Systems.";
+
+/* ./BootConfigController.m:161 */
+"Create" = "Erstellen";
+
+/* ./BootConfigController.m:163 */
+"The Boot Environment Was Not Created" = "Die Boot-Umgebung wurde nicht erstellt";
+
+/* ./BootConfigController.m:173 */
+"Rename Boot Environment" = "Boot-Umgebung umbenennen";
+
+/* ./BootConfigController.m:174 */
+"Enter a new name for %@." = "Geben Sie einen neuen Namen für %@ ein.";
+
+/* ./BootConfigController.m:176 */
+"Rename" = "Umbenennen";
+
+/* ./BootConfigController.m:178 */
+"The Boot Environment Was Not Renamed" = "Die Boot-Umgebung wurde nicht umbenannt";
+
+/* ./BootConfigController.m:189 */
+"Are you sure you want to delete %@?" = "Möchten Sie %@ wirklich löschen?";
+
+/* ./BootConfigController.m:190 */
+"The boot environment and the files in it are removed. This cannot be undone." = "Die Boot-Umgebung und die darin enthaltenen Dateien werden entfernt. Dies kann nicht widerrufen werden.";
+
+/* ./BootConfigController.m:191 */
+"Delete" = "Löschen";
+
+/* ./BootConfigController.m:192, ./BootConfigController.m:282 */
+"Cancel" = "Abbrechen";
+
+/* ./BootConfigController.m:194 */
+"The Boot Environment Was Not Deleted" = "Die Boot-Umgebung wurde nicht gelöscht";
+
+/* ./BootConfigController.m:202 */
+"The Boot Environment Was Not Activated" = "Die Boot-Umgebung wurde nicht aktiviert";
+
+/* ./BootConfigController.m:212 */
+"The Boot Environment Was Not Mounted" = "Die Boot-Umgebung wurde nicht eingehängt";
+
+/* ./BootConfigController.m:220 */
+"The Boot Environment Was Not Unmounted" = "Die Boot-Umgebung wurde nicht ausgehängt";
+
+/* ./BootConfigController.m:258 */
+"Name:" = "Name:";
+
+/* ./MainView.m:66 */
+"Rename..." = "Umbenennen...";
+
+/* ./MainView.m:67 */
+"Mount" = "Einhängen";
+
+/* ./MainView.m:68 */
+"Unmount" = "Aushängen";
+
+/* ./MainView.m:69 */
+"Set Active" = "Als aktiv festlegen";
+
+/* ./MainView.m:93 */
+"Name" = "Name";
+
+/* ./MainView.m:94 */
+"Status" = "Status";
+
+/* ./MainView.m:95 */
+"Mounted At" = "Eingehängt unter";
+
+/* ./MainView.m:96 */
+"Size" = "Größe";
+
+/* ./MainView.m:97 */
+"Created" = "Erstellt";
+
+/* ./BootEnvironmentPane.m:66 */
+"Root filesystem is not ZFS or bectl not found - boot environment management requires both" = "Das Root-Dateisystem ist nicht ZFS oder bectl wurde nicht gefunden - die Verwaltung von Boot-Umgebungen erfordert beides";
+
+"Start Once" = "Einmal starten";
+"The computer starts up from the boot environment that starts next." = "Der Computer startet von der Boot-Umgebung, die als Nächste startet.";
+"Running" = "Läuft";
+"Running, starts next" = "Läuft, startet als Nächstes";
+"Running, starts next, once" = "Läuft, startet als Nächstes einmalig";
+"Running, usual startup" = "Läuft, regulärer Start";
+"Starts next" = "Startet als Nächstes";
+"Starts next, once" = "Startet als Nächstes einmalig";
+"Usual startup" = "Regulärer Start";
+"Made By" = "Erstellt von";
