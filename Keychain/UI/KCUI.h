@@ -41,14 +41,8 @@ CGFloat KCLayoutFormRows(NSView *content, NSArray *rows, CGFloat top, CGFloat wi
 /* Height KCLayoutFormRows uses for n rows. */
 CGFloat KCFormHeight(NSUInteger rows);
 
-/* Room an error line takes below a form while it is shown. */
-extern const CGFloat KCFormErrorHeight;
-
-/* Shows message in the form's error line, or hides the line for nil or an
- * empty message. The window grows at the bottom while the line is shown,
- * so a form without an error keeps the usual space above its buttons. The
- * label must start hidden, KCFormErrorHeight below the lowest field. */
-void KCSetFormError(NSTextField *label, NSString *message);
+/* Tells what is wrong with a form in an alert; the form stays open. */
+void KCShowFormError(NSString *message);
 
 /* Height a wrapping label needs at a given width. */
 CGFloat KCWrappedHeight(NSTextField *label, CGFloat width);

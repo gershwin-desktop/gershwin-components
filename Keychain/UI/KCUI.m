@@ -7,35 +7,15 @@
 #import "KCUI.h"
 
 const CGFloat KCFormLabelWidth = 90.0;
-const CGFloat KCFormErrorHeight = METRICS_SPACE_8 + METRICS_SPACE_16;
 
-void KCSetFormError(NSTextField *label, NSString *message)
+void KCShowFormError(NSString *message)
 {
-  BOOL show = [message length] > 0;
-  NSWindow *window = [label window];
-  NSRect frame;
-  CGFloat delta;
+  NSAlert *alert = [[NSAlert alloc] init];
 
-  [label setStringValue: show ? message : @""];
-  if (show != [label isHidden])
-    {
-      return;
-    }
-  /* The window changes size at its bottom edge: everything from the error
-   * line up stays under the title bar, the buttons follow the bottom. */
-  for (NSView *view in [[window contentView] subviews])
-    {
-      if (NSMinY([view frame]) >= NSMinY([label frame]))
-        {
-          [view setAutoresizingMask: NSViewMinYMargin];
-        }
-    }
-  [label setHidden: !show];
-  delta = show ? KCFormErrorHeight : -KCFormErrorHeight;
-  frame = [window frame];
-  frame.origin.y -= delta;
-  frame.size.height += delta;
-  [window setFrame: frame display: YES];
+  [alert setMessageText: message];
+  [alert setInformativeText: @""];
+  [alert addButtonWithTitle: @"OK"];
+  [alert runModal];
 }
 
 NSTextField *KCMakeLabel(NSString *text)

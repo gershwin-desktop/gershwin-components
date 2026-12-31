@@ -19,7 +19,6 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
   NSTextField *_serviceField;
   NSTextField *_accountField;
   NSTextField *_passwordField;
-  NSTextField *_errorLabel;
 }
 
 - (instancetype) initWithController: (KCKeychainWindowController *)controller
@@ -32,10 +31,8 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
               styleMask: NSTitledWindowMask | NSClosableWindowMask
                 backing: NSBackingStoreBuffered defer: NO];
   NSView *content = [panel contentView];
-  CGFloat fieldX = METRICS_CONTENT_SIDE_MARGIN + KCFormLabelWidth + METRICS_SPACE_8;
   NSButton *add;
   NSButton *cancel;
-  CGFloat y;
 
   if ((self = [super initWithWindow: panel]) == nil)
     return nil;
@@ -46,18 +43,10 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
   _serviceField = KCMakeField(NO);
   _accountField = KCMakeField(NO);
   _passwordField = KCMakeField(YES);
-  y = KCLayoutFormRows(content, [NSArray arrayWithObjects:
+  KCLayoutFormRows(content, [NSArray arrayWithObjects:
     NSLocalizedString(@"Name:", nil), _nameField, NSLocalizedString(@"Service:", nil), _serviceField,
     NSLocalizedString(@"Account:", nil), _accountField, NSLocalizedString(@"Password:", nil), _passwordField, nil],
     height - METRICS_CONTENT_TOP_MARGIN, width);
-
-  _errorLabel = KCMakeLabel(@"");
-  [_errorLabel setTextColor: [NSColor redColor]];
-  [_errorLabel setFont: METRICS_FONT_SYSTEM_REGULAR_11];
-  [_errorLabel setFrame: NSMakeRect(fieldX, y - KCFormErrorHeight,
-    width - fieldX - METRICS_CONTENT_SIDE_MARGIN, METRICS_SPACE_16)];
-  [_errorLabel setHidden: YES];
-  [content addSubview: _errorLabel];
 
   add = KCMakeButton(NSLocalizedString(@"Add", nil), self, @selector(add:));
   cancel = KCMakeButton(NSLocalizedString(@"Cancel", nil), self, @selector(cancel:));
@@ -82,7 +71,6 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
   [_serviceField setStringValue: @""];
   [_accountField setStringValue: @""];
   [_passwordField setStringValue: @""];
-  KCSetFormError(_errorLabel, nil);
   [[self window] center];
   [self showWindow: self];
   [[self window] makeFirstResponder: _nameField];
@@ -97,12 +85,12 @@ static NSString * const kGenericSchema = @"org.freedesktop.Secret.Generic";
 
   if ([_collection isLocked])
     {
-      KCSetFormError(_errorLabel, NSLocalizedString(@"The keychain was locked meanwhile.", nil));
+      KCShowFormError(NSLocalizedString(@"The keychain was locked meanwhile.", nil));
       return;
     }
   if ([service length] == 0 || [[_passwordField stringValue] length] == 0)
     {
-      KCSetFormError(_errorLabel, NSLocalizedString(@"Enter at least a service and a password.", nil));
+      KCShowFormError(NSLocalizedString(@"Enter at least a service and a password.", nil));
       [[self window] makeFirstResponder:
         [service length] == 0 ? _serviceField : _passwordField];
       return;

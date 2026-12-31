@@ -23,7 +23,6 @@ static NSMutableSet *KCOpenPanels(void)
   NSTextField *_nameField;
   NSTextField *_passwordField;
   NSTextField *_verifyField;
-  NSTextField *_errorLabel;
   BOOL _newPassword;
   KCPasswordValidator _validator;
   void (^_completion)(BOOL);
@@ -40,8 +39,6 @@ static NSMutableSet *KCOpenPanels(void)
     {
       CGFloat width = KC_FORM_WIDTH;
       CGFloat inner = width - 2 * METRICS_CONTENT_SIDE_MARGIN;
-      CGFloat fieldX = METRICS_CONTENT_SIDE_MARGIN + KCFormLabelWidth + METRICS_SPACE_8;
-      CGFloat fieldW = width - fieldX - METRICS_CONTENT_SIDE_MARGIN;
       NSTextField *messageLabel = KCMakeWrappingLabel(message);
       CGFloat messageH = KCWrappedHeight(messageLabel, inner);
       NSMutableArray *rows = [NSMutableArray array];
@@ -89,14 +86,7 @@ static NSMutableSet *KCOpenPanels(void)
       [content addSubview: messageLabel];
       y -= METRICS_SPACE_16;
 
-      y = KCLayoutFormRows(content, rows, y, width);
-
-      _errorLabel = KCMakeLabel(@"");
-      [_errorLabel setTextColor: [NSColor redColor]];
-      [_errorLabel setFont: METRICS_FONT_SYSTEM_REGULAR_11];
-      [_errorLabel setFrame: NSMakeRect(fieldX, y - KCFormErrorHeight, fieldW, METRICS_SPACE_16)];
-      [_errorLabel setHidden: YES];
-      [content addSubview: _errorLabel];
+      KCLayoutFormRows(content, rows, y, width);
 
       [ok setKeyEquivalent: @"\r"];
       [cancel setKeyEquivalent: @"\e"];
@@ -182,7 +172,7 @@ static NSMutableSet *KCOpenPanels(void)
 
   if (problem != nil)
     {
-      KCSetFormError(_errorLabel, problem);
+      KCShowFormError(problem);
       if (clearPasswords)
         {
           [_passwordField setStringValue: @""];
