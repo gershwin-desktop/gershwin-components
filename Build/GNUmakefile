@@ -62,6 +62,7 @@ Build_RESOURCE_FILES = \
 	Resources/check.png \
 	Resources/Blacklist.plist \
 	Resources/GNUstep.info.plist \
+	Resources/platform-install.sh \
 	Resources/English.lproj \
 	Resources/German.lproj \
 	Resources/Japanese.lproj

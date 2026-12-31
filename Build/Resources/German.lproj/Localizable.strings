@@ -357,3 +357,5 @@
 
 /* Log: dep installed - ./BuildController.m */
 "=== %@ installed ===\n" = "=== %@ installiert ===\n";
+/* Status: broken installation of Build */
+"Error: platform-install.sh is missing" = "Fehler: platform-install.sh fehlt";

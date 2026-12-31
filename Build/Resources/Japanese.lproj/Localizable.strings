@@ -361,3 +361,5 @@
 
 /* Log: dep installed \U2014 ./BuildController.m */
 "=== %@ installed ===\n" = "=== %@ \U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U307E\U3057\U305F ===\n";
+/* Status: broken installation of Build */
+"Error: platform-install.sh is missing" = "エラー: platform-install.sh がありません";

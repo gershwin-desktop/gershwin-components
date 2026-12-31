@@ -1227,7 +1227,18 @@ static void onMain(dispatch_block_t block)
     installTask = [[NSTask alloc] init];
     [installTask setCurrentDirectoryPath:directory];
     [installTask setLaunchPath:sudoPath];
-    [installTask setArguments:@[@"-E", gmakePath, @"-f", makefilePath, @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
+    /* The script runs gmake and then moves each installed program into its
+       platform directory, which needs the same rights as the install. */
+    NSString *script = [[NSBundle mainBundle] pathForResource:@"platform-install" ofType:@"sh"];
+    if (!script) {
+        [_row setStatus:NSLocalizedString(@"Error: platform-install.sh is missing", @"Status: broken installation of Build")];
+        return;
+    }
+    NSString *roots = [NSSearchPathForDirectoriesInDomains(NSApplicationDirectory,
+                                                           NSLocalDomainMask, YES)
+                          componentsJoinedByString:@":"];
+    [installTask setArguments:@[@"-E", @"/bin/sh", script, roots, gmakePath, @"-f", makefilePath,
+                                @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
     [installTask setEnvironment:[GWBuildEnvironment processEnvironment]];
 
     installPipe = [[NSPipe alloc] init];
