@@ -34,6 +34,19 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
+			<string>AppImage or ISO image</string>
+			<key>CFBundleTypeRole</key>
+			<string>None</string>
+			<key>NSRole</key>
+			<string>None</string>
+			<key>NSUnixExtensions</key>
+			<array>
+				<string>appimage</string>
+				<string>iso</string>
+			</array>
+		</dict>
+		<dict>
+			<key>CFBundleTypeName</key>
 			<string>AppImage, ISO image or file with a .zsync file</string>
 			<key>CFBundleTypeRole</key>
 			<string>None</string>

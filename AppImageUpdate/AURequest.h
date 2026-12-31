@@ -25,6 +25,10 @@
 /* The update information of the AppImage, nil when zsyncPath is used. */
 @property (nonatomic, readonly) NSString *updateInformation;
 
+/* The extensions the open panel offers. It compares them exactly, so both
+   spellings in use are listed. */
++ (NSArray *)chosenFileTypes;
+
 + (instancetype)requestForPath:(NSString *)path error:(NSError **)error;
 
 /* The name shown for the request. */

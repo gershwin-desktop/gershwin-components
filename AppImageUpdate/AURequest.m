@@ -62,6 +62,11 @@ static AUZsyncHeader *headerOfFile(NSString *path)
     return nil;
 }
 
++ (NSArray *)chosenFileTypes
+{
+    return @[ @"AppImage", @"appimage", @"iso", @"ISO", @"zsync" ];
+}
+
 + (instancetype)requestForPath:(NSString *)path error:(NSError **)error
 {
     NSString *name = [path lastPathComponent];

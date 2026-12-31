@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "AURequest.h"
 #import "AUApplication.h"
 #import "AUAlert.h"
 #import "AUError.h"
@@ -153,8 +154,7 @@
     [panel setAllowsMultipleSelection:YES];
     [panel setCanChooseDirectories:NO];
     [NSApp activateIgnoringOtherApps:YES];
-    /* the panel compares extensions exactly, and both spellings occur */
-    NSArray *types = @[ @"AppImage", @"appimage", @"zsync" ];
+    NSArray *types = [AURequest chosenFileTypes];
     if ([panel runModalForDirectory:nil file:nil types:types] == NSOKButton) {
         [self updateFiles:[panel filenames]];
     }

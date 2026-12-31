@@ -76,6 +76,27 @@ int main(void)
              "damaged .zsync");
         [[NSFileManager defaultManager] removeItemAtPath:d error:NULL];
         END_SET("what a chosen file means")
+
+        START_SET("what is offered for which file")
+        /* the test runs in Tests/ */
+        NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:@"../AppImageUpdateInfo.plist"];
+        NSMutableDictionary *roles = [NSMutableDictionary dictionary];
+        for (NSDictionary *type in [info objectForKey:@"NSTypes"]) {
+            for (NSString *extension in [type objectForKey:@"NSUnixExtensions"]) {
+                [roles setObject:[type objectForKey:@"CFBundleTypeRole"]
+                          forKey:[extension lowercaseString]];
+            }
+        }
+        NSArray *types = [AURequest chosenFileTypes];
+        PASS([types containsObject:@"iso"] && [types containsObject:@"ISO"],
+             "the open panel takes ISO images");
+        PASS([types containsObject:@"AppImage"] && [types containsObject:@"appimage"],
+             "and AppImages in both spellings");
+        PASS_EQUAL([roles objectForKey:@"iso"], @"None",
+                   "Open With offers it for ISO images, without becoming their application");
+        PASS_EQUAL([roles objectForKey:@"appimage"], @"None", "and for AppImages");
+        PASS_EQUAL([roles objectForKey:@"zsync"], @"Editor", "it opens .zsync files");
+        END_SET("what is offered for which file")
     }
     return 0;
 }
