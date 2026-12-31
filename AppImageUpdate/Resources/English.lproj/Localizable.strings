@@ -73,6 +73,9 @@
 "The new version needs %lld MB. Make room on the disk and try again." = "The new version needs %lld MB. Make room on the disk and try again.";
 "A temporary file could not be written." = "A temporary file could not be written.";
 "Check the free space on the disk." = "Check the free space on the disk.";
+"Waiting for permission\U2026" = "Waiting for permission\U2026";
+"Installing\U2026" = "Installing\U2026";
+"This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own." = "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own.";
 "Downloading\U2026" = "Downloading\U2026";
 "Checking the signature\U2026" = "Checking the signature\U2026";
 "The new version has a bad signature." = "The new version has a bad signature.";

@@ -12,6 +12,8 @@
 
 - (instancetype)initWithPath:(NSString *)path;
 
+@property (nonatomic, readonly) NSString *path;
+
 /* The body of a document on the web. */
 - (NSData *)fetchURLString:(NSString *)urlString error:(NSError **)error;
 

@@ -14,6 +14,8 @@
     BOOL _canceled;
 }
 
+@synthesize path = _path;
+
 - (instancetype)initWithPath:(NSString *)path
 {
     self = [super init];

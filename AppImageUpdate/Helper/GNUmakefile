@@ -26,7 +26,7 @@ ZSYNC2_C_FILES = rsum.c hash.c state.c range.c md4.c zsync.c zmap.c sha1.c \
 ZSYNC2_CC_FILES = zsclient.cpp zsutil.cpp
 
 zsync2-update_C_FILES = $(ZSYNC2_C_FILES)
-zsync2-update_CC_FILES = main.cpp $(ZSYNC2_CC_FILES)
+zsync2-update_CC_FILES = main.cpp install.cpp $(ZSYNC2_CC_FILES)
 
 # Objects of files outside this folder would be written outside obj/.
 vpath %.c $(ZSYNC2)/lib/librcksum $(ZSYNC2)/lib/libzsync $(ZSYNC2)/lib/zlib $(ZSYNC2)/src
@@ -55,5 +55,6 @@ ZSYNC2_DIRS = $(ZSYNC2)/lib/librcksum $(ZSYNC2)/lib/libzsync $(ZSYNC2)/lib/zlib 
 ZSYNC2_PATHS := $(foreach f,$(ZSYNC2_C_FILES) $(ZSYNC2_CC_FILES),$(firstword $(wildcard $(addsuffix /$(f),$(ZSYNC2_DIRS)))))
 $(foreach f,$(ZSYNC2_PATHS),$(eval $(f)_FILE_FLAGS += -w))
 main.cpp_FILE_FLAGS += -Wall -Wextra
+install.cpp_FILE_FLAGS += -Wall -Wextra
 
 include $(GNUSTEP_MAKEFILES)/ctool.make

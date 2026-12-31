@@ -28,6 +28,7 @@
 #include <gcrypt.h>
 #include <curl/curl.h>
 
+#include "install.h"
 #include "zsclient.h"
 
 static void line(const std::string &text)
@@ -190,9 +191,15 @@ static int update(const std::string &zsync, const std::string &url, const std::s
 
 int main(int argc, char **argv)
 {
+    std::string command = argc > 1 ? argv[1] : "";
+    /* This one runs as root, so nothing of the network is set up for it. */
+    if (command == "install" && argc == 7) {
+        return install(argv[2], argv[3], argv[4], std::atoll(argv[5]),
+                       static_cast<unsigned int>(std::strtoul(argv[6], nullptr, 8)));
+    }
+
     curl_global_init(CURL_GLOBAL_DEFAULT);
 
-    std::string command = argc > 1 ? argv[1] : "";
     if (command == "get" && argc == 3) {
         return get(argv[2]);
     }
@@ -206,7 +213,8 @@ int main(int argc, char **argv)
         return update(argv[2], argv[3], argv[4], argv[5]);
     }
     std::fputs("usage: zsync2-update get URL | sha1 FILE | sha256 FILE [OFFSET LENGTH]... |\n"
-               "       update ZSYNC URL DIRECTORY SEED\n",
+               "       update ZSYNC URL DIRECTORY SEED |\n"
+               "       install DIRECTORY NAME PREVIOUS LENGTH MODE\n",
                stderr);
     return 64;
 }

@@ -73,6 +73,9 @@
 "The new version needs %lld MB. Make room on the disk and try again." = "Die neue Version ben\U00F6tigt %lld MB. Schaffen Sie Platz auf dem Volume und versuchen Sie es erneut.";
 "A temporary file could not be written." = "Eine tempor\U00E4re Datei konnte nicht geschrieben werden.";
 "Check the free space on the disk." = "Pr\U00FCfen Sie den freien Speicherplatz.";
+"Waiting for permission\U2026" = "Warten auf Erlaubnis\U2026";
+"Installing\U2026" = "Wird installiert\U2026";
+"This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own." = "Daf\U00FCr wird das Passwort eines Benutzers ben\U00F6tigt, der diesen Computer verwalten darf. Versuchen Sie es erneut oder verschieben Sie die Datei in einen eigenen Ordner.";
 "Downloading\U2026" = "Wird geladen\U2026";
 "Checking the signature\U2026" = "Signatur wird gepr\U00FCft\U2026";
 "The new version has a bad signature." = "Die neue Version hat eine ung\U00FCltige Signatur.";

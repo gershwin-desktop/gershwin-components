@@ -29,6 +29,7 @@ AppImageUpdate_OBJC_FILES = \
 	AUZsyncHeader.m \
 	AUSignature.m \
 	AUHelper.m \
+	AUInstaller.m \
 	AUAlert.m \
 	AUError.m
 

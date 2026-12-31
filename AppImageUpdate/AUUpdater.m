@@ -7,8 +7,11 @@
 #import "AUUpdater.h"
 #import "AUAppImage.h"
 #import "AUError.h"
+#import "AUInstaller.h"
 #import "AUUpdateSource.h"
 #import "AUZsyncHeader.h"
+#include <errno.h>
+#include <stdlib.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
@@ -20,6 +23,7 @@
     NSString *_resultPath;
     NSString *_previousPath;
     NSString *_backupPath;
+    AUInstaller *_installer;
     NSError *_error;
     void (^_statusChanged)(NSString *);
     void (^_progressChanged)(double, long long);
@@ -140,7 +144,9 @@
         }
     }
 
-    if (access([directory fileSystemRepresentation], W_OK) != 0) {
+    BOOL needsRoot = ![AUInstaller canReplaceFileAtPath:target];
+    /* No password makes a disk writable that is not. */
+    if (needsRoot && access([directory fileSystemRepresentation], W_OK) != 0 && errno == EROFS) {
         return [self failWith:AUMakeError(
             AUErrorNotWritable,
             [NSString stringWithFormat:NSLocalizedString(@"You cannot change the folder “%@”.", @""),
@@ -148,22 +154,46 @@
             NSLocalizedString(@"Move the application to a folder of your own, such as "
                               @"Applications in your home folder, and try again.", @""))];
     }
-    struct statvfs volume;
-    if (statvfs([directory fileSystemRepresentation], &volume) == 0
-        && (unsigned long long)volume.f_bavail * volume.f_frsize
-               < (unsigned long long)[header length]) {
-        return [self failWith:AUMakeError(
-            AUErrorNoSpace,
-            NSLocalizedString(@"There is not enough free space.", @""),
-            [NSString stringWithFormat:NSLocalizedString(
-                 @"The new version needs %lld MB. Make room on the disk and try again.", @""),
-                                       ([header length] + 999999) / 1000000])];
+    if (![self folder:directory hasRoomFor:[header length]]) {
+        return AUOutcomeFailed;
+    }
+
+    /* A new file is private to the user; an application has to run. */
+    mode_t mode = 0644;
+    struct stat info;
+    if (seed != nil && stat([seed fileSystemRepresentation], &info) == 0) {
+        mode = info.st_mode & 07777;
+    }
+    if ([[[target pathExtension] lowercaseString] isEqualToString:@"appimage"]) {
+        mode |= S_IXUSR | S_IXGRP | S_IXOTH;
+    }
+
+    /* Built in a folder of the user when root has to put it in place, so that
+       nothing from the network is handled as root. */
+    NSString *staging = nil;
+    if (needsRoot) {
+        staging = [self stagingFolderForLength:[header length]];
+        if (staging == nil) {
+            return AUOutcomeFailed;
+        }
+        [self say:NSLocalizedString(@"Waiting for permission…", @"")];
+        _installer = [[AUInstaller alloc] initWithHelper:_helper
+                                                    path:target
+                                            previousName:[seed lastPathComponent]
+                                                  length:[header length]
+                                                    mode:mode];
+        [_installer setLog:_log];
+        if (![_installer requestPermission:&error]) {
+            [fm removeItemAtPath:staging error:NULL];
+            return [self failWith:error];
+        }
     }
 
     NSString *controlFile = [NSTemporaryDirectory() stringByAppendingPathComponent:
         [NSString stringWithFormat:@"AppImageUpdate-%@.zsync",
                                    [[NSProcessInfo processInfo] globallyUniqueString]]];
     if (![control writeToFile:controlFile atomically:NO]) {
+        [self discardStaging:staging];
         return [self failWith:AUMakeError(
             AUErrorNotWritable,
             NSLocalizedString(@"A temporary file could not be written.", @""),
@@ -172,15 +202,9 @@
 
     [self say:NSLocalizedString(@"Downloading…", @"")];
     BOOL targetExisted = [fm fileExistsAtPath:target];
-    mode_t mode = 0;
-    struct stat info;
-    if (seed != nil && stat([seed fileSystemRepresentation], &info) == 0) {
-        mode = info.st_mode & 07777;
-    }
-
     NSString *result = [_helper updateWithControlFile:controlFile
                                             URLString:url
-                                            directory:directory
+                                            directory:staging != nil ? staging : directory
                                                  seed:seed
                                              progress:_progressChanged != nil
                                                  ? _progressChanged
@@ -194,9 +218,20 @@
         if ([error code] == AUErrorCanceled) {
             [fm removeItemAtPath:[target stringByAppendingString:@".part"] error:NULL];
         }
+        [self discardStaging:staging];
         return [self failWith:error];
     }
 
+    if (staging != nil) {
+        [self say:NSLocalizedString(@"Installing…", @"")];
+        BOOL installed = [_installer installFile:result error:&error];
+        [fm removeItemAtPath:staging error:NULL];
+        if (!installed) {
+            _installer = nil;
+            return [self failWith:error];
+        }
+        result = target;
+    }
     _resultPath = result;
     /* zsync2 keeps the replaced file as .zs-old; a new name leaves the old
        file where it was. */
@@ -206,16 +241,64 @@
     } else if (seed != nil) {
         _previousPath = seed;
     }
-    /* A new file is private to the user; an application has to run. */
-    if (mode == 0) {
-        mode = 0644;
+    if (_installer == nil) {
+        chmod([result fileSystemRepresentation], mode);
     }
-    if ([[[result pathExtension] lowercaseString] isEqualToString:@"appimage"]) {
-        mode |= S_IXUSR | S_IXGRP | S_IXOTH;
-    }
-    chmod([result fileSystemRepresentation], mode);
 
-    return [self judge:old];
+    AUOutcome outcome = [self judge:old];
+    if (outcome == AUOutcomeUpdated) {
+        /* Nothing is left to ask the user, so nothing can be reverted. */
+        [_installer close];
+        _installer = nil;
+    }
+    return outcome;
+}
+
+/* NO also sets the error. */
+- (BOOL)folder:(NSString *)folder hasRoomFor:(long long)length
+{
+    struct statvfs volume;
+    if (statvfs([folder fileSystemRepresentation], &volume) != 0
+        || (unsigned long long)volume.f_bavail * volume.f_frsize >= (unsigned long long)length) {
+        return YES;
+    }
+    [self failWith:AUMakeError(
+        AUErrorNoSpace,
+        NSLocalizedString(@"There is not enough free space.", @""),
+        [NSString stringWithFormat:NSLocalizedString(
+             @"The new version needs %lld MB. Make room on the disk and try again.", @""),
+                                   (length + 999999) / 1000000])];
+    return NO;
+}
+
+/* A new private folder; nil also sets the error. Not in the temporary folder,
+   which can be in memory and too small for the image of a disk. */
+- (NSString *)stagingFolderForLength:(long long)length
+{
+    char folder[] = "/var/tmp/AppImageUpdate.XXXXXXXXXX";
+    if (mkdtemp(folder) == NULL) {
+        [self failWith:AUMakeError(
+            AUErrorNotWritable,
+            NSLocalizedString(@"A temporary file could not be written.", @""),
+            NSLocalizedString(@"Check the free space on the disk.", @""))];
+        return nil;
+    }
+    NSString *staging = [NSString stringWithUTF8String:folder];
+    if (![self folder:staging hasRoomFor:length]) {
+        [[NSFileManager defaultManager] removeItemAtPath:staging error:NULL];
+        return nil;
+    }
+    return staging;
+}
+
+/* After a failure; does nothing when there is none. */
+- (void)discardStaging:(NSString *)staging
+{
+    if (staging != nil) {
+        [_installer close];
+        _installer = nil;
+        [[NSFileManager defaultManager] removeItemAtPath:staging error:NULL];
+    }
 }
 
 - (AUOutcome)judge:(AUAppImage *)old
@@ -260,7 +343,13 @@
     if (_resultPath == nil) {
         return YES;
     }
-    if (_backupPath != nil) {
+    if (_installer != nil) {
+        BOOL reverted = [_installer revert];
+        _installer = nil;
+        if (!reverted) {
+            return NO;
+        }
+    } else if (_backupPath != nil) {
         /* The backup takes the new file's place. */
         if (rename([_backupPath fileSystemRepresentation],
                    [_resultPath fileSystemRepresentation]) != 0) {
