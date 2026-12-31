@@ -319,8 +319,8 @@ static NSString * const kDefaultsConfirmDestructive =
         NSInteger choice = NSRunAlertPanel(
             NSLocalizedString(@"Repair Disk", nil),
             NSLocalizedString(
-                @"Repairing may change the contents of the selected "
-                @"volume. Continue?",
+                @"The volume will be unmounted and repaired, which may "
+                @"change its contents. Continue?",
                 nil),
             NSLocalizedString(@"Cancel", nil),
             NSLocalizedString(@"Repair", nil),

@@ -16,6 +16,7 @@
 #import "DUErrors.h"
 #import "DUFATFormat.h"
 #import "DUFreeBSDDeviceDiscovery.h"
+#import "DUMountTable.h"
 #import "DUFreeBSDGEOMAdapter.h"
 #import "DUDiskImage.h"
 #import "DUOpticalMedia.h"
@@ -481,32 +482,6 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
     return result;
 }
 
-// Where every file system on the disk that object belongs to is mounted:
-// ejecting takes them all.
-- (NSArray<NSString *> *)mountPointsOnDiskOf:(DUStorageObject *)object
-{
-    DUStorageObject *disk = object;
-    while (disk != nil && ![disk isKindOfClass:[DUStorageDevice class]]) {
-        disk = disk.parent;
-    }
-    NSString *node = disk.backendPath ?: object.backendPath;
-    NSMutableArray<NSString *> *points = [NSMutableArray array];
-    NSDictionary<NSString *, NSDictionary *> *table =
-        [DUFreeBSDGEOMAdapter currentMountTable];
-    for (NSString *mounted in table) {
-        // da1 must not take da10's volumes for its own.
-        BOOL onDisk = [mounted isEqualToString:node] ||
-            ([mounted hasPrefix:node] &&
-             ![[NSCharacterSet decimalDigitCharacterSet]
-                 characterIsMember:[mounted characterAtIndex:node.length]]);
-        NSString *point = table[mounted][@"mountPoint"];
-        if (onDisk && point.length > 0) {
-            [points addObject:point];
-        }
-    }
-    return points;
-}
-
 // dd progress lines ("123456789 bytes transferred ..." / GNU-style copies)
 // carry the authoritative byte count; \r-separated updates arrive inside a
 // single buffered line and are split here.
@@ -697,102 +672,33 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
 
 #pragma mark - Mount-state guards
 
-// The node of this object plus every descendant node, used to refuse
-// destructive work while anything above is mounted.
-- (NSArray<NSString *> *)nodesOfSubtree:(DUStorageObject *)object
+- (BOOL)anyMountAmong:(NSArray<NSString *> *)nodes
 {
-    NSMutableArray<NSString *> *nodes = [NSMutableArray array];
-    if (object.backendPath.length > 0) {
-        [nodes addObject:object.backendPath];
-    }
-    for (DUStorageObject *child in object.children) {
-        [nodes addObjectsFromArray:[self nodesOfSubtree:child]];
-    }
-    return nodes;
+    return [DUMountTable mountsOfNodes:nodes
+                               inTable:[DUMountTable currentMounts:NULL]]
+               .count > 0;
 }
 
-- (NSArray<NSString *> *)mountedNodesAmong:(NSArray<NSString *> *)nodes
-{
-    NSDictionary<NSString *, NSDictionary *> *table =
-        [DUFreeBSDGEOMAdapter currentMountTable];
-    NSMutableArray<NSString *> *found = [NSMutableArray array];
-    for (NSString *node in nodes) {
-        if (table[node] != nil && ![found containsObject:node]) {
-            [found addObject:node];
-        }
-    }
-    // Whole-disk work must also catch mounted slices like /dev/ada0p2 whose
-    // names extend the disk node; partition nodes are matched exactly above.
-    // The node name has to be checked with the partition separator, or a
-    // mounted /dev/da10p1 reads as a child of /dev/da1.
-    for (NSString *node in nodes) {
-        NSString *base = node.lastPathComponent;
-        if (!IsWholeDiskNodeName(base)) {
-            continue;
-        }
-        for (NSString *mountedNode in table) {
-            NSString *mounted = mountedNode.lastPathComponent;
-            if (![mounted isEqualToString:base] &&
-                IsNodeOnDisk(mounted, base) &&
-                ![found containsObject:mountedNode]) {
-                [found addObject:mountedNode];
-            }
-        }
-    }
-    return found;
-}
-
-- (NSString *)mountedNodeAmong:(NSArray<NSString *> *)nodes
-{
-    return [self mountedNodesAmong:nodes].firstObject;
-}
-
-// newfs and gpart refuse a device that is in use, so Erase and Partition
-// detach every mounted filesystem of the target first. Blocking; worker
-// threads only. Nested mounts go first so a parent is never busy because of
-// its own child.
+// newfs, gpart and fsck refuse or corrupt a device that is in use.
+// Blocking; worker threads only.
 - (NSError *)unmountMountsAmong:(NSArray<NSString *> *)nodes
 {
-    NSArray<NSString *> *mounted = [self mountedNodesAmong:nodes];
-    if (mounted.count == 0) {
-        return nil;
-    }
-    NSString *umountPath = [DUFreeBSDToolCache pathForTool:@"umount"];
+        NSString *umountPath = [DUFreeBSDToolCache pathForTool:@"umount"];
     if (umountPath == nil) {
         return DUErrorMake(DUErrorUnsupportedOperation,
                            NSLocalizedString(@"The umount tool is not "
                                              @"installed.", nil));
     }
-    NSDictionary<NSString *, NSDictionary *> *table =
-        [DUFreeBSDGEOMAdapter currentMountTable];
-    NSArray<NSString *> *ordered = [mounted sortedArrayUsingComparator:
-        ^NSComparisonResult(NSString *a, NSString *b) {
-            NSUInteger la = [table[a][@"mountPoint"] length];
-            NSUInteger lb = [table[b][@"mountPoint"] length];
-            if (la == lb) {
-                return NSOrderedSame;
-            }
-            return la > lb ? NSOrderedAscending : NSOrderedDescending;
-        }];
-    for (NSString *node in ordered) {
-        NSString *mountPoint = table[node][@"mountPoint"];
-        if (mountPoint.length == 0) {
-            continue;
-        }
-        DUProcessResult *result = [self unmountMountPoint:mountPoint
-                                               umountPath:umountPath
-                                                  timeout:300.0];
-        if (![self runSucceeded:result]) {
-            return [self toolFailure:DUErrorUnmountError
-                             message:[NSString stringWithFormat:
-                                          NSLocalizedString(
-                                              @"%@ could not be unmounted.",
-                                              nil),
-                                      node]
-                              result:result];
-        }
+    return [DUMountTable
+        unmountNodes:nodes
+              reader:^(NSError **error) {
+        return [DUMountTable currentMounts:error];
     }
-    return nil;
+           unmounter:^(DUMount *mount) {
+        return [self unmountMountPoint:mount.mountPoint
+                            umountPath:umountPath
+                               timeout:300.0];
+    }];
 }
 
 #pragma mark - Whole-disk verify
@@ -1169,19 +1075,6 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
                                              nil));
     }
 
-    // fsck -y on a live filesystem corrupts it; refuse before spawning.
-    NSString *busyNode = gate == nil
-        ? [self mountedNodeAmong:[self nodesOfSubtree:object]]
-        : nil;
-    if (gate == nil && busyNode != nil) {
-        gate = DUErrorMake(DUErrorDeviceBusy,
-                           [NSString stringWithFormat:
-                                NSLocalizedString(
-                                    @"%@ is mounted and must be unmounted "
-                                    @"before repair.", nil),
-                            busyNode]);
-    }
-
     NSString *fstype = gate == nil ? [self filesystemTypeOfObject:object] : nil;
     NSString *checker = gate == nil
         ? [self checkerNameForFilesystem:fstype]
@@ -1206,6 +1099,18 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
 
     NSString *node = object.backendPath;
     [self spawnWork:^{
+        if (progress != NULL) {
+            progress(0.0, NSLocalizedString(@"Unmounting...", nil));
+        }
+        // fsck -y on a mounted filesystem corrupts it.
+        NSError *unmountError = [self
+            unmountMountsAmong:[DUMountTable nodesOfObject:object]];
+        if (unmountError != nil) {
+            if (completion != NULL) {
+                completion(unmountError);
+            }
+            return;
+        }
         if (progress != NULL) {
             progress(0.0, NSLocalizedString(@"Repairing filesystem...", nil));
         }
@@ -1410,7 +1315,7 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
     NSString *node = object.backendPath;
     NSString *label = [self sanitizedLabel:volumeName limit:labelLimit];
 
-    NSArray<NSString *> *subtreeNodes = [self nodesOfSubtree:object];
+    NSArray<NSString *> *subtreeNodes = [DUMountTable nodesOfObject:object];
 
     [self spawnWork:^{
         double fraction = 0.0;
@@ -1698,7 +1603,7 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
                                   @"computed safely.", nil));
     }
 
-    NSArray<NSString *> *subtreeNodes = [self nodesOfSubtree:device];
+    NSArray<NSString *> *subtreeNodes = [DUMountTable nodesOfObject:device];
     unsigned long long diskBytes = [self sizeOfObject:device];
 
     // Rewriting the table under mounted filesystems would lose their
@@ -1973,7 +1878,7 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
     NSString *node = gate == nil ? object.backendPath : nil;
     if (gate == nil) {
         NSDictionary *existing =
-            [DUFreeBSDGEOMAdapter currentMountTable][node];
+            [DUMountTable currentTableByDevice][node];
         if (existing != nil) {
             // Already up: surface the existing state instead of stacking a
             // second mount.
@@ -2043,7 +1948,7 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
          * is what made the unmount right afterwards fail with "This item is
          * not mounted." while the browser showed a mounted volume. */
         NSString *recorded =
-            [DUFreeBSDGEOMAdapter currentMountTable][node][@"mountPoint"];
+            [DUMountTable currentTableByDevice][node][@"mountPoint"];
         if (recorded.length == 0) {
             [self unmountQuietly:directory];
             if (completion != NULL) {
@@ -2065,77 +1970,17 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
 - (void)unmountObject:(DUStorageObject *)object
             completion:(void (^)(NSError *error))completion
 {
-    NSError *gate = nil;
-    if (object == nil || object.backendPath.length == 0) {
-        gate = DUErrorMake(DUErrorInvalidArgument,
-                           NSLocalizedString(@"The item has no device node.",
-                                             nil));
-    } else {
-        /* Deliberately NOT gated on -supportsOperation:kDUOperationUnmount:.
-         * Discovery sets canUnmount from the mount state captured when the
-         * snapshot was built, so a volume mounted since then arrives with
-         * canUnmount = NO and every Unmount was refused as
-         * "\"unmount\" cannot be performed on <volume>" - the user could
-         * mount a volume and then not be able to unmount it. The real
-         * precondition is the live mount table, which is checked below and
-         * produces the honest "This item is not mounted." when it applies. */
-    }
-
-    NSString *umountPath = gate == nil
-        ? [DUFreeBSDToolCache pathForTool:@"umount"]
-        : nil;
-    if (gate == nil && umountPath == nil) {
-        gate = DUErrorMake(DUErrorUnsupportedOperation,
-                           NSLocalizedString(@"The umount tool is not "
-                                             @"installed.", nil));
-    }
-
-    NSString *target = nil;
-    if (gate == nil) {
-        // The live mount table is authoritative, with the snapshot's recorded
-        // mount point only as a fallback: it is what tells us where the
-        // filesystem is now.
-        target =
-            [DUFreeBSDGEOMAdapter currentMountTable][object.backendPath][@"mountPoint"];
-        if (target.length == 0 &&
-            [object isKindOfClass:[DUStorageVolume class]]) {
-            target = ((DUStorageVolume *)object).mountPoint;
-        }
-        if (target.length == 0) {
-            gate = DUErrorMake(DUErrorUnmountError,
-                               NSLocalizedString(@"This item is not "
-                                                 @"mounted.", nil));
-        }
-    }
-
-    if (gate != nil) {
-        if (completion != NULL) {
-            completion(gate);
-        }
-        return;
-    }
-
+    /* Not gated on canUnmount: it is from the mount state of the last
+     * snapshot, while the live mount table is what counts. */
     [self spawnWork:^{
-        DUProcessResult *result = [self unmountMountPoint:target
-                                               umountPath:umountPath
-                                                  timeout:300.0];
-        if (![self runSucceeded:result]) {
-            BOOL busy = [DUParsing caseInsensitiveContains:result.standardError
-                                                     needle:@"busy"];
-            NSString *message = busy
-                ? NSLocalizedString(@"The volume is still in use.", nil)
-                : NSLocalizedString(@"Unmounting failed.", nil);
-            DUStorageErrorCode code =
-                busy ? DUErrorDeviceBusy : DUErrorUnmountError;
-            if (completion != NULL) {
-                completion([self toolFailure:code
-                                     message:message
-                                      result:result]);
-            }
-            return;
-        }
+        NSArray<NSString *> *nodes = [DUMountTable nodesOfObject:object];
+        NSError *error = [self anyMountAmong:nodes]
+            ? [self unmountMountsAmong:nodes]
+            : DUErrorMake(DUErrorUnmountError,
+                          NSLocalizedString(@"This item is not mounted.",
+                                            nil));
         if (completion != NULL) {
-            completion(nil);
+            completion(error);
         }
     }];
 }
@@ -2183,13 +2028,20 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
 
     NSString *node = object.backendPath;
 
-    NSArray<NSString *> *mountPoints = [self mountPointsOnDiskOf:object];
-
     [self spawnWork:^{
-        for (NSString *point in mountPoints) {
-            [DUWorkspaceNotifier
-                postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
-                             mountPoint:point];
+        // Ejecting takes every file system on the disk.
+        DUStorageObject *disk = object;
+        while (disk.parent != nil &&
+               ![disk isKindOfClass:[DUStorageDevice class]]) {
+            disk = disk.parent;
+        }
+        NSError *unmountError = [self
+            unmountMountsAmong:[DUMountTable nodesOfObject:disk]];
+        if (unmountError != nil) {
+            if (completion != NULL) {
+                completion(unmountError);
+            }
+            return;
         }
         DUProcessResult *failure = [self diskArbitrationRun:@"eject"
                                                      target:node
@@ -2337,18 +2189,6 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
         }
     }
 
-    NSString *busyNode = gate == nil
-        ? [self mountedNodeAmong:[self nodesOfSubtree:destination]]
-        : nil;
-    if (gate == nil && busyNode != nil) {
-        gate = DUErrorMake(DUErrorDeviceBusy,
-                           [NSString stringWithFormat:
-                                NSLocalizedString(
-                                    @"%@ is mounted and must be unmounted "
-                                    @"before restoring.", nil),
-                            busyNode]);
-    }
-
     NSString *ddPath = gate == nil
         ? [DUFreeBSDToolCache pathForTool:@"dd"]
         : nil;
@@ -2370,6 +2210,14 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
     NSString *destinationNode = destination.backendPath;
 
     [self spawnWork:^{
+        NSError *unmountError = [self
+            unmountMountsAmong:[DUMountTable nodesOfObject:destination]];
+        if (unmountError != nil) {
+            if (completion != NULL) {
+                completion(unmountError);
+            }
+            return;
+        }
         if (progress != NULL) {
             progress(0.0, NSLocalizedString(@"Copying...", nil));
         }
@@ -3025,7 +2873,7 @@ static BOOL IsNodeOnDisk(NSString *nodeName, NSString *diskName)
     // device paths; the values are the records that carry the mount point, so
     // the table is read once and its values enumerated.
     NSDictionary<NSString *, NSDictionary *> *table =
-        [DUFreeBSDGEOMAdapter currentMountTable];
+        [DUMountTable currentTableByDevice];
     for (NSDictionary *entry in [table allValues]) {
         if ([entry[@"mountPoint"] isEqualToString:path]) {
             return YES;

@@ -11,7 +11,7 @@ if [ -f /System/Library/Makefiles/GNUstep.sh ]; then
     . /System/Library/Makefiles/GNUstep.sh
 fi
 
-TOOLS="t_Parsing t_PartitionLayout t_Models t_MockBackend t_SHA256 t_Libraries t_FATFormat t_LinuxDiscovery t_PartitionTypeNames"
+TOOLS="t_Parsing t_PartitionLayout t_Models t_MockBackend t_SHA256 t_Libraries t_FATFormat t_LinuxDiscovery t_PartitionTypeNames t_MountTable"
 
 gmake || exit 2
 

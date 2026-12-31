@@ -17,13 +17,10 @@
 "%@ cannot be verified" = "„%@“ kann nicht überprüft werden.";
 "%@ checking %@..." = "%@ überprüft %@...";
 "%@ clean." = "%@ fehlerfrei.";
-"%@ could not be unmounted." = "„%@“ konnte nicht deaktiviert werden.";
 "%@ errors found." = "%@ Fehler gefunden.";
 "%@ image %@" = "%@ des Images „%@“";
 "%@ is busy" = "„%@“ wird gerade verwendet.";
 "%@ is busy with another operation" = "„%@“ wird gerade von einem anderen Vorgang verwendet.";
-"%@ is mounted and must be unmounted before repair." = "„%@“ ist aktiviert und muss vor der Reparatur deaktiviert werden.";
-"%@ is mounted and must be unmounted before restoring." = "„%@“ ist aktiviert und muss vor der Wiederherstellung deaktiviert werden.";
 "%@ is not installed." = "„%@“ ist nicht installiert.";
 "%@ needs at least %llu MB." = "%@ benötigt mindestens %llu MB.";
 "%lu Partitions" = "%lu Partitionen";
@@ -39,7 +36,6 @@
 "A RAID set needs a name and at least two members." = "Ein RAID-Set benötigt einen Namen und mindestens zwei Mitglieder.";
 "A RAID set needs at least two members." = "Ein RAID-Set benötigt mindestens zwei Mitglieder.";
 "A source and a destination are required." = "Es werden eine Quelle und ein Ziel benötigt.";
-"A volume on this media is mounted and umount is not installed." = "Ein Volume auf diesem Medium ist aktiviert und „umount“ ist nicht installiert.";
 "About Disk Utility" = "Über das Festplattendienstprogramm";
 "Add Checksum" = "Prüfsumme hinzufügen";
 "Adding a partition failed." = "Die Partition konnte nicht hinzugefügt werden.";
@@ -422,7 +418,6 @@
 "Repaired permissions for %@." = "Die Zugriffsrechte für „%@“ wurden repariert.";
 "Repairing filesystem..." = "Dateisystem wird repariert...";
 "Repairing home directory permissions..." = "Zugriffsrechte der Benutzerordner werden repariert...";
-"Repairing may change the contents of the selected volume. Continue?" = "Die Reparatur kann den Inhalt des ausgewählten Volumes ändern. Fortfahren?";
 "Repairing permissions for %@..." = "Zugriffsrechte für „%@“ werden repariert...";
 "Repairing volume..." = "Volume wird repariert...";
 "Rereading the partition table..." = "Partitionstabelle wird erneut gelesen...";
@@ -573,7 +568,6 @@
 "The volume \"%@\" could not be unmounted." = "Das Volume „%@“ konnte nicht deaktiviert werden.";
 "The volume \"%@\" is in use. Close the files and applications using it and try again." = "Das Volume „%@“ wird verwendet. Schließen Sie die Dateien und Programme, die es verwenden, und versuchen Sie es erneut.";
 "The volume could not be mounted." = "Das Volume konnte nicht aktiviert werden.";
-"The volume is still in use." = "Das Volume wird noch verwendet.";
 "The written data could not be read back for verification." = "Die geschriebenen Daten konnten zur Überprüfung nicht zurückgelesen werden.";
 "These command-line tools could not be found: %@. Disk operations will be unavailable until they are installed. The Diagnostics page lists what this system provides." = "Diese Befehlszeilenprogramme wurden nicht gefunden: %@. Festplattenvorgänge sind erst verfügbar, wenn sie installiert sind. Die Diagnoseseite zeigt, was dieses System bereitstellt.";
 "This backend cannot blank discs." = "Dieses Backend kann keine CDs/DVDs löschen.";
@@ -595,8 +589,6 @@
 "Undo" = "Widerrufen";
 "Unknown" = "Unbekannt";
 "Unmount" = "Deaktivieren";
-"Unmount the volume before repairing it." = "Deaktivieren Sie das Volume, bevor Sie es reparieren.";
-"Unmounting failed." = "Das Deaktivieren ist fehlgeschlagen.";
 "Unsupported partition table scheme \"%@\"." = "Nicht unterstützte Partitionstabelle „%@“.";
 "Unsupported RAID level." = "Nicht unterstützter RAID-Typ.";
 "Untitled" = "Ohne Titel";
@@ -646,3 +638,8 @@
 "Zero overwrite complete." = "Überschreiben mit Nullen abgeschlossen.";
 "Zeroing the device failed." = "Das Überschreiben des Geräts mit Nullen ist fehlgeschlagen.";
 "Zoom" = "Zoomen";
+"The volume will be unmounted and repaired, which may change its contents. Continue?" = "Das Volume wird deaktiviert und repariert; dabei kann sich sein Inhalt ändern. Fortfahren?";
+"Only a volume can be repaired." = "Nur ein Volume kann repariert werden.";
+"The disk the system runs from cannot be unmounted." = "Das Medium, von dem das System läuft, kann nicht deaktiviert werden.";
+"The list of mounted volumes could not be read." = "Die Liste der aktivierten Volumes konnte nicht gelesen werden.";
+"Unmounting..." = "Wird deaktiviert...";

@@ -43,13 +43,6 @@
 // usable at all.
 - (NSArray<DUStorageObject *> *)discoverObjects:(NSError **)error;
 
-// One mount(8) -p snapshot: device path (and bare node name) mapped to a
-// dictionary with "mountPoint" and "fstype". Entries mounted through a
-// NAME=label or wedge form rather than /dev/<name><letter> are not listed
-// under any letter node; their volumes show as unmounted instead of being
-// guessed.
-+ (NSDictionary<NSString *, NSDictionary *> *)currentMountTable;
-
 @end
 
 #endif /* defined(__NetBSD__) */

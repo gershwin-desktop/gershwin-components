@@ -139,6 +139,7 @@ DiskUtility_OBJC_FILES = \
 	Sources/Utilities/DURepairPermissionsTool.m \
 	Sources/Backend/DUStorageBackend.m \
 	Sources/Backend/DUFATFormat.m \
+	Sources/Backend/DUMountTable.m \
 	Sources/Backend/DUMockStorageBackend.m \
 	Sources/Backend/DUBackendFactory.m \
 	Sources/Backend/Libraries/DUBlkidLibrary.m \

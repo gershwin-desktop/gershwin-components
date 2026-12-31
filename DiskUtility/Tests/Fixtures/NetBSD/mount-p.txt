@@ -1,5 +1,5 @@
-# mount(8) -p output (fstab-style dump of mounted filesystems) - input for
-# DUNetBSDDeviceDiscovery currentMountTable.
+# mount(8) -p output (fstab-style dump of mounted filesystems) - a sample of
+# a BSD mount table.
 #
 # Exercises: full /dev/<name><letter> device keys for disk partitions, a
 # msdos volume on removable media, and pseudo-filesystem mounts (tmpfs,

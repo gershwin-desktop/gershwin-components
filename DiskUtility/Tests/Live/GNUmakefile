@@ -35,6 +35,7 @@ BACKEND_SOURCES = \
     $(SOURCES)/Backend/DUBackendFactory.m \
     $(SOURCES)/Backend/DUStorageBackend.m \
     $(SOURCES)/Backend/DUFATFormat.m \
+    $(SOURCES)/Backend/DUMountTable.m \
     $(SOURCES)/Backend/DUMockStorageBackend.m \
     $(SOURCES)/Backend/Libraries/DUArchiveLibrary.m \
     $(SOURCES)/Backend/Libraries/DUBlkidLibrary.m \

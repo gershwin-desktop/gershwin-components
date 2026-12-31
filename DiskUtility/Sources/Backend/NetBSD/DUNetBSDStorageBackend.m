@@ -18,6 +18,8 @@
 #import "DUFATFormat.h"
 #import "DUAuthorizationManager.h"
 #import "DUNetBSDDeviceDiscovery.h"
+#import "DUMountTable.h"
+#import "DUWorkspaceNotifier.h"
 #import "DUNetBKSDisklabelParser.h"
 #import "DUOpticalMedia.h"
 #import "DUDiskImage.h"
@@ -519,114 +521,44 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
 
 #pragma mark - Mount-state guards
 
-// The node of this object plus every descendant node, used to refuse
-// destructive work while anything above is mounted.
-- (NSArray<NSString *> *)nodesOfSubtree:(DUStorageObject *)object
+- (BOOL)anyMountAmong:(NSArray<NSString *> *)nodes
 {
-    NSMutableArray<NSString *> *nodes = [NSMutableArray array];
-    if (object.backendPath.length > 0) {
-        [nodes addObject:object.backendPath];
-    }
-    for (DUStorageObject *child in object.children) {
-        [nodes addObjectsFromArray:[self nodesOfSubtree:child]];
-    }
-    return nodes;
+    return [DUMountTable mountsOfNodes:nodes
+                               inTable:[DUMountTable currentMounts:NULL]]
+               .count > 0;
 }
 
-- (NSArray<NSString *> *)mountedNodesAmong:(NSArray<NSString *> *)nodes
-{
-    NSDictionary<NSString *, NSDictionary *> *table =
-        [DUNetBSDDeviceDiscovery currentMountTable];
-    NSMutableArray<NSString *> *found = [NSMutableArray array];
-    for (NSString *node in nodes) {
-        if ((table[node] != nil || table[node.lastPathComponent] != nil) &&
-            ![found containsObject:node]) {
-            [found addObject:node];
-        }
-    }
-    // Whole-disk work must also catch mounted partitions whose nodes extend
-    // the disk name by exactly one letter ("/dev/wd0" vs mounted "wd0a").
-    // Only a node ending in a digit is a whole disk: a partition's siblings
-    // are not its children and must stay mounted. Scanning name + one letter
-    // keeps sibling units out ("wd0" must not match a mounted "wd1a").
-    NSCharacterSet *digits = [NSCharacterSet decimalDigitCharacterSet];
-    for (NSString *node in nodes) {
-        NSString *base = node.lastPathComponent;
-        if (base.length == 0 ||
-            ![digits characterIsMember:
-                         [base characterAtIndex:base.length - 1]]) {
-            continue;
-        }
-        // Partition letters run a..p; only those spell a real child node.
-        for (unichar letter = 'a'; letter <= 'p'; letter++) {
-            NSString *childPath = [@"/dev/" stringByAppendingString:
-                [base stringByAppendingFormat:@"%C", letter]];
-            // The table carries both the path and the bare-name spelling of
-            // every mount; report the concrete child so the unmount and the
-            // busy message name the volume.
-            if (table[childPath] != nil && ![found containsObject:childPath]) {
-                [found addObject:childPath];
-            }
-        }
-    }
-    return found;
-}
-
-- (NSString *)mountedNodeAmong:(NSArray<NSString *> *)nodes
-{
-    return [self mountedNodesAmong:nodes].firstObject;
-}
-
-// newfs and disklabel -R refuse or corrupt a device that is in use, so Erase
-// and Partition detach every mounted filesystem of the target first.
-// Blocking; worker threads only. Nested mounts go first so a parent is never
-// busy because of its own child.
+// newfs, disklabel and fsck refuse or corrupt a device that is in use.
+// Blocking; worker threads only.
 - (NSError *)unmountMountsAmong:(NSArray<NSString *> *)nodes
 {
-    NSArray<NSString *> *mounted = [self mountedNodesAmong:nodes];
-    if (mounted.count == 0) {
-        return nil;
-    }
-    NSString *umountPath = [DUNetBSDToolCache pathForTool:@"umount"];
+        NSString *umountPath = [DUNetBSDToolCache pathForTool:@"umount"];
     if (umountPath == nil) {
         return DUErrorMake(DUErrorUnsupportedOperation,
                            NSLocalizedString(@"The umount tool is not "
                                              @"installed.", nil));
     }
-    NSDictionary<NSString *, NSDictionary *> *table =
-        [DUNetBSDDeviceDiscovery currentMountTable];
-    NSMutableArray<NSString *> *mountPoints = [NSMutableArray array];
-    for (NSString *node in mounted) {
-        NSString *mountPoint =
-            (table[node] ?: table[node.lastPathComponent])[@"mountPoint"];
-        if (mountPoint.length > 0 && ![mountPoints containsObject:mountPoint]) {
-            [mountPoints addObject:mountPoint];
-        }
+    return [DUMountTable
+        unmountNodes:nodes
+              reader:^(NSError **error) {
+        return [DUMountTable currentMounts:error];
     }
-    [mountPoints sortUsingComparator:^NSComparisonResult(NSString *a,
-                                                         NSString *b) {
-        if (a.length == b.length) {
-            return NSOrderedSame;
-        }
-        return a.length > b.length ? NSOrderedAscending : NSOrderedDescending;
-    }];
-    for (NSString *mountPoint in mountPoints) {
+           unmounter:^(DUMount *mount) {
+        [DUWorkspaceNotifier
+            postUnmountNotification:@"NSWorkspaceWillUnmountNotification"
+                         mountPoint:mount.mountPoint];
         DUProcessResult *result = [DUAuthorizationManager.sharedManager
             runPrivileged:umountPath
-                     args:@[ mountPoint ]
+                     args:@[ mount.mountPoint ]
                   timeout:kToolTimeoutSeconds
                     error:NULL];
-        if (![self runSucceeded:result]) {
-            return [self toolFailure:DUErrorUnmountError
-                             message:[NSString stringWithFormat:
-                                          NSLocalizedString(
-                                              @"%@ could not be unmounted.",
-                                              nil),
-                                      mountPoint]
-                              result:result];
+        if ([self runSucceeded:result]) {
+            [DUWorkspaceNotifier
+                postUnmountNotification:@"NSWorkspaceDidUnmountNotification"
+                             mountPoint:mount.mountPoint];
         }
-    }
-    return nil;
+        return result;
+    }];
 }
 
 #pragma mark - Verify
@@ -738,20 +670,6 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
                                              nil));
     }
 
-    // fsck -y on a live filesystem corrupts it; refuse before spawning.
-    NSString *busyNode =
-        gate == nil ? [self mountedNodeAmong:[self nodesOfSubtree:object]]
-                    : nil;
-    if (gate == nil && busyNode != nil) {
-        gate = DUErrorMake(DUErrorDeviceBusy,
-                           [NSString stringWithFormat:
-                                NSLocalizedString(
-                                    @"%@ is mounted and must be unmounted "
-                                    @"before repair.",
-                                    nil),
-                            busyNode]);
-    }
-
     NSString *fstype =
         gate == nil ? [self filesystemTypeOfObject:object] : nil;
     NSString *checker =
@@ -778,6 +696,18 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
     NSString *rawNode = [self rawNodeForPath:object.backendPath];
     BOOL forceFullScan = [checker isEqualToString:@"fsck_ffs"];
     [self spawnWork:^{
+        if (progress != NULL) {
+            progress(0.0, NSLocalizedString(@"Unmounting...", nil));
+        }
+        // fsck -y on a mounted filesystem corrupts it.
+        NSError *unmountError = [self
+            unmountMountsAmong:[DUMountTable nodesOfObject:object]];
+        if (unmountError != nil) {
+            if (completion != NULL) {
+                completion(unmountError);
+            }
+            return;
+        }
         if (progress != NULL) {
             progress(0.0, NSLocalizedString(@"Repairing filesystem...", nil));
         }
@@ -982,7 +912,7 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
     NSString *label = [self sanitizedLabel:volumeName limit:labelLimit];
     unsigned long long totalBytes = [self sizeOfObject:object];
 
-    NSArray<NSString *> *subtreeNodes = [self nodesOfSubtree:object];
+    NSArray<NSString *> *subtreeNodes = [DUMountTable nodesOfObject:object];
 
     [self spawnWork:^{
         double fraction = 0.0;
@@ -1368,7 +1298,7 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
         return templateError;
     }
 
-    NSArray<NSString *> *subtreeNodes = [self nodesOfSubtree:device];
+    NSArray<NSString *> *subtreeNodes = [DUMountTable nodesOfObject:device];
     NSString *diskName = device.backendPath.lastPathComponent;
 
     // Rewriting the label under mounted filesystems would lose their
@@ -1519,7 +1449,7 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
 
     if (gate == nil) {
         NSDictionary *existing =
-            [DUNetBSDDeviceDiscovery currentMountTable][object.backendPath];
+            [DUMountTable currentTableByDevice][object.backendPath];
         if (existing != nil) {
             // Already up: surface the existing state instead of stacking a
             // second mount.
@@ -1623,75 +1553,17 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
 - (void)unmountObject:(DUStorageObject *)object
             completion:(void (^)(NSError *error))completion
 {
-    NSError *gate =
-        [self gateForOperation:kDUOperationUnmount onObject:object];
-
-    NSString *umountPath = gate == nil
-        ? [DUNetBSDToolCache pathForTool:@"umount"]
-        : nil;
-    if (gate == nil && umountPath == nil) {
-        gate = DUErrorMake(DUErrorUnsupportedOperation,
-                           NSLocalizedString(@"The umount tool is not "
-                                             @"installed.",
-                                             nil));
-    }
-
-    NSString *target = nil;
-    if (gate == nil) {
-        if ([object isKindOfClass:[DUStorageVolume class]] &&
-            ((DUStorageVolume *)object).mountPoint.length > 0) {
-            target = ((DUStorageVolume *)object).mountPoint;
-        } else {
-            target = [DUNetBSDDeviceDiscovery
-                         currentMountTable][object.backendPath][@"mountPoint"];
-        }
-        if (target.length == 0) {
-            gate = DUErrorMake(DUErrorUnmountError,
-                               NSLocalizedString(@"This item is not "
-                                                 @"mounted.",
-                                                 nil));
-        }
-    }
-
-    if (gate != nil) {
-        if (completion != NULL) {
-            completion(gate);
-        }
-        return;
-    }
-
+    /* Not gated on canUnmount: it is from the mount state of the last
+     * snapshot, while the live mount table is what counts. */
     [self spawnWork:^{
-        NSError *runError = nil;
-        DUProcessResult *result = [DUAuthorizationManager.sharedManager
-            runPrivileged:umountPath
-                     args:@[ target ]
-                  timeout:kToolTimeoutSeconds
-                    error:&runError];
-        if (![self runSucceeded:result]) {
-            NSString *detail =
-                result.standardError.length > 0 ? result.standardError
-                                                : runError.localizedDescription;
-            BOOL busy =
-                [detail rangeOfString:@"busy"].location != NSNotFound ||
-                [detail rangeOfString:@"in use"].location != NSNotFound;
-            DUStorageErrorCode code =
-                busy ? DUErrorDeviceBusy : DUErrorUnmountError;
-            NSString *message = busy
-                ? NSLocalizedString(@"The volume is still in use.", nil)
-                : NSLocalizedString(@"Unmounting failed.", nil);
-            if (completion != NULL) {
-                completion([NSError errorWithDomain:DUStorageErrorDomain
-                                               code:code
-                                           userInfo:@{
-                    NSLocalizedDescriptionKey : message,
-                    DUNetBSDBackendDetailKey :
-                        [DUParsing trimmedString:detail] ?: @"",
-                }]);
-            }
-            return;
-        }
+        NSArray<NSString *> *nodes = [DUMountTable nodesOfObject:object];
+        NSError *error = [self anyMountAmong:nodes]
+            ? [self unmountMountsAmong:nodes]
+            : DUErrorMake(DUErrorUnmountError,
+                          NSLocalizedString(@"This item is not mounted.",
+                                            nil));
         if (completion != NULL) {
-            completion(nil);
+            completion(error);
         }
     }];
 }
@@ -1734,32 +1606,13 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
 
     [self spawnWork:^{
         // Unmount first so the tray does not pop with open files.
-        for (NSString *node in [self nodesOfSubtree:object]) {
-            NSDictionary *entry =
-                [DUNetBSDDeviceDiscovery currentMountTable][node];
-            NSString *mountPoint =
-                [DUParsing trimmedString:entry[@"mountPoint"]];
-            if (mountPoint.length == 0) {
-                continue;
+        NSError *unmountError = [self
+            unmountMountsAmong:[DUMountTable nodesOfObject:object]];
+        if (unmountError != nil) {
+            if (completion != NULL) {
+                completion(unmountError);
             }
-            NSString *umountPath =
-                [DUNetBSDToolCache pathForTool:@"umount"];
-            if (umountPath == nil) {
-                if (completion != NULL) {
-                    completion(DUErrorMake(
-                        DUErrorDeviceBusy,
-                        NSLocalizedString(@"A volume on this media is "
-                                          @"mounted and umount is not "
-                                          @"installed.",
-                                          nil)));
-                }
-                return;
-            }
-            [DUAuthorizationManager.sharedManager
-                runPrivileged:umountPath
-                         args:@[ mountPoint ]
-                      timeout:kToolTimeoutSeconds
-                        error:NULL];
+            return;
         }
 
         NSError *runError = nil;
@@ -1833,20 +1686,6 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
                               nil));
     }
 
-    NSString *busyNode =
-        gate == nil
-            ? [self mountedNodeAmong:[self nodesOfSubtree:destination]]
-            : nil;
-    if (gate == nil && busyNode != nil) {
-        gate = DUErrorMake(DUErrorDeviceBusy,
-                           [NSString stringWithFormat:
-                                NSLocalizedString(
-                                    @"%@ is mounted and must be unmounted "
-                                    @"before restoring.",
-                                    nil),
-                            busyNode]);
-    }
-
     NSString *ddPath = gate == nil
         ? [DUNetBSDToolCache pathForTool:@"dd"]
         : nil;
@@ -1870,6 +1709,14 @@ static const NSTimeInterval kToolTimeoutSeconds = 300.0;
         [self rawNodeForPath:destination.backendPath];
 
     [self spawnWork:^{
+        NSError *unmountError = [self
+            unmountMountsAmong:[DUMountTable nodesOfObject:destination]];
+        if (unmountError != nil) {
+            if (completion != NULL) {
+                completion(unmountError);
+            }
+            return;
+        }
         if (progress != NULL) {
             progress(0.0, NSLocalizedString(@"Copying...", nil));
         }

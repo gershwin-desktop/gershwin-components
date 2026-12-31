@@ -7,6 +7,7 @@
 #if defined(__NetBSD__)
 
 #import "DUNetBSDDeviceDiscovery.h"
+#import "DUMountTable.h"
 
 #import <sys/statvfs.h>
 
@@ -82,49 +83,6 @@ static NSString * const kWholeDiskLetter = @"d";
 
 @implementation DUNetBSDDeviceDiscovery
 
-+ (NSDictionary<NSString *, NSDictionary *> *)currentMountTable
-{
-    NSString *mount = [DUNetBSDToolCache pathForTool:@"mount"];
-    if (mount == nil) {
-        return @{};
-    }
-    DUProcessResult *result = [DUProcessRunner runExecutable:mount
-                                                   arguments:@[ @"-p" ]
-                                                       error:NULL];
-    if (result == nil || result.standardOutput.length == 0) {
-        return @{};
-    }
-
-    // mount -p prints fstab-style columns:
-    //   /dev/wd0a / ffs rw 1 1
-    // Fields are [device] [mountpoint] [fstype] [options] [dump] [pass].
-    NSMutableDictionary<NSString *, NSDictionary *> *table =
-        [NSMutableDictionary dictionary];
-    for (NSString *rawLine in [result.standardOutput
-             componentsSeparatedByCharactersInSet:
-                 [NSCharacterSet newlineCharacterSet]]) {
-        NSArray<NSString *> *fields =
-            [[DUParsing trimmedString:rawLine]
-                componentsSeparatedByCharactersInSet:
-                    [NSCharacterSet whitespaceCharacterSet]];
-        if (fields.count < 3) {
-            continue;
-        }
-        NSString *device = fields[0];
-        NSString *mountPoint = fields[1];
-        NSString *fstype = fields[2];
-        if (device.length == 0 || mountPoint.length == 0 ||
-            fstype.length == 0) {
-            continue;
-        }
-        NSDictionary *entry =
-            @{ @"mountPoint" : mountPoint, @"fstype" : fstype };
-        table[device] = entry;
-        table[device.lastPathComponent] = entry;
-    }
-    return table;
-}
-
 - (NSArray<DUStorageObject *> *)discoverObjects:(NSError **)error
 {
     // Disk names come from two independent sources; both are merged so a
@@ -163,7 +121,7 @@ static NSString * const kWholeDiskLetter = @"d";
         return nil;
     }
 
-    self.mountTable = [[self class] currentMountTable];
+    self.mountTable = [DUMountTable currentTableByDevice];
 
     NSMutableArray<DUStorageObject *> *roots = [NSMutableArray array];
     for (NSString *name in diskNames) {
@@ -415,9 +373,11 @@ static NSString * const kWholeDiskLetter = @"d";
         [DUParsing trimmedString:mountEntry[@"mountPoint"]];
     if (mountPoint.length > 0) {
         struct statvfs stats;
+        // A FUSE mount whose daemon died is still mounted, and must stay
+        // unmountable, though it has no sizes.
+        volume.mounted = YES;
+        volume.mountPoint = mountPoint;
         if (statvfs(mountPoint.fileSystemRepresentation, &stats) == 0) {
-            volume.mounted = YES;
-            volume.mountPoint = mountPoint;
             volume.capacityBytes =
                 (unsigned long long)stats.f_blocks
                 * (unsigned long long)stats.f_frsize;

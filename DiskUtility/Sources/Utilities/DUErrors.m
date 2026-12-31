@@ -7,3 +7,4 @@
 #import "DUErrors.h"
 
 NSString *const DUStorageErrorDomain = @"DUStorageErrorDomain";
+NSString *const kDUBackendDetailKey = @"DUBackendDetail";

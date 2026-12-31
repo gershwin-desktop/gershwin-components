@@ -102,67 +102,6 @@ NSString *const DUFreeBSDBackendDetailKey = @"DUBackendDetail";
     return [DUFreeBSDGEOMParser parseListOutput:result.standardOutput];
 }
 
-+ (NSDictionary<NSString *, NSDictionary *> *)mountedVolumesFromOutput:
-        (NSString *)output
-{
-    NSMutableDictionary<NSString *, NSDictionary *> *table =
-        [NSMutableDictionary dictionary];
-    for (NSString *rawLine in
-             [output componentsSeparatedByCharactersInSet:
-                         [NSCharacterSet newlineCharacterSet]]) {
-        NSString *line = [DUParsing trimmedString:rawLine];
-        NSRange separator = [line rangeOfString:@" on "];
-        if (separator.location == NSNotFound || separator.location == 0) {
-            continue;
-        }
-        NSString *device =
-            [DUParsing trimmedString:
-                           [line substringToIndex:separator.location]];
-        NSString *rest = [line substringFromIndex:
-                                   NSMaxRange(separator)];
-        NSRange parens = [rest rangeOfString:@" ("];
-        if (parens.location == NSNotFound) {
-            continue;
-        }
-        NSString *mountPoint = [DUParsing trimmedString:
-            [rest substringToIndex:parens.location]];
-        NSString *options =
-            [rest substringFromIndex:NSMaxRange(parens)];
-        // Options look like "(ufs, local, journaled soft-updates)".
-        NSRange close = [options rangeOfString:@")"];
-        NSString *inner = close.location == NSNotFound
-            ? options
-            : [options substringToIndex:close.location];
-        NSArray<NSString *> *fields =
-            [inner componentsSeparatedByString:@","];
-        NSString *fstype =
-            fields.count > 0
-                ? [DUParsing trimmedString:fields.firstObject]
-                : @"";
-        if (device.length == 0 || mountPoint.length == 0 ||
-            fstype.length == 0) {
-            continue;
-        }
-        table[device] =
-            @{ @"mountPoint" : mountPoint, @"fstype" : fstype };
-    }
-    return table;
-}
-
-+ (NSDictionary<NSString *, NSDictionary *> *)currentMountTable
-{
-    NSString *mount = [DUFreeBSDToolCache pathForTool:@"mount"];
-    if (mount == nil) {
-        return @{};
-    }
-    DUProcessResult *result =
-        [DUProcessRunner runExecutable:mount arguments:@[] error:NULL];
-    if (result == nil || result.standardOutput.length == 0) {
-        return @{};
-    }
-    return [self mountedVolumesFromOutput:result.standardOutput];
-}
-
 + (NSString *)filesystemTokenForPartitionType:(NSString *)rawType
 {
     NSString *type =

@@ -7,6 +7,8 @@
 #import <Foundation/Foundation.h>
 
 extern NSString *const DUStorageErrorDomain;
+// userInfo key of the raw tool output.
+extern NSString *const kDUBackendDetailKey;
 
 typedef NS_ENUM(NSInteger, DUStorageErrorCode) { DUErrorUnknown=0, DUErrorDiscoveryFailed, DUErrorPermissionDenied, DUErrorDeviceBusy, DUErrorUnsupportedOperation, DUErrorInvalidArgument, DUErrorDeviceNotFound, DUErrorFilesystemError, DUErrorPartitionError, DUErrorMountError, DUErrorUnmountError, DUErrorVerificationFailed, DUErrorRepairFailed, DUErrorEraseFailed, DUErrorRestoreFailed, DUErrorCancelled, DUErrorBackendUnavailable };
 
@@ -21,7 +23,7 @@ static inline NSError* DUErrorMake(DUStorageErrorCode code, NSString *msg)
 // description; the controllers show it so a failure explains itself.
 static inline NSString *DUErrorBackendDetail(NSError *error)
 {
-    NSString *detail = error.userInfo[@"DUBackendDetail"];
+    NSString *detail = error.userInfo[kDUBackendDetailKey];
     return [detail isKindOfClass:[NSString class]] ? detail : @"";
 }
 

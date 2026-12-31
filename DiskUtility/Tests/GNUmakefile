@@ -33,6 +33,7 @@ DUWave1TestSupport_OBJC_FILES = \
     ../Sources/Backend/Linux/DULinuxDeviceDiscovery.m \
     ../Sources/Backend/Linux/DULinuxUserMount.m \
     ../Sources/Services/DUWorkspaceNotifier.m \
+    ../Sources/Backend/DUMountTable.m \
     ../Sources/Backend/Libraries/DUBlkidLibrary.m \
     ../Sources/Backend/Libraries/DUMountLibrary.m \
     ../Sources/Backend/Libraries/DUExt2Library.m \
@@ -50,7 +51,7 @@ DUWave1TestSupport_OBJCFLAGS = \
     -fobjc-arc -fobjc-arc-exceptions -fobjc-runtime=gnustep-2.0 -fblocks \
     -Wall -Wextra
 
-TEST_TOOL_NAME = t_Parsing t_PartitionLayout t_Models t_MockBackend t_SHA256 t_Libraries t_FATFormat t_LinuxDiscovery t_PartitionTypeNames
+TEST_TOOL_NAME = t_Parsing t_PartitionLayout t_Models t_MockBackend t_SHA256 t_Libraries t_FATFormat t_LinuxDiscovery t_PartitionTypeNames t_MountTable
 
 t_Parsing_OBJC_FILES = TestParsing.m
 t_PartitionLayout_OBJC_FILES = TestPartitionLayout.m
@@ -61,6 +62,7 @@ t_Libraries_OBJC_FILES = TestLibraries.m
 t_FATFormat_OBJC_FILES = TestFATFormat.m
 t_LinuxDiscovery_OBJC_FILES = TestLinuxDiscovery.m
 t_PartitionTypeNames_OBJC_FILES = TestPartitionTypeNames.m
+t_MountTable_OBJC_FILES = TestMountTable.m
 
 t_Parsing_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
 t_PartitionLayout_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
@@ -71,6 +73,7 @@ t_Libraries_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
 t_FATFormat_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
 t_LinuxDiscovery_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
 t_PartitionTypeNames_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
+t_MountTable_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra -Wno-unused-parameter
 
 # Static archive by explicit path would be hermetic, but see above; the
 # rpath keeps freshly linked binaries from picking up any installed copy.
@@ -81,6 +84,8 @@ t_PartitionLayout_TOOL_LIBS = \
 t_Models_TOOL_LIBS = \
     -L$(CURDIR)/obj -lDUWave1TestSupport -lgnustep-base
 t_MockBackend_TOOL_LIBS = \
+    -L$(CURDIR)/obj -lDUWave1TestSupport -lgnustep-base
+t_MountTable_TOOL_LIBS = \
     -L$(CURDIR)/obj -lDUWave1TestSupport -lgnustep-base
 t_Libraries_TOOL_LIBS = \
     -L$(CURDIR)/obj -lDUWave1TestSupport -lgnustep-base

@@ -113,7 +113,6 @@
 "The umount tool is not installed." = "umount\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:622, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:691, ./Sources/Backend/Linux/DULinuxFilesystemTool.m:521, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:625 */
-"%@ could not be unmounted." = "%@\U3092\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:642, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:737, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:873, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1516, ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1705, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:878, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:985, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1071, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1217, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1855, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1974, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2057, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:645, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:740, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:876, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1518, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1707 */
 "The item has no device node." = "\U3053\U306E\U9805\U76EE\U306B\U306F\U30C7\U30D0\U30A4\U30B9\U30CE\U30FC\U30C9\U304C\U3042\U308A\U307E\U305B\U3093\U3002";
@@ -131,7 +130,6 @@
 "Volume verified." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U691C\U8A3C\U3057\U307E\U3057\U305F\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:748, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1082, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:751 */
-"%@ is mounted and must be unmounted before repair." = "%@\U306F\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U3059\U3002\U4FEE\U5FA9\U3059\U308B\U524D\U306B\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:766, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:1099, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:769 */
 "No filesystem repair tool for %@ is installed." = "%@\U306E\U30D5\U30A1\U30A4\U30EB\U30B7\U30B9\U30C6\U30E0\U4FEE\U5FA9\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
@@ -248,16 +246,13 @@
 "This item is not mounted." = "\U3053\U306E\U9805\U76EE\U306F\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1680, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2033, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1682 */
-"The volume is still in use." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U306F\U307E\U3060\U4F7F\U7528\U4E2D\U3067\U3059\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1681, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2034, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1683 */
-"Unmounting failed." = "\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1713, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1715 */
 "The eject tool is not installed." = "eject\U30C4\U30FC\U30EB\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1751, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1753 */
-"A volume on this media is mounted and umount is not installed." = "\U3053\U306E\U30E1\U30C7\U30A3\U30A2\U306E\U30DC\U30EA\U30E5\U30FC\U30E0\U304C\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U3059\U304C\U3001umount\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1782, ./Sources/Backend/Linux/DULinuxStorageBackend.m:992, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1787 */
 "The media could not be ejected." = "\U30E1\U30C7\U30A3\U30A2\U3092\U53D6\U308A\U51FA\U305B\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
@@ -275,7 +270,6 @@
 "The destination size is unknown, so restore cannot proceed safely." = "\U4FDD\U5B58\U5148\U306E\U30B5\U30A4\U30BA\U304C\U4E0D\U660E\U306A\U305F\U3081\U3001\U5B89\U5168\U306B\U5FA9\U5143\U3067\U304D\U307E\U305B\U3093\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1843, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2229, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1848 */
-"%@ is mounted and must be unmounted before restoring." = "%@\U306F\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U307E\U3059\U3002\U5FA9\U5143\U3059\U308B\U524D\U306B\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
 
 /* ./Sources/Backend/NetBSD/DUNetBSDStorageBackend.m:1855, ./Sources/Backend/FreeBSD/DUFreeBSDStorageBackend.m:2240, ./Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m:1860 */
 "Restoring requires dd, which is not installed." = "\U5FA9\U5143\U306B\U306Fdd\U304C\U5FC5\U8981\U3067\U3059\U304C\U3001\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
@@ -611,7 +605,6 @@
 "Verification completed with errors." = "\U691C\U8A3C\U304C\U5B8C\U4E86\U3057\U307E\U3057\U305F\U304C\U3001\U30A8\U30E9\U30FC\U304C\U3042\U308A\U307E\U3059\U3002";
 
 /* ./Sources/Backend/Linux/DULinuxStorageBackend.m:428 */
-"Unmount the volume before repairing it." = "\U4FEE\U5FA9\U3059\U308B\U524D\U306B\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3057\U3066\U304F\U3060\U3055\U3044\U3002";
 
 /* ./Sources/Backend/Linux/DULinuxStorageBackend.m:432 */
 "Preparing repair..." = "\U4FEE\U5FA9\U306E\U6E96\U5099\U3092\U3057\U3066\U3044\U307E\U3059\U2026";
@@ -1715,7 +1708,6 @@
 "Repair Permissions failed." = "\U30A2\U30AF\U30BB\U30B9\U6A29\U3092\U4FEE\U5FA9\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
 
 /* ./Sources/Controllers/DUFirstAidViewController.m:321 */
-"Repairing may change the contents of the selected volume. Continue?" = "\U4FEE\U5FA9\U3059\U308B\U3068\U3001\U9078\U629E\U3057\U305F\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U5185\U5BB9\U304C\U5909\U308F\U308B\U3053\U3068\U304C\U3042\U308A\U307E\U3059\U3002\U7D9A\U3051\U307E\U3059\U304B\UFF1F";
 
 /* ./Sources/Controllers/DUFirstAidViewController.m:333 */
 "Repairing volume..." = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U4FEE\U5FA9\U3057\U3066\U3044\U307E\U3059\U2026";
@@ -1844,3 +1836,8 @@
 "Source and destination must differ" = "\U30BD\U30FC\U30B9\U3068\U4FDD\U5B58\U5148\U306F\U5225\U306B\U3059\U308B\U5FC5\U8981\U304C\U3042\U308A\U307E\U3059";
 "The RAID tool could not be run." = "RAID\U30C4\U30FC\U30EB\U3092\U5B9F\U884C\U3067\U304D\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
 "The disk helper gw-diskarb is not installed." = "\U30C7\U30A3\U30B9\U30AF\U30D8\U30EB\U30D1\U30FCgw-diskarb\U304C\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3055\U308C\U3066\U3044\U307E\U305B\U3093\U3002";
+"The volume will be unmounted and repaired, which may change its contents. Continue?" = "\U30DC\U30EA\U30E5\U30FC\U30E0\U3092\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3057\U3066\U4FEE\U5FA9\U3057\U307E\U3059\U3002\U5185\U5BB9\U304C\U5909\U308F\U308B\U3053\U3068\U304C\U3042\U308A\U307E\U3059\U3002\U7D9A\U3051\U307E\U3059\U304B\UFF1F";
+"Only a volume can be repaired." = "\U4FEE\U5FA9\U3067\U304D\U308B\U306E\U306F\U30DC\U30EA\U30E5\U30FC\U30E0\U3060\U3051\U3067\U3059\U3002";
+"The disk the system runs from cannot be unmounted." = "\U30B7\U30B9\U30C6\U30E0\U304C\U52D5\U4F5C\U3057\U3066\U3044\U308B\U30C7\U30A3\U30B9\U30AF\U306F\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U3067\U304D\U307E\U305B\U3093\U3002";
+"The list of mounted volumes could not be read." = "\U30DE\U30A6\U30F3\U30C8\U3055\U308C\U3066\U3044\U308B\U30DC\U30EA\U30E5\U30FC\U30E0\U306E\U4E00\U89A7\U3092\U8AAD\U307F\U8FBC\U3081\U307E\U305B\U3093\U3067\U3057\U305F\U3002";
+"Unmounting..." = "\U30DE\U30A6\U30F3\U30C8\U89E3\U9664\U4E2D...";

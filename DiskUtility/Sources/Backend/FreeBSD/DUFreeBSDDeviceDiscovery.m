@@ -7,6 +7,7 @@
 #if defined(__FreeBSD__)
 
 #import "DUFreeBSDDeviceDiscovery.h"
+#import "DUMountTable.h"
 
 #import <sys/statvfs.h>
 
@@ -116,7 +117,7 @@ static BOOL IsSliceShapedChildName(NSString *childName, NSString *parentName)
         return nil;
     }
 
-    self.mountTable = [DUFreeBSDGEOMAdapter currentMountTable];
+    self.mountTable = [DUMountTable currentTableByDevice];
 
     NSMutableArray<DUStorageObject *> *roots = [NSMutableArray array];
     for (NSDictionary *provider in diskProviders) {
@@ -398,9 +399,11 @@ static BOOL IsSliceShapedChildName(NSString *childName, NSString *parentName)
             [DUParsing trimmedString:mountEntry[@"mountPoint"]];
         if (mountPoint.length > 0) {
             struct statvfs stats;
+            // A FUSE mount whose daemon died is still mounted, and must
+            // stay unmountable, though it has no sizes.
+            volume.mounted = YES;
+            volume.mountPoint = mountPoint;
             if (statvfs(mountPoint.fileSystemRepresentation, &stats) == 0) {
-                volume.mounted = YES;
-                volume.mountPoint = mountPoint;
                 volume.capacityBytes =
                     (unsigned long long)stats.f_blocks
                     * (unsigned long long)stats.f_frsize;

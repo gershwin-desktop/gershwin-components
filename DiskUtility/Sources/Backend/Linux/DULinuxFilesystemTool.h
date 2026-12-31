@@ -10,11 +10,6 @@
 
 @class DUProcessResult;
 
-// Raw tool output attached to errors alongside the generic localized
-// description, so the operation log can show diagnostics without leaking
-// them into the primary user-facing message (ARCHITECTURE.md section 46).
-extern NSString * const kDUBackendDetailKey;
-
 // Filesystem maintenance adapter (ARCHITECTURE.md section 88): wraps
 // fsck.<fstype>, mkfs.<fstype>, wipefs and tune2fs behind intent-level
 // calls. Executables are located via DUProcessRunner at call time; a
@@ -83,10 +78,9 @@ extern NSString * const kDUBackendDetailKey;
 
 + (BOOL)canFormatFilesystemType:(NSString *)fstype;
 
-// Unmounts every filesystem mounted from the device node itself or from one
-// of its partitions (e.g. /dev/sda and /dev/sda1, /dev/nvme0n1p2). Returns
-// nil when nothing remains mounted, otherwise a DUErrorDeviceBusy error.
-+ (NSError *)unmountAllMountsOfDevicePath:(NSString *)devicePath;
+// Unmounts every mount of these devices (see DUMountTable); mkfs, parted and
+// fsck refuse or corrupt a device that is still mounted.
++ (NSError *)unmountNodes:(NSArray<NSString *> *)nodes;
 
 // The one unmount every Disk Utility path goes through: announces the
 // unmount to the desktop, unmounts through udevil as the user when udevil

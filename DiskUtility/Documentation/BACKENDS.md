@@ -265,3 +265,14 @@ Authoritative reference: LIBRARIES.md sections 1 and 25-27. Short form:
   desktop storage daemons generally, libguestfs, btrfs/btrfs-progs/
   libbtrfsutil, and linking against libparted. Remaining udisksctl call
   sites are tracked for removal in TODO.md.
+
+## Unmounting
+
+Unmount, Eject, Repair, Erase, Partition and Restore all go through
+`DUMountTable`, on every platform. It reads the live mount table and resolves
+each source to its device nodes (symlinks, GEOM labels, mapped devices, and
+FUSE mounts that only their daemon names), unmounts inner mounts first, reads
+the table again to make sure nothing is left, and refuses before touching
+anything on the disk that holds `/`. Each backend supplies only the command
+that unmounts one mount point. Nothing is forced or detached lazily: a
+filesystem that is in use may still be written to.

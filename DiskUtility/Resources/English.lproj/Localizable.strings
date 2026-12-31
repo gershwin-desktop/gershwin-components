@@ -14,13 +14,10 @@
 "%@ cannot be verified" = "%@ cannot be verified";
 "%@ checking %@..." = "%@ checking %@...";
 "%@ clean." = "%@ clean.";
-"%@ could not be unmounted." = "%@ could not be unmounted.";
 "%@ errors found." = "%@ errors found.";
 "%@ image %@" = "%@ image %@";
 "%@ is busy" = "%@ is busy";
 "%@ is busy with another operation" = "%@ is busy with another operation";
-"%@ is mounted and must be unmounted before repair." = "%@ is mounted and must be unmounted before repair.";
-"%@ is mounted and must be unmounted before restoring." = "%@ is mounted and must be unmounted before restoring.";
 "%@ is not installed." = "%@ is not installed.";
 "%@ needs at least %llu MB." = "%@ needs at least %llu MB.";
 "%lu Partitions" = "%lu Partitions";
@@ -36,7 +33,6 @@
 "A RAID set needs a name and at least two members." = "A RAID set needs a name and at least two members.";
 "A RAID set needs at least two members." = "A RAID set needs at least two members.";
 "A source and a destination are required." = "A source and a destination are required.";
-"A volume on this media is mounted and umount is not installed." = "A volume on this media is mounted and umount is not installed.";
 "About Disk Utility" = "About Disk Utility";
 "Add Checksum" = "Add Checksum";
 "Adding a partition failed." = "Adding a partition failed.";
@@ -419,7 +415,6 @@
 "Repaired permissions for %@." = "Repaired permissions for %@.";
 "Repairing filesystem..." = "Repairing filesystem...";
 "Repairing home directory permissions..." = "Repairing home directory permissions...";
-"Repairing may change the contents of the selected volume. Continue?" = "Repairing may change the contents of the selected volume. Continue?";
 "Repairing permissions for %@..." = "Repairing permissions for %@...";
 "Repairing volume..." = "Repairing volume...";
 "Rereading the partition table..." = "Rereading the partition table...";
@@ -570,7 +565,6 @@
 "The volume \"%@\" could not be unmounted." = "The volume \"%@\" could not be unmounted.";
 "The volume \"%@\" is in use. Close the files and applications using it and try again." = "The volume \"%@\" is in use. Close the files and applications using it and try again.";
 "The volume could not be mounted." = "The volume could not be mounted.";
-"The volume is still in use." = "The volume is still in use.";
 "The written data could not be read back for verification." = "The written data could not be read back for verification.";
 "These command-line tools could not be found: %@. Disk operations will be unavailable until they are installed. The Diagnostics page lists what this system provides." = "These command-line tools could not be found: %@. Disk operations will be unavailable until they are installed. The Diagnostics page lists what this system provides.";
 "This backend cannot blank discs." = "This backend cannot blank discs.";
@@ -592,8 +586,6 @@
 "Undo" = "Undo";
 "Unknown" = "Unknown";
 "Unmount" = "Unmount";
-"Unmount the volume before repairing it." = "Unmount the volume before repairing it.";
-"Unmounting failed." = "Unmounting failed.";
 "Unsupported partition table scheme \"%@\"." = "Unsupported partition table scheme \"%@\".";
 "Unsupported RAID level." = "Unsupported RAID level.";
 "Untitled" = "Untitled";
@@ -643,3 +635,8 @@
 "Zero overwrite complete." = "Zero overwrite complete.";
 "Zeroing the device failed." = "Zeroing the device failed.";
 "Zoom" = "Zoom";
+"The volume will be unmounted and repaired, which may change its contents. Continue?" = "The volume will be unmounted and repaired, which may change its contents. Continue?";
+"Only a volume can be repaired." = "Only a volume can be repaired.";
+"The disk the system runs from cannot be unmounted." = "The disk the system runs from cannot be unmounted.";
+"The list of mounted volumes could not be read." = "The list of mounted volumes could not be read.";
+"Unmounting..." = "Unmounting...";

@@ -732,9 +732,11 @@ extern NSString * const kLsblkKeyFstype;
                 // statvfs fills the usage fields only while the filesystem
                 // is actually mounted; otherwise they stay unknown.
                 struct statvfs stats;
+                // A FUSE mount whose daemon died is still mounted, and
+                // must stay unmountable, though it has no sizes.
+                volume.mounted = YES;
+                volume.mountPoint = mountPoint;
                 if (statvfs(mountPoint.fileSystemRepresentation, &stats) == 0) {
-                    volume.mounted = YES;
-                    volume.mountPoint = mountPoint;
                     volume.capacityBytes =
                         (unsigned long long)stats.f_blocks
                         * (unsigned long long)stats.f_frsize;

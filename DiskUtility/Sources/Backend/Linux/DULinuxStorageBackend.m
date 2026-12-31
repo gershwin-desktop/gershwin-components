@@ -8,6 +8,7 @@
 
 #import "DULinuxStorageBackend.h"
 #import "DURepairPermissionsTool.h"
+#import "DUMountTable.h"
 
 #import <sys/statvfs.h>
 
@@ -422,11 +423,18 @@
         } else if ([object isKindOfClass:[DUPartition class]]) {
             volume = ((DUPartition *)object).volume;
         }
-        if (volume == nil || volume.mounted) {
+        if (volume == nil) {
             completion(DUErrorMake(
-                DUErrorDeviceBusy,
-                NSLocalizedString(
-                    @"Unmount the volume before repairing it.", nil)));
+                DUErrorUnsupportedOperation,
+                NSLocalizedString(@"Only a volume can be repaired.", nil)));
+            return;
+        }
+        // fsck on a mounted filesystem corrupts it.
+        progress(0.05, NSLocalizedString(@"Unmounting...", nil));
+        NSError *unmountError = [DULinuxFilesystemTool
+            unmountNodes:[DUMountTable nodesOfObject:object]];
+        if (unmountError != nil) {
+            completion(unmountError);
             return;
         }
         progress(0.1, NSLocalizedString(@"Preparing repair...", nil));
@@ -492,7 +500,7 @@
         }
 
         NSError *result =
-            [DULinuxFilesystemTool unmountAllMountsOfDevicePath:devicePath];
+            [DULinuxFilesystemTool unmountNodes:@[ devicePath ]];
         if (result != nil) {
             completion(result);
             return;
@@ -579,7 +587,7 @@
             return;
         }
         result = [DULinuxFilesystemTool
-            unmountAllMountsOfDevicePath:device.backendPath];
+            unmountNodes:@[ device.backendPath ]];
         if (result != nil) {
             completion(result);
             return;
@@ -633,7 +641,7 @@
             [NSThread sleepForTimeInterval:0.1];
         }
         NSError *error =
-            [DULinuxFilesystemTool unmountAllMountsOfDevicePath:node];
+            [DULinuxFilesystemTool unmountNodes:@[ node ]];
         if (error != nil) {
             return error;
         }
@@ -770,58 +778,6 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
     return error;
 }
 
-// Unmounts one mounted volume. Blocks; worker only.
-- (NSError *)unmountVolume:(DUStorageVolume *)volume
-{
-    NSString *target = volume.mountPoint;
-    NSString *name = volume.displayName;
-    NSString *failure = [NSString stringWithFormat:
-        NSLocalizedString(@"The volume \"%@\" could not be unmounted.", nil),
-        name];
-    NSError *runError = nil;
-    // udevil is the counterpart of the user mount: no password, and it
-    // removes the mount point it created. Others need umount(8) as root;
-    // there is no UDisks layer in between (LIBRARIES.md section 0).
-    NSString *udevil = [DULinuxUserMount udevilPath];
-    DUProcessResult *result = [DULinuxFilesystemTool
-        unmountMountPoint:target
-                   udevil:([DULinuxUserMount isUserMountable:volume] ? udevil
-                                                                    : nil)
-                    error:&runError];
-    NSError *error =
-        DUToolError(result, runError, DUErrorUnmountError, failure);
-    if (error.code == DUErrorDeviceBusy) {
-        return [NSError errorWithDomain:DUStorageErrorDomain
-                                   code:DUErrorDeviceBusy
-                               userInfo:@{
-            NSLocalizedDescriptionKey : [NSString stringWithFormat:
-                NSLocalizedString(@"The volume \"%@\" is in use. Close the "
-                                  @"files and applications using it and try "
-                                  @"again.", nil),
-                name],
-            kDUBackendDetailKey : error.userInfo[kDUBackendDetailKey] ?: @"",
-        }];
-    }
-    return error;
-}
-
-// Unmounts every mounted volume under object and stops at the first one
-// that refuses, so the user learns which volume holds the disk.
-- (NSError *)unmountVolumesOfObject:(DUStorageObject *)object
-{
-    for (DUStorageVolume *volume in
-             [DULinuxUserMount volumesOfObject:object]) {
-        if (!volume.mounted) {
-            continue;
-        }
-        NSError *error = [self unmountVolume:volume];
-        if (error != nil) {
-            return error;
-        }
-    }
-    return nil;
-}
-
 // Brings back a removable disk that was ejected while still plugged in,
 // and returns once its partitions are usable. Blocks; worker only.
 - (BOOL)startMediumOfObject:(DUStorageObject *)object error:(NSError **)error
@@ -954,7 +910,8 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
                                    NSLocalizedString(@"Nothing to unmount.", nil)));
             return;
         }
-        completion([self unmountVolumesOfObject:object]);
+        completion([DULinuxFilesystemTool
+            unmountNodes:[DUMountTable nodesOfObject:object]]);
     });
 }
 
@@ -970,7 +927,8 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
         }
         NSString *devicePath = root.backendPath ?: object.backendPath;
 
-        NSError *unmountError = [self unmountVolumesOfObject:root];
+        NSError *unmountError = [DULinuxFilesystemTool
+            unmountNodes:[DUMountTable nodesOfObject:root]];
         if (unmountError != nil) {
             completion(unmountError);
             return;
@@ -1037,6 +995,13 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
         if (dd == nil) {
             completion(DUErrorMake(DUErrorBackendUnavailable,
                                    NSLocalizedString(@"The dd tool is not available.", nil)));
+            return;
+        }
+
+        NSError *unmountError = [DULinuxFilesystemTool
+            unmountNodes:[DUMountTable nodesOfObject:destination]];
+        if (unmountError != nil) {
+            completion(unmountError);
             return;
         }
 

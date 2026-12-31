@@ -17,11 +17,11 @@
 #import "DUFATFormat.h"
 #import "DUParsing.h"
 #import "DUProcessRunner.h"
+#import "DUMountTable.h"
 #import "DUAuthorizationManager.h"
 #import "DULinuxUserMount.h"
 #import "DUWorkspaceNotifier.h"
 
-NSString * const kDUBackendDetailKey = @"DUBackendDetail";
 
 // streamExecutable delivers its finish callback from a watcher thread; the
 // calling thread polls this flag exactly like DUProcessRunner joins its
@@ -456,76 +456,25 @@ static NSString *const kCancelCheckKey = @"DULinuxCancelCheck";
                                              nil));
 }
 
-// Mount sources that belong to a disk: the node itself, or the node plus a
-// partition number, with a "p" separator when the disk name ends in a digit.
-static BOOL SourceBelongsToDisk(NSString *source, NSString *disk)
++ (NSError *)unmountNodes:(NSArray<NSString *> *)nodes
 {
-    if ([source isEqualToString:disk]) {
-        return YES;
+    NSString *udevil = [DULinuxUserMount udevilPath];
+    // udevil is the counterpart of the user mount: no password, and it
+    // removes the mount point it made. It refuses anybody else's mounts.
+    NSString *userMedia =
+        [NSString stringWithFormat:@"/media/%@/", NSUserName()];
+    return [DUMountTable
+        unmountNodes:nodes
+              reader:^(NSError **error) {
+        return [DUMountTable currentMounts:error];
     }
-    if (![source hasPrefix:disk]) {
-        return NO;
-    }
-    NSString *rest = [source substringFromIndex:disk.length];
-    if ([rest hasPrefix:@"p"]) {
-        rest = [rest substringFromIndex:1];
-    }
-    if (rest.length == 0) {
-        return NO;
-    }
-    NSCharacterSet *nonDigits =
-        [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
-    return [rest rangeOfCharacterFromSet:nonDigits].location == NSNotFound;
-}
-
-// /proc/self/mounts escapes space, tab, newline and backslash as octal.
-static NSString *UnescapeMountField(NSString *field)
-{
-    NSMutableString *out = [NSMutableString stringWithCapacity:field.length];
-    for (NSUInteger i = 0; i < field.length; i++) {
-        unichar c = [field characterAtIndex:i];
-        if (c == '\\' && i + 3 < field.length) {
-            NSString *octal = [field substringWithRange:NSMakeRange(i + 1, 3)];
-            [out appendFormat:@"%c", (char)strtol(octal.UTF8String, NULL, 8)];
-            i += 3;
-        } else {
-            [out appendFormat:@"%C", c];
-        }
-    }
-    return out;
-}
-
-+ (NSError *)unmountAllMountsOfDevicePath:(NSString *)devicePath
-{
-    // mkfs, wipefs and parted refuse or corrupt a disk with live mounts, and
-    // desktop automounters mount removable media as soon as it appears.
-    NSString *umount = [DUProcessRunner executablePathForName:@"umount"];
-    NSString *table = [NSString stringWithContentsOfFile:@"/proc/self/mounts"
-                                                 encoding:NSUTF8StringEncoding
-                                                    error:NULL];
-    NSString *disk = [devicePath stringByResolvingSymlinksInPath];
-    for (NSString *line in [table componentsSeparatedByString:@"\n"]) {
-        NSArray<NSString *> *fields =
-            [line componentsSeparatedByString:@" "];
-        if (fields.count < 2 || !SourceBelongsToDisk(fields[0], disk)) {
-            continue;
-        }
-        NSString *mountPoint = UnescapeMountField(fields[1]);
-        NSError *runError = nil;
-        DUProcessResult *result = umount == nil ? nil
-            : [self unmountMountPoint:mountPoint udevil:nil error:&runError];
-        if (result == nil || ![result exitedWithStatus:0]) {
-            return [NSError errorWithDomain:DUStorageErrorDomain
-                                       code:DUErrorDeviceBusy
-                                   userInfo:@{
-                NSLocalizedDescriptionKey : [NSString stringWithFormat:
-                    NSLocalizedString(@"%@ could not be unmounted.", nil),
-                    mountPoint],
-                kDUBackendDetailKey : StderrTail(result.standardError),
-            }];
-        }
-    }
-    return nil;
+           unmounter:^(DUMount *mount) {
+        NSError *error = nil;
+        return [self unmountMountPoint:mount.mountPoint
+                                udevil:[mount.mountPoint hasPrefix:userMedia]
+                                           ? udevil : nil
+                                 error:&error];
+    }];
 }
 
 + (DUProcessResult *)unmountMountPoint:(NSString *)mountPoint

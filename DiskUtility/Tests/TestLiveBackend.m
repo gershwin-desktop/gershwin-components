@@ -536,8 +536,7 @@ static void PhaseGuards(id<DUStorageBackend> backend)
     Check(!ShellOK(@"mount | grep -q %@", mountPoint),
           @"erase unmounted the volume first", mountPoint);
 
-    // Repair still has to refuse a mounted filesystem: fsck on a live
-    // mount corrupts it.
+    // Repair unmounts first: fsck on a live mount corrupts it.
     guard = PartitionVolumeOf(backend, 0);
     error = RunAsync(backend, @"remount-guard", ^(void (^done)(NSError *)) {
         [backend mountObject:guard
@@ -547,13 +546,15 @@ static void PhaseGuards(id<DUStorageBackend> backend)
                   }];
     });
     Check(error == nil, @"remount the guard volume", ErrorText(error));
-    error = RunAsync(backend, @"repair-while-mounted", ^(void (^done)(NSError *)) {
+    error = RunAsync(backend, @"repair-mounted", ^(void (^done)(NSError *)) {
         [backend repairObject:guard
                     progress:^(double f, NSString *m) { DumpProgress(f, m); }
                   completion:done];
     });
-    Check(error != nil && error.code == 3, @"repair refused while mounted",
-          error == nil ? @"it ran anyway" : ErrorText(error));
+    Check(error == nil, @"repair of a mounted volume succeeds",
+          ErrorText(error));
+    Check(!ShellOK(@"mount | grep -q %@", mountPoint),
+          @"repair unmounted the volume first", mountPoint);
 
     DUStorageObject *disk = DiskOf(backend, gDevice);
     error = RunAsync(backend, @"partition-while-mounted", ^(void (^done)(NSError *)) {
