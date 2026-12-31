@@ -43,6 +43,17 @@ env:
     gershwin-windowmanager
 
 jobs:
+  tracked-files:
+    # Every tracked file is copied into each installation image: no core
+    # dumps, nothing unexpectedly large (Tests/check-tracked-files.sh).
+    name: Tracked files
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: No core dumps or unexpectedly large files
+        run: sh Tests/check-tracked-files.sh
+
   build-freebsd-14-amd64:
     name: FreeBSD x86_64
     runs-on: ubuntu-latest
