@@ -12,7 +12,9 @@
 #include <string.h>
 #include <limits.h>
 #include <sys/ioctl.h>
-#if defined(__OpenBSD__) || defined(__NetBSD__)
+#if defined(CAPTURE_NO_CAMERAS)
+// NextBSD has no Video4Linux devices
+#elif defined(__OpenBSD__) || defined(__NetBSD__)
 #include <sys/videoio.h>
 #else
 #include <linux/videodev2.h>    // on FreeBSD: the v4l_compat port
@@ -92,6 +94,20 @@ static NSString *hardwareOfSysfs(NSString *link)
     }
     return found;
 }
+
+#if defined(CAPTURE_NO_CAMERAS)
+
++ (NSArray *)cameras
+{
+    return @[];
+}
+
++ (NSArray *)modesOfCamera:(NSString *)path
+{
+    return @[];
+}
+
+#else
 
 static int openCamera(NSString *path, struct v4l2_capability *cap)
 {
@@ -199,6 +215,8 @@ static double bestRate(int fd, uint32_t format, int width, int height)
     close(fd);
     return modes;
 }
+
+#endif
 
 + (NSString *)microphoneFormatName
 {

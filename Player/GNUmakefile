@@ -158,6 +158,9 @@ ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs ao)
 #
 ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags libavdevice)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs libavdevice)
+ifeq ($(shell uname -s),NextBSD)
+ADDITIONAL_OBJCFLAGS += -DCAPTURE_NO_CAMERAS
+endif
 
 #
 # Xlib, to ask the window manager for full screen (_NET_WM_STATE)
