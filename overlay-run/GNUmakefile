@@ -38,6 +38,8 @@ check: all
 	obj/t_redirect
 	$(CC) -Wall -Wextra -Werror Tests/t_ehranges.c ehranges.c -o obj/t_ehranges
 	obj/t_ehranges
+	$(CC) -Wall -Wextra -Werror -static Tests/t_sidestack.c patch.c -o obj/t_sidestack -Wl,--unresolved-symbols=ignore-all
+	obj/t_sidestack
 	sh Tests/check.sh obj/overlay-run
 
 install: all

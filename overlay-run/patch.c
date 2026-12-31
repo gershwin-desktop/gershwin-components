@@ -47,6 +47,16 @@ __asm__(
 	"	cmpl $57,%edi\n	je ov_dispatch\n"
 	"	cmpl $58,%edi\n	je ov_dispatch\n"
 	"	cmpl $435,%edi\n	je ov_dispatch\n"
+#else
+	"	cmpl $1,%edi\n	je ov_dispatch\n"
+	"	cmpl $2,%edi\n	je ov_dispatch\n"
+	"	cmpl $66,%edi\n	je ov_dispatch\n"
+	"	cmpl $251,%edi\n	je ov_dispatch\n"
+	"	cmpl $417,%edi\n	je ov_dispatch\n"
+	"	cmpl $421,%edi\n	je ov_dispatch\n"
+	"	cmpl $422,%edi\n	je ov_dispatch\n"
+	"	cmpl $431,%edi\n	je ov_dispatch\n"
+	"	cmpl $518,%edi\n	je ov_dispatch\n"
 #endif
 	"	push %rbp\n	mov %rsp,%rbp\n	push %rbx\n	push %r12\n"
 	"	lea ov_side_busy(%rip),%r12\n"

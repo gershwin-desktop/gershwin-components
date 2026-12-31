@@ -182,8 +182,9 @@ to the SYSTEM domain unless noted.
   every object mapped, `os_bsd.c` those of libc only (patching big libraries
   broke programs). `scan.c` finds them, told by `ehranges.c` where functions
   are, only when the unwind tables cover most of the code (musl has next to
-  none). Programs from outside the mapped folders that a program starts run
-  without the overlay. FreeBSD and NextBSD also build `overlay-run-linux` for
+  none). On Linux programs from outside the mapped folders that a program
+  starts stay overlaid too (not set-id, capability or foreign ones); on the
+  BSDs they run without the overlay. FreeBSD and NextBSD also build `overlay-run-linux` for
   their Linux layer. PackageManager's install installs it. `gmake check` runs
   `Tests/`. OpenBSD cannot run it.
   `PackageManager/GWBundleBuilder` uses it for application bundles made of

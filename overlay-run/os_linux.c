@@ -14,6 +14,7 @@
 
 #define AT_FDCWD (-100)
 #define AT_EXECFN 31
+#define O_RDONLY 0
 #define O_PATH_CLOEXEC 012000000
 #define PR_SET_NAME 15
 #define PROT_EXEC_BIT 0x4
@@ -111,6 +112,42 @@ int ov_os_hook(long nr, long *a, const char *program, long *result)
 	if ((nr == SYS_openat || nr == SYS_newfstatat) && self_link(a[1]))
 		a[1] = (long)program;
 	return 0;
+}
+
+/*
+ * The kernel alone can give the rights of a set-id or capability program and
+ * run code of another kind, the BSD's own programs among it.
+ */
+int ov_os_overlays(const char *path)
+{
+	unsigned char head[20], status[144];
+	unsigned int mode;
+	long fd, got;
+	int can = 0;
+
+	fd = sys3(SYS_open, (long)path, O_RDONLY, 0);
+	if (fd < 0) {
+		return 0;
+	}
+	got = sys3(SYS_read, fd, (long)head, sizeof(head));
+	if (got >= 2 && head[0] == '#' && head[1] == '!') {
+		can = 1;
+	} else if (got == sizeof(head) && memcmp(head, "\177ELF", 4) == 0) {
+		can = head[4] == 2 && (head[7] == 0 || head[7] == 3) &&
+		    head[18] == 62;
+	}
+	if (can) {
+		/* struct stat of x86_64 has st_mode at byte 24 */
+		if (sys3(SYS_fstat, fd, (long)status, 0) < 0) {
+			can = 0;
+		} else {
+			memcpy(&mode, status + 24, sizeof(mode));
+			can = (mode & 06000) == 0 &&
+			    sys4(SYS_fgetxattr, fd, (long)"security.capability", 0, 0) < 0;
+		}
+	}
+	sys1(SYS_close, fd);
+	return can;
 }
 
 void ov_os_self(char *out, const unsigned long *aux, char **envp)

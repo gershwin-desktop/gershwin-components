@@ -238,8 +238,9 @@ static __attribute__((noinline)) long exec_hook(long *a)
 	if (r < 0)
 		return -ERR_NAMETOOLONG;
 	if (r == 0) {
-		if (!under_map(path, g_map->to))
+		if (!under_map(path, g_map->to) && !ov_os_overlays(path)) {
 			return raw(SYS_execve, a);
+		}
 		for (i = 0; path[i] && i < OV_PATH - 1; i++)
 			name[i] = path[i];
 		name[i] = 0;
@@ -287,6 +288,10 @@ static __attribute__((noinline)) long exec_hook(long *a)
 		for (k = 0; head[i + k] && k < OV_PATH - 1; k++)
 			interp[k] = head[i + k];
 		interp[k] = 0;
+		/* a host script of an interpreter only the kernel can run */
+		if (!under_map(name, g_map->to) && !ov_os_overlays(interp)) {
+			return raw(SYS_execve, a);
+		}
 	}
 	lead[nlead++] = interp;
 	if (option)

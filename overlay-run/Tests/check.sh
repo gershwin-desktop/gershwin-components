@@ -53,6 +53,13 @@ expect restarts inside run /bin/sh -c "exec $from/bin/again 0 </dev/null"
 if [ "$(uname -s)" = Linux ]; then
 	expect own-name "$(realpath "$work")/to/bin/readlink" run "$from/bin/readlink" /proc/self/exe
 fi
+# what a program of the overlay starts from outside keeps seeing it
+if [ "$(uname -s)" = Linux ]; then
+	expect host-program inside run /bin/sh -c "/bin/cat $from/share/file </dev/null; true"
+	printf '#!/bin/sh\ncat %s/share/file\n' "$from" >"$work/host-script"
+	chmod +x "$work/host-script"
+	expect host-script inside run /bin/sh -c "$work/host-script; true"
+fi
 # spawned children reset their signal handlers and block every signal
 if [ "$(uname -s)" = Linux ] && command -v python3 >/dev/null; then
 	expect spawn inside run "$(command -v python3)" -c "
@@ -62,6 +69,9 @@ os.waitpid(pid, 0)"
 	expect spawned-shell inside run "$(command -v python3)" -c "
 import subprocess
 subprocess.run(['$from/bin/script'])"
+	expect spawned-host-program inside run "$(command -v python3)" -c "
+import subprocess
+subprocess.run(['/bin/sh', '-c', 'cat $from/share/file; true'])"
 	expect blocked-signals inside run "$(command -v python3)" -c "
 import signal
 signal.pthread_sigmask(signal.SIG_BLOCK, signal.valid_signals())

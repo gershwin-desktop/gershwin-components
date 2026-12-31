@@ -141,6 +141,12 @@ int ov_os_hook(long nr, long *a, const char *program, long *result)
 	return nr == SYS___sysctl && sysctl_hook(a, program, result);
 }
 
+int ov_os_overlays(const char *path)
+{
+	(void)path;
+	return 0;
+}
+
 void ov_os_self(char *out, const unsigned long *aux, char **envp)
 {
 	const char *path = 0;

@@ -30,6 +30,11 @@ void ov_os_self(char *out, const unsigned long *aux, char **envp);
 long ov_os_realpath(const char *path, char *out);
 /* the auxiliary vector entry naming the program */
 unsigned long ov_os_execname_tag(void);
+/*
+ * 1 when a program from outside the mapped folders is to be run by the loader
+ * as well, so that it sees what its parent sees.
+ */
+int ov_os_overlays(const char *path);
 /* The last step before the program runs. */
 void ov_os_start(const char *program);
 
