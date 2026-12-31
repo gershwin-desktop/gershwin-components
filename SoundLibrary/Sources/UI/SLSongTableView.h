@@ -17,8 +17,6 @@
 - (void)songTableViewPlaySelection:(SLSongTableView *)table;
 /// Delete or Backspace.
 - (void)songTableViewDeleteSelection:(SLSongTableView *)table;
-/// Space: play or pause.
-- (void)songTableViewTogglePlay:(SLSongTableView *)table;
 /// A click on the rating column set the stars of a row.
 - (void)songTableView:(SLSongTableView *)table setStars:(NSInteger)stars forRow:(NSInteger)row;
 /// The rows of the group (an album) a row belongs to; NSNotFound for none.

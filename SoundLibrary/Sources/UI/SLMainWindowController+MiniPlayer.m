@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "SLPlayerWindow.h"
 #import "SLMainWindowController+Private.h"
 #import "SLPlaybackController.h"
 #import "SLGlyphs.h"
@@ -29,10 +30,11 @@ static BOOL quitting;
 - (void)buildMiniPlayer
 {
     CGFloat height = kMiniDisplayHeight + 2 * METRICS_SPACE_8;
-    NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, kMiniWidth, height)
+    SLPlayerWindow *w = [[SLPlayerWindow alloc] initWithContentRect:NSMakeRect(0, 0, kMiniWidth, height)
                                               styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                         | NSMiniaturizableWindowMask
                                                 backing:NSBackingStoreBuffered defer:NO];
+    [w setPlayPauseTarget:self];
     [w setTitle:@"SoundLibrary"];
     [w setReleasedWhenClosed:NO];
     // Window > Mini Player switches to it; listed among the windows too,

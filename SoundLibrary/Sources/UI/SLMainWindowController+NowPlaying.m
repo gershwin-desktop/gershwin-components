@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "SLPlayerWindow.h"
 #import "SLMainWindowController+Private.h"
 #import "SLPlaybackController.h"
 #import "SLLibraryStore.h"
@@ -84,10 +85,11 @@ static NSTextField *nowPlayingLabel(NSFont *font, NSColor *color)
     CGFloat artY = titleY + NSHeight([title frame]) + METRICS_SPACE_16;
     CGFloat height = artY + kArtSize + margin;
 
-    NSWindow *w = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
+    SLPlayerWindow *w = [[SLPlayerWindow alloc] initWithContentRect:NSMakeRect(0, 0, width, height)
                                               styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                         | NSMiniaturizableWindowMask
                                                 backing:NSBackingStoreBuffered defer:NO];
+    [w setPlayPauseTarget:self];
     [w setTitle:NSLocalizedString(@"Now Playing", nil)];
     [w setReleasedWhenClosed:NO];
     [w center];

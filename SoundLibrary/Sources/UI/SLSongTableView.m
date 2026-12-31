@@ -96,10 +96,6 @@ static const CGFloat kStarsLeft = 4.0;
         [_actions songTableViewDeleteSelection:self];
         return;
     }
-    if (c == ' ' && [_actions respondsToSelector:@selector(songTableViewTogglePlay:)]) {
-        [_actions songTableViewTogglePlay:self];
-        return;
-    }
     [super keyDown:event];
 }
 

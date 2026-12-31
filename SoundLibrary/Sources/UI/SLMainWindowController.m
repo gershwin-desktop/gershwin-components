@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: BSD-2-Clause
  */
 
+#import "SLPlayerWindow.h"
 #import "SLMainWindowController+Private.h"
 #import "PodcastQueue.h"
 #import "SLEpisodeList.h"
@@ -291,10 +292,12 @@ static NSString *SLSafeExportName(NSString *name)
 - (void)buildWindow
 {
     NSRect frame = NSMakeRect(80, 80, 1000, 640);
-    _window = [[NSWindow alloc] initWithContentRect:frame
+    SLPlayerWindow *window = [[SLPlayerWindow alloc] initWithContentRect:frame
                                           styleMask:NSTitledWindowMask | NSClosableWindowMask
                                                     | NSMiniaturizableWindowMask | NSResizableWindowMask
                                             backing:NSBackingStoreBuffered defer:NO];
+    [window setPlayPauseTarget:self];
+    _window = window;
     [_window setTitle:@"SoundLibrary"];
     // Narrow enough to keep beside other work, wide enough for every
     // toolbar item with the status display at its narrowest
@@ -1496,11 +1499,6 @@ static NSString *SLSafeExportName(NSString *name)
         return;
     }
     [self playSelectionOrList];
-}
-
-- (void)songTableViewTogglePlay:(SLSongTableView *)table
-{
-    [self playPause:table];
 }
 
 - (void)songTableView:(SLSongTableView *)table setStars:(NSInteger)stars forRow:(NSInteger)row

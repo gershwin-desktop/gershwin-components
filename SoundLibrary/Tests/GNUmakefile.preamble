@@ -93,3 +93,8 @@ t_PodcastSubscriptions_TOOL_LIBS += -lgnustep-gui
 # The playing episode's place, which both programs keep alike
 t_PodcastPlaybackMemory_OBJC_FILES += $(PODCAST_MODEL)
 ADDITIONAL_INCLUDE_DIRS += -I../../Player
+
+t_SLPlayerWindow_OBJC_FILES += ../Sources/UI/SLPlayerWindow.m
+t_SLPlayerWindow_TOOL_LIBS += -lgnustep-gui
+../Sources/UI/SLPlayerWindow.m_FILE_FLAGS += -fobjc-arc
+ADDITIONAL_INCLUDE_DIRS += -I../Sources/UI
