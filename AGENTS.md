@@ -586,3 +586,7 @@ to the SYSTEM domain unless noted.
   Property lists get no header and no comments; what must be said there is a
   key with its value.
 - Always fix build warnings and rebuild clean before finishing.
+- Never commit core dumps or other large generated files: every tracked
+  file ends up in each installation image. CI runs
+  `Tests/check-tracked-files.sh`, which fails on a core dump (by name or
+  ELF header) and on any file over 5 MB not listed in its `ALLOWED`.
