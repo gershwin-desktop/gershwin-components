@@ -772,6 +772,8 @@ static void onMain(dispatch_block_t block)
             NSMutableString *ldFlags = [NSMutableString string];
             NSMutableString *guiLibs = [NSMutableString string];
             for (NSString *sub in subs) {
+                // Installed dependencies are found in their domain.
+                if ([self isInstalledDependency:sub]) continue;
                 NSString *libDir = [depDir stringByAppendingPathComponent:sub];
                 NSString *subName = [sub lastPathComponent];
                 NSDictionary *subInfo = [[self gnustepInfo] objectForKey:subName];
@@ -1040,6 +1042,8 @@ static void onMain(dispatch_block_t block)
             if ([fm fileExistsAtPath:depDir] && [fm fileExistsAtPath:resDir]) {
                 NSArray *subs = [fm contentsOfDirectoryAtPath:depDir error:NULL];
                 for (NSString *sub in subs) {
+                    // Installed dependencies stay where they were installed.
+                    if ([self isInstalledDependency:sub]) continue;
                     NSString *objDir = [[depDir stringByAppendingPathComponent:sub]
                         stringByAppendingPathComponent:@"obj"];
                     NSArray *objects = [fm contentsOfDirectoryAtPath:objDir error:NULL];
@@ -2380,9 +2384,8 @@ static void closeInheritedDescriptors(int keep)
         NSDictionary *info = [[self gnustepInfo] objectForKey:repo];
         NSArray *headers = [info objectForKey:@"headers"];
         if ([headers containsObject:first] || (firstTwo && [headers containsObject:firstTwo])) {
-            // Check if the header directory exists (library already installed)
-            NSString *headerDir = [@"/System/Library/Headers" stringByAppendingPathComponent:first];
-            if (![[NSFileManager defaultManager] fileExistsAtPath:headerDir]) {
+            // Offer it only if no domain has it installed yet
+            if (![self isHeaderPrefixInstalled:first]) {
                 return repo;
             }
         }
@@ -2600,29 +2603,115 @@ static void closeInheritedDescriptors(int keep)
     }
 
     // Check each needed repo: if not installed, download & build
-    NSString *depDir = [dir stringByAppendingPathComponent:@"GNUstepDependencies"];
+    NSMutableSet *visiting = [NSMutableSet set];
     for (NSString *repo in neededRepos) {
-        NSDictionary *info = [[self gnustepInfo] objectForKey:repo];
-        if (!info) continue;
-        NSArray *headers = [info objectForKey:@"headers"];
-        if ([headers count] == 0) continue;
-        NSString *firstHeader = [headers objectAtIndex:0];
-        NSString *headerDir = [@"/System/Library/Headers" stringByAppendingPathComponent:firstHeader];
-        if ([[NSFileManager defaultManager] fileExistsAtPath:headerDir]) {
-            NSLog(@"resolveDeps: %@ already installed at %@", repo, headerDir);
-            continue; // Already installed system-wide
-        }
-
-        NSString *cloneDir = [depDir stringByAppendingPathComponent:repo];
-        if ([[NSFileManager defaultManager] fileExistsAtPath:cloneDir]) {
-            NSLog(@"resolveDeps: %@ already in GNUstepDependencies", repo);
-            _dependencyResolved = YES;
-            continue; // Already cloned
-        }
-
-        NSLog(@"resolveDeps: need to download %@", repo);
-        [self buildGNUstepRepo:repo info:info dir:dir cloneDir:cloneDir];
+        [self provideGNUstepRepo:repo dir:dir visiting:visiting];
     }
+}
+
+/* The Headers folders of all GNUstep domains (user, local, network and
+   system), as gnustep-config names them for this installation, plus
+   /System/Library/Headers.  A library installed into any of them is
+   found by the compiler, so it does not have to be built again. */
+- (NSArray *)domainHeaderDirectories
+{
+    static NSArray *dirs = nil;
+    if (dirs) return dirs;
+
+    NSMutableArray *found = [NSMutableArray array];
+    NSString *config = BWToolPath(@"gnustep-config");
+    if (!config && [[NSFileManager defaultManager]
+            isExecutableFileAtPath:@"/System/Library/Tools/gnustep-config"]) {
+        config = @"/System/Library/Tools/gnustep-config";
+    }
+    if (config) {
+        for (NSString *domain in @[@"USER", @"LOCAL", @"NETWORK", @"SYSTEM"]) {
+            NSTask *task = [[NSTask alloc] init];
+            NSPipe *pipe = [NSPipe pipe];
+            [task setLaunchPath:config];
+            [task setArguments:@[[NSString stringWithFormat:
+                @"--variable=GNUSTEP_%@_HEADERS", domain]]];
+            [task setEnvironment:[GWBuildEnvironment processEnvironment]];
+            [task setStandardOutput:pipe];
+            [task setStandardError:[NSFileHandle fileHandleWithNullDevice]];
+            @try {
+                [task launch];
+                NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
+                [task waitUntilExit];
+                NSString *path = [[[NSString alloc] initWithData:data
+                                                        encoding:NSUTF8StringEncoding]
+                    stringByTrimmingCharactersInSet:
+                        [NSCharacterSet whitespaceAndNewlineCharacterSet]];
+                if ([task terminationStatus] == 0 && [path length] > 0 &&
+                    ![found containsObject:path]) {
+                    [found addObject:path];
+                }
+            } @catch (NSException *e) {
+                NSLog(@"resolveDeps: gnustep-config failed: %@", [e reason]);
+            }
+        }
+    }
+    if (![found containsObject:@"/System/Library/Headers"]) {
+        [found addObject:@"/System/Library/Headers"];
+    }
+    dirs = [found copy];
+    return dirs;
+}
+
+/* GNUstep.info.plist marks with "install" the repositories that are used
+   installed into a domain rather than from their build folder in
+   GNUstepDependencies: no -I, -L or -l flags point at their checkout and
+   nothing of theirs is copied into the application. */
+- (BOOL)isInstalledDependency:(NSString *)repo
+{
+    NSDictionary *info = [[self gnustepInfo] objectForKey:repo];
+    return [[info objectForKey:@"install"] boolValue];
+}
+
+- (BOOL)isHeaderPrefixInstalled:(NSString *)prefix
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *dir in [self domainHeaderDirectories]) {
+        NSString *headerDir = [dir stringByAppendingPathComponent:prefix];
+        if ([fm fileExistsAtPath:headerDir]) {
+            NSLog(@"resolveDeps: %@ already installed at %@", prefix, headerDir);
+            return YES;
+        }
+    }
+    return NO;
+}
+
+/* Downloads and builds a repository from GNUstep.info.plist unless it is
+   installed already.  The repositories its "depends" key names come first:
+   those it is built against without naming them in -l flags (WebKit.framework
+   finds the WebKit engine with pkg-config, say). */
+- (void)provideGNUstepRepo:(NSString *)repo dir:(NSString *)dir visiting:(NSMutableSet *)visiting
+{
+    if ([visiting containsObject:repo]) return;
+    [visiting addObject:repo];
+
+    NSDictionary *info = [[self gnustepInfo] objectForKey:repo];
+    if (!info) return;
+    NSArray *headers = [info objectForKey:@"headers"];
+    if ([headers count] == 0) return;
+    if ([self isHeaderPrefixInstalled:[headers objectAtIndex:0]]) {
+        return; // Already installed in a domain
+    }
+
+    NSString *depDir = [dir stringByAppendingPathComponent:@"GNUstepDependencies"];
+    NSString *cloneDir = [depDir stringByAppendingPathComponent:repo];
+    if ([[NSFileManager defaultManager] fileExistsAtPath:cloneDir]) {
+        NSLog(@"resolveDeps: %@ already in GNUstepDependencies", repo);
+        if (![self isInstalledDependency:repo]) _dependencyResolved = YES;
+        return; // Already cloned
+    }
+
+    for (NSString *dependency in [info objectForKey:@"depends"]) {
+        [self provideGNUstepRepo:dependency dir:dir visiting:visiting];
+    }
+
+    NSLog(@"resolveDeps: need to download %@", repo);
+    [self buildGNUstepRepo:repo info:info dir:dir cloneDir:cloneDir];
 }
 
 - (void)buildGNUstepRepo:(NSString *)repo info:(NSDictionary *)info dir:(NSString *)dir cloneDir:(NSString *)cloneDir
@@ -2760,6 +2849,7 @@ static void closeInheritedDescriptors(int keep)
     NSArray *otherDeps = [fm2 contentsOfDirectoryAtPath:depDir2 error:NULL];
     for (NSString *od in otherDeps) {
         if ([od isEqualToString:repo]) continue;
+        if ([self isInstalledDependency:od]) continue;
         NSString *odir = [depDir2 stringByAppendingPathComponent:od];
         NSArray *chk = @[
             [odir stringByAppendingPathComponent:@"Headers"],
@@ -2856,6 +2946,49 @@ static void closeInheritedDescriptors(int keep)
 
     if ([buildTask2 terminationStatus] != 0) {
         onMain(^{ [_logController appendLog:NSLocalizedString(@"build failed\n", @"Log: build failed")]; });
+        return;
+    }
+
+    // Repositories marked "install" are only used installed: the WebKit
+    // engine SDK, say, which its own gmake downloads and gmake install puts
+    // in place, and WebKit.framework, built against that.  Install them
+    // into the domain the application goes to, through sudo like it.
+    if ([[info objectForKey:@"install"] boolValue]) {
+        onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Installing %@ ===\n", @"Log: installing dep"), repo]]; });
+        NSPipe *iOut = [NSPipe pipe];
+        NSTask *depInstallTask = [[NSTask alloc] init];
+        [depInstallTask setCurrentDirectoryPath:cloneDir];
+        NSString *sudoPath = (getuid() == 0) ? nil : BWToolPath(@"sudo");
+        if (sudoPath) {
+            [depInstallTask setLaunchPath:sudoPath];
+            [depInstallTask setArguments:@[@"-E", gmakePath, @"-f", @"GNUmakefile", @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
+            [depInstallTask setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
+        } else {
+            [depInstallTask setLaunchPath:gmakePath];
+            [depInstallTask setArguments:@[@"-f", @"GNUmakefile", @"install", BUILD_INSTALL_DOMAIN_ARGUMENT]];
+        }
+        [depInstallTask setEnvironment:buildEnv];
+        [depInstallTask setStandardOutput:iOut];
+        [depInstallTask setStandardError:iOut];
+        @try {
+            [depInstallTask launch];
+            self.preparationTask = depInstallTask;
+            NSData *iData = [[iOut fileHandleForReading] readDataToEndOfFile];
+            [depInstallTask waitUntilExit];
+            if ([iData length] > 0) {
+                NSString *iStr = [[NSString alloc] initWithData:iData encoding:NSUTF8StringEncoding];
+                onMain(^{ [_logController appendLog:iStr]; });
+                write(STDOUT_FILENO, [iData bytes], [iData length]);
+            }
+        } @catch (NSException *e) {
+            onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"install failed: %@\n", @"Log: dep install failed"), [e reason]]]; });
+            return;
+        }
+        if ([depInstallTask terminationStatus] != 0) {
+            onMain(^{ [_logController appendLog:NSLocalizedString(@"install failed\n", @"Log: dep install failed")]; });
+            return;
+        }
+        onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== %@ installed ===\n", @"Log: dep installed"), repo]]; });
         return;
     }
 

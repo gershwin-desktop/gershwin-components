@@ -349,3 +349,15 @@
 "About %lu hours" = "\U7D04 %lu \U6642\U9593";
 "Nothing to Build" = "ビルドするものがありません";
 "%@ does not say what to build." = "%@ にはビルドするものが指定されていません。";
+
+/* Log: installing dep \U2014 ./BuildController.m */
+"=== Installing %@ ===\n" = "=== %@ \U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U3044\U307E\U3059 ===\n";
+
+/* Log: dep install failed \U2014 ./BuildController.m */
+"install failed: %@\n" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U306B\U5931\U6557\U3057\U307E\U3057\U305F: %@\n";
+
+/* Log: dep install failed \U2014 ./BuildController.m */
+"install failed\n" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U306B\U5931\U6557\U3057\U307E\U3057\U305F\n";
+
+/* Log: dep installed \U2014 ./BuildController.m */
+"=== %@ installed ===\n" = "=== %@ \U3092\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U307E\U3057\U305F ===\n";

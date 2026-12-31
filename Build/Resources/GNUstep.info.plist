@@ -355,6 +355,34 @@
         </array>
     </dict>
 
+    <!-- WebKit engine SDK (WebKit's WPE port): gmake downloads the prebuilt
+         SDK for this system, gmake install puts it in a domain. -->
+    <key>webkit-engine</key>
+    <dict>
+        <key>org</key><string>webkit-on-gnustep</string>
+        <key>headers</key>
+        <array>
+            <string>wpe-webkit-2.0</string>
+        </array>
+        <key>install</key><true/>
+    </dict>
+
+    <!-- WebKit.framework, built against the installed engine SDK, which it
+         finds with pkg-config rather than -l. -->
+    <key>webkit-framework</key>
+    <dict>
+        <key>org</key><string>webkit-on-gnustep</string>
+        <key>headers</key>
+        <array>
+            <string>WebKit</string>
+        </array>
+        <key>depends</key>
+        <array>
+            <string>webkit-engine</string>
+        </array>
+        <key>install</key><true/>
+    </dict>
+
     <!-- AVFoundation -->
     <key>libs-av</key>
     <dict>

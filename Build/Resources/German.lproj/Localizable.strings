@@ -345,3 +345,15 @@
 "About %lu hours" = "Etwa %lu Stunden";
 "Nothing to Build" = "Nichts zu erstellen";
 "%@ does not say what to build." = "%@ sagt nicht, was zu erstellen ist.";
+
+/* Log: installing dep - ./BuildController.m */
+"=== Installing %@ ===\n" = "=== %@ wird installiert ===\n";
+
+/* Log: dep install failed - ./BuildController.m */
+"install failed: %@\n" = "Installation fehlgeschlagen: %@\n";
+
+/* Log: dep install failed - ./BuildController.m */
+"install failed\n" = "Installation fehlgeschlagen\n";
+
+/* Log: dep installed - ./BuildController.m */
+"=== %@ installed ===\n" = "=== %@ installiert ===\n";
