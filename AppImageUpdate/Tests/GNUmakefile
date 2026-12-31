@@ -3,7 +3,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 # t_Updater and t_Installer run Helper/obj/zsync2-update and range_server.py, so build the
 # application first.
-TEST_TOOL_NAME = t_ZsyncHeader t_AppImage t_UpdateSource t_Request t_Signature t_Updater t_Installer
+TEST_TOOL_NAME = t_SeedScan t_ZsyncHeader t_AppImage t_UpdateSource t_Request t_Signature t_Updater t_Installer
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 # ObjectTesting needs manual retain/release, the sources tested ARC.
@@ -16,6 +16,16 @@ ADDITIONAL_INCLUDE_DIRS += -I.. -I../../Libraries/CatalogTaskUI
 
 ARC_SOURCES := $(wildcard ../AU*.m)
 $(foreach f,$(ARC_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc))
+
+RCKSUM = ../ThirdParty/zsync2/lib/librcksum
+RCKSUM_C_FILES = rsum.c hash.c state.c range.c md4.c parallel.c
+vpath %.c $(RCKSUM)
+ADDITIONAL_INCLUDE_DIRS += -I../Helper -I$(RCKSUM) -I../ThirdParty/zsync2/include
+ADDITIONAL_CPPFLAGS += -DHAVE_CONFIG_H -D_FILE_OFFSET_BITS=64 -D_GNU_SOURCE
+t_SeedScan_OBJC_FILES = t_SeedScan.m
+t_SeedScan_C_FILES = $(RCKSUM_C_FILES)
+t_SeedScan_TOOL_LIBS = -lpthread
+$(foreach f,$(RCKSUM_C_FILES),$(eval $(RCKSUM)/$(f)_FILE_FLAGS += -w))
 
 CORE = AUError.m AUZsyncHeader.m AUAppImage.m
 t_ZsyncHeader_OBJC_FILES = t_ZsyncHeader.m AUError.m AUZsyncHeader.m

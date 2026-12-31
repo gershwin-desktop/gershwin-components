@@ -4,6 +4,7 @@
 // system includes
 #include <algorithm>
 #include <deque>
+#include <mutex>
 #include <fcntl.h>
 #include <iostream>
 #include <set>
@@ -65,6 +66,7 @@ namespace zsync2 {
         // status message variables
 #ifndef ZSYNC_STANDALONE
         std::deque<std::string> statusMessages;
+        std::mutex statusMutex;
 #endif
 
     public:
@@ -100,6 +102,7 @@ namespace zsync2 {
         // TODO: IDEA: why not allow passing an optional "error=true/false" flag?
         void issueStatusMessage(const std::string &message) {
 #ifndef ZSYNC_STANDALONE
+            std::lock_guard<std::mutex> lock(statusMutex);
             statusMessages.push_back(message);
 #else
             std::cerr << message << std::endl;
@@ -1079,6 +1082,7 @@ namespace zsync2 {
 
 #ifndef ZSYNC_STANDALONE
     bool ZSyncClient::nextStatusMessage(std::string &message) {
+        std::lock_guard<std::mutex> lock(d->statusMutex);
         if (!d->statusMessages.empty()) {
             message = d->statusMessages.front();
             d->statusMessages.pop_front();

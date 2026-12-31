@@ -77,6 +77,8 @@
 "Installing..." = "Wird installiert...";
 "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own." = "Daf\U00FCr wird das Passwort eines Benutzers ben\U00F6tigt, der diesen Computer verwalten darf. Versuchen Sie es erneut oder verschieben Sie die Datei in einen eigenen Ordner.";
 "Downloading..." = "Wird geladen...";
+"Looking for parts to reuse..." = "Wiederverwendbare Teile werden gesucht...";
+"Verifying..." = "Wird \U00FCberpr\U00FCft...";
 "Checking the signature..." = "Signatur wird gepr\U00FCft...";
 "The new version has a bad signature." = "Die neue Version hat eine ung\U00FCltige Signatur.";
 "The download may have been tampered with. It was removed and your current version was kept." = "Der Download wurde m\U00F6glicherweise manipuliert. Er wurde entfernt und Ihre bisherige Version behalten.";

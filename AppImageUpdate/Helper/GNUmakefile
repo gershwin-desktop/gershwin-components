@@ -20,7 +20,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 CTOOL_NAME = zsync2-update
 
 ZSYNC2 = ../ThirdParty/zsync2
-ZSYNC2_C_FILES = rsum.c hash.c state.c range.c md4.c zsync.c zmap.c sha1.c \
+ZSYNC2_C_FILES = rsum.c hash.c state.c range.c md4.c parallel.c zsync.c zmap.c au_sha1.c \
 	inflate.c adler32.c inftrees.c zutil.c crc32.c deflate.c compress.c \
 	trees.c gzio.c legacy_http.c
 ZSYNC2_CC_FILES = zsclient.cpp zsutil.cpp
@@ -31,6 +31,9 @@ zsync2-update_CC_FILES = main.cpp install.cpp $(ZSYNC2_CC_FILES)
 # Objects of files outside this folder would be written outside obj/.
 vpath %.c $(ZSYNC2)/lib/librcksum $(ZSYNC2)/lib/libzsync $(ZSYNC2)/lib/zlib $(ZSYNC2)/src
 vpath %.cpp $(ZSYNC2)/src
+# SHA-1 of the finished file comes from OpenSSL instead of the portable C of
+# the library, which is several times slower.
+vpath au_sha1.c compat
 
 # The pkg-config names differ between systems only in where they are found.
 DEPENDENCY_CFLAGS := $(shell pkg-config --cflags libcurl libcrypto 2>/dev/null)

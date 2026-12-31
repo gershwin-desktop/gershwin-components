@@ -183,6 +183,7 @@ static NSError *canceledError(void)
                           URLString:(NSString *)url
                           directory:(NSString *)directory
                                seed:(NSString *)seed
+                              stage:(void (^)(NSString *stage))stage
                            progress:(void (^)(double, long long))progress
                                 log:(void (^)(NSString *))log
                               error:(NSError **)error
@@ -219,6 +220,8 @@ static NSError *canceledError(void)
                     progress([[parts objectAtIndex:1] doubleValue],
                              [[parts objectAtIndex:2] longLongValue]);
                 }
+            } else if ([line hasPrefix:@"stage "]) {
+                stage([line substringFromIndex:[@"stage " length]]);
             } else if ([line hasPrefix:@"result "]) {
                 result = [line substringFromIndex:[@"result " length]];
             } else if ([line length] > 0) {

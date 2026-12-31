@@ -13,3 +13,10 @@ Local changes:
   first and reads a stale `errno`; it renames to `.zs-old`.
 - `lib/libzsync/zsync.c`: `outoffset` is a `long long`, the type the function
   it is passed to takes; current compilers refuse the `off_t` it was.
+- lib/librcksum: a plain file is looked through by all processors (new
+  parallel.c, `rcksum_set_threads`); the loop that moves the window keeps the
+  rolling checksums in registers, and the bit table takes all bits of both
+  checksums, so large files no longer let most windows through.
+- src/zsclient.cpp: the status messages are guarded by a mutex, as the helper
+  reads them while the update runs.
+

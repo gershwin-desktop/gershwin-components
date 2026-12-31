@@ -59,6 +59,17 @@
     }
 }
 
+- (void)sayStage:(NSString *)stage
+{
+    if ([stage isEqualToString:@"reading"]) {
+        [self say:NSLocalizedString(@"Looking for parts to reuse...", @"")];
+    } else if ([stage isEqualToString:@"downloading"]) {
+        [self say:NSLocalizedString(@"Downloading...", @"")];
+    } else if ([stage isEqualToString:@"verifying"]) {
+        [self say:NSLocalizedString(@"Verifying...", @"")];
+    }
+}
+
 - (AUOutcome)failWith:(NSError *)error
 {
     _error = error;
@@ -129,7 +140,10 @@
     NSString *seed = [_request seedPath];
     NSFileManager *fm = [NSFileManager defaultManager];
 
-    for (NSString *candidate in [NSArray arrayWithObjects:target, seed, nil]) {
+    /* The same file is not read twice. */
+    NSArray *candidates = seed == nil || [seed isEqualToString:target]
+        ? @[ target ] : @[ target, seed ];
+    for (NSString *candidate in candidates) {
         NSDictionary *attributes = [fm fileAttributesAtPath:candidate traverseLink:YES];
         if ([attributes fileSize] != (unsigned long long)[header length]) {
             continue;
@@ -200,12 +214,14 @@
             NSLocalizedString(@"Check the free space on the disk.", @""))];
     }
 
-    [self say:NSLocalizedString(@"Downloading...", @"")];
     BOOL targetExisted = [fm fileExistsAtPath:target];
     NSString *result = [_helper updateWithControlFile:controlFile
                                             URLString:url
                                             directory:staging != nil ? staging : directory
                                                  seed:seed
+                                                stage:^(NSString *stage) {
+                                                    [self sayStage:stage];
+                                                }
                                              progress:_progressChanged != nil
                                                  ? _progressChanged
                                                  : ^(double f, long long l) {}

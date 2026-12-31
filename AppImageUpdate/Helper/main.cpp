@@ -132,11 +132,26 @@ static int digest(int algorithm, const char *path, int count, char **ranges)
     return 0;
 }
 
-static void forward(zsync2::ZSyncClient &client)
+/* Passes on what zsync2 says, and the stage it has reached where it says so. */
+static void forward(zsync2::ZSyncClient &client, std::string &stage)
 {
+    static const struct {
+        const char *said;
+        const char *stage;
+    } stages[] = {
+        { "Reading seed file: ", "reading" },
+        { "Fetching remaining blocks", "downloading" },
+        { "Verifying downloaded file", "verifying" }
+    };
     std::string message;
     while (client.nextStatusMessage(message)) {
         std::fprintf(stderr, "%s\n", message.c_str());
+        for (const auto &entry : stages) {
+            if (message.compare(0, std::strlen(entry.said), entry.said) == 0 && stage != entry.stage) {
+                stage = entry.stage;
+                line("stage " + stage);
+            }
+        }
     }
 }
 
@@ -155,11 +170,14 @@ static int update(const std::string &zsync, const std::string &url, const std::s
     client.setRangesOptimizationThreshold(64 * 4096);
 
     std::atomic<bool> running(true);
+    std::string stage;
     std::thread reporter([&]() {
         while (running.load()) {
-            std::this_thread::sleep_for(std::chrono::milliseconds(200));
+            std::this_thread::sleep_for(std::chrono::milliseconds(100));
+            forward(client, stage);
             long long size = 0;
-            if (client.remoteFileSize(size) && size > 0) {
+            /* Only a download has an amount to show. */
+            if (stage == "downloading" && client.remoteFileSize(size) && size > 0) {
                 char text[96];
                 std::snprintf(text, sizeof(text), "progress %.4f %lld", client.progress(),
                               size);
@@ -171,7 +189,7 @@ static int update(const std::string &zsync, const std::string &url, const std::s
     bool ok = client.run();
     running.store(false);
     reporter.join();
-    forward(client);
+    forward(client, stage);
 
     std::string path;
     if (!ok || !client.pathToNewFile(path)) {

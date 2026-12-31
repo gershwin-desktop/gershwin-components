@@ -80,12 +80,22 @@ int main(void)
         [u setProgressChanged:^(double fraction, long long length) {
             reached = fraction;
         }];
+        NSMutableArray *said = [NSMutableArray array];
+        [u setStatusChanged:^(NSString *status) {
+            [said addObject:status];
+        }];
         AUOutcome outcome = [u update];
         PASS(outcome == AUOutcomeUpdated, "an AppImage is updated from its update information");
         if (outcome != AUOutcomeUpdated) {
             NSLog(@"%@ %@", [u error], [[u error] userInfo]);
         }
         PASS(reached > 0.5, "progress is reported");
+        NSUInteger reading = [said indexOfObject:@"Looking for parts to reuse..."];
+        NSUInteger loading = [said indexOfObject:@"Downloading..."];
+        NSUInteger verifying = [said indexOfObject:@"Verifying..."];
+        PASS(reading != NSNotFound && loading != NSNotFound && verifying != NSNotFound
+                 && reading < loading && loading < verifying,
+             "each stage is said in turn: %s", [[said description] UTF8String]);
         PASS_EQUAL([u resultPath], updated, "under the new name");
         PASS_EQUAL([NSData dataWithContentsOfFile:updated], new, "with the new contents");
         PASS((modeOf(updated) & 0111) != 0, "and can be run");

@@ -77,6 +77,8 @@
 "Installing..." = "Installing...";
 "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own." = "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own.";
 "Downloading..." = "Downloading...";
+"Looking for parts to reuse..." = "Looking for parts to reuse...";
+"Verifying..." = "Verifying...";
 "Checking the signature..." = "Checking the signature...";
 "The new version has a bad signature." = "The new version has a bad signature.";
 "The download may have been tampered with. It was removed and your current version was kept." = "The download may have been tampered with. It was removed and your current version was kept.";
