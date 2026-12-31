@@ -1867,13 +1867,13 @@
 		<key>Name</key>
 		<string>FNT</string>
 		<key>GitURL</key>
-		<string>https://github.com/alexmyczko/gnustep</string>
+		<string>https://github.com/alexmyczko/fnt</string>
 		<key>Description</key>
 		<string>Search, preview, install and remove free fonts</string>
 		<key>Category</key>
 		<string>Utility</string>
 		<key>IconURL</key>
-		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/FNT/FNT.tiff</string>
+		<string>https://raw.githubusercontent.com/alexmyczko/fnt/main/FNT/FNT.tiff</string>
 		<key>MakefilePath</key>
 		<string>FNT/GNUmakefile</string>
 	</dict>
@@ -2030,6 +2030,74 @@
 		<string>https://raw.githubusercontent.com/nu-gap/Finder/main/Resources/FileViewer.png</string>
 		<key>Branch</key>
 		<string>fix-gnustep-build</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>DisplayConfig</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Arrange monitors and set resolution, brightness and color</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/DisplayConfig/DisplayConfig.tiff</string>
+		<key>MakefilePath</key>
+		<string>DisplayConfig/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Login</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Sign-in screen for computers whose sessions are started by greetd</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>MakefilePath</key>
+		<string>Login/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Maps</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Browse street maps, search for places and plan routes</string>
+		<key>Category</key>
+		<string>Utility</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/Maps/Maps.tiff</string>
+		<key>MakefilePath</key>
+		<string>Maps/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>Processes</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>See which programs are running, how much they use, and stop them</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/Processes/Processes.tiff</string>
+		<key>MakefilePath</key>
+		<string>Processes/GNUmakefile</string>
+	</dict>
+	<dict>
+		<key>Name</key>
+		<string>UserManager</string>
+		<key>GitURL</key>
+		<string>https://github.com/alexmyczko/gnustep</string>
+		<key>Description</key>
+		<string>Add and remove user accounts and groups</string>
+		<key>Category</key>
+		<string>System</string>
+		<key>IconURL</key>
+		<string>https://raw.githubusercontent.com/alexmyczko/gnustep/main/UserManager/UserManager.tiff</string>
+		<key>MakefilePath</key>
+		<string>UserManager/GNUmakefile</string>
 	</dict>
 </array>
 </plist>
