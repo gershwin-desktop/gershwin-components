@@ -273,7 +273,9 @@
             NSDebugLLog(@"gwcomp", @"BAConfigurationStep: Space check PASSED");
         } else {
             spaceInfoStr = [NSString stringWithFormat:NSLocalizedString(@"Required: %@, Available: %@ ⚠️ Insufficient space!", @"Space requirements not met"), requiredStr, availableStr];
-            [_spaceInfoLabel setTextColor:[NSColor redColor]]; // Use redColor instead of systemRedColor
+            // From the event loop: the block this runs in would hold up the others while the alert is open
+            [self performSelector:@selector(showInsufficientSpace:) withObject:spaceInfoStr afterDelay:0];
+            [_spaceInfoLabel setTextColor:[NSColor controlTextColor]];
             NSDebugLLog(@"gwcomp", @"BAConfigurationStep: Space check FAILED - need %lld more bytes", requiredSpace - availableSpace);
         }
     } else {
@@ -287,6 +289,15 @@
     // After updating space info, re-check the confirmation state
     NSDebugLLog(@"gwcomp", @"BAConfigurationStep: Space calculation complete, re-checking confirmation state");
     [self confirmationChanged:nil];
+}
+
+- (void)showInsufficientSpace:(NSString *)sizes
+{
+    NSAlert *alert = [[NSAlert alloc] init];
+    [alert setMessageText:NSLocalizedString(@"The disk does not have enough space for the backup.", @"Insufficient space alert")];
+    [alert setInformativeText:sizes];
+    [alert addButtonWithTitle:NSLocalizedString(@"OK", @"Button title")];
+    [alert runModal];
 }
 
 - (void)loadAvailableSnapshots

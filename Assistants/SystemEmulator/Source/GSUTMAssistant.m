@@ -493,11 +493,10 @@ static const CGFloat SEErrorHeight = 14.0;
     return l;
 }
 
-// Red one-line message under the control it is about
+// One-line message, under the control it is about, on what is still missing
 - (NSTextField *)_errorLabel:(NSRect)frame
 {
     NSTextField *e = [[NSTextField alloc] initWithFrame:frame];
-    [e setTextColor:[NSColor redColor]];
     [e setBezeled:NO];
     [e setEditable:NO];
     [e setSelectable:NO];

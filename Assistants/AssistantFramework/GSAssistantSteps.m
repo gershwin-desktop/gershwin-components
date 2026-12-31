@@ -362,7 +362,7 @@ static const CGFloat GSCompletionSmallestIcon = 48.0;
             [mark setFont:[NSFont systemFontOfSize:96.0]];
             [mark setStringValue:success ? @"\u2713" : @"\u2717"];
             [mark setTextColor:success ? [NSColor colorWithCalibratedRed:0.0 green:0.6 blue:0.0 alpha:1.0]
-                                       : [NSColor colorWithCalibratedRed:0.8 green:0.0 blue:0.0 alpha:1.0]];
+                                       : [NSColor controlTextColor]];
             _iconView = mark;
         }
         [self addSubview:_iconView];

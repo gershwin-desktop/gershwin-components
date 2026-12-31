@@ -153,7 +153,7 @@
         // Failure case
         [iconView setImage:[NSImage imageNamed:@"NSCaution"]];
         [resultLabel setStringValue:NSLocalizedString(@"Operation Failed", @"Failure result title")];
-        [resultLabel setTextColor:[NSColor systemRedColor]];
+        [resultLabel setTextColor:[NSColor controlTextColor]];
         
         [detailLabel setStringValue:NSLocalizedString(@"The backup operation could not be completed. Please check the error messages and try again.", @"Failure detail message")];
         [nextStepsLabel setStringValue:NSLocalizedString(@"Ensure the disk is properly connected and has sufficient space, then restart the assistant.", @"Failure next steps")];

@@ -192,3 +192,5 @@
 "You can close this assistant." = "You can close this assistant.";
 "The backup operation could not be completed. Please check the error messages and try again." = "The backup operation could not be completed. Please check the error messages and try again.";
 "Ensure the disk is properly connected and has sufficient space, then restart the assistant." = "Ensure the disk is properly connected and has sufficient space, then restart the assistant.";
+
+"The disk does not have enough space for the backup." = "The disk does not have enough space for the backup.";

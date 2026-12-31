@@ -60,7 +60,7 @@
     [_warningLabel setEditable:NO];
     [_warningLabel setSelectable:NO];
     [_warningLabel setFont:[NSFont systemFontOfSize:11]];
-    [_warningLabel setTextColor:[NSColor systemRedColor]];
+    [_warningLabel setTextColor:[NSColor controlTextColor]];
     [_warningLabel setAlignment:NSTextAlignmentLeft];
     [[_warningLabel cell] setWraps:YES];
     [_containerView addSubview:_warningLabel];

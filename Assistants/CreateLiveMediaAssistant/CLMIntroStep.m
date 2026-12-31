@@ -62,7 +62,6 @@
     [warningLabel setDrawsBackground:NO];
     [warningLabel setEditable:NO];
     [warningLabel setSelectable:NO];
-    [warningLabel setTextColor:[NSColor redColor]];
     [_stepView addSubview:warningLabel];
 }
 

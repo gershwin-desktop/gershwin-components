@@ -192,3 +192,5 @@
 "You can close this assistant." = "Sie können diesen Assistenten jetzt schließen.";
 "The backup operation could not be completed. Please check the error messages and try again." = "Der Backup-Vorgang konnte nicht abgeschlossen werden. Bitte überprüfen Sie die Fehlermeldungen und versuchen Sie es erneut.";
 "Ensure the disk is properly connected and has sufficient space, then restart the assistant." = "Stellen Sie sicher, dass die Festplatte richtig angeschlossen ist und genügend Platz bietet, und starten Sie den Assistenten dann erneut.";
+
+"The disk does not have enough space for the backup." = "Auf dem Volume ist nicht genügend Speicherplatz für das Backup.";

@@ -82,7 +82,7 @@
     [_statusLabel setAlignment:NSTextAlignmentCenter];
     [_statusLabel setTextColor:_installationSuccessful ? 
                                [NSColor colorWithDeviceRed:0.0 green:0.6 blue:0.0 alpha:1.0] :
-                               [NSColor colorWithDeviceRed:0.8 green:0.0 blue:0.0 alpha:1.0]];
+                               [NSColor controlTextColor]];
     [_contentView addSubview:_statusLabel];
     
     // Next steps / message (scrollable), compact
@@ -149,7 +149,7 @@
                                  NSLocalizedString(@"Installation Failed", @"")];
     [_statusLabel setTextColor:_installationSuccessful ? 
                                [NSColor colorWithDeviceRed:0.0 green:0.6 blue:0.0 alpha:1.0] :
-                               [NSColor colorWithDeviceRed:0.8 green:0.0 blue:0.0 alpha:1.0]];
+                               [NSColor controlTextColor]];
     
     [self updateNextStepsText];
 }

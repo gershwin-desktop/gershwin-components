@@ -431,7 +431,6 @@ static NSString *SALanguageCode(NSString *locale)
     NSPopUpButton *_languagePopUp;
     NSPopUpButton *_keyboardPopUp;
     NSButton *_commandCheckbox;
-    NSTextField *_status;
     KeyboardManager *_keyboard;
     NSString *_initialLanguage;
     NSString *_initialLayout;
@@ -592,12 +591,6 @@ static NSString *SALanguageCode(NSString *locale)
     NSTextField *tryField = [[NSTextField alloc] initWithFrame:NSMakeRect(x, y, width - x, METRICS_TEXT_INPUT_FIELD_HEIGHT)];
     [view addSubview:tryField];
 
-    y -= METRICS_SPACE_8 + 16;
-    _status = SALabel(@"", METRICS_FONT_SYSTEM_REGULAR_11);
-    [_status setTextColor:[NSColor systemRedColor]];
-    [_status setFrame:NSMakeRect(x, y, width - x, 16)];
-    [view addSubview:_status];
-
     [self languageChanged:nil];
     /* The layout shown may be only what the system's files name; the
      * server has it from here on, as the page says. */
@@ -639,33 +632,40 @@ static NSString *SALanguageCode(NSString *locale)
     NSString *layout = [[_keyboardPopUp selectedItem] representedObject];
     BOOL command = [_commandCheckbox state] == NSOnState;
     [_keyboard chooseLayout:layout variant:@""];
-    [self applyKeyboardToServer];
+    BOOL applied = [self applyKeyboardToServer];
     BOOL changed = ![[_keyboard layout] isEqualToString:_initialLayout];
     self.settings.keyboardLayout = changed ? [_keyboard layout] : nil;
     self.settings.keyboardVariant = changed ? [_keyboard variant] : nil;
     self.settings.commandKeyboard = (changed || command != _initialCommandKeyboard) ? @(command) : nil;
     self.settings.currentKeyboardLayout = layout;
     [self applyLocale];
+    if (!applied) {
+        NSAlert *alert = [[NSAlert alloc] init];
+        [alert setMessageText:NSLocalizedString(@"This layout could not be loaded.", @"")];
+        [alert setInformativeText:[_keyboardPopUp titleOfSelectedItem]];
+        [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
+        [alert runModal];
+    }
 }
 
-/* Put on the X server at once, so the password is typed with it. */
-- (void)applyKeyboardToServer
+/* Put on the X server at once, so the password is typed with it.  NO
+ * when it could not be. */
+- (BOOL)applyKeyboardToServer
 {
     NSString *layout = [[_keyboardPopUp selectedItem] representedObject];
     BOOL command = [_commandCheckbox state] == NSOnState;
     NSString *setxkbmap = [KeyboardBackend findSetxkbmap];
     NSString *error = nil;
-    if (setxkbmap != nil
-        && [KeyboardBackend applyLayout:layout
-                                variant:@""
-                                options:command ? KeyboardBackendCommandKeyboardOption : @""
-                              setxkbmap:setxkbmap
-                                  error:&error]) {
-        [_status setStringValue:@""];
-    } else {
+    if (setxkbmap == nil
+        || ![KeyboardBackend applyLayout:layout
+                                 variant:@""
+                                 options:command ? KeyboardBackendCommandKeyboardOption : @""
+                               setxkbmap:setxkbmap
+                                   error:&error]) {
         NSLog(@"SetupAssistant: keyboard layout %@: %@", layout, error);
-        [_status setStringValue:NSLocalizedString(@"This layout could not be loaded.", @"")];
+        return NO;
     }
+    return YES;
 }
 
 /* The account's languages need no administrator. */
@@ -1006,7 +1006,6 @@ static NSString *SACurrentZoneName(void)
     CGFloat x = kSALabelWidth + METRICS_SPACE_8;
     y -= METRICS_SPACE_8 + 16;
     _status = SALabel(@"", METRICS_FONT_SYSTEM_REGULAR_11);
-    [_status setTextColor:[NSColor systemRedColor]];
     [_status setFrame:NSMakeRect(x, y, width - x, 16)];
     [view addSubview:_status];
 
