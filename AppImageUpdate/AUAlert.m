@@ -5,19 +5,34 @@
  */
 
 #import "AUAlert.h"
-#import <FSNode/FSNode.h>
-#import <FSNode/FSNodeRep.h>
+#import <GWCore/GWCustomIcon.h>
+#import <GWCore/GWThumbnailStore.h>
 
 /* The size alerts show their icon at. */
 static const int AUAlertIconSize = 64;
 
 NSImage *AUFileIcon(NSString *path, int size)
 {
-    FSNodeRep *rep = [FSNodeRep sharedInstance];
-    /* AppImages carry their icon inside; the file viewer extracts it and
-       FSNode keeps it for everyone else. */
-    NSImage *stored = [rep storedIconOfSize:size forKey:path path:path source:nil];
-    return stored != nil ? stored : [rep iconOfSize:size forNode:[FSNode nodeWithPath:path]];
+    /* The same picture Filer shows: an icon the user gave the file, else the
+       one Filer took out of it (AppImages carry theirs inside). */
+    NSImage *image = nil;
+    NSData *family = [GWCustomIcon iconFamilyAtPath:path];
+    if (family != nil) {
+        image = [[NSImage alloc] initWithData:GWLargestPNGInIconFamily(family)];
+    }
+    if (image == nil) {
+        NSString *stored = [[GWThumbnailStore sharedStore] imagePathForSource:path];
+        if (stored != nil) {
+            image = [[NSImage alloc] initWithContentsOfFile:stored];
+        }
+    }
+    if (image == nil) {
+        /* a copy, because the workspace hands out its cached image */
+        image = [[[NSWorkspace sharedWorkspace] iconForFile:path] copy];
+    }
+    [image setScalesWhenResized:YES];
+    [image setSize:NSMakeSize(size, size)];
+    return image;
 }
 
 NSInteger AURunAlert(NSString *title, NSString *text, NSString *path, NSArray *buttons)

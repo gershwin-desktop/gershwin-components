@@ -10,3 +10,5 @@ Local changes:
   the array by the size of one entry, so it does not read past its end.
 - `src/zsclient.cpp`: the backup of the old file no longer tries `link()`
   first and reads a stale `errno`; it renames to `.zs-old`.
+- `lib/libzsync/zsync.c`: `outoffset` is a `long long`, the type the function
+  it is passed to takes; current compilers refuse the `off_t` it was.

@@ -45,8 +45,8 @@ to the SYSTEM domain unless noted.
   icons and `Tools/tiffpages` the helper that renders them.
 - `AppImageUpdate/` updates AppImages in place with zsync: AppImages,
   `.zsync` files and files with one beside them are dropped on it; it uses
-  Build's progress window (`Libraries/CatalogTaskUI`) and the icons of the
-  FSNode framework (gershwin-filer). `ThirdParty/zsync2` is linked into the
+  Build's progress window (`Libraries/CatalogTaskUI`) and shows the icons
+  Filer keeps (GWCore framework, gershwin-filer). `ThirdParty/zsync2` is linked into the
   helper `Helper/zsync2-update` (a process of its own: zsync2 calls `exit()`
   and can only be canceled by killing it), which needs libcurl and OpenSSL;
   `Helper/compat` stands in for cpr and libgcrypt. `Tests`: `gmake -C

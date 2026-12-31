@@ -836,7 +836,7 @@ struct zsync_receiver {
     struct z_stream_s strm;     /* Decompression object */
     int url_type;               /* Compressed or not */
     unsigned char *outbuf;      /* Working buffer to keep incomplete blocks of data */
-    off_t outoffset;            /* and the position in that buffer */
+    long long outoffset;        /* and the position in that buffer */
 };
 
 /* Constructor */

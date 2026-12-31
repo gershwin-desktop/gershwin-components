@@ -39,8 +39,8 @@ ADDITIONAL_INCLUDE_DIRS += -I../Libraries/CatalogTaskUI
 ADDITIONAL_LDFLAGS += -L../Libraries/CatalogTaskUI/obj
 ADDITIONAL_GUI_LIBS += -lCatalogTaskUI
 
-# The icons are those the file viewer shows (gershwin-workspace).
-ADDITIONAL_GUI_LIBS += -lFSNode
+# The icons are those Filer shows (gershwin-filer).
+ADDITIONAL_GUI_LIBS += -lGWCore
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -Wall -Wextra -Wno-unused-parameter
 
 AppImageUpdate_APPLICATION_ICON = AppImageUpdate.png
