@@ -39,7 +39,7 @@
 "No temporary folder could be made." = "No temporary folder could be made.";
 "Updating %@" = "Updating %@";
 "of" = "of";
-"Stopping\U2026" = "Stopping\U2026";
+"Stopping..." = "Stopping...";
 "The previous version was kept as \U201C%@\U201D." = "The previous version was kept as \U201C%@\U201D.";
 "\U201C%@\U201D is up to date." = "\U201C%@\U201D is up to date.";
 "You already have the newest version." = "You already have the newest version.";
@@ -62,7 +62,7 @@
 "It names a way of updating that is not supported. Download the new version from its publisher." = "It names a way of updating that is not supported. Download the new version from its publisher.";
 "No update was found." = "No update was found.";
 "The publisher's page has no matching download. Look for a new version there." = "The publisher's page has no matching download. Look for a new version there.";
-"Checking for updates\U2026" = "Checking for updates\U2026";
+"Checking for updates..." = "Checking for updates...";
 "The .zsync file could not be read." = "The .zsync file could not be read.";
 "Check its permissions." = "Check its permissions.";
 "The .zsync file does not say where to download from." = "The .zsync file does not say where to download from.";
@@ -73,11 +73,11 @@
 "The new version needs %lld MB. Make room on the disk and try again." = "The new version needs %lld MB. Make room on the disk and try again.";
 "A temporary file could not be written." = "A temporary file could not be written.";
 "Check the free space on the disk." = "Check the free space on the disk.";
-"Waiting for permission\U2026" = "Waiting for permission\U2026";
-"Installing\U2026" = "Installing\U2026";
+"Waiting for permission..." = "Waiting for permission...";
+"Installing..." = "Installing...";
 "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own." = "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own.";
-"Downloading\U2026" = "Downloading\U2026";
-"Checking the signature\U2026" = "Checking the signature\U2026";
+"Downloading..." = "Downloading...";
+"Checking the signature..." = "Checking the signature...";
 "The new version has a bad signature." = "The new version has a bad signature.";
 "The download may have been tampered with. It was removed and your current version was kept." = "The download may have been tampered with. It was removed and your current version was kept.";
 "The update description is damaged." = "The update description is damaged.";

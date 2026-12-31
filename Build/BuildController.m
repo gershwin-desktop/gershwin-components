@@ -172,7 +172,7 @@ static void onMain(dispatch_block_t block)
 {
     NSString *name = [self displayNameFromMakefile];
     return name ? [NSString stringWithFormat:NSLocalizedString(@"Building %@", @"Window title while building"), name]
-                : NSLocalizedString(@"Building…", @"Status: building (no name)");
+                : NSLocalizedString(@"Building...", @"Status: building (no name)");
 }
 
 /* The window of the file manager's long-running operations, with the one
@@ -279,7 +279,7 @@ static void onMain(dispatch_block_t block)
 - (void)progressRowDidRequestStop:(BWProgressRow *)row
 {
     [_row setStopEnabled:NO];
-    [_row setStatus:NSLocalizedString(@"Stopping…", @"Status: the build is being stopped")];
+    [_row setStatus:NSLocalizedString(@"Stopping...", @"Status: the build is being stopped")];
     if ([self.preparationTask isRunning]) {
         [self.preparationTask terminate];
     }
@@ -552,7 +552,7 @@ static void onMain(dispatch_block_t block)
 
     if (needsAutoreconf) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            if (_row) [_row setStatus:NSLocalizedString(@"Running autoreconf…", @"Status: running autoreconf")];
+            if (_row) [_row setStatus:NSLocalizedString(@"Running autoreconf...", @"Status: running autoreconf")];
         });
         NSString *autoreconfPath = BWToolPath(@"autoreconf");
         if (autoreconfPath) {
@@ -589,7 +589,7 @@ static void onMain(dispatch_block_t block)
         if (needsConfigure) {
             if ([fm isExecutableFileAtPath:configure]) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    if (_row) [_row setStatus:NSLocalizedString(@"Running configure…", @"Status: running configure")];
+                    if (_row) [_row setStatus:NSLocalizedString(@"Running configure...", @"Status: running configure")];
                 });
                 [self runSyncTask:configure
                         arguments:@[]
@@ -597,7 +597,7 @@ static void onMain(dispatch_block_t block)
                         logPrefix:@"configure"];
             } else if ([fm fileExistsAtPath:configure]) {
                 dispatch_async(dispatch_get_main_queue(), ^{
-                    if (_row) [_row setStatus:NSLocalizedString(@"Running configure (sh)…", @"Status: running configure via sh")];
+                    if (_row) [_row setStatus:NSLocalizedString(@"Running configure (sh)...", @"Status: running configure via sh")];
                 });
                 [self runSyncTask:@"/bin/sh"
                         arguments:@[configure]
@@ -669,7 +669,7 @@ static void onMain(dispatch_block_t block)
         if (mkdtemp(tmpPath)) {
             _objDir = [[NSString stringWithUTF8String:tmpPath] stringByStandardizingPath];
 
-            onMain(^{ if (_row) [_row setStatus:NSLocalizedString(@"Copying source to temp directory…", @"Status: copying source files")]; });
+            onMain(^{ if (_row) [_row setStatus:NSLocalizedString(@"Copying source to temp directory...", @"Status: copying source files")]; });
 
             NSTask *cpTask = [[NSTask alloc] init];
             [cpTask setLaunchPath:BWToolPath(@"cp")];
@@ -1204,7 +1204,7 @@ static void onMain(dispatch_block_t block)
     if (!makefilePath) return;
 
     [_window orderFront:nil];
-    [_row setTitle:NSLocalizedString(@"Installing…", @"Status: installing")];
+    [_row setTitle:NSLocalizedString(@"Installing...", @"Status: installing")];
     [_row setStatus:nil];
     [_row setIndeterminate:YES];
     [self.buildOutput setString:@""];
@@ -2722,7 +2722,7 @@ static void closeInheritedDescriptors(int keep)
 
     NSString *depDir = [dir stringByAppendingPathComponent:@"GNUstepDependencies"];
 
-    onMain(^{ [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@…", @"Status: downloading dependency"), repo]]; });
+    onMain(^{ [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@...", @"Status: downloading dependency"), repo]]; });
     onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Downloading %@ from %@ ===\n", @"Log: downloading"), repo, url]]; });
 
     [[NSFileManager defaultManager] createDirectoryAtPath:depDir
@@ -2807,7 +2807,7 @@ static void closeInheritedDescriptors(int keep)
         }
     }
 
-    onMain(^{ [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Building %@…", @"Status: building dependency"), repo]]; });
+    onMain(^{ [_row setStatus:[NSString stringWithFormat:NSLocalizedString(@"Building %@...", @"Status: building dependency"), repo]]; });
     onMain(^{ [_logController appendLog:[NSString stringWithFormat:NSLocalizedString(@"=== Building %@ ===\n", @"Log: building dep"), repo]]; });
 
     // Run configure if it exists

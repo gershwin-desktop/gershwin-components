@@ -168,7 +168,7 @@ int main(int argc, char **argv)
         u = updaterFor(file);
         AUUpdater *stopped = u;
         [u setStatusChanged:^(NSString *status) {
-            if ([status isEqualToString:NSLocalizedString(@"Waiting for permission…", @"")]) {
+            if ([status isEqualToString:NSLocalizedString(@"Waiting for permission...", @"")]) {
                 [stopped performSelectorInBackground:@selector(cancel) withObject:nil];
             }
         }];

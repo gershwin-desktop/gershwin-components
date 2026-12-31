@@ -39,7 +39,7 @@
 "No temporary folder could be made." = "Es konnte kein tempor\U00E4rer Ordner erstellt werden.";
 "Updating %@" = "%@ wird aktualisiert";
 "of" = "von";
-"Stopping\U2026" = "Wird gestoppt\U2026";
+"Stopping..." = "Wird gestoppt...";
 "The previous version was kept as \U201C%@\U201D." = "Die vorherige Version wurde als \U201E%@\U201C behalten.";
 "\U201C%@\U201D is up to date." = "\U201E%@\U201C ist auf dem neuesten Stand.";
 "You already have the newest version." = "Sie haben bereits die neueste Version.";
@@ -62,7 +62,7 @@
 "It names a way of updating that is not supported. Download the new version from its publisher." = "Es verwendet eine nicht unterst\U00FCtzte Art der Aktualisierung. Laden Sie die neue Version beim Herausgeber herunter.";
 "No update was found." = "Keine Aktualisierung gefunden.";
 "The publisher's page has no matching download. Look for a new version there." = "Auf der Seite des Herausgebers gibt es keinen passenden Download. Suchen Sie dort nach einer neuen Version.";
-"Checking for updates\U2026" = "Nach Aktualisierungen wird gesucht\U2026";
+"Checking for updates..." = "Nach Aktualisierungen wird gesucht...";
 "The .zsync file could not be read." = "Die .zsync-Datei konnte nicht gelesen werden.";
 "Check its permissions." = "Pr\U00FCfen Sie die Zugriffsrechte.";
 "The .zsync file does not say where to download from." = "Die .zsync-Datei nennt keine Downloadadresse.";
@@ -73,11 +73,11 @@
 "The new version needs %lld MB. Make room on the disk and try again." = "Die neue Version ben\U00F6tigt %lld MB. Schaffen Sie Platz auf dem Volume und versuchen Sie es erneut.";
 "A temporary file could not be written." = "Eine tempor\U00E4re Datei konnte nicht geschrieben werden.";
 "Check the free space on the disk." = "Pr\U00FCfen Sie den freien Speicherplatz.";
-"Waiting for permission\U2026" = "Warten auf Erlaubnis\U2026";
-"Installing\U2026" = "Wird installiert\U2026";
+"Waiting for permission..." = "Warten auf Erlaubnis...";
+"Installing..." = "Wird installiert...";
 "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own." = "Daf\U00FCr wird das Passwort eines Benutzers ben\U00F6tigt, der diesen Computer verwalten darf. Versuchen Sie es erneut oder verschieben Sie die Datei in einen eigenen Ordner.";
-"Downloading\U2026" = "Wird geladen\U2026";
-"Checking the signature\U2026" = "Signatur wird gepr\U00FCft\U2026";
+"Downloading..." = "Wird geladen...";
+"Checking the signature..." = "Signatur wird gepr\U00FCft...";
 "The new version has a bad signature." = "Die neue Version hat eine ung\U00FCltige Signatur.";
 "The download may have been tampered with. It was removed and your current version was kept." = "Der Download wurde m\U00F6glicherweise manipuliert. Er wurde entfernt und Ihre bisherige Version behalten.";
 "The update description is damaged." = "Die Beschreibung der Aktualisierung ist besch\U00E4digt.";

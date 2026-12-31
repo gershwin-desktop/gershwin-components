@@ -70,7 +70,7 @@
     NSError *error = nil;
     NSString *directory = [_request directory];
 
-    [self say:NSLocalizedString(@"Checking for updates…", @"")];
+    [self say:NSLocalizedString(@"Checking for updates...", @"")];
     AUAppImage *old = [_request seedPath] != nil
         ? [AUAppImage appImageAtPath:[_request seedPath]] : nil;
 
@@ -176,7 +176,7 @@
         if (staging == nil) {
             return AUOutcomeFailed;
         }
-        [self say:NSLocalizedString(@"Waiting for permission…", @"")];
+        [self say:NSLocalizedString(@"Waiting for permission...", @"")];
         _installer = [[AUInstaller alloc] initWithHelper:_helper
                                                     path:target
                                             previousName:[seed lastPathComponent]
@@ -200,7 +200,7 @@
             NSLocalizedString(@"Check the free space on the disk.", @""))];
     }
 
-    [self say:NSLocalizedString(@"Downloading…", @"")];
+    [self say:NSLocalizedString(@"Downloading...", @"")];
     BOOL targetExisted = [fm fileExistsAtPath:target];
     NSString *result = [_helper updateWithControlFile:controlFile
                                             URLString:url
@@ -223,7 +223,7 @@
     }
 
     if (staging != nil) {
-        [self say:NSLocalizedString(@"Installing…", @"")];
+        [self say:NSLocalizedString(@"Installing...", @"")];
         BOOL installed = [_installer installFile:result error:&error];
         [fm removeItemAtPath:staging error:NULL];
         if (!installed) {
@@ -307,7 +307,7 @@
     if ([old signature] == nil && [updated signature] == nil) {
         return AUOutcomeUpdated;
     }
-    [self say:NSLocalizedString(@"Checking the signature…", @"")];
+    [self say:NSLocalizedString(@"Checking the signature...", @"")];
     NSError *error = nil;
     NSString *oldPath = _previousPath;
     AUSignature *before = old != nil && oldPath != nil

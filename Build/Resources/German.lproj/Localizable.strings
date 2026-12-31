@@ -56,31 +56,31 @@
 "Cancel" = "Abbrechen";
 
 /* Status: building a named app; Status: building dependency - ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:2812 */
-"Building %@…" = "%@ wird erstellt…";
+"Building %@..." = "%@ wird erstellt...";
 
 /* Status: building (no name); Window title while building (no name) - ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:897, ./BuildController.m:3018, ./BuildController.m:3046 */
-"Building…" = "Wird erstellt…";
+"Building..." = "Wird erstellt...";
 
 /* Window title; Build button - ./BuildController.m:386, ./BuildController.m:1168, ./BuildController.m:1171, ./BuildController.m:1403, ./CatalogController.m:114, ./CatalogController.m:124 */
 "Build" = "Erstellen";
 
 /* Status: running autoreconf - ./BuildController.m:712 */
-"Running autoreconf…" = "autoreconf wird ausgeführt…";
+"Running autoreconf..." = "autoreconf wird ausgeführt...";
 
 /* Status: autoreconf failed - ./BuildController.m:722 */
 "autoreconf failed" = "autoreconf fehlgeschlagen";
 
 /* Status: running configure - ./BuildController.m:749 */
-"Running configure…" = "configure wird ausgeführt…";
+"Running configure..." = "configure wird ausgeführt...";
 
 /* Status: running configure via sh - ./BuildController.m:757 */
-"Running configure (sh)…" = "configure (sh) wird ausgeführt…";
+"Running configure (sh)..." = "configure (sh) wird ausgeführt...";
 
 /* Status: no makefile given - ./BuildController.m:785 */
 "Error: No GNUmakefile specified" = "Fehler: Kein GNUmakefile angegeben";
 
 /* Status: copying source files - ./BuildController.m:814 */
-"Copying source to temp directory…" = "Quellcode wird in ein temporäres Verzeichnis kopiert…";
+"Copying source to temp directory..." = "Quellcode wird in ein temporäres Verzeichnis kopiert...";
 
 /* Status: make tool not found - ./BuildController.m:834 */
 "Error: neither gmake nor make found in PATH" = "Fehler: Weder gmake noch make im PATH gefunden";
@@ -143,7 +143,7 @@
 "Show Build Log" = "Bauprotokoll anzeigen";
 
 /* Window title during install; Status: installing - ./BuildController.m:1309, ./BuildController.m:1311 */
-"Installing…" = "Wird installiert…";
+"Installing..." = "Wird installiert...";
 
 /* Status: sudo not found - ./BuildController.m:1322 */
 "Error: sudo not found in PATH" = "Fehler: sudo nicht im PATH gefunden";
@@ -206,7 +206,7 @@
 "Build cannot start" = "Build kann nicht gestartet werden";
 
 /* Status: downloading dependency - ./BuildController.m:2728 */
-"Downloading %@…" = "%@ wird heruntergeladen…";
+"Downloading %@..." = "%@ wird heruntergeladen...";
 
 /* Log: downloading - ./BuildController.m:2729 */
 "=== Downloading %@ from %@ ===\n" = "=== %@ wird von %@ heruntergeladen ===\n";
@@ -321,7 +321,7 @@
 "Stop" = "Stoppen";
 
 /* Status: the build is being stopped */
-"Stopping…" = "Wird gestoppt…";
+"Stopping..." = "Wird gestoppt...";
 
 /* Files compiled of the total */
 "%ld of %ld files" = "%ld von %ld Dateien";

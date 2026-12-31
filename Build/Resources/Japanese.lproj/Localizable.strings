@@ -56,31 +56,31 @@
 "Cancel" = "\U30AD\U30E3\U30F3\U30BB\U30EB";
 
 /* Status: building a named app; Status: building dependency \U2014 ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:2812 */
-"Building %@\U2026" = "%@\U3092\U30D3\U30EB\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
+"Building %@..." = "%@\U3092\U30D3\U30EB\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
 
 /* Status: building (no name); Window title while building (no name) \U2014 ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:897, ./BuildController.m:3018, ./BuildController.m:3046 */
-"Building\U2026" = "\U30D3\U30EB\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
+"Building..." = "\U30D3\U30EB\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
 
 /* Window title; Build button \U2014 ./BuildController.m:386, ./BuildController.m:1168, ./BuildController.m:1171, ./BuildController.m:1403, ./CatalogController.m:114, ./CatalogController.m:124 */
 "Build" = "\U30D3\U30EB\U30C9";
 
 /* Status: running autoreconf \U2014 ./BuildController.m:712 */
-"Running autoreconf\U2026" = "autoreconf\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\U2026";
+"Running autoreconf..." = "autoreconf\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\U2026";
 
 /* Status: autoreconf failed \U2014 ./BuildController.m:722 */
 "autoreconf failed" = "autoreconf\U304C\U5931\U6557\U3057\U307E\U3057\U305F";
 
 /* Status: running configure \U2014 ./BuildController.m:749 */
-"Running configure\U2026" = "configure\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\U2026";
+"Running configure..." = "configure\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\U2026";
 
 /* Status: running configure via sh \U2014 ./BuildController.m:757 */
-"Running configure (sh)\U2026" = "configure\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\UFF08sh\UFF09\U2026";
+"Running configure (sh)..." = "configure\U3092\U5B9F\U884C\U3057\U3066\U3044\U307E\U3059\UFF08sh\UFF09\U2026";
 
 /* Status: no makefile given \U2014 ./BuildController.m:785 */
 "Error: No GNUmakefile specified" = "\U30A8\U30E9\U30FC: GNUmakefile\U304C\U6307\U5B9A\U3055\U308C\U3066\U3044\U307E\U305B\U3093";
 
 /* Status: copying source files \U2014 ./BuildController.m:814 */
-"Copying source to temp directory\U2026" = "\U30BD\U30FC\U30B9\U3092\U4E00\U6642\U30D5\U30A9\U30EB\U30C0\U306B\U30B3\U30D4\U30FC\U3057\U3066\U3044\U307E\U3059\U2026";
+"Copying source to temp directory..." = "\U30BD\U30FC\U30B9\U3092\U4E00\U6642\U30D5\U30A9\U30EB\U30C0\U306B\U30B3\U30D4\U30FC\U3057\U3066\U3044\U307E\U3059\U2026";
 
 /* Status: make tool not found \U2014 ./BuildController.m:834 */
 "Error: neither gmake nor make found in PATH" = "\U30A8\U30E9\U30FC: PATH\U306Bgmake\U3082make\U3082\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
@@ -143,7 +143,7 @@
 "Show Build Log" = "\U30D3\U30EB\U30C9\U30ED\U30B0\U3092\U8868\U793A";
 
 /* Window title during install; Status: installing \U2014 ./BuildController.m:1309, ./BuildController.m:1311 */
-"Installing\U2026" = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U3044\U307E\U3059\U2026";
+"Installing..." = "\U30A4\U30F3\U30B9\U30C8\U30FC\U30EB\U3057\U3066\U3044\U307E\U3059\U2026";
 
 /* Status: sudo not found \U2014 ./BuildController.m:1322 */
 "Error: sudo not found in PATH" = "\U30A8\U30E9\U30FC: PATH\U306Bsudo\U304C\U898B\U3064\U304B\U308A\U307E\U305B\U3093";
@@ -206,7 +206,7 @@
 "Build cannot start" = "\U30D3\U30EB\U30C9\U3092\U958B\U59CB\U3067\U304D\U307E\U305B\U3093";
 
 /* Status: downloading dependency \U2014 ./BuildController.m:2728 */
-"Downloading %@\U2026" = "%@\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
+"Downloading %@..." = "%@\U3092\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9\U3057\U3066\U3044\U307E\U3059\U2026";
 
 /* Log: downloading \U2014 ./BuildController.m:2729 */
 "=== Downloading %@ from %@ ===\n" = "=== %@\U3092%@\U304B\U3089\U30C0\U30A6\U30F3\U30ED\U30FC\U30C9 ===\n";
@@ -325,7 +325,7 @@
 "Stop" = "\U505C\U6B62";
 
 /* Status: the build is being stopped */
-"Stopping\U2026" = "\U505C\U6B62\U4E2D\U2026";
+"Stopping..." = "\U505C\U6B62\U4E2D\U2026";
 
 /* Files compiled of the total */
 "%ld of %ld files" = "%ld / %ld \U30D5\U30A1\U30A4\U30EB";

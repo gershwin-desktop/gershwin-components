@@ -137,7 +137,7 @@
 - (void)progressRowDidRequestStop:(BWProgressRow *)row
 {
     [row setStopEnabled:NO];
-    [row setStatus:NSLocalizedString(@"Stopping…", @"")];
+    [row setStatus:NSLocalizedString(@"Stopping...", @"")];
     [_updater cancel];
 }
 
