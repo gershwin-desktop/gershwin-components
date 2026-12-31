@@ -112,7 +112,7 @@
 /* ./main.m:70 */
 "Could not install %@.\n\nThe format may not be supported or the file may be corrupt." = "%@ konnte nicht installiert werden.\n\nDas Format wird möglicherweise nicht unterstützt, oder die Datei ist beschädigt.";
 
-"%@ is made by the application Build, which is not installed." = "%@ wird vom Programm Build erstellt, das nicht installiert ist.";
+"%@ is made by the application Build, which is not installed." = "%@ wird vom Programm Build gebaut, das nicht installiert ist.";
 
 /* The progress window */
 "Installing %@" = "%@ wird installiert";

@@ -54,7 +54,7 @@ DISPATCH_LIBS = -ldispatch
 endif
 ADDITIONAL_LDFLAGS += $(DISPATCH_LIBS)
 
-OnDemand_LANGUAGES = English Japanese
+OnDemand_LANGUAGES = English German Japanese
 OnDemand_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 include $(GNUSTEP_MAKEFILES)/application.make

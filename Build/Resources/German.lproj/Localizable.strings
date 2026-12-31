@@ -56,13 +56,13 @@
 "Cancel" = "Abbrechen";
 
 /* Status: building a named app; Status: building dependency - ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:2812 */
-"Building %@..." = "%@ wird erstellt...";
+"Building %@..." = "%@ wird gebaut...";
 
 /* Status: building (no name); Window title while building (no name) - ./BuildController.m:343, ./BuildController.m:895, ./BuildController.m:897, ./BuildController.m:3018, ./BuildController.m:3046 */
-"Building..." = "Wird erstellt...";
+"Building..." = "Wird gebaut...";
 
 /* Window title; Build button - ./BuildController.m:386, ./BuildController.m:1168, ./BuildController.m:1171, ./BuildController.m:1403, ./CatalogController.m:114, ./CatalogController.m:124 */
-"Build" = "Erstellen";
+"Build" = "Bauen";
 
 /* Status: running autoreconf - ./BuildController.m:712 */
 "Running autoreconf..." = "autoreconf wird ausgeführt...";
@@ -86,31 +86,31 @@
 "Error: neither gmake nor make found in PATH" = "Fehler: Weder gmake noch make im PATH gefunden";
 
 /* Window title while building - ./BuildController.m:897 */
-"Building %@" = "%@ wird erstellt";
+"Building %@" = "%@ wird gebaut";
 
 /* Log: build started - ./BuildController.m:899 */
-"=== Build started in %@ ===\n" = "=== Build gestartet in %@ ===\n";
+"=== Build started in %@ ===\n" = "=== Bauen gestartet in %@ ===\n";
 
 /* Status: build failed to start - ./BuildController.m:1010 */
-"Error: Failed to start build: %@" = "Fehler: Build konnte nicht gestartet werden: %@";
+"Error: Failed to start build: %@" = "Fehler: Bauen konnte nicht gestartet werden: %@";
 
 /* Open panel title - ./BuildController.m:1017, ./CatalogController.m:533 */
 "Select GNUmakefile" = "GNUmakefile auswählen";
 
 /* Status: build succeeded for app - ./BuildController.m:1167 */
-"%@ built successfully" = "%@ erfolgreich erstellt";
+"%@ built successfully" = "%@ erfolgreich gebaut";
 
 /* Status: build succeeded (no name) - ./BuildController.m:1167 */
-"Build completed successfully" = "Build erfolgreich abgeschlossen";
+"Build completed successfully" = "Bauen erfolgreich abgeschlossen";
 
 /* Status: build failed for app; Dialog title: build failed for app - ./BuildController.m:1170, ./BuildController.m:1191 */
-"Failed to build %@" = "Erstellung von %@ fehlgeschlagen";
+"Failed to build %@" = "Bauen von %@ fehlgeschlagen";
 
 /* Status: build failed (no name) - ./BuildController.m:1170 */
-"Build failed" = "Build fehlgeschlagen";
+"Build failed" = "Bauen fehlgeschlagen";
 
 /* Log: build result - ./BuildController.m:1175 */
-"\n=== Build %@ (exit %d) ===\n\n" = "\n=== Build %@ (Exit %d) ===\n\n";
+"\n=== Build %@ (exit %d) ===\n\n" = "\n=== Bauen %@ (Exit %d) ===\n\n";
 
 /* Build status - ./BuildController.m:1175, ./BuildController.m:1406 */
 "succeeded" = "erfolgreich";
@@ -119,16 +119,16 @@
 "failed" = "fehlgeschlagen";
 
 /* Dialog: build succeeded for app - ./BuildController.m:1190 */
-"%@ built successfully." = "%@ erfolgreich erstellt.";
+"%@ built successfully." = "%@ erfolgreich gebaut.";
 
 /* Dialog: build succeeded (no name) - ./BuildController.m:1190 */
-"The build completed successfully." = "Der Build wurde erfolgreich abgeschlossen.";
+"The build completed successfully." = "Das Bauen wurde erfolgreich abgeschlossen.";
 
 /* Dialog title: build failed (no name) - ./BuildController.m:1191 */
-"Build Failed" = "Build fehlgeschlagen";
+"Build Failed" = "Bauen fehlgeschlagen";
 
 /* Alert title: build succeeded - ./BuildController.m:1194 */
-"Build Succeeded" = "Build erfolgreich";
+"Build Succeeded" = "Bauen erfolgreich";
 
 /* Button: install and launch app - ./BuildController.m:1216 */
 "Install and Launch" = "Installieren und starten";
@@ -173,13 +173,13 @@
 "The application was installed, but could not be launched." = "Das Programm wurde installiert, konnte aber nicht gestartet werden.";
 
 /* Error: unsupported technology - ./BuildController.m:2204 */
-"The build failed because it requires an unsupported technology:\n\n" = "Der Build ist fehlgeschlagen, da er eine nicht unterstützte Technologie benötigt:\n\n";
+"The build failed because it requires an unsupported technology:\n\n" = "Das Bauen ist fehlgeschlagen, da eine nicht unterstützte Technologie benötigt wird:\n\n";
 
 /* Error: also missing package - ./BuildController.m:2212 */
 "\nAdditionally, a required package is missing:\n\n" = "\nZusätzlich fehlt ein benötigtes Paket:\n\n";
 
 /* Error: missing item of kind - ./BuildController.m:2214 */
-"The build failed because a required %@ is missing:\n\n" = "Der Build ist fehlgeschlagen, da ein benötigtes %@ fehlt:\n\n";
+"The build failed because a required %@ is missing:\n\n" = "Das Bauen ist fehlgeschlagen, da ein benötigtes %@ fehlt:\n\n";
 
 /* Hint: install dev package - ./BuildController.m:2222 */
 "\nAfter installing the corresponding development package, try building again." = "\nNach der Installation des entsprechenden Entwicklungspakets versuchen Sie es erneut.";
@@ -191,19 +191,19 @@
 "No output captured" = "Keine Ausgabe erfasst";
 
 /* Alert title: install missing packages and rebuild - ./BuildController.m:2305 */
-"Install missing packages and rebuild?" = "Fehlende Pakete installieren und neu erstellen?";
+"Install missing packages and rebuild?" = "Fehlende Pakete installieren und neu bauen?";
 
 /* Alert message: install packages to fix build - ./BuildController.m:2307 */
-"The build needs headers from these packages:\n\n%@\n\nInstall them now and try building again?" = "Der Build benötigt Header aus diesen Paketen:\n\n%@\n\nJetzt installieren und erneut versuchen?";
+"The build needs headers from these packages:\n\n%@\n\nInstall them now and try building again?" = "Zum Bauen werden Header aus diesen Paketen benötigt:\n\n%@\n\nJetzt installieren und erneut versuchen?";
 
 /* Button: install packages and rebuild - ./BuildController.m:2308 */
-"Install and Rebuild" = "Installieren und neu erstellen";
+"Install and Rebuild" = "Installieren und neu bauen";
 
 /* Status: preflight aborted build - ./BuildController.m:2560 */
-"Preflight failed; build aborted" = "Vorabprüfung fehlgeschlagen, Build abgebrochen";
+"Preflight failed; build aborted" = "Vorabprüfung fehlgeschlagen, Bauen abgebrochen";
 
 /* Alert title: preflight abort - ./BuildController.m:2569 */
-"Build cannot start" = "Build kann nicht gestartet werden";
+"Build cannot start" = "Bauen kann nicht gestartet werden";
 
 /* Status: downloading dependency - ./BuildController.m:2728 */
 "Downloading %@..." = "%@ wird heruntergeladen...";
@@ -221,7 +221,7 @@
 "=== Resolving transitive dependency %@ ===\n" = "=== Transitive Abhängigkeit %@ wird aufgelöst ===\n";
 
 /* Log: building dep - ./BuildController.m:2813 */
-"=== Building %@ ===\n" = "=== %@ wird erstellt ===\n";
+"=== Building %@ ===\n" = "=== %@ wird gebaut ===\n";
 
 /* Log: running configure in dep - ./BuildController.m:2818 */
 "=== Running configure in %@ ===\n" = "=== configure wird in %@ ausgeführt ===\n";
@@ -230,13 +230,13 @@
 "configure failed: %@\n" = "configure fehlgeschlagen: %@\n";
 
 /* Log: build failed - ./BuildController.m:2916 */
-"build failed: %@\n" = "Build fehlgeschlagen: %@\n";
+"build failed: %@\n" = "Bauen fehlgeschlagen: %@\n";
 
 /* Log: build failed - ./BuildController.m:2951 */
-"build failed\n" = "Build fehlgeschlagen\n";
+"build failed\n" = "Bauen fehlgeschlagen\n";
 
 /* Log: dep built at path - ./BuildController.m:2976 */
-"=== %@ built in %@ ===\n" = "=== %@ erstellt in %@ ===\n";
+"=== %@ built in %@ ===\n" = "=== %@ gebaut in %@ ===\n";
 
 /* Open button - ./CatalogController.m:135 */
 "Open…" = "Öffnen…";
@@ -311,7 +311,7 @@
 "No catalog entry named '%@'." = "Kein Katalogeintrag mit dem Namen „%@“.";
 
 /* Preflight error: missing headers - ./GWBuildPreflight.m:1011 */
-"The following header(s) are missing and must be installed before building: %@" = "Die folgenden Header fehlen und müssen vor dem Erstellen installiert werden: %@";
+"The following header(s) are missing and must be installed before building: %@" = "Die folgenden Header fehlen und müssen vor dem Bauen installiert werden: %@";
 
 
 /* Title of the progress window */
@@ -343,8 +343,8 @@
 
 /* Time left */
 "About %lu hours" = "Etwa %lu Stunden";
-"Nothing to Build" = "Nichts zu erstellen";
-"%@ does not say what to build." = "%@ sagt nicht, was zu erstellen ist.";
+"Nothing to Build" = "Nichts zu bauen";
+"%@ does not say what to build." = "%@ sagt nicht, was zu bauen ist.";
 
 /* Log: installing dep - ./BuildController.m */
 "=== Installing %@ ===\n" = "=== %@ wird installiert ===\n";
