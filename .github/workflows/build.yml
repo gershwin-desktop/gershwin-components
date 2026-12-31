@@ -385,6 +385,7 @@ jobs:
 
   build-openbsd-78-amd64:
     name: OpenBSD x86_64
+    # No ccache here: with it this job took two to three times as long.
     runs-on: ubuntu-latest
     timeout-minutes: 240
     steps:
@@ -392,21 +393,13 @@ jobs:
         with:
           path: gershwin-components
 
-      - name: Restore compiler cache
-        uses: actions/cache/restore@v4
-        with:
-          path: gershwin-ccache
-          key: ccache-openbsd-${{ github.run_id }}
-          restore-keys: ccache-openbsd-
-
       - name: Build components inside OpenBSD VM
         uses: vmactions/openbsd-vm@v1
         with:
           release: "7.8"
           usesh: true
           sync: rsync
-          # The compiler cache has to come back to the runner to be saved.
-          copyback: true
+          copyback: false
           cpu: 4
           mem: 4096
           prepare: |
@@ -416,7 +409,7 @@ jobs:
             # "make corelibs" with "gmake: not found").
             export PKG_PATH="https://ftp.openbsd.org/pub/OpenBSD/%v/packages/%a/:https://mirrors.gigenet.com/pub/OpenBSD/%v/packages/%a/:https://cdn.openbsd.org/pub/OpenBSD/%v/packages/%a/"
             for i in 1 2 3 4 5; do
-              pkg_add -I git ccache && exit 0
+              pkg_add -I git && exit 0
               echo "pkg_add git failed (attempt $i), retrying..."
               sleep 15
             done
@@ -427,15 +420,6 @@ jobs:
             export PKG_PATH="https://ftp.openbsd.org/pub/OpenBSD/%v/packages/%a/:https://mirrors.gigenet.com/pub/OpenBSD/%v/packages/%a/:https://cdn.openbsd.org/pub/OpenBSD/%v/packages/%a/"
             # Empty unless this is a dev run; see the BRANCH comment at the top.
             BRANCH="${{ env.BRANCH }}"
-            # The compiler is called by name, so ccache stands in for it.
-            mkdir -p /tmp/ccache-bin "$BASE/gershwin-ccache"
-            for c in cc c++ clang clang++ gcc g++; do
-              ln -sf "$(command -v ccache)" "/tmp/ccache-bin/$c"
-            done
-            export PATH="/tmp/ccache-bin:$PATH"
-            export CCACHE_DIR="$BASE/gershwin-ccache"
-            export CCACHE_COMPILERCHECK="${{ env.CCACHE_COMPILERCHECK }}"
-            export CCACHE_MAXSIZE="${{ env.CCACHE_MAXSIZE }}"
             git clone --depth 1 ${BRANCH:+--branch "$BRANCH"} https://github.com/gershwin-desktop/gershwin-developer.git
             cd "$BASE/gershwin-developer"
             ./Library/Scripts/bootstrap.sh
@@ -463,13 +447,4 @@ jobs:
             # no X server and gnustep-tests reports no results, so the runner
             # needs work there first.  Run Tests/run-unit.sh once it does.
             echo "SKIP unit tests: Tests/run-unit.sh is not yet verified on OpenBSD"
-            ccache --show-stats
-            # Not copied back to the runner.
-            rm -rf "$BASE/gershwin-developer"
 
-      - name: Save compiler cache
-        if: always()
-        uses: actions/cache/save@v4
-        with:
-          path: gershwin-ccache
-          key: ccache-openbsd-${{ github.run_id }}
