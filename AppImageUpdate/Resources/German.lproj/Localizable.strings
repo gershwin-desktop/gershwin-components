@@ -31,7 +31,7 @@
 "It may have been moved or deleted." = "Die Datei wurde m\U00F6glicherweise verschoben oder gel\U00F6scht.";
 "\U201C%@\U201D cannot be updated." = "\U201E%@\U201C kann nicht aktualisiert werden.";
 "It is a copy an earlier update left behind. Choose the application itself." = "Dies ist eine Kopie, die eine fr\U00FChere Aktualisierung hinterlassen hat. W\U00E4hlen Sie das Programm selbst.";
-"Choose an AppImage or a .zsync file." = "W\U00E4hlen Sie ein AppImage oder eine .zsync-Datei.";
+"Choose an AppImage, an ISO image or a .zsync file." = "W\U00E4hlen Sie ein AppImage, ein ISO-Abbild oder eine .zsync-Datei.";
 "It does not say where new versions are. Download the new version from its publisher, or put its .zsync file next to it." = "Es gibt nicht an, wo neue Versionen liegen. Laden Sie die neue Version beim Herausgeber herunter oder legen Sie die zugeh\U00F6rige .zsync-Datei daneben.";
 "It is not an AppImage, and there is no .zsync file for it in the same folder." = "Es ist kein AppImage und im selben Ordner gibt es keine passende .zsync-Datei.";
 "The signature could not be checked." = "Die Signatur konnte nicht gepr\U00FCft werden.";

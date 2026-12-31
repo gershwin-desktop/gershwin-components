@@ -34,7 +34,7 @@
 		</dict>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>AppImage or file with a .zsync file</string>
+			<string>AppImage, ISO image or file with a .zsync file</string>
 			<key>CFBundleTypeRole</key>
 			<string>None</string>
 			<key>NSRole</key>

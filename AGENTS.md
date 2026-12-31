@@ -44,6 +44,7 @@ to the SYSTEM domain unless noted.
   `ToolkitModules/` the modules below, `Resources/Icons` the status item
   icons and `Tools/tiffpages` the helper that renders them.
 - `AppImageUpdate/` updates AppImages in place with zsync: AppImages,
+  ISO images that name their updates in the place of a type 1 AppImage,
   `.zsync` files and files with one beside them are dropped on it; it uses
   Build's progress window (`Libraries/CatalogTaskUI`) and shows the icons
   Filer keeps (GWCore framework, gershwin-filer). `ThirdParty/zsync2` is linked into the

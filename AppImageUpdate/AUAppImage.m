@@ -7,9 +7,15 @@
 #import "AUAppImage.h"
 
 /* Type 1 AppImages are ISO images with the update information in a fixed
-   place of the ISO's application use area. */
-static const unsigned long long AUType1Offset = 33651;
-static const NSUInteger AUType1Length = 512;
+   place of the ISO's application use area. The ISO image of an operating
+   system can carry it there too. */
+static const unsigned long long AUISOInformationOffset = 33651;
+static const NSUInteger AUISOInformationLength = 512;
+
+/* The first volume descriptor: its type, 1 for the primary one, and the
+   identifier of ISO 9660. */
+static const unsigned long long AUISODescriptorOffset = 32768;
+static const char AUISODescriptor[] = "\x01" "CD001";
 
 static const NSUInteger AUMaximumSections = 4096;
 
@@ -50,26 +56,36 @@ static NSData *upToNul(NSData *data)
     return length > 0 ? [data subdataWithRange:NSMakeRange(0, length)] : nil;
 }
 
+/* The update information of an ISO image, nil when that place is empty or
+   used for something else, such as a checksum: every form of update
+   information has a "|" behind its first word. */
+static NSString *informationInISO(NSFileHandle *file)
+{
+    NSData *data = readAt(file, AUISOInformationOffset, AUISOInformationLength);
+    NSData *text = data != nil ? upToNul(data) : nil;
+    if (text == nil) {
+        return nil;
+    }
+    NSString *information = [[[NSString alloc] initWithData:text encoding:NSUTF8StringEncoding]
+        stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
+    return [information rangeOfString:@"|"].length > 0 ? information : nil;
+}
+
 + (instancetype)appImageAtPath:(NSString *)path
 {
     NSFileHandle *file = [NSFileHandle fileHandleForReadingAtPath:path];
     NSData *head = file != nil ? readAt(file, 0, 16) : nil;
     const unsigned char *h = [head bytes];
     if (head == nil || memcmp(h + 8, "AI", 2) != 0 || (h[10] != 1 && h[10] != 2)) {
+        AUAppImage *image = head != nil ? [self plainISOInFile:file] : nil;
         [file closeFile];
-        return nil;
+        return image;
     }
 
     AUAppImage *image = [[self alloc] init];
     image->_zeroedRanges = [NSMutableArray array];
     if (h[10] == 1) {
-        NSData *data = readAt(file, AUType1Offset, AUType1Length);
-        NSData *text = data != nil ? upToNul(data) : nil;
-        if (text != nil) {
-            image->_updateInformation = [[[NSString alloc] initWithData:text
-                                                              encoding:NSUTF8StringEncoding]
-                stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-        }
+        image->_updateInformation = informationInISO(file);
     } else if (memcmp(h, "\x7f" "ELF", 4) == 0) {
         [image readSectionsOf:file is64Bit:h[4] == 2 bigEndian:h[5] == 2];
     }
@@ -77,6 +93,24 @@ static NSData *upToNul(NSData *data)
     if ([image->_updateInformation length] == 0) {
         image->_updateInformation = nil;
     }
+    return image;
+}
+
+/* An ISO image without the mark of an AppImage, which begins with boot code. */
++ (instancetype)plainISOInFile:(NSFileHandle *)file
+{
+    NSUInteger length = sizeof(AUISODescriptor) - 1;
+    NSData *descriptor = readAt(file, AUISODescriptorOffset, length);
+    if (descriptor == nil || memcmp([descriptor bytes], AUISODescriptor, length) != 0) {
+        return nil;
+    }
+    NSString *information = informationInISO(file);
+    if (information == nil) {
+        return nil;
+    }
+    AUAppImage *image = [[self alloc] init];
+    image->_zeroedRanges = [NSMutableArray array];
+    image->_updateInformation = information;
     return image;
 }
 

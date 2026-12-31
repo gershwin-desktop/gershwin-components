@@ -45,6 +45,25 @@ int main(void)
         [iso writeToFile:path atomically:NO];
         PASS_EQUAL([[AUAppImage appImageAtPath:path] updateInformation], @"zsync|http://x/iso.zsync",
                    "type 1 AppImage");
+
+        /* The images of operating systems begin with boot code. */
+        NSData *(^plainISO)(NSData *) = ^(NSData *field) {
+            NSMutableData *data = [NSMutableData dataWithLength:32768 + 2048];
+            memcpy((char *)[data mutableBytes] + 32768, "\x01" "CD001\x01", 7);
+            [data replaceBytesInRange:NSMakeRange(33651, 512) withBytes:[field bytes]];
+            return (NSData *)data;
+        };
+        NSString *source = @"gh-releases-zsync|o|r|debian-dev|gershwin-*-x86_64.iso.zsync";
+        [plainISO(TestText(source, 512)) writeToFile:path atomically:NO];
+        PASS_EQUAL([[AUAppImage appImageAtPath:path] updateInformation], source,
+                   "an ISO image that is no application");
+        [plainISO(TestText(@"", 512)) writeToFile:path atomically:NO];
+        PASS([AUAppImage appImageAtPath:path] == nil, "an ISO image that says nothing");
+        [plainISO([[@"" stringByPaddingToLength:512 withString:@" " startingAtIndex:0]
+            dataUsingEncoding:NSASCIIStringEncoding]) writeToFile:path atomically:NO];
+        PASS([AUAppImage appImageAtPath:path] == nil, "nor one with an empty field of spaces");
+        [plainISO(TestText(@"ISO MD5SUM = 0123;SKIPSECTORS = 15;", 512)) writeToFile:path atomically:NO];
+        PASS([AUAppImage appImageAtPath:path] == nil, "nor one with a checksum in that place");
         [[NSFileManager defaultManager] removeItemAtPath:folder error:NULL];
         END_SET("AppImage reading")
     }

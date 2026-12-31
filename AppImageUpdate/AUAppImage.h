@@ -6,7 +6,8 @@
 
 #import <Foundation/Foundation.h>
 
-/* What an AppImage says about itself. */
+/* What an AppImage says about itself, or the ISO image of an operating system
+   that names its updates the same way. */
 @interface AUAppImage : NSObject
 
 /* nil when the AppImage has none. */
@@ -19,7 +20,8 @@
 @property (nonatomic, readonly) NSData *signingKey;
 @property (nonatomic, readonly) NSArray *zeroedRanges;
 
-/* nil when the file cannot be read or is not an AppImage. */
+/* nil when the file cannot be read or is neither an AppImage nor an ISO image
+   with update information. */
 + (instancetype)appImageAtPath:(NSString *)path;
 
 @end

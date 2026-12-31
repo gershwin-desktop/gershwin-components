@@ -83,7 +83,7 @@ static AUZsyncHeader *headerOfFile(NSString *path)
     if (isFolder) {
         fail(error, AUErrorNotUpdatable,
              [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
-             NSLocalizedString(@"Choose an AppImage or a .zsync file.", @""));
+             NSLocalizedString(@"Choose an AppImage, an ISO image or a .zsync file.", @""));
         return nil;
     }
 
