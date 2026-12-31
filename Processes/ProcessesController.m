@@ -129,17 +129,6 @@ static const CGFloat kSparklineHeight = 54.0;
  * Appearance of a verdict.
  * ------------------------------------------------------------------------ */
 
-static NSColor *levelTextColor(NSInteger level)
-{
-    if (level >= ProcessHealthLevelProblem) {
-        return [NSColor colorWithCalibratedRed:0.62 green:0.05 blue:0.05 alpha:1.0];
-    }
-    if (level >= ProcessHealthLevelWatch) {
-        return [NSColor colorWithCalibratedRed:0.60 green:0.34 blue:0.0 alpha:1.0];
-    }
-    return [NSColor controlTextColor];
-}
-
 /* A dot in the leftmost column, so a problem is visible without reading. */
 static NSImage *levelImage(NSInteger level)
 {
@@ -446,8 +435,6 @@ static ProcessesController *sharedController = nil;
     }
 
     [_summaryLabel setStringValue:text];
-    [_summaryLabel setTextColor:(problems > 0 ? levelTextColor(ProcessHealthLevelProblem)
-                                              : [NSColor controlTextColor])];
 }
 
 - (ProcessInfo *)selectedProcess
@@ -692,11 +679,7 @@ static ProcessesController *sharedController = nil;
         [cell setTextColor:[NSColor selectedTextColor]];
         return;
     }
-    NSInteger level = 0;
-    if (row >= 0 && row < (NSInteger)[_visibleProcesses count]) {
-        level = [[_visibleProcesses objectAtIndex:row] healthLevel];
-    }
-    [cell setTextColor:levelTextColor(level)];
+    [cell setTextColor:[NSColor controlTextColor]];
 }
 
 - (void)tableView:(NSTableView *)tableView didClickTableColumn:(NSTableColumn *)tableColumn
@@ -920,7 +903,6 @@ static ProcessesController *sharedController = nil;
     NSString *summary = [health summary];
     [_drawerStatusLabel setStringValue:(summary != nil ? summary
                                                        : NSLocalizedString(@"No problems found", nil))];
-    [_drawerStatusLabel setTextColor:levelTextColor([info healthLevel])];
 
     NSTimeInterval watched = [_history observedDurationForPid:info.pid];
     NSString *span = ProcessFormatDuration(watched);
