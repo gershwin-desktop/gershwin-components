@@ -14,6 +14,17 @@
 #pragma mark - Constants
 
 static NSString *const kPkgPath = @"/usr/sbin/pkg";
+NSString *const GWPkgSetting = @"PKG_RWHICH_DATABASE=no";
+
+NSArray<NSString *> *GWPkgArguments(NSArray<NSString *> *command)
+{
+  return [@[@"-o", GWPkgSetting] arrayByAddingObjectsFromArray:command];
+}
+
+static NSString *sudoPkgCommand(NSArray<NSString *> *command, NSArray<NSString *> **arguments)
+{
+  return GWSudoCommand(kPkgPath, GWPkgArguments(command), arguments);
+}
 
 #pragma mark - GWFreeBSDBackend
 
@@ -47,7 +58,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
 
 - (BOOL)isPackageInstalled:(NSString *)packageName
 {
-  return [_executor execute:kPkgPath arguments:@[@"info", @"-e", packageName]] == 0;
+  return [_executor execute:kPkgPath arguments:GWPkgArguments(@[@"info", @"-e", packageName])] == 0;
 }
 
 #pragma mark - GWPackageManagerBackend - Install
@@ -66,7 +77,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
     NSMutableArray *toolArgs = [NSMutableArray arrayWithObjects:@"add", @"-f", nil];
     [toolArgs addObjectsFromArray:filePaths];
     NSArray *args = nil;
-    NSString *launchPath = GWSudoCommand(kPkgPath, toolArgs, &args);
+    NSString *launchPath = sudoPkgCommand(toolArgs, &args);
 
     NSString *capturedStderr = nil;
     int status = [_executor execute:launchPath
@@ -101,7 +112,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
     NSMutableArray *toolArgs = [NSMutableArray arrayWithObjects:@"install", @"-y", nil];
     [toolArgs addObjectsFromArray:packageNames];
     NSArray *args = nil;
-    NSString *launchPath = GWSudoCommand(kPkgPath, toolArgs, &args);
+    NSString *launchPath = sudoPkgCommand(toolArgs, &args);
 
     int status = 0;
     int attempts = 0;
@@ -205,7 +216,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
     NSMutableArray *toolArgs = [NSMutableArray arrayWithObjects:@"delete", @"-y", nil];
     [toolArgs addObjectsFromArray:packageNames];
     NSArray *args = nil;
-    NSString *launchPath = GWSudoCommand(kPkgPath, toolArgs, &args);
+    NSString *launchPath = sudoPkgCommand(toolArgs, &args);
 
     int status = [_executor execute:launchPath arguments:args];
     if (status != 0) {
@@ -234,7 +245,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
   NSString *output = nil;
 
   int status = [_executor execute:kPkgPath
-                        arguments:@[@"info", @"-l", name]
+                        arguments:GWPkgArguments(@[@"info", @"-l", name])
                            output:&output];
 
   if (status != 0) {
@@ -277,7 +288,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
   NSString *output = nil;
 
   int status = [_executor execute:kPkgPath
-                        arguments:@[@"which", path]
+                        arguments:GWPkgArguments(@[@"which", path])
                            output:&output];
 
   if (status != 0) {
@@ -336,7 +347,7 @@ static NSString *const kPkgPath = @"/usr/sbin/pkg";
 {
   [progress installDidProgress:0.03f message:PMLocalized(@"Updating package catalog...")];
   NSArray *args = nil;
-  NSString *launchPath = GWSudoCommand(kPkgPath, @[@"update"], &args);
+  NSString *launchPath = sudoPkgCommand(@[@"update"], &args);
   [_executor execute:launchPath
             arguments:args
        stdoutCallback:^(NSString *line) {

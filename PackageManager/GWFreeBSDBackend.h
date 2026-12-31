@@ -12,6 +12,14 @@
 #import "GWPackageManagerBackend.h"
 #import "GWSystemCommandExecutor.h"
 
+/* The setting every call of pkg gets with -o: without it pkg keeps a database
+   of the files of all repository packages, a large download and slow to build,
+   which nothing here asks for. */
+extern NSString *const GWPkgSetting;
+
+/* The arguments of a pkg call: the setting, then the command and its own. */
+extern NSArray<NSString *> *GWPkgArguments(NSArray<NSString *> *command);
+
 #pragma mark - GWFreeBSDBackend Interface
 
 @interface GWFreeBSDBackend : NSObject <GWPackageManagerBackend>

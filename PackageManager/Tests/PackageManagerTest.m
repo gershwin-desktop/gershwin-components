@@ -25,6 +25,7 @@
 #import "GWPackageManager.h"
 #import "GWHeaderDatabase.h"
 #import "GWDebBackend.h"
+#import "GWFreeBSDBackend.h"
 #import "GWSudoHelper.h"
 #import "GWAppImageDownloader.h"
 #import "GWAppImageAssetPicker.h"
@@ -846,6 +847,7 @@ void AGRegisterKDEAppImagePickerTests(void);
 + (BOOL)testDebBackendAsksTheDatabaseAptUses;
 + (BOOL)testArchBackendExecuteCommand;
 + (BOOL)testFreeBSDBackendExecuteCommand;
++ (BOOL)testFreeBSDBackendNeverBuildsRwhichDatabase;
 + (BOOL)testOpenBSDBackendExecuteCommand;
 + (BOOL)testInstallFailsReportsError;
 + (BOOL)testDebBackendIsPackageInstalledAgainstRealSystem;
@@ -992,6 +994,41 @@ void AGRegisterKDEAppImagePickerTests(void);
   int exitCode = [executor execute:@"/usr/sbin/pkg"
                          arguments:@[@"install", @"-y", @"tmux"]];
   TAssertTrue(exitCode == 0, @"pkg install should succeed");
+
+  return YES;
+}
+
++ (BOOL)testFreeBSDBackendNeverBuildsRwhichDatabase
+{
+  GWMockSystemCommandExecutor *executor = [[GWMockSystemCommandExecutor alloc] init];
+  GWFreeBSDBackend *backend = [[GWFreeBSDBackend alloc] initWithExecutor:executor];
+
+  /* Fails once for want of a catalog, so pkg update runs as well. */
+  NSArray *install = nil;
+  NSString *path = GWSudoCommand(@"/usr/sbin/pkg",
+    @[@"-o", @"PKG_RWHICH_DATABASE=no", @"install", @"-y", @"tmux"], &install);
+  [executor setResultForCommand:path arguments:install exitCode:1 output:@""
+                    errorOutput:@"'pkg update' required"];
+
+  [backend isPackageInstalled:@"tmux"];
+  [backend installPackages:@[@"tmux"] localFilePaths:@[] progress:nil error:NULL];
+  [backend installPackages:@[] localFilePaths:@[@"/tmp/a.pkg"] progress:nil error:NULL];
+  [backend uninstallPackages:@[@"tmux"] progress:nil error:NULL];
+  [backend filesForPackage:@"tmux" error:NULL];
+  [backend packageOwningFile:@"/bin/sh" error:NULL];
+
+  NSMutableSet *commands = [NSMutableSet set];
+  for (NSDictionary *call in executor.recordedCalls)
+    {
+      NSArray *args = call[@"args"];
+      NSUInteger i = [args indexOfObject:@"-o"];
+      TAssertTrue(i != NSNotFound && [args count] > i + 2
+                  && [args[i + 1] isEqualToString:@"PKG_RWHICH_DATABASE=no"],
+                  @"the option comes before the command: %@", args);
+      [commands addObject:args[i + 2]];
+    }
+  NSSet *all = [NSSet setWithArray:@[@"info", @"install", @"update", @"add", @"delete", @"which"]];
+  TAssertTrue([commands isEqualToSet:all], @"every pkg command is covered: %@", commands);
 
   return YES;
 }
@@ -2341,6 +2378,9 @@ static BOOL testNearly(float a, float b)
   });
   runTest(@"testFreeBSDBackendExecuteCommand", ^{
     return [BackendTestHelper testFreeBSDBackendExecuteCommand];
+  });
+  runTest(@"testFreeBSDBackendNeverBuildsRwhichDatabase", ^{
+    return [BackendTestHelper testFreeBSDBackendNeverBuildsRwhichDatabase];
   });
   runTest(@"testOpenBSDBackendExecuteCommand", ^{
     return [BackendTestHelper testOpenBSDBackendExecuteCommand];

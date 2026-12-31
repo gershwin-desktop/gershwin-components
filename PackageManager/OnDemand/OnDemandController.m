@@ -19,6 +19,7 @@
 #import <PackageManager/GWSystemCommandExecutor.h>
 #import <PackageManager/GWAppImageDownloader.h>
 #import <PackageManager/GWBundleBuilder.h>
+#import <PackageManager/GWFreeBSDBackend.h>
 #import <PackageManager/GWSourceApp.h>
 #import <PackageManager/ODLogWindowController.h>
 #import "BWProgressPanel.h"
@@ -429,7 +430,8 @@ static void _wrapPackageDesktopFiles(NSString *pkgName, NSString *fmt)
   else if ([fmt isEqualToString:@"arch"])
     listCmd = [NSString stringWithFormat:@"pacman -Ql %@ 2>/dev/null | grep '\\.desktop$' | awk '{print $2}'", pkgName];
   else if ([fmt isEqualToString:@"freebsd"])
-    listCmd = [NSString stringWithFormat:@"pkg info -l %@ 2>/dev/null | grep '\\.desktop$'", pkgName];
+    listCmd = [NSString stringWithFormat:@"pkg -o %@ info -l %@ 2>/dev/null | grep '\\.desktop$'",
+               GWPkgSetting, pkgName];
   else if ([fmt isEqualToString:@"openbsd"])
     listCmd = [NSString stringWithFormat:@"pkg_info -L %@ 2>/dev/null | grep '\\.desktop$' | sed 's/^.* //'", pkgName];
   else
@@ -482,7 +484,8 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   else if ([fmt isEqualToString:@"arch"])
     cmd = [NSString stringWithFormat:@"pacman -Qp '%@' 2>/dev/null | awk '{print $1}'", path];
   else if ([fmt isEqualToString:@"freebsd"])
-    cmd = [NSString stringWithFormat:@"pkg info -F '%@' 2>/dev/null | grep '^Name:' | awk '{print $2}'", path];
+    cmd = [NSString stringWithFormat:@"pkg -o %@ info -F '%@' 2>/dev/null | grep '^Name:' | awk '{print $2}'",
+           GWPkgSetting, path];
   else if ([fmt isEqualToString:@"openbsd"])
     cmd = [NSString stringWithFormat:@"pkg_info -F '%@' 2>/dev/null | grep '^Package:' | awk '{print $2}'", path];
   else

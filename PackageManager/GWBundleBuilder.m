@@ -7,6 +7,7 @@
 #import "GWBundleBuilder.h"
 #import "GWBundleResolver.h"
 #import "GWBundleTree.h"
+#import "GWFreeBSDBackend.h"
 #import "GWOSDetector.h"
 #import "GWPackageManager.h"
 #import "GWSystemCommandExecutor.h"
@@ -145,7 +146,7 @@ static NSString *shellQuoted(NSString *text)
   NSMutableArray *all = [NSMutableArray arrayWithArray:_environment];
 
   [all addObject:kPkg];
-  [all addObjectsFromArray:arguments];
+  [all addObjectsFromArray:GWPkgArguments(arguments)];
   return [self run:@"/usr/bin/env" arguments:all output:output error:error];
 }
 
