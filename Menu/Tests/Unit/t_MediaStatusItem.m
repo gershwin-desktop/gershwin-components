@@ -234,7 +234,7 @@ int main(int argc, char **argv)
         MBTestUseLanguage(@"German", bundle);
         NSArray *titles = Titles(item);
         PASS(([[titles subarrayWithRange:NSMakeRange(2, 4)]
-                  isEqual:@[ @"Wiedergabe", @"Nächster Titel", @"Vorheriger Titel", @"Stopp" ]]),
+                  isEqual:@[ @"Wiedergeben", @"Nächster Titel", @"Vorheriger Titel", @"Stopp" ]]),
              "the commands in German (%s)", [[titles description] UTF8String]);
     END_SET("in German")
 

@@ -778,7 +778,7 @@ static void TestGerman(void)
     backlight->current = 50;
     FakeBrightness *brightness = [[FakeBrightness alloc] init];
     PASS_EQUAL(Titles(Open(brightness)), (@[ @"Helligkeit 50%", @"-", @"Heller", @"Dunkler", @"-",
-                                             @"Einstellungen für Bildschirm öffnen..." ]),
+                                             @"Einstellungen für Monitor öffnen..." ]),
                "Brightness");
     [brightness release];
 
