@@ -16,9 +16,12 @@ export GNUSTEP_MAKEFILES
 include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
-APP_NAME = AppImageUpdate
+GNUSTEP_SYSTEM_APPS := $(GNUSTEP_SYSTEM_APPS)/Utilities
+GNUSTEP_LOCAL_APPS := $(GNUSTEP_LOCAL_APPS)/Utilities
 
-AppImageUpdate_OBJC_FILES = \
+APP_NAME = Update
+
+Update_OBJC_FILES = \
 	main.m \
 	AUApplication.m \
 	AUUpdateController.m \
@@ -44,10 +47,10 @@ ADDITIONAL_GUI_LIBS += -lCatalogTaskUI
 ADDITIONAL_GUI_LIBS += -lGWCore
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -Wall -Wextra -Wno-unused-parameter
 
-AppImageUpdate_APPLICATION_ICON = AppImageUpdate.png
+Update_APPLICATION_ICON = AppImageUpdate.png
 
 # zsync2 lives in a helper program inside the bundle; see Helper/main.cpp.
-AppImageUpdate_RESOURCE_FILES = \
+Update_RESOURCE_FILES = \
 	Resources/AppImageUpdate.png \
 	Resources/English.lproj \
 	Resources/German.lproj \

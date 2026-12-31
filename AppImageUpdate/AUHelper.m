@@ -44,7 +44,7 @@ static NSError *canceledError(void)
         if (![[NSFileManager defaultManager] isExecutableFileAtPath:_path]) {
             if (error != NULL) {
                 *error = AUMakeError(AUErrorDownload,
-                                     NSLocalizedString(@"AppImageUpdate is damaged.", @""),
+                                     NSLocalizedString(@"Update is damaged.", @""),
                                      NSLocalizedString(@"A part of the application is missing. "
                                                        @"Install it again.", @""));
             }

@@ -17,7 +17,7 @@
 "Update" = "Update";
 "OK" = "OK";
 "The update was stopped." = "The update was stopped.";
-"AppImageUpdate is damaged." = "AppImageUpdate is damaged.";
+"Update is damaged." = "Update is damaged.";
 "A part of the application is missing. Install it again." = "A part of the application is missing. Install it again.";
 "The update could not be downloaded." = "The update could not be downloaded.";
 "%@ is limiting requests at the moment. Try again in an hour." = "%@ is limiting requests at the moment. Try again in an hour.";

@@ -79,7 +79,8 @@ int main(void)
 
         START_SET("what is offered for which file")
         /* the test runs in Tests/ */
-        NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:@"../AppImageUpdateInfo.plist"];
+        NSDictionary *info = [NSDictionary dictionaryWithContentsOfFile:@"../UpdateInfo.plist"];
+        PASS_EQUAL([info objectForKey:@"CFBundleName"], @"Update", "the application is named Update");
         NSMutableDictionary *roles = [NSMutableDictionary dictionary];
         for (NSDictionary *type in [info objectForKey:@"NSTypes"]) {
             for (NSString *extension in [type objectForKey:@"NSUnixExtensions"]) {

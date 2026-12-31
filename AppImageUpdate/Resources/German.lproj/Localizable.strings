@@ -17,7 +17,7 @@
 "Update" = "Aktualisieren";
 "OK" = "OK";
 "The update was stopped." = "Die Aktualisierung wurde gestoppt.";
-"AppImageUpdate is damaged." = "AppImageUpdate ist besch\U00E4digt.";
+"Update is damaged." = "Update ist besch\U00E4digt.";
 "A part of the application is missing. Install it again." = "Ein Teil des Programms fehlt. Installieren Sie es erneut.";
 "The update could not be downloaded." = "Die Aktualisierung konnte nicht geladen werden.";
 "%@ is limiting requests at the moment. Try again in an hour." = "%@ begrenzt derzeit die Anfragen. Versuchen Sie es in einer Stunde erneut.";

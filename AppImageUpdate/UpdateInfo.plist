@@ -3,15 +3,15 @@
 <plist version="1.0">
 <dict>
 	<key>ApplicationName</key>
-	<string>AppImageUpdate</string>
+	<string>Update</string>
 	<key>ApplicationDescription</key>
 	<string>Updates AppImage applications to their newest version</string>
 	<key>CFBundleIdentifier</key>
 	<string>io.github.gershwin-desktop.AppImageUpdate</string>
 	<key>CFBundleName</key>
-	<string>AppImageUpdate</string>
+	<string>Update</string>
 	<key>CFBundleExecutable</key>
-	<string>AppImageUpdate</string>
+	<string>Update</string>
 	<key>CFBundleVersion</key>
 	<string>1.0</string>
 	<key>CFBundleShortVersionString</key>

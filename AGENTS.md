@@ -43,7 +43,8 @@ to the SYSTEM domain unless noted.
   as the rule of Filer's `Platform/GWMonitors`), `StatusItems/` the status item bundles,
   `ToolkitModules/` the modules below, `Resources/Icons` the status item
   icons and `Tools/tiffpages` the helper that renders them.
-- `AppImageUpdate/` updates AppImages in place with zsync: AppImages,
+- `AppImageUpdate/` is Update.app (in Applications/Utilities): it updates
+  AppImages in place with zsync: AppImages,
   ISO images that name their updates in the place of a type 1 AppImage,
   `.zsync` files and files with one beside them are dropped on it; it uses
   Build's progress window (`Libraries/CatalogTaskUI`) and shows the icons
