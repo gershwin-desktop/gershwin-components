@@ -9,8 +9,10 @@
    LibreSSL) every supported system has, so the vendored sources stay
    unchanged. */
 
-#ifndef AU_GCRYPT_COMPAT_H
-#define AU_GCRYPT_COMPAT_H
+/* libgcrypt's own guard: where its header is installed and found first, it
+   must read as already included. */
+#ifndef _GCRYPT_H
+#define _GCRYPT_H
 
 #include <openssl/evp.h>
 #include <stddef.h>

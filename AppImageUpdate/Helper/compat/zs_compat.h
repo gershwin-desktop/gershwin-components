@@ -16,6 +16,9 @@
 #include <sstream>
 #include <unistd.h>
 
+/* by name from this folder, ahead of an installed libgcrypt's header */
+#include "gcrypt.h"
+
 #if defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
 
 #include <stdio.h>
