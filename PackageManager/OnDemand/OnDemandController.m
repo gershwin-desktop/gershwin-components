@@ -7,7 +7,8 @@
  *
  * Flow:
  *   setupFromPlist -> reads Install.plist from bundle
- *   showWindow -> creates and displays progress UI
+ *   showWindow -> asks whether to download the application
+ *   _showProgressPanel -> shows the progress window, the one of Build
  *   performInstallAndLaunch ->
  *     1. Check if postinstall_command exists
  *     2. If yes -> launch it directly
@@ -20,6 +21,7 @@
 #import <PackageManager/GWBundleBuilder.h>
 #import <PackageManager/GWSourceApp.h>
 #import <PackageManager/ODLogWindowController.h>
+#import "BWProgressPanel.h"
 
 #pragma mark - Constants (derived from AppearanceMetrics.h)
 
@@ -31,7 +33,6 @@ static const CGFloat kTopMargin = 15.0;
 static const CGFloat kBtnHeight = 20.0;
 static const CGFloat kBtnWide = 100.0;
 static const CGFloat kBtnHSpace = 10.0;          // METRICS_BUTTON_HORIZ_INTERSPACE
-static const CGFloat kBarHeight = 20.0;
 static const CGFloat kLineHeight = 18.0;
 static const CGFloat kIconSide = 64.0;            // METRICS_ICON_SIDE
 static const CGFloat kIconLeft = 24.0;            // METRICS_ICON_LEFT
@@ -44,6 +45,7 @@ static const CGFloat kSpace16 = 16.0;              // METRICS_SPACE_16
 @implementation OnDemandController
 {
   BOOL _isTerminating;
+  BWProgressPanel *_progressPanel; // while an install runs
   BOOL _directInstallRunning;
   double _totalDownloadBytes;
   double _downloadedBytes;
@@ -527,11 +529,12 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
       }
 
     /* User confirmed - show the progress window, then start the install.
-       showWindow orders the window front synchronously, so it is visible
+       The panel is ordered front synchronously, so it is visible
        before the install's progress updates arrive. */
     dispatch_async(dispatch_get_main_queue(), ^{
-      [self showWindow];
-      [self installDidProgress:0.0 message:NSLocalizedString(@"Installing package...", nil)];
+      [self _showProgressPanelWithTitle:
+        [NSString stringWithFormat:NSLocalizedString(@"Installing %@", nil), _appName]];
+      [[_progressPanel row] setStatus:NSLocalizedString(@"Installing package...", nil)];
       [self _runInstallAndFinish];
     });
   });
@@ -560,12 +563,10 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
     dispatch_async(dispatch_get_main_queue(), ^{
       if (ok)
         {
-          [self installDidProgress:1.0 message:NSLocalizedString(@"Installation complete", nil)];
           [self _finishWithSuccess];
         }
       else
         {
-          [self installDidProgress:1.0 message:NSLocalizedString(@"Installation failed", nil)];
           [self _finishWithError:
             NSLocalizedString(@"Package installation failed.\n\nCheck the installer log for details.", nil)];
         }
@@ -589,52 +590,32 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   [NSApp terminate:nil];
 }
 
+/* Says that the package is installed and offers to open what came with it. */
 - (void)_finishWithSuccess
 {
-  if (_isDirectInstall)
-    {
-      /* Try to find and offer to launch the installed app */
-      NSString *guessed = [_directFilePath lastPathComponent];
-      NSString *binName = [guessed stringByDeletingPathExtension];
-      NSArray *parts = [binName componentsSeparatedByString:@"_"];
-      NSString *candidate = [parts count] > 0 ? parts[0] : binName;
-      _launchPath = [self _which:candidate];
-      if (!_launchPath)
-        _launchPath = [self _which:[candidate lowercaseString]];
-      if (!_launchPath)
-        _launchPath = [self _which:
-          [candidate stringByAppendingString:@"-stable"]];
-      if (_launchPath)
-        {
-          /* The direct-install branch hid this button (with its Return key
-             equivalent); reveal it as the default Launch button. */
-          [_installButton setHidden:NO];
-          [_installButton setTitle:NSLocalizedString(@"Launch", nil)];
-          [_installButton setKeyEquivalent:@"\r"];
-          [_installButton setAction:@selector(launchFoundApp)];
-          [_installButton setTarget:self];
-        }
-      else
-        {
-          /* Keep it hidden; the cancel button is already "Close" and a
-             second, hidden Close button would only be another key-
-             equivalent trap. Drop the stale "\r". */
-          [_installButton setTitle:NSLocalizedString(@"Close", nil)];
-          [_installButton setKeyEquivalent:@""];
-          [_installButton setAction:@selector(closeWindow:)];
-          [_installButton setTarget:self];
-        }
-    }
-  else
-    {
-      [_installButton setTitle:NSLocalizedString(@"Close", nil)];
-      [_installButton setAction:@selector(closeWindow:)];
-      [_installButton setTarget:self];
-    }
-  [_cancelButton setTitle:NSLocalizedString(@"Close", nil)];
-  [_cancelButton setAction:@selector(closeWindow:)];
-  [_cancelButton setTarget:self];
+  NSString *guessed = [_directFilePath lastPathComponent];
+  NSString *binName = [guessed stringByDeletingPathExtension];
+  NSString *candidate = [[binName componentsSeparatedByString:@"_"] firstObject];
+
+  _launchPath = [self _which:candidate];
+  if (!_launchPath)
+    _launchPath = [self _which:[candidate lowercaseString]];
+  if (!_launchPath)
+    _launchPath = [self _which:[candidate stringByAppendingString:@"-stable"]];
+
+  [self _hideProgressPanel];
   _directInstallRunning = NO;
+
+  NSAlert *alert = [[NSAlert alloc] init];
+  [alert setMessageText:NSLocalizedString(@"Installation complete", nil)];
+  [alert setInformativeText:_appName ?: @""];
+  if (_launchPath)
+    [alert addButtonWithTitle:NSLocalizedString(@"Launch", nil)];
+  [alert addButtonWithTitle:NSLocalizedString(@"Close", nil)];
+  if ([alert runModal] == NSAlertFirstButtonReturn && _launchPath)
+    [self launchFoundApp];
+  else
+    [NSApp terminate:nil];
 }
 
 - (void)_openApplication:(NSString *)path
@@ -690,21 +671,9 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
 - (void)_finishWithError:(NSString *)errorDetail
 {
-  /* The Install button is hidden in direct-install mode; do not reveal a
-     second Close button and drop its key equivalent. */
-  [_installButton setKeyEquivalent:@""];
-  [_installButton setTitle:NSLocalizedString(@"Close", nil)];
-  [_installButton setAction:@selector(closeWindow:)];
-  [_installButton setTarget:self];
-  [_cancelButton setEnabled:NO];
+  [self _hideProgressPanel];
   _directInstallRunning = NO;
   [self showError:errorDetail];
-}
-
-- (IBAction)closeWindow:(id)sender
-{
-  (void)sender;
-  [NSApp terminate:nil];
 }
 
 #pragma mark - Window Setup
@@ -717,22 +686,8 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   CGFloat textW = kWinWidth - kSideMargin - kTextLeft;       // 272
 
   // Description text
-  NSString *desc;
-  NSString *installTitle;
-  if (_isDirectInstall)
-    {
-      NSString *fmt = _directFormat ?: @"package";
-      desc = [NSString stringWithFormat:
-        NSLocalizedString(@"Install %@ (%@ format).\n\nThe package will be installed using the system package manager.", nil),
-        _appName, fmt];
-      installTitle = NSLocalizedString(@"Install", nil);
-    }
-  else
-    {
-      desc = [NSString stringWithFormat:
-        NSLocalizedString(@"%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?", nil), _appName];
-      installTitle = NSLocalizedString(@"Download", nil);
-    }
+  NSString *desc = [NSString stringWithFormat:
+    NSLocalizedString(@"%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?", nil), _appName];
 
   // Calculate actual text height: measure via attributed string
   NSFont *descFont = [NSFont systemFontOfSize:11.0];
@@ -771,7 +726,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   [[_window contentView] addSubview:_cancelButton];
 
   _installButton = [[NSButton alloc] initWithFrame:NSMakeRect(downloadX, y, kBtnWide, kBtnHeight)];
-  [_installButton setTitle:installTitle];
+  [_installButton setTitle:NSLocalizedString(@"Download", nil)];
   [_installButton setTarget:self];
   [_installButton setAction:@selector(installClicked:)];
   [_installButton setKeyEquivalent:@"\r"];
@@ -813,32 +768,9 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   [nf setFont:[NSFont systemFontOfSize:13.0]];
   [[_window contentView] addSubview:nf];
 
-  // ── Progress UI ──
-  if (_isDirectInstall)
-    {
-      // Direct install: auto-start, hide confirmation UI, show progress
-      [_descriptionField setHidden:YES];
-      [_installButton setHidden:YES];
-      /* A hidden but enabled button keeps its "\r" key equivalent, and
-         NSWindow's key-equivalent traversal (unlike macOS) reaches hidden
-         buttons - pressing Return in this window fired installClicked again
-         on top of a running install.  Also drop the equivalent here; it is
-         restored when the button is revealed as Launch below. */
-      [_installButton setKeyEquivalent:@""];
-      [self _showProgressBar];
-    }
-  else
-    {
-      _progressBar = nil;
-      _statusField = nil;
-    }
-
   [_window setTitle:_appName];
   [_window center];
 
-  // Order front synchronously so the window is visible before the install
-  // starts updating progress (a deferred orderFront could be preempted by a
-  // fast completion, leaving the window hidden).
   [_window orderFront:nil];
 }
 
@@ -848,27 +780,73 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 {
   NSLog(@"OnDemand -> installDidProgress: %.0f%% - %@", progress * 100, message);
   dispatch_async(dispatch_get_main_queue(), ^{
-    [_statusField setStringValue:message ?: @""];
+    BWProgressRow *row = [_progressPanel row];
+    [row setStatus:message];
 
     // Switch to indeterminate during long operations (no real progress info)
-    if (progress > 0.1f && progress < 1.0f && ![_progressBar isIndeterminate])
-      {
-        [_progressBar setIndeterminate:YES];
-        [_progressBar startAnimation:nil];
-      }
-    else if (progress >= 1.0f && [_progressBar isIndeterminate])
-      {
-        [_progressBar stopAnimation:nil];
-        [_progressBar setIndeterminate:NO];
-        [_progressBar setDoubleValue:1.0];
-      }
-    else if (![_progressBar isIndeterminate])
-      {
-        [_progressBar setDoubleValue:(double)progress];
-      }
-
-    [_progressBar displayIfNeeded];
+    if (progress > 0.1f && progress < 1.0f)
+      [row setIndeterminate:YES];
+    else if (progress >= 1.0f || ![row isIndeterminate])
+      [self _showFraction:progress];
   });
+}
+
+#pragma mark - Progress Window
+
+/* The window Build shows for its builds: how it looks and where it opens is
+   the shared library's business. */
+- (void)_showProgressPanelWithTitle:(NSString *)title
+{
+  if (_progressPanel)
+    return;
+  _progressPanel = [[BWProgressPanel alloc] initWithRowDelegate:self
+                                                   autosaveName:@"OnDemandProgress"];
+  [_progressPanel setDelegate:self];
+  BWProgressRow *row = [_progressPanel row];
+  [row setTitle:title];
+  [row setIcon:[[NSWorkspace sharedWorkspace] iconForFile:[self _actualBundlePath]]];
+  [row setStatus:NSLocalizedString(@"Preparing…", nil)];
+  [row setMaxValue:1.0];
+
+  /* Synchronously, so that a fast install cannot end before the panel is
+     there and leave it behind. */
+  [_progressPanel makeKeyAndOrderFront:nil];
+}
+
+- (void)_hideProgressPanel
+{
+  [_progressPanel orderOut:nil];
+  _progressPanel = nil;
+}
+
+- (void)_showFraction:(double)fraction
+{
+  [[_progressPanel row] setIndeterminate:NO];
+  [[_progressPanel row] setDoubleValue:fraction];
+}
+
+/* The Stop button of the row, and Escape. */
+- (void)progressRowDidRequestStop:(BWProgressRow *)row
+{
+  [self cancelClicked:row];
+}
+
+/* Closing only puts the window away while the install goes on; Window >
+   Progress brings it back. */
+- (BOOL)windowShouldClose:(id)sender
+{
+  [_progressPanel orderOut:nil];
+  return NO;
+}
+
+- (void)showProgress:(id)sender
+{
+  [_progressPanel makeKeyAndOrderFront:nil];
+}
+
+- (BOOL)validateMenuItem:(NSMenuItem *)item
+{
+  return [item action] != @selector(showProgress:) || _progressPanel != nil;
 }
 
 #pragma mark - Actions
@@ -876,62 +854,11 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 - (void)cancelClicked:(id)sender
 {
   NSLog(@"OnDemand: User cancelled");
-  if (_isTerminating) return;
-  _isTerminating = YES;
-  [_window close];
-}
-
-- (void)_showProgressBar
-{
-  /* showWindow runs the direct-install branch again after the confirmation,
-     and a second installClicked re-enters it - recreate the bar once. */
-  if (_progressBar)
-    return;
-
-  CGFloat cx = kSideMargin;
-  CGFloat contentW = kWinWidth - 2 * kSideMargin;
-  CGFloat progY  = kBottomMargin + kBtnHeight + kSpace16;
-  CGFloat statY  = progY + kBarHeight + kSpace8;
-
-  _progressBar = [[NSProgressIndicator alloc] initWithFrame:NSMakeRect(kTextLeft, progY, contentW - kTextLeft + cx, kBarHeight)];
-  [_progressBar setStyle:NSProgressIndicatorBarStyle];
-  [_progressBar setIndeterminate:NO];
-  [_progressBar setMinValue:0.0];
-  [_progressBar setMaxValue:1.0];
-  [_progressBar setDoubleValue:0.0];
-  [[_window contentView] addSubview:_progressBar];
-
-  _statusField = [[NSTextField alloc] initWithFrame:NSMakeRect(kTextLeft, statY, contentW - kTextLeft + cx, kLineHeight)];
-  [_statusField setStringValue:NSLocalizedString(@"Preparing…", nil)];
-  [_statusField setBezeled:NO];
-  [_statusField setDrawsBackground:NO];
-  [_statusField setEditable:NO];
-  [_statusField setSelectable:NO];
-  [_statusField setAlignment:NSTextAlignmentLeft];
-  [[_window contentView] addSubview:_statusField];
+  [self quitClicked:sender];
 }
 
 - (void)installClicked:(id)sender
 {
-  if (_isDirectInstall)
-    {
-      /* One install at a time. This action fires from the hidden Install
-         button's "\r" key equivalent whenever the window is key, even while
-         an install is already running. */
-      if (_directInstallRunning)
-        {
-          NSLog(@"OnDemand: install already running - ignoring repeat install click");
-          return;
-        }
-      NSLog(@"OnDemand -> installClicked: direct install");
-      [_descriptionField setHidden:YES];
-      [_installButton setHidden:YES];
-      [_installButton setKeyEquivalent:@""];
-      [self _showProgressBar];
-      [self performDirectInstall];
-      return;
-    }
-
   NSLog(@"OnDemand -> installClicked: user confirmed download");
 
   if (_sourceApp)
@@ -946,19 +873,10 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
   _lastFetchPct = -1.0;
   _completedFetchFiles = 0;
 
-  // Switch from confirmation to progress UI
-  [_descriptionField setHidden:YES];
-  [_installButton setHidden:YES];
-
-  [self _showProgressBar];
-  [[_window contentView] addSubview:_statusField];
-
-  // Cancel button in lower-right
-  CGFloat btnRight = kWinWidth - kSideMargin;
-  [_cancelButton setFrameOrigin:NSMakePoint(
-    btnRight - kBtnWide, kBottomMargin)];
-
-  [_window setTitle:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@", nil), _appName]];
+  // Switch from the question to the progress window
+  [self _showProgressPanelWithTitle:
+    [NSString stringWithFormat:NSLocalizedString(@"Downloading %@", nil), _appName]];
+  [_window orderOut:nil];
 
   // Start download on background thread
   [self performInstallAndLaunch];
@@ -1178,13 +1096,11 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 /// Post-install launch step - called on the main thread after a successful install.
 - (void)_launchAfterInstall
 {
-  [_progressBar setDoubleValue:1.0];
-  [_window setTitle:[NSString stringWithFormat:NSLocalizedString(@"Downloading %@", nil), _appName]];
   NSString *command = _launchCommand;
   NSArray *commandArgs = _launchArgs;
 
   // Close the progress window before launching the app
-  [_window orderOut:nil];
+  [self _hideProgressPanel];
 
   if (command)
     {
@@ -1206,7 +1122,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 {
   NSLog(@"OnDemand -> performInstallAndLaunch: AppImage path (url=%@ repo=%@)",
         _appImageURL, _appImageGitHubRepo);
-  [_statusField setStringValue:NSLocalizedString(@"Downloading…", nil)];
+  [[_progressPanel row] setStatus:NSLocalizedString(@"Downloading…", nil)];
 
   dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
     NSError *error = nil;
@@ -1255,8 +1171,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 - (void)_performBundleBuildAndLaunch
 {
   /* how far a download of this size is cannot be told in advance */
-  [_progressBar setIndeterminate:YES];
-  [_progressBar startAnimation:nil];
+  [[_progressPanel row] setIndeterminate:YES];
 
   [NSThread detachNewThreadSelector:@selector(_buildBundle) toTarget:self withObject:nil];
 }
@@ -1273,6 +1188,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
       /* the builder keeps this block, so it must not hold the controller */
       ODLogWindowController *log = _logController;
+      BWProgressRow *row = [_progressPanel row];
 
       [_bundleBuilder setOutputLine:^(NSString *line) {
           [log performSelectorOnMainThread:@selector(appendLog:)
@@ -1280,9 +1196,9 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
                                         waitUntilDone:NO];
         }];
       BOOL success = [_bundleBuilder buildWithProgress:^(NSString *message) {
-          [_statusField performSelectorOnMainThread:@selector(setStringValue:)
-                                         withObject:message
-                                      waitUntilDone:NO];
+          [row performSelectorOnMainThread:@selector(setStatus:)
+                                withObject:message
+                             waitUntilDone:NO];
         } error:&error];
 
       [self performSelectorOnMainThread:@selector(_bundleBuilt:)
@@ -1293,8 +1209,6 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
 - (void)_bundleBuilt:(NSError *)error
 {
-  [_progressBar stopAnimation:nil];
-  [_progressBar setIndeterminate:NO];
   if (error)
     {
       [self _showInstallError:[error localizedDescription]];
@@ -1323,7 +1237,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 
   NSLog(@"OnDemand -> performInstallAndLaunch: BEGIN (command=%@, packages=%@, local=%@)",
         command, packages, localFiles);
-  [_statusField setStringValue:NSLocalizedString(@"Downloading…", nil)];
+  [[_progressPanel row] setStatus:NSLocalizedString(@"Downloading…", nil)];
 
   // Run the blocking install on a background thread so the UI stays responsive
   // and the progress bar updates in real time
@@ -1345,7 +1259,7 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
             {
               _dpkgRetried = YES;
               NSLog(@"OnDemand: dpkg was interrupted, running --configure -a and retrying...");
-              [_statusField setStringValue:NSLocalizedString(@"Recovering from interrupted package configuration…", nil)];
+              [[_progressPanel row] setStatus:NSLocalizedString(@"Recovering from interrupted package configuration…", nil)];
 
               dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
                 // Fix the interrupted dpkg state
@@ -1403,8 +1317,9 @@ static NSString *_packageNameFromFile(NSString *path, NSString *fmt)
 {
   NSLog(@"OnDemand: Error - %@", message);
 
-  // Close the progress window before showing the error
+  // Close the windows before showing the error
   [_window orderOut:nil];
+  [self _hideProgressPanel];
 
   // Show error in a standalone alert (avoids reusing same window views)
   NSAlert *alert = [[NSAlert alloc] init];
@@ -1543,9 +1458,7 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
                       {
                         _downloadedBytes += bytes;
                         CGFloat p = MIN(_downloadedBytes / _totalDownloadBytes, 1.0);
-                        [_progressBar setIndeterminate:NO];
-                        [_progressBar setDoubleValue:0.05 + p * 0.7];
-                        [_progressBar displayIfNeeded];
+                        [self _showFraction:0.05 + p * 0.7];
                       }
                   }
               }
@@ -1570,9 +1483,7 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
                     NSMakeRange(start, pct.location - start)] floatValue] / 100.0;
                   if (p >= 0.0 && p <= 1.0)
                     {
-                      [_progressBar setIndeterminate:NO];
-                      [_progressBar setDoubleValue:0.05 + p * 0.7];
-                      [_progressBar displayIfNeeded];
+                      [self _showFraction:0.05 + p * 0.7];
                     }
                 }
             }
@@ -1621,9 +1532,7 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
                 NSMakeRange(start, r.location - start)] floatValue] / 100.0;
               if (pct >= 0.0 && pct <= 1.0)
                 {
-                  [_progressBar setIndeterminate:NO];
-                  [_progressBar setDoubleValue:0.75 + pct * 0.25];
-                  [_progressBar displayIfNeeded];
+                  [self _showFraction:0.75 + pct * 0.25];
                 }
             }
         }
@@ -1648,9 +1557,7 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
             CGFloat m = [parts[1] floatValue];
             if (n >= 1.0 && m >= n)
               {
-                [_progressBar setIndeterminate:NO];
-                [_progressBar setDoubleValue:0.75 + (n / m) * 0.25];
-                [_progressBar displayIfNeeded];
+                [self _showFraction:0.75 + (n / m) * 0.25];
               }
             }
         }
@@ -1671,9 +1578,7 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
             CGFloat m = [parts[1] floatValue];
             if (n >= 1.0 && m >= n)
               {
-                [_progressBar setIndeterminate:NO];
-                [_progressBar setDoubleValue:0.75 + (n / m) * 0.25];
-                [_progressBar displayIfNeeded];
+                [self _showFraction:0.75 + (n / m) * 0.25];
               }
             }
         }
@@ -1693,9 +1598,7 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
                 CGFloat m = [parts[1] floatValue];
                 if (n >= 1.0 && m >= n && m <= 999)
                   {
-                    [_progressBar setIndeterminate:NO];
-                    [_progressBar setDoubleValue:0.75 + (n / m) * 0.25];
-                    [_progressBar displayIfNeeded];
+                    [self _showFraction:0.75 + (n / m) * 0.25];
                   }
               }
           }
@@ -1778,6 +1681,9 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
   [windowMenu addItemWithTitle:NSLocalizedString(@"Installer Log", nil)
                         action:@selector(showLog:)
                  keyEquivalent:@"l"];
+  [windowMenu addItemWithTitle:NSLocalizedString(@"Progress", nil)
+                        action:@selector(showProgress:)
+                 keyEquivalent:@""];
   [windowMenu addItem:[NSMenuItem separatorItem]];
   [windowMenu addItemWithTitle:NSLocalizedString(@"Bring All to Front", nil)
                         action:@selector(arrangeInFront:)
@@ -1800,7 +1706,8 @@ static double _parseSizeBefore(NSString *line, NSString *marker)
 
 - (BOOL)applicationShouldTerminateAfterLastWindowClosed:(NSApplication *)app
 {
-  return YES;
+  /* The progress window may be put away while the install goes on. */
+  return _progressPanel == nil;
 }
 
 @end

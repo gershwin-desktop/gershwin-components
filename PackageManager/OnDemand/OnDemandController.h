@@ -4,21 +4,20 @@
  * SPDX-License-Identifier: BSD-2-Clause
  *
  * OnDemandController - Controller for the OnDemand installer app.
- * Manages the progress window and orchestrates install/launch flow.
+ * Manages the windows and orchestrates install/launch flow.
  */
 
 #import <Cocoa/Cocoa.h>
 #import <Foundation/Foundation.h>
 #import <PackageManager/GWPackageManager.h>
 #import <PackageManager/GWPackageInstallSpec.h>
+#import "BWProgressRow.h"
 
 @class ODLogWindowController;
 
-@interface OnDemandController : NSObject <NSApplicationDelegate, GWInstallProgressHandler>
+@interface OnDemandController : NSObject <NSApplicationDelegate, NSWindowDelegate, GWInstallProgressHandler, BWProgressRowDelegate>
 {
   NSWindow *_window;
-  NSProgressIndicator *_progressBar;
-  NSTextField *_statusField;
   NSButton *_cancelButton;
   NSImageView *_iconView;
   NSButton *_installButton;
@@ -58,7 +57,7 @@
 // Show an error dialog
 - (void)showError:(NSString *)message;
 
-// Show the progress window
+// Ask whether to download the application
 - (void)showWindow;
 
 // Install packages then launch (call after showWindow)

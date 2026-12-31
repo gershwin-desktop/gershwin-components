@@ -38,6 +38,12 @@ ADDITIONAL_OBJCFLAGS += -I/System/Library/Headers
 ADDITIONAL_LDFLAGS += -L/System/Library/Frameworks/PackageManager.framework/Versions/1 -lPackageManager
 ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.framework/Versions/1
 
+# The progress window is the one of Build (Libraries/CatalogTaskUI). The build
+# tree comes first so an uninstalled build links the library it was built with.
+ADDITIONAL_INCLUDE_DIRS += -I../../Libraries/CatalogTaskUI
+ADDITIONAL_LDFLAGS += -L../../Libraries/CatalogTaskUI/obj
+ADDITIONAL_GUI_LIBS += -lCatalogTaskUI
+
 # Link with AppKit, Foundation, and libdispatch
 OnDemand_FRAMEWORKS_DEPEND_UPON = AppKit Foundation
 # NextBSD ships libdispatch as part of its system libraries, under another name

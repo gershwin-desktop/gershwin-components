@@ -31,9 +31,6 @@
 /* ./OnDemandController.m:536 */
 "Installation complete" = "Installation abgeschlossen";
 
-/* ./OnDemandController.m:541 */
-"Installation failed" = "Installation fehlgeschlagen";
-
 /* ./OnDemandController.m:543 */
 "Package installation failed.\n\nCheck the installer log for details." = "Die Paketinstallation ist fehlgeschlagen.\n\nDetails finden Sie im Installationsprotokoll.";
 
@@ -45,9 +42,6 @@
 
 /* ./OnDemandController.m:595, ./OnDemandController.m:603, ./OnDemandController.m:607, ./OnDemandController.m:661 */
 "Close" = "Schließen";
-
-/* ./OnDemandController.m:691 */
-"Install %@ (%@ format).\n\nThe package will be installed using the system package manager." = "%@ (Format %@) installieren.\n\nDas Paket wird mit dem Paketverwaltungsprogramm des Systems installiert.";
 
 /* ./OnDemandController.m:698 */
 "%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?" = "%@ ist auf diesem System noch nicht verfügbar und muss aus dem Internet heruntergeladen werden.\nMöchten Sie es jetzt herunterladen?";
@@ -119,3 +113,8 @@
 "Could not install %@.\n\nThe format may not be supported or the file may be corrupt." = "%@ konnte nicht installiert werden.\n\nDas Format wird möglicherweise nicht unterstützt, oder die Datei ist beschädigt.";
 
 "%@ is made by the application Build, which is not installed." = "%@ wird vom Programm Build erstellt, das nicht installiert ist.";
+
+/* The progress window */
+"Installing %@" = "%@ wird installiert";
+"Progress" = "Fortschritt";
+"Stop" = "Stoppen";

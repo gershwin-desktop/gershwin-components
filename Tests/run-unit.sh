@@ -98,6 +98,7 @@ MenuPrefPane/Tests/Unit
 Mouse/Tests
 Network/Tests
 NetworkBrowser/Tests/Unit
+PackageManager/OnDemand/Tests x
 Phone/Tests/Unit
 PictureLibrary/Tests
 Player/Tests/Unit x

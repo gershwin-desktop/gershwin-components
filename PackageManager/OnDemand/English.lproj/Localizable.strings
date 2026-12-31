@@ -31,9 +31,6 @@
 /* ./OnDemandController.m:536 */
 "Installation complete" = "Installation complete";
 
-/* ./OnDemandController.m:541 */
-"Installation failed" = "Installation failed";
-
 /* ./OnDemandController.m:543 */
 "Package installation failed.\n\nCheck the installer log for details." = "Package installation failed.\n\nCheck the installer log for details.";
 
@@ -45,9 +42,6 @@
 
 /* ./OnDemandController.m:595, ./OnDemandController.m:603, ./OnDemandController.m:607, ./OnDemandController.m:661 */
 "Close" = "Close";
-
-/* ./OnDemandController.m:691 */
-"Install %@ (%@ format).\n\nThe package will be installed using the system package manager." = "Install %@ (%@ format).\n\nThe package will be installed using the system package manager.";
 
 /* ./OnDemandController.m:698 */
 "%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?" = "%@ is not yet available on this system and needs to be downloaded from the Internet.\nWould you like to download it now?";
@@ -119,3 +113,8 @@
 "Could not install %@.\n\nThe format may not be supported or the file may be corrupt." = "Could not install %@.\n\nThe format may not be supported or the file may be corrupt.";
 
 "%@ is made by the application Build, which is not installed." = "%@ is made by the application Build, which is not installed.";
+
+/* The progress window */
+"Installing %@" = "Installing %@";
+"Progress" = "Progress";
+"Stop" = "Stop";
