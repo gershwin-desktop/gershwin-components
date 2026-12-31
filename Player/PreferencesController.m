@@ -386,7 +386,11 @@ static FormatTag tagForFormatString(NSString *format)
                 [_statusLabel setTextColor:[NSColor colorWithCalibratedRed:0.2 green:0.6 blue:0.2 alpha:1.0]];
             } else {
                 [_statusLabel setStringValue:NSLocalizedString(@"Not found", @"")];
-                [_statusLabel setTextColor:[NSColor redColor]];
+                NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+                [alert setMessageText:NSLocalizedString(@"yt-dlp was not found.", @"")];
+                [alert setInformativeText:path];
+                [alert addButtonWithTitle:NSLocalizedString(@"OK", @"")];
+                [alert runModal];
             }
         });
     });
