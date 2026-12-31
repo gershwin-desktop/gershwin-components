@@ -501,11 +501,9 @@ static NSString * const DisplayOffItemTitle = @"Off";
     [alert release];
 }
 
-- (void)showStatus:(NSString *)text isError:(BOOL)isError
+- (void)showStatus:(NSString *)text
 {
-    [statusLabel setTextColor:isError ? [NSColor redColor] : [NSColor grayColor]];
     [statusLabel setStringValue:text ?: @""];
-    if (isError) NSLog(@"DisplayController: %@", text);
 }
 
 /* Remembers what the server runs now as the layout for the monitors that
@@ -515,8 +513,7 @@ static NSString * const DisplayOffItemTitle = @"Off";
 {
     DisplayLayout *current = [self readLayoutProbing:NO];
     if (current == nil || ![[DisplayLayoutStore userStore] saveLayout:current]) {
-        [self showStatus:PPLocalizedString(@"The display arrangement could not be saved for the next login.")
-                 isError:YES];
+        [self showError:PPLocalizedString(@"The display arrangement could not be saved for the next login.")];
     }
 }
 
@@ -656,9 +653,8 @@ static void DisplayPostScaleChange(void)
 
     NSString *problem = nil;
     if (![self writeSystemScale:factor problem:&problem]) {
-        [self showStatus:[NSString stringWithFormat:
-            PPLocalizedString(@"Scale saved for you, but not for the login window: %@"), problem]
-                 isError:YES];
+        [self showError:[NSString stringWithFormat:
+            PPLocalizedString(@"Scale saved for you, but not for the login window: %@"), problem]];
         return NO;
     }
     return YES;
@@ -677,8 +673,7 @@ static void DisplayPostScaleChange(void)
         BOOL stored = [self storeGlobalScaleFactor:scale];
         [self saveCurrentLayout];
         if (stored) {
-            [self showStatus:PPLocalizedString(@"Changes will take effect for newly started applications")
-                     isError:NO];
+            [self showStatus:PPLocalizedString(@"Changes will take effect for newly started applications")];
         }
         return;
     }
@@ -714,11 +709,11 @@ static void DisplayPostScaleChange(void)
      * differ; with all equal they draw at the GSScaleFactor they started
      * with. */
     if ([wanted hasMixedScales] || !globalChanged) {
-        [self showStatus:PPLocalizedString(@"Applications follow the new scale at once.") isError:NO];
+        [self showStatus:PPLocalizedString(@"Applications follow the new scale at once.")];
     } else {
         [self showStatus:[NSString stringWithFormat:
             PPLocalizedString(@"All displays use %@; running applications pick it up when restarted."),
-            scaleTitle(global)] isError:NO];
+            scaleTitle(global)]];
     }
 }
 
