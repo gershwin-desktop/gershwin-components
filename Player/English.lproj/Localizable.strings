@@ -288,3 +288,53 @@
 "No podcasts found." = "No podcasts found.";
 
 "OK" = "OK";
+
+"New Movie Recording" = "New Movie Recording";
+
+"Movie Recording" = "Movie Recording";
+
+"Volume of what is heard" = "Volume of what is heard";
+
+"No Camera" = "No Camera";
+
+"Connect a camera or a capture device and try again." = "Connect a camera or a capture device and try again.";
+
+"Cannot Show the Camera" = "Cannot Show the Camera";
+
+"Camera" = "Camera";
+
+"Microphone" = "Microphone";
+
+"None" = "None";
+
+"Quality" = "Quality";
+
+"High" = "High";
+
+"Maximum" = "Maximum";
+
+"Stop Recording" = "Stop Recording";
+
+"Record" = "Record";
+
+"Cannot Record" = "Cannot Record";
+
+"Capture Stopped" = "Capture Stopped";
+
+"The movie could not be written. The disk may be full." = "The movie could not be written. The disk may be full.";
+
+"The camera offers no usable picture size." = "The camera offers no usable picture size.";
+
+"Cannot open the camera." = "Cannot open the camera.";
+
+"Cannot decode the camera's pictures." = "Cannot decode the camera's pictures.";
+
+"Cannot open the microphone." = "Cannot open the microphone.";
+
+"The camera delivers no pictures." = "The camera delivers no pictures.";
+
+"The camera was disconnected." = "The camera was disconnected.";
+
+"The microphone was disconnected." = "The microphone was disconnected.";
+
+"Default Microphone" = "Default Microphone";

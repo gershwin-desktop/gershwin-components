@@ -74,7 +74,11 @@ Player_HEADER_FILES = \
 	PodcastNotesText.h \
 	PodcastHTTP.h \
 	PodcastSharedFile.h \
-	PodcastPlaybackMemory.h
+	PodcastPlaybackMemory.h \
+	CaptureDevices.h \
+	CaptureRecorder.h \
+	CaptureSession.h \
+	CaptureWindowController.h
 
 Player_OBJC_FILES = \
 	PlayerController.m \
@@ -117,7 +121,11 @@ Player_OBJC_FILES = \
 	PodcastSharedFile.m \
 	PodcastPlaybackMemory.m \
 	PlayerController+Podcast.m \
-	PlayerController+Audiobook.m
+	PlayerController+Audiobook.m \
+	CaptureDevices.m \
+	CaptureRecorder.m \
+	CaptureSession.m \
+	CaptureWindowController.m
 
 Player_OBJC_FILES += Player_main.m
 
@@ -144,6 +152,12 @@ ADDITIONAL_GUI_LIBS += -ldispatch
 ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags libavformat libavcodec libavutil libswresample libswscale)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs libavformat libavcodec libavutil libswresample libswscale)
 ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs ao)
+
+#
+# libavdevice: cameras and microphones (New Movie Recording)
+#
+ADDITIONAL_INCLUDE_DIRS += $(shell pkg-config --cflags libavdevice)
+ADDITIONAL_GUI_LIBS += $(shell pkg-config --libs libavdevice)
 
 #
 # Xlib, to ask the window manager for full screen (_NET_WM_STATE)

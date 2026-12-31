@@ -17,6 +17,7 @@
 #import "PlayerViews.h"
 #import "PlayerToolbar.h"
 #import "PlayerMediaRemote.h"
+#import "CaptureWindowController.h"
 
 #import "PodcastManager.h"
 
@@ -34,6 +35,7 @@
  * user's commands to them.
  */
 @interface PlayerController : NSObject <NSWindowDelegate, ItemFlowViewDataSource,
+    CaptureWindowControllerDelegate,
     ItemFlowViewDelegate, RadioManagerDelegate, YTDLPBackendDelegate,
     PlayerSessionDelegate, PlayerContentViewController, PlayerMediaRemoteTarget,
     PodcastManagerDelegate, NSTableViewDataSource, NSTableViewDelegate>
@@ -173,6 +175,9 @@
     // MediaRemote/PROTOCOL.md): Whisper pauses us while its mic is open
     PlayerMediaRemote *mediaRemote;
     GSMediaPlayer2Server *mediaRemoteServer;
+
+    // File > New Movie Recording, nil while its window is closed
+    CaptureWindowController *captureController;
 }
 
 @property (nonatomic, readonly) NSWindow *mainWindow;

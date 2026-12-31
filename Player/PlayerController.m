@@ -241,6 +241,8 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     }
     [defaults synchronize];
 
+    [captureController stopForTermination];
+
     BOOL radioPlaying = [[RadioManager sharedManager] isPlaying]
         || [bookSession state] == PlayerPlaybackPlaying;
     if (([session state] != PlayerPlaybackPlaying && !radioPlaying)
@@ -939,6 +941,31 @@ static const NSTimeInterval kBrowseDelay = 0.5;
     [self playlistDidChange];
     PlayerPlaybackState state = [session state];
     return state == PlayerPlaybackOpening || state == PlayerPlaybackPlaying;
+}
+
+- (IBAction)newMovieRecording:(id)sender
+{
+    if (captureController) {
+        [[captureController window] makeKeyAndOrderFront:nil];
+        return;
+    }
+    captureController = [[CaptureWindowController alloc] init];
+    [captureController setDelegate:self];
+    if (![captureController show]) {
+        [captureController release];
+        captureController = nil;
+    }
+}
+
+- (void)captureWindowDidClose:(CaptureWindowController *)controller movie:(NSString *)movie
+{
+    [captureController release];
+    captureController = nil;
+    // Like a recording that becomes a document: it opens to be watched
+    if (movie) {
+        [mainWindow makeKeyAndOrderFront:nil];
+        [self openPaths:@[movie]];
+    }
 }
 
 - (IBAction)openFile:(id)sender

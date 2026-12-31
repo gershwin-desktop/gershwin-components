@@ -288,3 +288,53 @@
 "No podcasts found." = "Keine Podcasts gefunden.";
 
 "OK" = "OK";
+
+"New Movie Recording" = "Neue Filmaufnahme";
+
+"Movie Recording" = "Filmaufnahme";
+
+"Volume of what is heard" = "Mithörlautstärke";
+
+"No Camera" = "Keine Kamera";
+
+"Connect a camera or a capture device and try again." = "Schließen Sie eine Kamera oder ein Aufnahmegerät an und versuchen Sie es erneut.";
+
+"Cannot Show the Camera" = "Die Kamera kann nicht angezeigt werden";
+
+"Camera" = "Kamera";
+
+"Microphone" = "Mikrofon";
+
+"None" = "Ohne";
+
+"Quality" = "Qualität";
+
+"High" = "Hoch";
+
+"Maximum" = "Maximal";
+
+"Stop Recording" = "Aufnahme stoppen";
+
+"Record" = "Aufnehmen";
+
+"Cannot Record" = "Aufnahme nicht möglich";
+
+"Capture Stopped" = "Aufnahme beendet";
+
+"The movie could not be written. The disk may be full." = "Der Film konnte nicht geschrieben werden. Vielleicht ist das Volume voll.";
+
+"The camera offers no usable picture size." = "Die Kamera bietet keine verwendbare Bildgröße.";
+
+"Cannot open the camera." = "Die Kamera kann nicht geöffnet werden.";
+
+"Cannot decode the camera's pictures." = "Die Bilder der Kamera können nicht dekodiert werden.";
+
+"Cannot open the microphone." = "Das Mikrofon kann nicht geöffnet werden.";
+
+"The camera delivers no pictures." = "Die Kamera liefert keine Bilder.";
+
+"The camera was disconnected." = "Die Kamera wurde getrennt.";
+
+"The microphone was disconnected." = "Das Mikrofon wurde getrennt.";
+
+"Default Microphone" = "Standardmikrofon";

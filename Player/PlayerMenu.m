@@ -57,6 +57,10 @@ const int PlayerMenuSpeedTagCount = sizeof(PlayerMenuSpeedTags) / sizeof(PlayerM
     [self addItemTo:app title:NSLocalizedString(@"Quit Player", @"") action:@selector(terminate:) key:@"q" target:nil];
 
     NSMenu *file = [self addSubmenu:NSLocalizedString(@"File", @"") to:mainMenu];
+    item = [self addItemTo:file title:NSLocalizedString(@"New Movie Recording", @"")
+                    action:@selector(newMovieRecording:) key:@"n" target:target];
+    [item setKeyEquivalentModifierMask:NSCommandKeyMask | NSAlternateKeyMask];
+    [file addItem:[NSMenuItem separatorItem]];
     [self addItemTo:file title:NSLocalizedString(@"Open...", @"") action:@selector(openFile:) key:@"o" target:target];
     [self addItemTo:file title:NSLocalizedString(@"Open URL...", @"") action:@selector(openURL:) key:@"u" target:target];
     [file addItem:[NSMenuItem separatorItem]];

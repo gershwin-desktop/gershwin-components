@@ -306,9 +306,15 @@ to the SYSTEM domain unless noted.
   `MIDI/Tests/` (view state): `gnustep-tests --sequential Tests`, headless;
   both link the library built in the tree. `MIDI/Tests/live-pane.sh` drives
   the pane with DriveUI in an isolated slot (instructions in the script).
+- Player's File > New Movie Recording shows and records cameras and capture
+  dongles: `CaptureDevices` (V4L2 cameras, ALSA/OSS/sndio microphones),
+  `CaptureSession` (reader threads, preview, monitoring), `CaptureRecorder`
+  (QuickTime movie, H.264/AAC or the camera's own pictures and PCM) and
+  `CaptureWindowController`. Needs libavdevice. Movies go to `~/Movies`.
 - `Player/Tests/Unit/`: ObjectTesting tools for the playlist, the playback
   state machine and view state, the session, the FFmpeg player, radio and
-  menu, the speed stretcher (`t_PlayerTimeStretch`), the playback memory
+  menu, the speed stretcher (`t_PlayerTimeStretch`), the camera mode and microphone
+  chosen for a capture (`t_CaptureDevices`), the playback memory
   every item shares (`t_PlayerResumeStore`: position, rewind on resume,
   speed, bookmarks) and audiobooks (`t_Audiobook`, makes chaptered files
   with the `ffmpeg` command, skipped without it). Run them with `gnustep-tests --sequential .` there (the tools share

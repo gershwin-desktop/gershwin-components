@@ -44,6 +44,9 @@ t_PodcastFeedParser_OBJC_FILES += ../../PlayerAsync.m ../../PodcastHTTP.m
 # GUI tools start in the plain theme (GSTestPlainTheme.h says why)
 ADDITIONAL_INCLUDE_DIRS += -I../../../Tests
 
+# Which camera mode is recorded and which microphone goes with a camera
+t_CaptureDevices_OBJC_FILES += ../../CaptureDevices.m
+
 # Audiobooks: the model, the tags and chapters read with FFmpeg, and the
 # playback memory they are kept in
 t_Audiobook_OBJC_FILES += Support/TestMedia.m ../../Audiobook.m ../../AudiobookLibrary.m \
