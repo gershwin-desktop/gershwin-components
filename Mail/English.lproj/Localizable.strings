@@ -1583,7 +1583,7 @@
 "Search" = "Search";
 
 /* ./Sources/MailWindow.m:364, ./Sources/MailWindow.m:2455, ./Sources/MailSession.m:1624 */
-"Sending…" = "Sending…";
+"Sending..." = "Sending...";
 
 /* ./Sources/MailWindow.m:373 */
 "Add a mailbox or an account" = "Add a mailbox or an account";
@@ -1607,7 +1607,7 @@
 "%@ of %@" = "%@ of %@";
 
 /* ./Sources/MailWindow.m:1345, ./Sources/MailActivityWindow.m:273 */
-"Working…" = "Working…";
+"Working..." = "Working...";
 
 /* ./Sources/MailWindow.m:1556 */
 "Searching the server…" = "Searching the server…";
@@ -1907,13 +1907,13 @@
 "(no sender)" = "(no sender)";
 
 /* ./Sources/MailSession.m:142 */
-"Subscribing…" = "Subscribing…";
+"Subscribing..." = "Subscribing...";
 
 /* ./Sources/MailSession.m:142, ./Sources/MailViews.m:2016 */
-"Unsubscribing…" = "Unsubscribing…";
+"Unsubscribing..." = "Unsubscribing...";
 
 /* ./Sources/MailSession.m:158 */
-"Stopping…" = "Stopping…";
+"Stopping..." = "Stopping...";
 
 /* ./Sources/MailSession.m:307 */
 "The message could not be saved (is the disk full?)." = "The message could not be saved (is the disk full?).";
@@ -1922,25 +1922,25 @@
 "Getting mail in %@" = "Getting mail in %@";
 
 /* ./Sources/MailSession.m:567 */
-"Checking mailboxes…" = "Checking mailboxes…";
+"Checking mailboxes..." = "Checking mailboxes...";
 
 /* ./Sources/MailSession.m:577 */
-"Checking %@…" = "Checking %@…";
+"Checking %@..." = "Checking %@...";
 
 /* ./Sources/MailSession.m:594 */
-"Rebuilding %@…" = "Rebuilding %@…";
+"Rebuilding %@..." = "Rebuilding %@...";
 
 /* ./Sources/MailSession.m:724 */
-"Checking mail…" = "Checking mail…";
+"Checking mail..." = "Checking mail...";
 
 /* ./Sources/MailSession.m:814 */
-"Downloading message…" = "Downloading message…";
+"Downloading message..." = "Downloading message...";
 
 /* ./Sources/MailSession.m:823 */
 "The mailbox is gone." = "The mailbox is gone.";
 
 /* ./Sources/MailSession.m:903 */
-"Erasing…" = "Erasing…";
+"Erasing..." = "Erasing...";
 
 /* ./Sources/MailSession.m:921, ./Sources/MailSession.m:958 */
 "This account has no Junk mailbox." = "This account has no Junk mailbox.";
@@ -1949,55 +1949,55 @@
 "This account has no Archive mailbox." = "This account has no Archive mailbox.";
 
 /* ./Sources/MailSession.m:944 */
-"Deleting…" = "Deleting…";
+"Deleting..." = "Deleting...";
 
 /* ./Sources/MailSession.m:944 */
-"Archiving…" = "Archiving…";
+"Archiving..." = "Archiving...";
 
 /* ./Sources/MailSession.m:945 */
-"Moving…" = "Moving…";
+"Moving..." = "Moving...";
 
 /* ./Sources/MailSession.m:1114 */
-"Applying rules…" = "Applying rules…";
+"Applying rules..." = "Applying rules...";
 
 /* ./Sources/MailSession.m:1133 */
-"Undoing…" = "Undoing…";
+"Undoing..." = "Undoing...";
 
 /* ./Sources/MailSession.m:1184 */
-"Labelling…" = "Labelling…";
+"Labelling..." = "Labelling...";
 
 /* ./Sources/MailSession.m:1184 */
-"Copying…" = "Copying…";
+"Copying..." = "Copying...";
 
 /* ./Sources/MailSession.m:1238 */
-"Making %@…" = "Making %@…";
+"Making %@..." = "Making %@...";
 
 /* ./Sources/MailSession.m:1261 */
-"Bringing back…" = "Bringing back…";
+"Bringing back..." = "Bringing back...";
 
 /* ./Sources/MailSession.m:1325 */
-"Creating the mailbox…" = "Creating the mailbox…";
+"Creating the mailbox..." = "Creating the mailbox...";
 
 /* ./Sources/MailSession.m:1340 */
-"Renaming the mailbox…" = "Renaming the mailbox…";
+"Renaming the mailbox..." = "Renaming the mailbox...";
 
 /* ./Sources/MailSession.m:1357 */
-"Deleting the mailbox…" = "Deleting the mailbox…";
+"Deleting the mailbox..." = "Deleting the mailbox...";
 
 /* ./Sources/MailSession.m:1376 */
-"Getting older messages…" = "Getting older messages…";
+"Getting older messages..." = "Getting older messages...";
 
 /* ./Sources/MailSession.m:1462 */
 "The Drafts mailbox could not be made." = "The Drafts mailbox could not be made.";
 
 /* ./Sources/MailSession.m:1491 */
-"Saving draft…" = "Saving draft…";
+"Saving draft..." = "Saving draft...";
 
 /* ./Sources/MailSession.m:1524 */
-"Importing %lu messages…" = "Importing %lu messages…";
+"Importing %lu messages..." = "Importing %lu messages...";
 
 /* ./Sources/MailSession.m:1577 */
-"Removing attachments…" = "Removing attachments…";
+"Removing attachments..." = "Removing attachments...";
 
 /* ./Sources/MailViews.m:641, ./Sources/MailViews.m:774 */
 "Draft" = "Draft";

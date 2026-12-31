@@ -1583,7 +1583,7 @@
 "Search" = "Suchen";
 
 /* ./Sources/MailWindow.m:364, ./Sources/MailWindow.m:2455, ./Sources/MailSession.m:1624 */
-"Sending…" = "Wird gesendet …";
+"Sending..." = "Wird gesendet ...";
 
 /* ./Sources/MailWindow.m:373 */
 "Add a mailbox or an account" = "Ein Postfach oder einen Account hinzufügen";
@@ -1607,7 +1607,7 @@
 "%@ of %@" = "%@ von %@";
 
 /* ./Sources/MailWindow.m:1345, ./Sources/MailActivityWindow.m:273 */
-"Working…" = "Arbeitet …";
+"Working..." = "Arbeitet ...";
 
 /* ./Sources/MailWindow.m:1556 */
 "Searching the server…" = "Der Server wird durchsucht …";
@@ -1907,13 +1907,13 @@
 "(no sender)" = "(kein Absender)";
 
 /* ./Sources/MailSession.m:142 */
-"Subscribing…" = "Abonnieren …";
+"Subscribing..." = "Abonnieren ...";
 
 /* ./Sources/MailSession.m:142, ./Sources/MailViews.m:2016 */
-"Unsubscribing…" = "Abonnement wird beendet …";
+"Unsubscribing..." = "Abonnement wird beendet ...";
 
 /* ./Sources/MailSession.m:158 */
-"Stopping…" = "Wird gestoppt …";
+"Stopping..." = "Wird gestoppt ...";
 
 /* ./Sources/MailSession.m:307 */
 "The message could not be saved (is the disk full?)." = "Die Nachricht konnte nicht gesichert werden (ist der Datenträger voll?).";
@@ -1922,25 +1922,25 @@
 "Getting mail in %@" = "Nachrichten werden in %@ abgerufen";
 
 /* ./Sources/MailSession.m:567 */
-"Checking mailboxes…" = "Postfächer werden geprüft …";
+"Checking mailboxes..." = "Postfächer werden geprüft ...";
 
 /* ./Sources/MailSession.m:577 */
-"Checking %@…" = "%@ wird geprüft …";
+"Checking %@..." = "%@ wird geprüft ...";
 
 /* ./Sources/MailSession.m:594 */
-"Rebuilding %@…" = "%@ wird neu aufgebaut …";
+"Rebuilding %@..." = "%@ wird neu aufgebaut ...";
 
 /* ./Sources/MailSession.m:724 */
-"Checking mail…" = "Nachrichten werden geprüft …";
+"Checking mail..." = "Nachrichten werden geprüft ...";
 
 /* ./Sources/MailSession.m:814 */
-"Downloading message…" = "Nachricht wird geladen …";
+"Downloading message..." = "Nachricht wird geladen ...";
 
 /* ./Sources/MailSession.m:823 */
 "The mailbox is gone." = "Das Postfach ist nicht mehr vorhanden.";
 
 /* ./Sources/MailSession.m:903 */
-"Erasing…" = "Wird gelöscht …";
+"Erasing..." = "Wird gelöscht ...";
 
 /* ./Sources/MailSession.m:921, ./Sources/MailSession.m:958 */
 "This account has no Junk mailbox." = "Dieser Account hat kein Junk-Postfach.";
@@ -1949,55 +1949,55 @@
 "This account has no Archive mailbox." = "Dieser Account hat kein Archiv-Postfach.";
 
 /* ./Sources/MailSession.m:944 */
-"Deleting…" = "Wird gelöscht …";
+"Deleting..." = "Wird gelöscht ...";
 
 /* ./Sources/MailSession.m:944 */
-"Archiving…" = "Wird archiviert …";
+"Archiving..." = "Wird archiviert ...";
 
 /* ./Sources/MailSession.m:945 */
-"Moving…" = "Wird verschoben …";
+"Moving..." = "Wird verschoben ...";
 
 /* ./Sources/MailSession.m:1114 */
-"Applying rules…" = "Regeln werden angewendet …";
+"Applying rules..." = "Regeln werden angewendet ...";
 
 /* ./Sources/MailSession.m:1133 */
-"Undoing…" = "Wird widerrufen …";
+"Undoing..." = "Wird widerrufen ...";
 
 /* ./Sources/MailSession.m:1184 */
-"Labelling…" = "Wird etikettiert …";
+"Labelling..." = "Wird etikettiert ...";
 
 /* ./Sources/MailSession.m:1184 */
-"Copying…" = "Wird kopiert …";
+"Copying..." = "Wird kopiert ...";
 
 /* ./Sources/MailSession.m:1238 */
-"Making %@…" = "%@ wird erstellt …";
+"Making %@..." = "%@ wird erstellt ...";
 
 /* ./Sources/MailSession.m:1261 */
-"Bringing back…" = "Wird zurückgeholt …";
+"Bringing back..." = "Wird zurückgeholt ...";
 
 /* ./Sources/MailSession.m:1325 */
-"Creating the mailbox…" = "Postfach wird erstellt …";
+"Creating the mailbox..." = "Postfach wird erstellt ...";
 
 /* ./Sources/MailSession.m:1340 */
-"Renaming the mailbox…" = "Postfach wird umbenannt …";
+"Renaming the mailbox..." = "Postfach wird umbenannt ...";
 
 /* ./Sources/MailSession.m:1357 */
-"Deleting the mailbox…" = "Postfach wird gelöscht …";
+"Deleting the mailbox..." = "Postfach wird gelöscht ...";
 
 /* ./Sources/MailSession.m:1376 */
-"Getting older messages…" = "Ältere Nachrichten werden abgerufen …";
+"Getting older messages..." = "Ältere Nachrichten werden abgerufen ...";
 
 /* ./Sources/MailSession.m:1462 */
 "The Drafts mailbox could not be made." = "Das Postfach „Entwürfe“ konnte nicht erstellt werden.";
 
 /* ./Sources/MailSession.m:1491 */
-"Saving draft…" = "Entwurf wird gesichert …";
+"Saving draft..." = "Entwurf wird gesichert ...";
 
 /* ./Sources/MailSession.m:1524 */
-"Importing %lu messages…" = "%lu Nachrichten werden importiert …";
+"Importing %lu messages..." = "%lu Nachrichten werden importiert ...";
 
 /* ./Sources/MailSession.m:1577 */
-"Removing attachments…" = "Anhänge werden entfernt …";
+"Removing attachments..." = "Anhänge werden entfernt ...";
 
 /* ./Sources/MailViews.m:641, ./Sources/MailViews.m:774 */
 "Draft" = "Entwurf";

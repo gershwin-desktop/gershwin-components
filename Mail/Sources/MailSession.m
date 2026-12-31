@@ -139,7 +139,7 @@ MailClearDockBadge(void)
 	}
 	ASSIGN(subscribedMailboxes, now);
 	NSString *n = [[name copy] autorelease];
-	[self runForUser: on ? NSLocalizedString(@"Subscribing…", nil) : NSLocalizedString(@"Unsubscribing…", nil) work: ^BOOL (NSString **err) {
+	[self runForUser: on ? NSLocalizedString(@"Subscribing...", nil) : NSLocalizedString(@"Unsubscribing...", nil) work: ^BOOL (NSString **err) {
 		if (![imap setSubscribed: on mailbox: n error: err]) {
 			return NO;
 		}
@@ -155,7 +155,7 @@ MailClearDockBadge(void)
 	}
 	stopGeneration++;
 	stopped = YES;
-	ASSIGN(status, NSLocalizedString(@"Stopping…", nil));
+	ASSIGN(status, NSLocalizedString(@"Stopping...", nil));
 	DESTROY(progressWhat);
 	progressTotal = 0;
 	[self postStatus];
@@ -564,7 +564,7 @@ MailClearDockBadge(void)
 
 - (void) refreshMailboxes
 {
-	[self run: NSLocalizedString(@"Checking mailboxes…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Checking mailboxes...", nil) work: ^BOOL (NSString **err) {
 		return [self q_refreshMailboxes: err];
 	}];
 }
@@ -574,7 +574,7 @@ MailClearDockBadge(void)
 	if (mb == nil)
 		return;
 	[mb retain];
-	[self run: [NSString stringWithFormat: NSLocalizedString(@"Checking %@…", nil), [mb displayName]] work: ^BOOL (NSString **err) {
+	[self run: [NSString stringWithFormat: NSLocalizedString(@"Checking %@...", nil), [mb displayName]] work: ^BOOL (NSString **err) {
 		/* the row may be newer than the one we were handed */
 		MailMailbox *cur = [[MailStore sharedStore] mailboxWithID: [mb mbid]];
 		BOOL ok = cur == nil || [self q_sync: cur error: err];
@@ -591,7 +591,7 @@ MailClearDockBadge(void)
 		return;
 	}
 	long long mbid = [mb mbid];
-	[self run: [NSString stringWithFormat: NSLocalizedString(@"Rebuilding %@…", nil), [mb displayName]] work: ^BOOL (NSString **err) {
+	[self run: [NSString stringWithFormat: NSLocalizedString(@"Rebuilding %@...", nil), [mb displayName]] work: ^BOOL (NSString **err) {
 		MailStore *store = [MailStore sharedStore];
 		MailMailbox *cur = [store mailboxWithID: mbid];
 		if (cur == nil) {
@@ -721,7 +721,7 @@ MailClearDockBadge(void)
 
 - (void) start
 {
-	[self run: NSLocalizedString(@"Checking mail…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Checking mail...", nil) work: ^BOOL (NSString **err) {
 		if (![self q_refreshMailboxes: err])
 			return NO;
 		MailMailbox *inbox = [self mailboxWithSpecial: @"inbox"];
@@ -811,7 +811,7 @@ MailClearDockBadge(void)
 	void (^cb)(NSString *) = [done copy];
 	[m retain];
 	[fetching addObject: key];
-	[self begin: NSLocalizedString(@"Downloading message…", nil)];
+	[self begin: NSLocalizedString(@"Downloading message...", nil)];
 	dispatch_async(UQ, ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 		NSString *err = nil;
@@ -900,7 +900,7 @@ MailClearDockBadge(void)
 	[[MailStore sharedStore] clearMailbox: mbid];
 	[[NSNotificationCenter defaultCenter] postNotificationName: MailMessagesChanged object: self
 	    userInfo: [NSDictionary dictionaryWithObject: [NSNumber numberWithLongLong: mbid] forKey: @"Mailbox"]];
-	[self run: NSLocalizedString(@"Erasing…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Erasing...", nil) work: ^BOOL (NSString **err) {
 		MailMailbox *m = [[MailStore sharedStore] mailboxWithID: mbid];
 		unsigned exists = 0;
 		if (m == nil || ![imap select: [m name] uidValidity: NULL uidNext: NULL exists: &exists error: err]) {
@@ -941,8 +941,8 @@ MailClearDockBadge(void)
 	NSNumber *k;
 	NSString *destName = [[dest name] copy];
 	long long destId = dest ? [dest mbid] : 0;
-	NSString *what = [special isEqualToString: @"trash"] ? NSLocalizedString(@"Deleting…", nil) : [special isEqualToString: @"archive"] ? NSLocalizedString(@"Archiving…", nil)
-	    : NSLocalizedString(@"Moving…", nil);
+	NSString *what = [special isEqualToString: @"trash"] ? NSLocalizedString(@"Deleting...", nil) : [special isEqualToString: @"archive"] ? NSLocalizedString(@"Archiving...", nil)
+	    : NSLocalizedString(@"Moving...", nil);
 	while ((k = [ke nextObject]) != nil) {
 		long long mbid = [k longLongValue];
 		NSArray *uids = [byMailbox objectForKey: k];
@@ -1111,7 +1111,7 @@ MailClearDockBadge(void)
 	while ((k = [ke nextObject]) != nil) {
 		NSArray *mine = [[byMailbox objectForKey: k] retain];
 		long long mbid = [k longLongValue];
-		[self run: NSLocalizedString(@"Applying rules…", nil) work: ^BOOL (NSString **err) {
+		[self run: NSLocalizedString(@"Applying rules...", nil) work: ^BOOL (NSString **err) {
 			MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: mbid];
 			BOOL ok = mb == nil || ([imap open: [mb name] error: err] &&
 			    [self q_applyRules: mine inMailbox: mb error: err]);
@@ -1130,7 +1130,7 @@ MailClearDockBadge(void)
 	NSArray *mids = [ids copy];
 	NSString *dn = [[dest name] copy], *sn = [[src name] copy];
 	long long did = [dest mbid], sid = [src mbid];
-	[self runForUser: NSLocalizedString(@"Undoing…", nil) work: ^BOOL (NSString **err) {
+	[self runForUser: NSLocalizedString(@"Undoing...", nil) work: ^BOOL (NSString **err) {
 		if (![imap select: dn uidValidity: NULL uidNext: NULL exists: NULL error: err])
 			return NO;
 		NSMutableArray *uids = [NSMutableArray array];
@@ -1181,7 +1181,7 @@ MailClearDockBadge(void)
 	while ((k = [ke nextObject]) != nil) {
 		long long mbid = [k longLongValue];
 		NSArray *uids = [byMailbox objectForKey: k];
-		[self runForUser: [self isGmail] ? NSLocalizedString(@"Labelling…", nil) : NSLocalizedString(@"Copying…", nil) work: ^BOOL (NSString **err) {
+		[self runForUser: [self isGmail] ? NSLocalizedString(@"Labelling...", nil) : NSLocalizedString(@"Copying...", nil) work: ^BOOL (NSString **err) {
 			MailMailbox *mb = [[MailStore sharedStore] mailboxWithID: mbid];
 			if (mb == nil || ![imap open: [mb name] error: err] ||
 			    ![imap copyUids: uids to: dn error: err])
@@ -1235,7 +1235,7 @@ MailClearDockBadge(void)
 	/* made first, then the move */
 	NSArray *keep = [msgs retain];
 	NSString *n = [name copy];
-	[self run: [NSString stringWithFormat: NSLocalizedString(@"Making %@…", nil), name] work: ^BOOL (NSString **err) {
+	[self run: [NSString stringWithFormat: NSLocalizedString(@"Making %@...", nil), name] work: ^BOOL (NSString **err) {
 		char d;
 		NSString *full = [[self q_newMailboxPrefix: &d] stringByAppendingString: MailEncodeMailboxName(n)];
 		BOOL ok = [imap createMailbox: full error: err] && [self q_refreshMailboxes: err];
@@ -1258,7 +1258,7 @@ MailClearDockBadge(void)
 	NSArray *mids = [ids copy];
 	NSString *fn = [[from name] copy], *tn = [imapName copy];
 	long long fid = [from mbid];
-	[self run: NSLocalizedString(@"Bringing back…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Bringing back...", nil) work: ^BOOL (NSString **err) {
 		if (![imap select: fn uidValidity: NULL uidNext: NULL exists: NULL error: err])
 			return NO;
 		NSMutableArray *uids = [NSMutableArray array];
@@ -1322,7 +1322,7 @@ MailClearDockBadge(void)
 - (void) createMailboxNamed: (NSString *)display
 {
 	NSString *n = [display copy];
-	[self run: NSLocalizedString(@"Creating the mailbox…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Creating the mailbox...", nil) work: ^BOOL (NSString **err) {
 		char d;
 		NSString *full = [[self q_newMailboxPrefix: &d] stringByAppendingString: MailEncodeMailboxName(n)];
 		return [imap createMailbox: full error: err] && [self q_refreshMailboxes: err];
@@ -1337,7 +1337,7 @@ MailClearDockBadge(void)
 	NSString *old = [[mb name] copy];
 	char delim = mb->delimiter;
 	NSString *n = [display copy];
-	[self run: NSLocalizedString(@"Renaming the mailbox…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Renaming the mailbox...", nil) work: ^BOOL (NSString **err) {
 		/* the same parent, a new last component */
 		NSRange r = delim ? [old rangeOfString: [NSString stringWithFormat: @"%c", delim] options: NSBackwardsSearch]
 		                  : NSMakeRange(NSNotFound, 0);
@@ -1354,7 +1354,7 @@ MailClearDockBadge(void)
 	if (mb == nil || [mb special] != nil)
 		return;
 	NSString *old = [[mb name] copy];
-	[self run: NSLocalizedString(@"Deleting the mailbox…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Deleting the mailbox...", nil) work: ^BOOL (NSString **err) {
 		return [imap deleteMailbox: old error: err] && [self q_refreshMailboxes: err];
 	}];
 	[old autorelease];
@@ -1373,7 +1373,7 @@ MailClearDockBadge(void)
 	long long mbid = [mb mbid];
 	NSString *name = [[mb name] copy];
 	__block int added = 0;
-	[self run: NSLocalizedString(@"Getting older messages…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Getting older messages...", nil) work: ^BOOL (NSString **err) {
 		MailStore *store = [MailStore sharedStore];
 		added = 0;
 		if (![imap select: name uidValidity: NULL uidNext: NULL exists: NULL error: err])
@@ -1488,7 +1488,7 @@ MailClearDockBadge(void)
 	NSString *old = [oldId copy];
 	[raw retain];
 	__block NSString *failure = nil;
-	[self run: NSLocalizedString(@"Saving draft…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Saving draft...", nil) work: ^BOOL (NSString **err) {
 		MailMailbox *d = [self q_draftsMailbox: err];
 		failure = nil;
 		if (d == nil || ![imap appendMessage: raw to: [d name] flags: MailFlagDraft | MailFlagSeen error: err]) {
@@ -1521,7 +1521,7 @@ MailClearDockBadge(void)
 	__block NSUInteger next = 0;
 	__block NSString *failure = nil;
 	__block NSString *full = nil;
-	[self run: [NSString stringWithFormat: NSLocalizedString(@"Importing %lu messages…", nil), (unsigned long)[msgs count]] work: ^BOOL (NSString **err) {
+	[self run: [NSString stringWithFormat: NSLocalizedString(@"Importing %lu messages...", nil), (unsigned long)[msgs count]] work: ^BOOL (NSString **err) {
 		if (full == nil) {
 			char d;
 			full = [[[self q_newMailboxPrefix: &d] stringByAppendingString: MailEncodeMailboxName(n)] retain];
@@ -1574,7 +1574,7 @@ MailClearDockBadge(void)
 	__block NSUInteger next = 0;
 	__block NSString *failure = nil;
 	long long mbid = [[ms lastObject] mbid];
-	[self run: NSLocalizedString(@"Removing attachments…", nil) work: ^BOOL (NSString **err) {
+	[self run: NSLocalizedString(@"Removing attachments...", nil) work: ^BOOL (NSString **err) {
 		MailStore *store = [MailStore sharedStore];
 		MailMailbox *mb = [store mailboxWithID: mbid];
 		[failure release];
@@ -1621,7 +1621,7 @@ MailClearDockBadge(void)
 	[rcpts retain];
 	[orig retain];
 	[forwarded retain];
-	[self begin: NSLocalizedString(@"Sending…", nil)];
+	[self begin: NSLocalizedString(@"Sending...", nil)];
 	dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
 		NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
 		NSString *err = nil;

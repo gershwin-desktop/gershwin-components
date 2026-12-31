@@ -55,7 +55,7 @@ all: build
 # Build, DisplayConfig and Scanner link the PackageManager framework and thus
 # have the same constraint.
 ifneq ($(filter Libraries,$(SUBDIRS)),)
-LIBRARY_CONSUMERS := $(filter AppGarden AppImageUpdate Bluetooth Bottler Menu MIDI Network Sound Whisper Build Energy Mouse Keyboard Display SettingsApply networkmidid DisplayConfig Scanner,$(SUBDIRS))
+LIBRARY_CONSUMERS := $(filter AppGarden AppImageUpdate Bluetooth Bottler Menu Mail MIDI Network Sound Whisper Build Energy Mouse Keyboard Display SettingsApply networkmidid DisplayConfig Scanner,$(SUBDIRS))
 else
 LIBRARY_CONSUMERS :=
 endif

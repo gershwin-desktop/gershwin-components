@@ -3,22 +3,20 @@
  * SPDX-License-Identifier: BSD-2-Clause
  *
  * MailActivityWindow: Window > Activity, what each account is doing right
- * now, laid out as the desktop's file operation progress window: one row
+ * now, in the progress window all applications share: one row
  * per account with the application's icon, a line saying what happens
  * ("Getting mail in Inbox"), a bar (filling while messages are counted in,
- * moving for other work) with a stop button after it, and a grey line under
+ * moving for other work) with a stop button after it, and a smaller line under
  * it (the account and how far it got, when it last checked, or what went
  * wrong). It follows the accounts as they work.
  */
 #import <AppKit/AppKit.h>
+#import "BWProgressPanel.h"
 
-@interface MailActivityWindow : NSObject <NSWindowDelegate>
+@interface MailActivityWindow : NSObject <BWProgressRowDelegate>
 {
-	NSPanel *panel;
-	NSScrollView *scroll;
-	NSView *list;
+	BWProgressPanel *panel;	/* a row for each of the sessions */
 	NSArray *sessions;
-	NSMutableArray *rows;	/* one dictionary of views per account */
 }
 - (void) setSessions: (NSArray *)s;
 - (void) show;

@@ -2014,7 +2014,7 @@ style_html(NSMutableAttributedString *as, NSString *html)
 		/* RFC 8058: a POST does it, nothing to open */
 		NSString *url = [[p unsubscribeURL] copy];
 		[unsubButton setEnabled: NO];
-		[unsubButton setTitle: NSLocalizedString(@"Unsubscribing…", nil)];
+		[unsubButton setTitle: NSLocalizedString(@"Unsubscribing...", nil)];
 		dispatch_async(dispatch_get_global_queue(0, 0), ^{
 			int status = 0;
 			NSString *err = nil;

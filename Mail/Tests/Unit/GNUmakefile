@@ -7,9 +7,9 @@
 
 include $(GNUSTEP_MAKEFILES)/common.make
 
-TEST_TOOL_NAME = t_MailMessage t_MailDates t_MailAccount t_MailAutoconfig t_MailSort t_MailNotify t_MailSearch t_MailMbox t_MailAddresses t_MailRichText t_MailRules t_MailContacts
+TEST_TOOL_NAME = t_MailMessage t_MailDates t_MailAccount t_MailAutoconfig t_MailSort t_MailNotify t_MailSearch t_MailMbox t_MailAddresses t_MailRichText t_MailRules t_MailContacts t_MailActivity
 
-ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../../Sources
+ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework -I../../Sources -I../../../Libraries/CatalogTaskUI
 
 LIBETPAN_DIR = ../../ThirdParty/libetpan
 include ../../libetpan.make
@@ -60,6 +60,12 @@ t_MailRules_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 t_MailContacts_OBJC_FILES = t_MailContacts.m ../../Sources/MailContacts.m ../../Sources/MailUtil.m
 t_MailContacts_C_FILES = $(LIBETPAN_FILES)
 t_MailContacts_TOOL_LIBS += -lgnustep-gui $(MAIL_AB_TEST_LIBS) $(MAIL_SYSTEM_LIBS)
+
+# The rows and the window it shows are those of the shared library
+t_MailActivity_OBJC_FILES = t_MailActivity.m ../../Sources/MailActivityWindow.m ../../Sources/MailUtil.m \
+	../../../Libraries/CatalogTaskUI/BWProgressPanel.m ../../../Libraries/CatalogTaskUI/BWProgressRow.m
+t_MailActivity_C_FILES = $(LIBETPAN_FILES)
+t_MailActivity_TOOL_LIBS += -lgnustep-gui $(MAIL_SYSTEM_LIBS)
 
 t_MailNotify_OBJC_FILES = t_MailNotify.m
 t_MailNotify_C_FILES = ../../Sources/MailNotify.c

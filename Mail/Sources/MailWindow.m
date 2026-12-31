@@ -361,7 +361,7 @@ scroller_for(NSTableView *t, NSRect r)
 	[undoLabel setBezeled: NO];
 	[undoLabel setDrawsBackground: NO];
 	[undoLabel setFont: [NSFont systemFontOfSize: 11]];
-	[undoLabel setStringValue: NSLocalizedString(@"Sending…", nil)];
+	[undoLabel setStringValue: NSLocalizedString(@"Sending...", nil)];
 	[undoBar addSubview: undoLabel];
 	NSButton *ub = MailPushButton(NSLocalizedString(@"Undo", nil), self, @selector(undoSend:));
 	[ub setFrameOrigin: NSMakePoint(SIDEBAR_W - NSWidth([ub frame]) - METRICS_SPACE_8, floor((32 - METRICS_BUTTON_HEIGHT) / 2))];
@@ -1342,7 +1342,7 @@ static NSString *count_text(NSUInteger n)
 		[activityProgress setIndeterminate: NO];
 		[activityProgress setDoubleValue: (double)done / total];
 	} else if (show) {
-		[activityLabel setStringValue: st ? st : NSLocalizedString(@"Working…", nil)];
+		[activityLabel setStringValue: st ? st : NSLocalizedString(@"Working...", nil)];
 		[activityCount setStringValue: @""];
 		[activityProgress setIndeterminate: YES];
 		[activityProgress startAnimation: nil];
@@ -2452,7 +2452,7 @@ context_item(NSMenu *m, NSString *title, SEL action, id target)
 		else if ([[d objectForKey: @"SendAt"] timeIntervalSinceNow] > 60)
 			state = [NSString stringWithFormat: NSLocalizedString(@"Sends %@", nil), MailLongDate([d objectForKey: @"SendAt"])];
 		else
-			state = NSLocalizedString(@"Sending…", nil);
+			state = NSLocalizedString(@"Sending...", nil);
 		m->snippet = [state retain];
 		[r addObject: m];
 	}

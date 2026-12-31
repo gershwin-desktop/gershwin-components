@@ -77,6 +77,13 @@ ADDITIONAL_INCLUDE_DIRS += -ISources
 include system.make
 ADDITIONAL_GUI_LIBS += $(MAIL_AB_LIBS) $(MAIL_SYSTEM_LIBS)
 
+# The progress window all applications share (Libraries/CatalogTaskUI). The
+# build tree comes first so an uninstalled build links the library it was
+# built with.
+ADDITIONAL_INCLUDE_DIRS += -I../Libraries/CatalogTaskUI
+ADDITIONAL_LDFLAGS += -L../Libraries/CatalogTaskUI/obj
+ADDITIONAL_GUI_LIBS += -lCatalogTaskUI
+
 Mail_LANGUAGES = English Japanese
 Mail_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
