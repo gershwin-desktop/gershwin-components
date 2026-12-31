@@ -26,7 +26,9 @@ ADDITIONAL_LDFLAGS += -Wl,-rpath,/System/Library/Frameworks/PackageManager.frame
 # uninstalled build links the library it was built with.
 ADDITIONAL_INCLUDE_DIRS += -I../../Libraries/CatalogTaskUI
 ADDITIONAL_LDFLAGS += -L../../Libraries/CatalogTaskUI/obj
-OnDemand_LIBS += -lCatalogTaskUI
+# Bundles are linked with these; without them the classes of the window stay
+# unresolved and a program that loads the bundle fails.
+OnDemand_BUNDLE_LIBS += -lCatalogTaskUI
 
 ADDITIONAL_OBJCFLAGS = -Wall -Wextra -fobjc-arc -Wno-nullability-completeness -F/System/Library/Frameworks
 
