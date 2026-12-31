@@ -10,11 +10,6 @@
 #import "NMDMIDIStreamParser.h"
 #import "NMDRTPMIDI.h"
 
-NSString * const NMDLocalPortIdentifier = @"identifier";
-NSString * const NMDLocalPortName = @"name";
-NSString * const NMDLocalPortCanSend = @"canSend";
-NSString * const NMDLocalPortCanReceive = @"canReceive";
-
 #if NMD_HAVE_ALSA
 
 #include <alsa/asoundlib.h>
@@ -380,12 +375,12 @@ id<NMDMIDIPorts> NMDMIDIPortsOpen(NSString *clientName,
   return nil;
 }
 
-#else /* !NMD_HAVE_ALSA */
+#elif !NMD_HAVE_OSS
 
 id<NMDMIDIPorts> NMDMIDIPortsOpen(NSString *clientName,
   MIDINetworkMIDISystem **problem)
 {
-  /* The sndio port layer is still to be written. */
+  /* The OpenBSD (sndio) and NetBSD port layers are still to be written. */
   if (problem)
     *problem = [MIDINetworkMIDISystem unavailableSystemWithProblem:
         MIDINetworkMIDIProblemNoPortLayer device: nil detail: nil];

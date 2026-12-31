@@ -10,7 +10,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 
 TEST_TOOL_NAME = t_NMDSessionMessage t_NMDRTPMIDI t_NMDMIDIStreamParser \
 	t_NMDPeerConnection t_NMDLocalSession t_NMDLatencyEstimator \
-	t_NMDMIDISystemProblem t_NMDPortLayerWatcher
+	t_NMDMIDISystemProblem t_NMDPortLayerWatcher t_NMDOSSMIDIPorts
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_INCLUDE_DIRS += -I../../Sources/Protocol
@@ -39,8 +39,9 @@ t_NMDLocalSession_OBJC_FILES = t_NMDLocalSession.m $(PROTOCOL_FILES)
 # one, so the tests run before the library is installed.
 MNB_DIR = $(CURDIR)/../../../Libraries/MIDINetworkBackend
 MNB_LIB := $(wildcard $(MNB_DIR)/obj/libMIDINetworkBackend.so)
-MNB_TESTS = t_NMDMIDISystemProblem t_NMDPortLayerWatcher
+MNB_TESTS = t_NMDMIDISystemProblem t_NMDPortLayerWatcher t_NMDOSSMIDIPorts
 ADDITIONAL_INCLUDE_DIRS += -I../../Sources/Ports -I../../Sources/Daemon \
+	-I../../Sources/Transport \
 	-I$(if $(MNB_LIB),$(MNB_DIR),$(GNUSTEP_SYSTEM_HEADERS)/MIDINetworkBackend)
 # GNUstep.sh puts the installed libraries in LD_LIBRARY_PATH, which beats a
 # DT_RUNPATH but not a DT_RPATH, hence --disable-new-dtags.
@@ -51,12 +52,20 @@ MNB_LINK = -lMIDINetworkBackend
 endif
 $(foreach t,$(MNB_TESTS),$(eval $(t)_TOOL_LIBS += $(MNB_LINK)))
 UNITS = ../../Sources/Ports/NMDMIDISystemProblem.m \
-	../../Sources/Daemon/NMDPortLayerWatcher.m
+	../../Sources/Daemon/NMDPortLayerWatcher.m \
+	../../Sources/Ports/NMDOSSMIDIPorts.m \
+	../../Sources/Ports/NMDMIDIPorts.m \
+	../../Sources/Transport/NMDDescriptorWatcher.m
 $(foreach f,$(UNITS),$(eval $(f)_FILE_FLAGS += $(ARCFLAGS)))
 
 t_NMDMIDISystemProblem_OBJC_FILES = t_NMDMIDISystemProblem.m \
 	../../Sources/Ports/NMDMIDISystemProblem.m
 t_NMDPortLayerWatcher_OBJC_FILES = t_NMDPortLayerWatcher.m \
 	../../Sources/Daemon/NMDPortLayerWatcher.m
+t_NMDOSSMIDIPorts_OBJC_FILES = t_NMDOSSMIDIPorts.m \
+	../../Sources/Ports/NMDOSSMIDIPorts.m \
+	../../Sources/Ports/NMDMIDIPorts.m \
+	../../Sources/Transport/NMDDescriptorWatcher.m \
+	$(P)/NMDMIDIStreamParser.m
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

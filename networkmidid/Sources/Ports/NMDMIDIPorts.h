@@ -25,8 +25,8 @@ extern NSString * const NMDLocalPortCanSend;      /* it produces MIDI */
 extern NSString * const NMDLocalPortCanReceive;   /* it consumes MIDI */
 
 /* The local side: one MIDI port per session that applications connect to.
- * ALSA sequencer on Linux and on FreeBSD/NextBSD (through alsa-seq-server);
- * OpenBSD will get a sndio implementation of the same protocol. */
+ * ALSA sequencer on Linux and on FreeBSD (through alsa-seq-server), raw MIDI
+ * devices on NextBSD; OpenBSD will get a sndio implementation. */
 @protocol NMDMIDIPorts <NSObject>
 @property (nonatomic, weak) id<NMDMIDIPortsDelegate> delegate;
 /* Returns the port number, or -1 with an error. */

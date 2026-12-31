@@ -268,7 +268,9 @@ to the SYSTEM domain unless noted.
   `networkmidid/Tests/Unit` (`gmake -j1`, then `./obj/t_*`). It links
   `Libraries/MIDINetworkBackend` (models, `MIDINetworkState`, the control
   interface in `CONTROL-INTERFACE.md`), preferring the library built in
-  this tree. `Tests/Live/run-live-control.sh` runs the pane's client
+  this tree. The MIDI port layer (`Sources/Ports`) is the ALSA sequencer;
+  NextBSD uses its raw `/dev/umidi*` devices instead (`NMDOSSMIDIPorts`,
+  `t_NMDOSSMIDIPorts`), so other programs cannot connect to a session there. `Tests/Live/run-live-control.sh` runs the pane's client
   against a real networkmidid; `Tests/Interop/rtpmidid-interop.sh` (needs an
   rtpmidid binary in `RTPMIDID`) tests against rtpmidid on loopback. Both
   use a private GNUstep defaults directory and the user's control name, so

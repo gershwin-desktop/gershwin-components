@@ -39,7 +39,9 @@ networkmidid_OBJC_FILES = \
 	$(PROTOCOL_FILES) \
 	Sources/Transport/NMDDescriptorWatcher.m \
 	Sources/Transport/NMDUDPEndpoint.m \
+	Sources/Ports/NMDMIDIPorts.m \
 	Sources/Ports/NMDALSASequencer.m \
+	Sources/Ports/NMDOSSMIDIPorts.m \
 	Sources/Ports/NMDMIDISystemProblem.m \
 	Sources/Discovery/NMDServiceDirectory.m \
 	Sources/Daemon/NMDPortLayerWatcher.m \
@@ -72,13 +74,15 @@ ADDITIONAL_INCLUDE_DIRS += -ISources/Protocol -ISources/Transport \
 ADDITIONAL_OBJCFLAGS += -fobjc-arc -Wall -Wextra -Wno-unused-parameter
 
 # The MIDI port layer is the ALSA sequencer, through alsa-seq-server on
-# FreeBSD.  OpenBSD, NetBSD and NextBSD have no ALSA; networkmidid builds
-# there but reports that it has no port layer until their own exists (sndio
-# on OpenBSD, OSS and audiod on NextBSD).
-ifneq ($(filter OpenBSD NetBSD NextBSD,$(UNAME_S)),)
-ADDITIONAL_OBJCFLAGS += -DNMD_HAVE_ALSA=0
+# FreeBSD.  NextBSD has no ALSA and uses its raw MIDI devices.  OpenBSD and
+# NetBSD have neither yet; networkmidid builds there but reports that it has
+# no port layer.
+ifneq ($(filter OpenBSD NetBSD,$(UNAME_S)),)
+ADDITIONAL_OBJCFLAGS += -DNMD_HAVE_ALSA=0 -DNMD_HAVE_OSS=0
+else ifeq ($(UNAME_S),NextBSD)
+ADDITIONAL_OBJCFLAGS += -DNMD_HAVE_ALSA=0 -DNMD_HAVE_OSS=1
 else
-ADDITIONAL_OBJCFLAGS += -DNMD_HAVE_ALSA=1
+ADDITIONAL_OBJCFLAGS += -DNMD_HAVE_ALSA=1 -DNMD_HAVE_OSS=0
 networkmidid_TOOL_LIBS += -lasound
 endif
 ifeq ($(UNAME_S),FreeBSD)
