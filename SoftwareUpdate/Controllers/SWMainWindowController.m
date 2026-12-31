@@ -660,7 +660,7 @@ static const float kBottomBarHeight =
   NSString *reason = [SWSelectionRules blockedReasonForRepository:repo];
   if (reason) {
     [_detailsWarningField setStringValue:[NSString stringWithFormat:@"%@: %@", [repo name], reason]];
-    [_detailsWarningField setTextColor:[NSColor redColor]];
+    [_detailsWarningField setTextColor:[NSColor controlTextColor]];
     [self setDetailsWarningVisible:YES];
   } else if ([repo dirty]) {
     [_detailsWarningField setStringValue:[NSString stringWithFormat:

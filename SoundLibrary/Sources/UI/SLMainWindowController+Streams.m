@@ -1057,10 +1057,7 @@ static const NSInteger kShowUpNext = 3;
     NSColor *color = [NSColor blackColor];
     if (table == self.showTable && [[column identifier] isEqual:@"state"] && (NSUInteger)row < [self.podcastShows count]) {
         Podcast *p = self.podcastShows[row];
-        if (![self.podcastCenter isRefreshingShow:p] && [self.podcastCenter errorOfShow:p]
-            && [[PodcastManager sharedManager] isSubscribed:p]) {
-            color = [NSColor colorWithCalibratedRed:0.7 green:0.1 blue:0.1 alpha:1];
-        } else if ([self.podcastCenter isRefreshingShow:p]) {
+        if ([self.podcastCenter isRefreshingShow:p]) {
             color = [NSColor grayColor];
         }
     }
