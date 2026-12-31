@@ -9,7 +9,8 @@
  * module is loaded into a process that already runs GTK, so every function it
  * needs is resolved with dlsym() from the global scope.  The same binary
  * therefore serves GTK 2 and GTK 3.  Windows without a menu bar but with menu
- * buttons in a header bar hand over those (popover.c). */
+ * buttons in a header bar hand over those (popover.c), and programs that keep
+ * their menus in a libdbusmenu tree hand over that (dbusmenu.c). */
 
 #define _GNU_SOURCE
 #include <dlfcn.h>
@@ -19,6 +20,7 @@
 #include <string.h>
 #include <time.h>
 #include "chooser.h"
+#include "dbusmenu.h"
 #include "header.h"
 
 typedef unsigned long GType;
@@ -69,6 +71,8 @@ static unsigned long (*p_gdk_x11_window_get_xid)(void *);
 static unsigned long (*p_gdk_x11_drawable_get_xid)(void *);
 
 static GList *(*p_gtk_window_list_toplevels)(void);
+static GType (*p_gtk_window_get_type)(void);
+static int (*p_gtk_window_get_window_type)(void *);
 static gboolean (*p_gtk_widget_get_mapped)(void *);
 
 static gboolean (*p_g_type_check_instance_is_a)(void *, GType);
@@ -84,11 +88,13 @@ static unsigned (*p_g_timeout_add)(unsigned, GSourceFunc, void *);
 static void (*p_g_list_free)(GList *);
 
 static GType t_menu_bar, t_menu_item, t_separator, t_check, t_label, t_bin, t_container, t_tearoff;
+static GType t_window;
 
 typedef struct
 {
   void *menubar;              /* NULL for the menu buttons of a header bar */
   void *header_window;        /* the window with the header bar, else NULL */
+  void *tree;                 /* the root of a libdbusmenu tree, else NULL */
   unsigned long xid;
   int dirty;
   int dead;
@@ -109,6 +115,8 @@ static int load_symbols(void)
   if (p_##name == NULL) { fprintf(stderr, "gtk-appmenu-do: missing symbol %s\n", #name); missing = 1; } } while (0)
 #define LOAD_OPTIONAL(name) (*(void **)&p_##name = dlsym(RTLD_DEFAULT, #name))
   LOAD(gtk_widget_get_type);
+  LOAD(gtk_window_get_type);
+  LOAD(gtk_window_get_window_type);
   LOAD(gtk_menu_bar_get_type);
   LOAD(gtk_menu_item_get_type);
   LOAD(gtk_separator_menu_item_get_type);
@@ -455,6 +463,11 @@ static GadNode *build_header_tree(Entry *e, int mode, int *dynamic)
   return root ? root : gad_node_new();
 }
 
+static void tree_changed(void *data)
+{
+  mark_dirty(data);
+}
+
 static GadNode *build_tree(Entry *e, int mode)
 {
   int header_dynamic = 0;
@@ -466,6 +479,16 @@ static GadNode *build_tree(Entry *e, int mode)
     {
       root = build_header_tree(e, mode, &header_dynamic);
       gDynamic += header_dynamic;
+    }
+  else if (e->tree)
+    {
+      static const int modes[] = { [BUILD_PLAIN] = GAD_BUILD_PLAIN, [BUILD_TRACK] = GAD_BUILD_PROBE,
+                                   [BUILD_REFRESH] = GAD_BUILD_REFRESH };
+      root = gad_node_new();
+      if (root)
+        {
+          gad_dbusmenu_fill(root, e->tree, modes[mode], &gDynamic, tree_changed, e);
+        }
     }
   else
     {
@@ -506,7 +529,7 @@ static void apply_visibility(Entry *e)
 
 static void push_entry(Entry *e)
 {
-  if (e->dead || (e->menubar == NULL && e->header_window == NULL))
+  if (e->dead || (e->menubar == NULL && e->header_window == NULL && e->tree == NULL))
     return;
   GadNode *root = build_tree(e, BUILD_TRACK);
   if (root == NULL)
@@ -540,6 +563,7 @@ static void destroy_cb(void *widget, Entry *e)
   (void)widget;
   e->dead = 1;
   e->menubar = NULL;
+  e->tree = NULL;
   gad_bridge_unregister(e->xid);
 }
 
@@ -607,7 +631,8 @@ static int has_menu_bar(unsigned long xid)
 {
   for (int i = 0; i < gEntryCount; i++)
     {
-      if (!gEntries[i]->dead && gEntries[i]->menubar && gEntries[i]->xid == xid)
+      if (!gEntries[i]->dead && (gEntries[i]->menubar || gEntries[i]->tree)
+          && gEntries[i]->xid == xid)
         {
           return 1;
         }
@@ -715,12 +740,87 @@ static void register_menubar(void *menubar)
   push_entry(e);
 }
 
+/* ---- libdbusmenu trees ---- */
+
+/* A tree does not say which window it is for.  Firefox builds it right after
+   the window is shown, so it belongs to the last window shown that has none
+   yet, or else to the next one shown. */
+static void *gShownWindow;
+static void *gWaitingTree;
+
+static void shown_destroyed(void *window)
+{
+  if (gShownWindow == window)
+    {
+      gShownWindow = NULL;
+    }
+}
+
+static void give_tree(void *window, void *tree)
+{
+  unsigned long xid = window_xid(window);
+  if (xid == 0)
+    {
+      return;
+    }
+  Entry *e = new_entry(xid);
+  if (e == NULL)
+    {
+      return;
+    }
+  forget_header(xid);
+  e->tree = tree;
+  p_g_object_set_data(window, "gad-tree", e);
+  p_g_signal_connect_data(window, "destroy", (void (*)(void))destroy_cb, e, NULL, 0);
+  push_entry(e);
+}
+
+static void found_tree(void *tree)
+{
+  if (gShownWindow != NULL)
+    {
+      give_tree(gShownWindow, tree);
+      gShownWindow = NULL;
+    }
+  else
+    {
+      gWaitingTree = tree;
+    }
+}
+
+static void window_shown(void *window)
+{
+  if (p_gtk_window_get_window_type(window) != 0 /* GTK_WINDOW_TOPLEVEL */
+      || p_g_object_get_data(window, "gad-tree") != NULL)
+    {
+      return;
+    }
+  if (gWaitingTree != NULL)
+    {
+      give_tree(window, gWaitingTree);
+      gWaitingTree = NULL;
+    }
+  else
+    {
+      gShownWindow = window;
+      if (p_g_object_get_data(window, "gad-shown") == NULL)
+        {
+          p_g_object_set_data(window, "gad-shown", (void *)1);
+          p_g_signal_connect_data(window, "destroy", (void (*)(void))shown_destroyed, NULL, NULL, 0);
+        }
+    }
+}
+
 static gboolean map_hook(void *hint, unsigned n, const GValue *values, void *data)
 {
   (void)hint;
   (void)data;
   if (n > 0 && values[0].data[0].p && is_a(values[0].data[0].p, t_menu_bar))
     register_menubar(values[0].data[0].p);
+  else if (n > 0 && is_a(values[0].data[0].p, t_window))
+    {
+      window_shown(values[0].data[0].p);
+    }
   else if (n > 0 && gHeaders && (gad_is_a_name(values[0].data[0].p, "GtkHeaderBar")
                                  || gad_is_a_name(values[0].data[0].p, "HdyHeaderBar")))
     {
@@ -758,6 +858,13 @@ static gboolean activate_idle(void *data)
   GadNode *cur = node ? gad_node_at_path(node, a->path, a->len) : NULL;
   if (cur == NULL || cur == node)
     fprintf(stderr, "gtk-appmenu-do: no menu item at the requested path for window 0x%lx\n", a->xid);
+  else if (e->tree)
+    {
+      if (!cur->has_submenu && !cur->separator && cur->enabled)
+        {
+          gad_dbusmenu_activate(cur->widget);
+        }
+    }
   else if (!cur->has_submenu && !cur->separator && cur->widget
            && p_gtk_widget_get_sensitive(cur->widget))
     {
@@ -914,6 +1021,7 @@ void gtk_module_init(int *argc, char ***argv)
 
   t_menu_bar = p_gtk_menu_bar_get_type();
   t_menu_item = p_gtk_menu_item_get_type();
+  t_window = p_gtk_window_get_type();
   t_separator = p_gtk_separator_menu_item_get_type();
   t_check = p_gtk_check_menu_item_get_type();
   t_label = p_gtk_label_get_type();
@@ -934,6 +1042,7 @@ void gtk_module_init(int *argc, char ***argv)
   gad_bridge_start();
   p_g_signal_add_emission_hook(signal_id, 0, (void *)map_hook, NULL, NULL);
   p_g_timeout_add(2000, tick_cb, NULL);
+  gad_dbusmenu_init(found_tree);
   gHeaders = gad_popover_init();
   if (gHeaders)
     {

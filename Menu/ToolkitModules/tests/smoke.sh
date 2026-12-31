@@ -70,6 +70,19 @@ run gmenu gtk3-gmenu-app 0,0
 check gmenu $OUT/gtk3-gmenu-app.server "keyEquivalent = e; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = Export"
 check gmenu $OUT/gtk3-gmenu-app.app "ACTIVATED Export"
 
+# menus kept as a libdbusmenu tree (Firefox), with no session bus to export it on
+DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent run dbusmenu dbusmenu-app 0,0
+S=$OUT/dbusmenu-app.server
+check dbusmenu $S "keyEquivalent = t; keyEquivalentModifierMask = 1048576; shortcutViaMenu = 1; state = 0; title = \"New Tab 0\""
+check dbusmenu $S "title = \"New Tab 1\""
+check dbusmenu $S "state = 1; title = \"Full Screen\""
+check dbusmenu $S "enabled = 0;[^{]*title = Nothing"
+check dbusmenu $S "title = \"Page 1\""
+check dbusmenu $S "^REFRESH.*title = \"Replaced "
+absent dbusmenu $OUT/dbusmenu-app.app "CRITICAL"
+check dbusmenu $S "UNREGISTER window="
+check dbusmenu $OUT/dbusmenu-app.app "ACTIVATED New Tab"
+
 # programs without a menu bar: menu buttons in a header bar
 run gtk3header gtk3-header-app 0,0
 S=$OUT/gtk3-header-app.server

@@ -261,11 +261,16 @@ needs a decision first. These stay out:
 
 ## Firefox and Thunderbird
 
-They need no module: they export their menus over D-Bus (`com.canonical.dbusmenu`), which
-Menu reads by itself, once the preference `widget.gtk.global-menu.enabled` is on. Filer
-sets it as a default through `MOZ_DEFAULT_PREFS` when it starts a program
-(gershwin-filer, `Filer/Resources/ToolkitEnvironment.plist`); no profile and no
-system-wide configuration is touched, and a choice in the user's profile wins.
+The GTK module serves them (`gtk/dbusmenu.c`); no session bus is needed. They build their
+menus as a libdbusmenu tree before they look for a bus, once the preference
+`widget.gtk.global-menu.enabled` is on. Filer sets it as a default through
+`MOZ_DEFAULT_PREFS` when it starts a program (gershwin-filer,
+`Filer/Resources/ToolkitEnvironment.plist`); no profile and no system-wide configuration is
+touched, and a choice in the user's profile wins. Where a bus is there they also export the
+menus over D-Bus (`com.canonical.dbusmenu`); Menu then shows what the module sends.
+
+A tree does not say which window it is for: it is taken to belong to the last window shown,
+which is when the program builds it.
 
 They load `libdbusmenu-gtk3.so.4` and `libdbusmenu-glib.so.4` themselves. Without them the
 windows stay as they are. The packages are `libdbusmenu-gtk3-4` (Debian), `libdbusmenu-gtk3`

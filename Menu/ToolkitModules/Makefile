@@ -44,6 +44,8 @@ all: $(GTK_MODULE) $(GTK4_CORE) $(GTK4_STUB) $(QT_CORE) $(QT_STUBS) $(EGUI_CORE)
 
 $(HEADER_OBJS) $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk4/gtk4.o: gtk/header.h
 
+$(OBJDIR)/gtk/module.o $(OBJDIR)/gtk/dbusmenu.o: gtk/dbusmenu.h
+
 $(OBJDIR)/%.o: %.c core/gad.h
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC -Icore -Igtk -c $< -o $@
@@ -60,7 +62,7 @@ CHOOSER_OBJS := $(OBJDIR)/gtk/chooser.o $(OBJDIR)/gtk/chooserrules.o $(OBJDIR)/c
 
 $(CHOOSER_OBJS) $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk4/gtk4.o: gtk/chooser.h core/panelclient.h
 
-$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(HEADER_OBJS) $(CHOOSER_OBJS) $(CORE_OBJS)
+$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk/dbusmenu.o $(HEADER_OBJS) $(CHOOSER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
