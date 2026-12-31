@@ -8,6 +8,7 @@
 #import "GSMediaPlayer2.h"
 #import "WApplication.h"
 #import "WAppearance.h"
+#import "BWProgressPanel.h"
 #import "WAudioLoader.h"
 #import "WCapture.h"
 #import "WAudioSystem.h"
@@ -32,7 +33,6 @@
 #import <Foundation/NSArray.h>
 #import <Foundation/NSDictionary.h>
 #import <Foundation/NSThread.h>
-#import <objc/runtime.h>
 #import <Foundation/NSTimer.h>
 #import <Foundation/NSTask.h>
 #import <Foundation/NSUserDefaults.h>
@@ -50,6 +50,7 @@ static NSString *xdoPath = nil;
 // ── Build progress (shared between build thread and main-thread timer) ─
 static volatile int buildProgressPct = 0;
 static volatile BOOL buildThreadRunning = NO;
+static BWProgressPanel *buildPanel = nil;
 
 // ── DockService protocol (forward decl - no link dependency) ────────
 @protocol DockService <NSObject>
@@ -2254,30 +2255,13 @@ static const unsigned long long modelMinSizes[] = {
     buildProgressPct = 0;
     buildThreadRunning = YES;
 
-    CGFloat ww = 380, lx = 20, lw = ww - 2*lx;
-    NSWindow *win = [[NSWindow alloc] initWithContentRect:NSMakeRect(0, 0, ww, 48)
-                                                 styleMask:NSTitledWindowMask
-                                                   backing:NSBackingStoreBuffered
-                                                     defer:NO];
-    [win setTitle:@"Whisper"];
-    [win center];
-
-    NSProgressIndicator *prog = [[NSProgressIndicator alloc]
-      initWithFrame:NSMakeRect(lx, 12, lw, 20)];
-    [prog setStyle:NSProgressIndicatorBarStyle];
-    [prog setIndeterminate:NO];
-    [prog setMinValue:0]; [prog setMaxValue:100]; [prog setDoubleValue:0];
-    [[win contentView] addSubview:prog];
-
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(lx, 44, lw, 18)];
-    [label setStringValue:@"Preparing for first run..."];
-    [label setEditable:NO]; [label setSelectable:NO];
-    [label setBordered:NO]; [label setBezeled:NO]; [label setDrawsBackground:NO];
-    [[win contentView] addSubview:label];
-
-    [win makeKeyAndOrderFront:self];
-    objc_setAssociatedObject(self, "_buildWin", win, OBJC_ASSOCIATION_RETAIN);
-    objc_setAssociatedObject(self, "_buildProg", prog, OBJC_ASSOCIATION_RETAIN);
+    buildPanel = [[BWProgressPanel alloc] initWithRowDelegate:nil autosaveName:@"BuildProgress"];
+    BWProgressRow *row = [buildPanel row];
+    [row setIcon:[NSApp applicationIconImage]];
+    [row setTitle:@"Preparing for the first run"];
+    [row setMaxValue:100];
+    [row setStopHidden:YES];
+    [buildPanel makeKeyAndOrderFront:self];
 
     // Polling timer 2x/sec updates the progress bar from the shared ivar
     [NSTimer scheduledTimerWithTimeInterval:0.5 target:self
@@ -2291,11 +2275,9 @@ static const unsigned long long modelMinSizes[] = {
 - (void)buildPollProgress:(NSTimer *)t
 {
     if (!buildThreadRunning) { [t invalidate]; return; }
-    NSProgressIndicator *p = objc_getAssociatedObject(self, "_buildProg");
-    if (p) {
-        [p setDoubleValue:(double)buildProgressPct];
-        [p setNeedsDisplay:YES];
-    }
+    BWProgressRow *row = [buildPanel row];
+    [row setDoubleValue:(double)buildProgressPct];
+    [row setStatus:[NSString stringWithFormat:@"%d %%", buildProgressPct]];
 }
 
 - (void)buildThread:(NSString *)scriptPath
@@ -2358,11 +2340,9 @@ static const unsigned long long modelMinSizes[] = {
 {
     int status = [statusObj intValue];
 
-    NSWindow *w = objc_getAssociatedObject(self, "_buildWin");
-    [w close];
-    [w release];
-    objc_setAssociatedObject(self, "_buildWin", nil, OBJC_ASSOCIATION_RETAIN);
-    objc_setAssociatedObject(self, "_buildProg", nil, OBJC_ASSOCIATION_RETAIN);
+    [buildPanel close];
+    [buildPanel release];
+    buildPanel = nil;
 
     // Re-dlopen libwhisper since it was just installed
     wdlopen_close();
