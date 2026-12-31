@@ -16,13 +16,18 @@
 		<key>Name</key>
 		<string>Browser</string>
 		<key>GitURL</key>
-		<string>https://github.com/probonopd/apps-browser</string>
+		<string>https://github.com/webkit-on-gnustep/apps-browser</string>
 		<key>Description</key>
 		<string>Browse the web in tabs, with bookmarks, history and downloads</string>
 		<key>Category</key>
 		<string>Network</string>
 		<key>IconURL</key>
-		<string>https://raw.githubusercontent.com/probonopd/apps-browser/dev/Resources/Browser.tiff</string>
+		<string>https://raw.githubusercontent.com/webkit-on-gnustep/apps-browser/main/Resources/Browser.tiff</string>
+		<key>Libraries</key>
+		<array>
+			<string>https://github.com/webkit-on-gnustep/webkit-engine</string>
+			<string>https://github.com/webkit-on-gnustep/webkit-framework</string>
+		</array>
 	</dict>
 	<dict>
 		<key>Name</key>
