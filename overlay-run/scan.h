@@ -26,7 +26,7 @@
  *    trampoline. Patchable in place.
  *
  *  - MOVQ_RAX: "mov $N,%rax" (48 C7 C0 imm32) followed by that move and the
- *    syscall. One FreeBSD loader does this. Also patchable in place.
+ *    syscall. One FreeBSD stub does this. Also patchable in place.
  *
  *  - MOV_ALT: "mov $N,%eax" (B8 imm32), a few pure register operations
  *    (mov/xor/immediate loads reg,reg, no memory, never writing %rsp), then
@@ -59,8 +59,8 @@
  *
  *  - BARE:   a "syscall" (0F 05) whose tail cannot be followed: data, a
  *    branch right behind it, or anything the stolen instructions cannot be
- *    decoded from. Only two bytes, too small for a redirect, so a range that
- *    contains one keeps issuing the real syscall there.
+ *    decoded from. Only two bytes, too small for a redirect, so it is left as
+ *    it is.
  */
 #define SCAN_SITE_STATIC 1
 #define SCAN_SITE_BARE 2
@@ -77,15 +77,35 @@
  * patcher, which fills that padding with one-byte nops. */
 size_t ov_x86_pad_nop_len(const unsigned char *p, size_t room);
 
+/* length of one register operation the patcher may copy from between a
+ * number load and its syscall into a trampoline, 0 to refuse; *rip gets the
+ * offset of a rip-relative displacement in it, 0 when it has none */
+/* in *rip: an rsp-based lea, the displacement at the low bits' offset, to be
+ * raised by 8 in the copy (the call to the trampoline pushed a return address) */
+#define OV_MID_RSP8 0x1000
+#define OV_MID_RSP32 0x2000
+size_t ov_x86_mid_op_len(const unsigned char *p, size_t room, size_t *rip);
+
+/* one operation a trampoline may run in place of the setup of a dynamic site
+ * (see scan.c); *fix is the offset of an %rsp displacement to raise by 8 */
+size_t ov_x86_pre_op_len(const unsigned char *p, size_t room, size_t *fix);
+
 typedef struct {
 	uint64_t offset;   /* byte offset of the site within the scanned region */
 	uint32_t nr;       /* syscall number for a numbered site; 0 for BARE/DYN */
 	uint8_t kind;
-	uint8_t len;       /* 7 STATIC, 10 MOV_R10, 11 MOVQ_RAX, 2+stolen DYN, 2 BARE */
+	uint8_t len;       /* 7 STATIC, 10 MOV_R10, 11 MOVQ_RAX, pre+2+stolen DYN, 2 BARE */
+	uint8_t pre;       /* DYN: bytes of "mov %reg,%rax" in front of the syscall that
+	                    * are part of the site (offset points at them), else 0 */
 } scan_site_t;
 
 /* Fill sites[0..max) with syscall sites found in code[0..len). Returns the
  * number found (which may exceed max; only max are stored). */
-int scan_x86_64(const unsigned char *code, size_t len, scan_site_t *sites, int max);
+
+/* the same with the function ranges of the object (ehranges.h),
+ * which say what is code and what is a table kept in it; hint may be 0 */
+struct scan_hint;
+int scan_x86_64_h(const unsigned char *code, size_t len, scan_site_t *sites, int max,
+	const struct scan_hint *hint);
 
 #endif

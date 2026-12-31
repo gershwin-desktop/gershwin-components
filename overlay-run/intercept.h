@@ -27,7 +27,10 @@ int handlers_have(long nr);
  * be read or because their syscall is not answered. Trampolines are drawn
  * from a pool mapped within reach of the range.
  */
-int intercept_patch_range2(unsigned char *code, size_t len, int *bare);
+struct scan_hint;
+/* hint says where the functions are (ehranges.h), or is 0 */
+int intercept_patch_range_h(unsigned char *code, size_t len, int *bare,
+	const struct scan_hint *hint);
 
 /*
  * A pool of trampolines must be within reach of the patched code, which on a

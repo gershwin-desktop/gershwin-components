@@ -5,64 +5,113 @@
  */
 
 /*
- * The calls that are answered differently: every name below FROM is taken
- * below TO, libraries are patched as they are mapped, programs run from TO
- * stay in the overlay, and a program asking where it is hears its own path.
+ * The calls that are answered differently on every system: each name below a
+ * FROM folder is taken below its TO folder, and programs started from there
+ * stay in the overlay.
  */
 
 #include "system.h"
 #include "redirect.h"
+#include "os.h"
 #include "scan.h"
+#include "ehranges.h"
 
-#define MAP_GUARD_FLAGS (MAP_ANONYMOUS | MAP_FIXED)
-#define PROT_WRITE_READ 0x3
-#define PROT_EXEC_BIT 0x4
 #define O_RDONLY 0
-#define CTL_KERN 1
-#define KERN_PROC 14
-#define KERN_PROC_PATHNAME 12
-#define ERR_NAMETOOLONG 63
+#define PROT_WRITE_READ 0x3
+#define AT_FDCWD (-100)
+#define X_OK 1
+#define ERR_NOEXEC 8
+#define ERR_ACCES 13
 #define ERR_NOMEM 12
+#define ERR_FAULT 14
+#ifdef __linux__
+#define ERR_NAMETOOLONG 36
+#else
+#define ERR_NAMETOOLONG 63
+#endif
 #define SCRATCH (64 * 1024)
 
-static const char *g_self, *g_from, *g_to, *g_program;
+static const char *g_self, *g_setting, *g_program;
+static const struct ov_map *g_map;
 
-/* which arguments of which calls name a file */
-static const struct {
-	short nr;
-	unsigned char first, second; /* argument number + 1, 0 for none */
-} g_paths[] = {
-	{ SYS_open, 1, 0 }, { SYS_link, 1, 2 }, { SYS_unlink, 1, 0 },
-	{ SYS_chdir, 1, 0 }, { SYS_chmod, 1, 0 }, { SYS_chown, 1, 0 },
-	{ SYS_access, 1, 0 }, { SYS_chflags, 1, 0 }, { SYS_symlink, 2, 0 },
-	{ SYS_readlink, 1, 0 }, { SYS_rename, 1, 2 }, { SYS_mkfifo, 1, 0 },
-	{ SYS_mkdir, 1, 0 }, { SYS_rmdir, 1, 0 }, { SYS_utimes, 1, 0 },
-	{ SYS_pathconf, 1, 0 }, { SYS_lchown, 1, 0 }, { SYS_lchmod, 1, 0 },
-	{ SYS_lutimes, 1, 0 }, { SYS_eaccess, 1, 0 }, { SYS_lchflags, 1, 0 },
-	{ SYS_truncate, 1, 0 }, { SYS_faccessat, 2, 0 },
-	{ SYS_fchmodat, 2, 0 }, { SYS_fchownat, 2, 0 },
-	{ SYS_futimesat, 2, 0 }, { SYS_linkat, 2, 4 }, { SYS_mkdirat, 2, 0 },
-	{ SYS_mkfifoat, 2, 0 }, { SYS_openat, 2, 0 },
-	{ SYS_readlinkat, 2, 0 }, { SYS_renameat, 2, 4 },
-	{ SYS_symlinkat, 3, 0 }, { SYS_unlinkat, 2, 0 },
-	{ SYS_lpathconf, 1, 0 }, { SYS_utimensat, 2, 0 },
-	{ SYS_fstatat, 2, 0 }, { SYS_statfs, 1, 0 }, { SYS_mknodat, 2, 0 },
-	{ SYS___realpathat, 2, 0 },
-};
-
-#define COUNT(a) (sizeof(a) / sizeof((a)[0]))
-
-int handlers_have(long nr)
+static long read_at(void *fd, void *buf, size_t len, uint64_t off)
 {
-	size_t i;
+	return sys4(SYS_pread, *(int *)fd, (long)buf, (long)len, (long)off);
+}
 
-	if (nr == SYS_mmap || nr == SYS_execve || nr == SYS___sysctl)
-		return 1;
-	for (i = 0; i < COUNT(g_paths); i++) {
-		if (g_paths[i].nr == nr)
-			return 1;
+static void *table_memory(size_t len)
+{
+	long m = ov_os_mmap(0, len, PROT_WRITE_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+
+	return ov_mmap_failed((unsigned long)m) ? 0 : (void *)m;
+}
+
+static void table_free(void *p, size_t len)
+{
+	ov_os_munmap(p, len);
+}
+
+void ov_patch_code(unsigned char *text, size_t len, int fd, uint64_t off)
+{
+	eh_hint_t eh;
+	scan_hint_t hint;
+	size_t cap = 0;
+	uint64_t at = ~(uint64_t)0;
+	int bare = 0, have;
+
+	/*
+	 * The unwind tables say where functions are, which keeps data in the
+	 * text from being taken for a call. Objects without them are scanned
+	 * by instruction patterns alone.
+	 */
+	have = eh_hint_load(read_at, &fd, table_memory, table_free, &eh, &cap) == 0;
+	if (have)
+		at = eh_vaddr_of(&eh, off);
+	if (at != ~(uint64_t)0 && !eh_hint_describes(&eh, at, len))
+		at = ~(uint64_t)0;
+	if (at != ~(uint64_t)0) {
+		hint.rng = eh.rng;
+		hint.n = eh.n;
+		hint.vbase = at;
 	}
-	return 0;
+	/* code left unpatched would read the wrong files without a word */
+	if (intercept_patch_range_h(text, len, &bare, at != ~(uint64_t)0 ? &hint : 0) < 0)
+		ov_die("cannot patch the code of the program", 0);
+	if (have)
+		eh_hint_free(&eh, cap, table_free);
+}
+
+long ov_map_code(const long *a)
+{
+	long addr, r;
+
+	addr = ov_os_mmap((const void *)a[0], (unsigned long)a[1], PROT_WRITE_READ,
+		(int)a[3], (int)a[4], (uint64_t)a[5]);
+	if (ov_mmap_failed((unsigned long)addr))
+		return addr;
+	ov_patch_code((unsigned char *)addr, (size_t)a[1], (int)a[4], (uint64_t)a[5]);
+	r = sys3(SYS_mprotect, addr, a[1], a[2]);
+	/*
+	 * SELinux refuses to run a file's pages once they were written. The
+	 * same bytes in anonymous memory only need the right to run code.
+	 */
+	if (r == -ERR_ACCES) {
+		long copy = ov_os_mmap(0, (unsigned long)a[1], PROT_WRITE_READ,
+			MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+
+		if (!ov_mmap_failed((unsigned long)copy)) {
+			memcpy((void *)copy, (void *)addr, (size_t)a[1]);
+			if (ov_os_mmap((const void *)addr, (unsigned long)a[1], PROT_WRITE_READ,
+					MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED, -1, 0) == addr) {
+				memcpy((void *)addr, (void *)copy, (size_t)a[1]);
+				r = sys3(SYS_mprotect, addr, a[1], a[2]);
+			}
+			ov_os_munmap((void *)copy, (unsigned long)a[1]);
+		}
+	}
+	if (r < 0)
+		ov_die("cannot protect patched code", 0);
+	return addr;
 }
 
 static long raw(long nr, const long *a)
@@ -78,14 +127,14 @@ static __attribute__((noinline)) long run_redirected(long nr, long *a,
 	int r;
 
 	if (first >= 0 && a[first]) {
-		r = ov_redirect((const char *)a[first], g_from, g_to, one, sizeof(one));
+		r = ov_redirect(g_map, (const char *)a[first], one, sizeof(one));
 		if (r < 0)
 			return -ERR_NAMETOOLONG;
 		if (r > 0)
 			a[first] = (long)one;
 	}
 	if (second >= 0 && a[second]) {
-		r = ov_redirect((const char *)a[second], g_from, g_to, two, sizeof(two));
+		r = ov_redirect(g_map, (const char *)a[second], two, sizeof(two));
 		if (r < 0)
 			return -ERR_NAMETOOLONG;
 		if (r > 0)
@@ -95,13 +144,17 @@ static __attribute__((noinline)) long run_redirected(long nr, long *a,
 }
 
 /* A name the kernel cannot read is left for the kernel to refuse. */
-static int under(const char *path, const char *dir)
+static int readable(const char *path)
 {
 	char probe;
+
+	return path && sys3(SYS_readlink, (long)path, (long)&probe, 1) != -ERR_FAULT;
+}
+
+static int under(const char *path, const char *dir)
+{
 	size_t i;
 
-	if (!path || sys3(SYS_readlink, (long)path, (long)&probe, 1) == -14)
-		return 0;
 	for (i = 0; dir[i]; i++) {
 		if (path[i] != dir[i])
 			return 0;
@@ -109,69 +162,17 @@ static int under(const char *path, const char *dir)
 	return !path[i] || path[i] == '/';
 }
 
-/*
- * A program's names reach the kernel through these. Other code is left as it
- * is: telling calls from data in it is guesswork, and a wrong guess in a large
- * library breaks the program in ways that show much later.
- */
-static int makes_the_calls(int fd)
+static int under_map(const char *path, const char *const *dirs)
 {
-	static const char *const names[] = {
-		"/lib/libc.so.7", "/lib/libsys.so.7", "/lib/libthr.so.3",
-	};
-	uint64_t mapped[32], known[32]; /* struct stat: device, then file number */
-	size_t i;
+	int i;
 
-	if (sys2(SYS_fstat, fd, (long)mapped) < 0)
+	if (!readable(path))
 		return 0;
-	for (i = 0; i < COUNT(names); i++) {
-		if (sys4(SYS_fstatat, -100, (long)names[i], (long)known, 0) == 0 &&
-		    known[0] == mapped[0] && known[1] == mapped[1])
+	for (i = 0; i < g_map->n; i++) {
+		if (under(path, dirs[i]))
 			return 1;
 	}
 	return 0;
-}
-
-/*
- * The dynamic loader reserves the address space of an object before it fills
- * it. The front of that reservation is the only memory certainly in reach of
- * the object and unused by the program, so the trampolines go there. Code is
- * patched in a private mapping of the file: only patched pages stop being
- * shared with other processes.
- */
-static long map_hook(long *a)
-{
-	long flags = a[3], addr;
-
-	if (a[4] == -1 && a[2] == OV_PROT_NONE && (flags & MAP_GUARD_FLAGS) == MAP_ANONYMOUS) {
-		uint64_t pool, user;
-
-		addr = ov_os_mmap((const void *)a[0], (unsigned long)a[1] + INTERCEPT_POOL_BYTES,
-			PROT_WRITE_READ, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-		if (ov_mmap_failed((unsigned long)addr))
-			return raw(SYS_mmap, a);
-		pool = (uint64_t)addr;
-		user = (pool + INTERCEPT_POOL_BYTES) & ~(uint64_t)(OV_PAGE - 1);
-		if (intercept_pool_claim(pool, user - pool) != 0) {
-			ov_os_munmap((void *)addr, (unsigned long)a[1] + INTERCEPT_POOL_BYTES);
-			return raw(SYS_mmap, a);
-		}
-		return (long)user;
-	}
-	if ((a[2] & PROT_EXEC_BIT) && (int)a[4] >= 0 && !(flags & MAP_ANONYMOUS) &&
-	    makes_the_calls((int)a[4])) {
-		int bare = 0;
-
-		addr = ov_os_mmap((const void *)a[0], (unsigned long)a[1], PROT_WRITE_READ,
-			(int)flags, (int)a[4], (uint64_t)a[5]);
-		if (ov_mmap_failed((unsigned long)addr))
-			return addr;
-		intercept_patch_range2((unsigned char *)addr, (size_t)a[1], &bare);
-		if (sys3(SYS_mprotect, addr, a[1], a[2]) < 0)
-			ov_die("cannot protect patched code", 0);
-		return addr;
-	}
-	return raw(SYS_mmap, a);
 }
 
 /* The argument and environment vectors of a program that stays overlaid. */
@@ -179,6 +180,7 @@ static long exec_self(char **head, int nhead, char **argv, char **envp,
 	const char *program)
 {
 	static const char key[] = "OVERLAY_PROGRAM=";
+	static const char map[] = "OVERLAY_MAP=";
 	char **args, **env, *var, *scratch;
 	long r, m;
 	size_t n, i, na = 0, ne = 0;
@@ -208,9 +210,12 @@ static long exec_self(char **head, int nhead, char **argv, char **envp,
 	     argv && argv[i] && na + 1 < SCRATCH / 4 / sizeof(char *); i++)
 		args[na++] = argv[i];
 	args[na] = 0;
+	/* also into the environment of a program that emptied its own */
 	env[ne++] = var;
+	env[ne++] = (char *)g_setting;
 	for (i = 0; envp && envp[i] && ne + 1 < SCRATCH / 4 / sizeof(char *); i++) {
-		if (memcmp(envp[i], key, sizeof(key) - 1) != 0)
+		if (memcmp(envp[i], key, sizeof(key) - 1) != 0 &&
+		    memcmp(envp[i], map, sizeof(map) - 1) != 0)
 			env[ne++] = envp[i];
 	}
 	env[ne] = 0;
@@ -229,16 +234,20 @@ static __attribute__((noinline)) long exec_hook(long *a)
 
 	if (!path)
 		return raw(SYS_execve, a);
-	r = ov_redirect(path, g_from, g_to, name, sizeof(name));
+	r = ov_redirect(g_map, path, name, sizeof(name));
 	if (r < 0)
 		return -ERR_NAMETOOLONG;
 	if (r == 0) {
-		if (!under(path, g_to))
+		if (!under_map(path, g_map->to))
 			return raw(SYS_execve, a);
 		for (i = 0; path[i] && i < OV_PATH - 1; i++)
 			name[i] = path[i];
 		name[i] = 0;
 	}
+	/* the kernel's own refusals, which the loader would not make */
+	got = sys4(SYS_faccessat, AT_FDCWD, (long)name, X_OK, 0);
+	if (got < 0)
+		return got;
 	fd = sys3(SYS_open, (long)name, O_RDONLY, 0);
 	if (fd < 0)
 		return fd;
@@ -247,8 +256,11 @@ static __attribute__((noinline)) long exec_hook(long *a)
 	if (got < 0)
 		return got;
 	head[got] = 0;
-	if (got < 2 || head[0] != '#' || head[1] != '!')
+	if (got >= 4 && memcmp(head, "\177ELF", 4) == 0)
 		return exec_self(0, 0, (char **)a[1], (char **)a[2], name);
+	/* a shell runs what is refused this way as its own script */
+	if (got < 2 || head[0] != '#' || head[1] != '!')
+		return -ERR_NOEXEC;
 
 	/* the kernel would start the interpreter outside the overlay */
 	for (i = 2; head[i] == ' ' || head[i] == '\t'; i++)
@@ -266,7 +278,7 @@ static __attribute__((noinline)) long exec_hook(long *a)
 			j++;
 	}
 	head[j] = 0;
-	r = ov_redirect(head + i, g_from, g_to, interp, sizeof(interp));
+	r = ov_redirect(g_map, head + i, interp, sizeof(interp));
 	if (r < 0)
 		return -ERR_NAMETOOLONG;
 	if (r == 0) {
@@ -283,63 +295,50 @@ static __attribute__((noinline)) long exec_hook(long *a)
 	return exec_self(lead, nlead, (char **)a[1], (char **)a[2], interp);
 }
 
-/* kern.proc.pathname of this process: the program, not the loader running it */
-static int sysctl_hook(long *a, long *result)
-{
-	const int *mib = (const int *)a[0];
-	char *out = (char *)a[2];
-	size_t *len = (size_t *)a[3];
-	size_t n;
-
-	if (!mib || a[1] != 4 || mib[0] != CTL_KERN || mib[1] != KERN_PROC ||
-	    mib[2] != KERN_PROC_PATHNAME ||
-	    (mib[3] != -1 && mib[3] != (int)sys0(SYS_getpid)) || !len)
-		return 0;
-	n = ov_length(g_program) + 1;
-	*result = 0;
-	if (out) {
-		if (*len < n)
-			*result = -ERR_NOMEM;
-		else
-			memcpy(out, g_program, n);
-	}
-	*len = n;
-	return 1;
-}
-
 long ov_dispatch(long nr, long *args)
 {
 	long a[6], result;
-	size_t i;
+	int i;
 
 	for (i = 0; i < 6; i++)
 		a[i] = args[i];
-	if (nr == SYS_mmap)
-		return map_hook(a);
+	if (ov_os_hook(nr, a, g_program, &result))
+		return result;
 	if (nr == SYS_execve)
 		return exec_hook(a);
-	if (nr == SYS___sysctl && sysctl_hook(a, &result))
-		return result;
-	for (i = 0; i < COUNT(g_paths); i++) {
+	for (i = 0; i < ov_os_npaths; i++) {
 		int first, second;
 
-		if (g_paths[i].nr != nr)
+		if (ov_os_paths[i].nr != nr)
 			continue;
-		first = g_paths[i].first - 1;
-		second = g_paths[i].second - 1;
-		if (under((const char *)a[first], g_from) ||
-		    (second >= 0 && under((const char *)a[second], g_from)))
+		first = ov_os_paths[i].first - 1;
+		second = ov_os_paths[i].second - 1;
+		if (under_map((const char *)a[first], g_map->from) ||
+		    (second >= 0 && under_map((const char *)a[second], g_map->from)))
 			return run_redirected(nr, a, first, second);
 		break;
 	}
 	return raw(nr, a);
 }
 
-void ov_hooks_install(const char *self, const char *from, const char *to,
-	const char *program)
+int handlers_have(long nr)
+{
+	int i;
+
+	if (nr == SYS_execve || ov_os_handles(nr))
+		return 1;
+	for (i = 0; i < ov_os_npaths; i++) {
+		if (ov_os_paths[i].nr == nr)
+			return 1;
+	}
+	return 0;
+}
+
+void ov_hooks_install(const char *self, const struct ov_map *map,
+	const char *setting, const char *program)
 {
 	g_self = self;
-	g_from = from;
-	g_to = to;
+	g_map = map;
+	g_setting = setting;
 	g_program = program;
 }

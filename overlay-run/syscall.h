@@ -16,6 +16,27 @@
  * this header.
  */
 
+#ifdef __linux__
+
+/* Linux preserves every register but these and returns errno negated. */
+static inline long sys6(long n, long a, long b, long c, long d, long e, long f)
+{
+	register long rax __asm__("rax") = n, rdi __asm__("rdi") = a,
+		rsi __asm__("rsi") = b, rdx __asm__("rdx") = c,
+		r10 __asm__("r10") = d, r8 __asm__("r8") = e, r9 __asm__("r9") = f;
+	__asm__ volatile ("syscall" : "+r"(rax)
+		: "r"(rdi), "r"(rsi), "r"(rdx), "r"(r10), "r"(r8), "r"(r9)
+		: "rcx", "r11", "memory", "cc");
+	return rax;
+}
+#define sys0(n) sys6((n), 0, 0, 0, 0, 0, 0)
+#define sys1(n, a) sys6((n), (a), 0, 0, 0, 0, 0)
+#define sys2(n, a, b) sys6((n), (a), (b), 0, 0, 0, 0)
+#define sys3(n, a, b, c) sys6((n), (a), (b), (c), 0, 0, 0)
+#define sys4(n, a, b, c, d) sys6((n), (a), (b), (c), (d), 0, 0)
+
+#else
+
 /*
  * FreeBSD and its derivatives do not preserve the argument registers across a
  * syscall the way Linux does: the kernel returns a second value in rdx and may
@@ -93,5 +114,6 @@ static inline long sys6(long n, long a, long b, long c, long d, long e, long f)
 	return OV_BSD_RET(cf, rax);
 }
 
+#endif
 
 #endif

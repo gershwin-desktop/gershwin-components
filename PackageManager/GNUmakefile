@@ -168,6 +168,16 @@ after-install:: ondemand placeholders
 	$(MAKE) -C $(ONDEMAND_DIR) system-install
 	$(MAKE) -C $(PLACEHOLDERS_DIR) system-install
 
+# Application bundles run through overlay-run, so it comes with the framework
+# on every system it can be built for.
+ifneq ($(filter Linux-x86_64 FreeBSD-amd64 NextBSD-amd64,$(shell uname -s)-$(shell uname -m)),)
+.PHONY: overlay-run
+overlay-run:
+	$(MAKE) -C ../overlay-run install
+system-install: overlay-run
+after-install:: overlay-run
+endif
+
 # Forward clean to subdirectories
 clean::
 	$(MAKE) -C $(ONDEMAND_DIR) clean 2>/dev/null || true

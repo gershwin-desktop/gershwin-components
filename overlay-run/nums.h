@@ -10,6 +10,9 @@
  * The numbers are the amd64 ones from FreeBSD's sys/syscall.h; NextBSD and
  * DragonFly share this ABI.
  */
+#ifdef __linux__
+#include "nums_linux.h"
+#else
 #ifndef OV_NUMS_BSD_H
 #define OV_NUMS_BSD_H
 
@@ -107,4 +110,5 @@
 /* FreeBSD has no memfd_create; compressed members are served from memory */
 #define OV_HAS_MEMFD 0
 
+#endif
 #endif

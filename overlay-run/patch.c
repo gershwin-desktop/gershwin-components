@@ -7,6 +7,7 @@
 #include "syscall.h"
 #include "intercept.h"
 #include "scan.h"
+#include "ehranges.h"
 #include "system.h"
 
 #define PROT_READ 0x1
@@ -16,6 +17,56 @@
 
 void *memcpy(void *, const void *, size_t);
 void *memset(void *, int, size_t);
+
+/*
+ * The handlers keep path buffers on the stack (an open that resolves links
+ * uses some 26 KB), and a site is patched in programs whose threads were
+ * given far less: Chromium's helper threads get 29 KB, so a readlinkat there
+ * ran off the end of the stack. The trampolines therefore call
+ * ov_dispatch_side, which runs the dispatcher on a 64 KB stack taken from
+ * a small pool (one bit per stack, taken and given back with lock bts/btr)
+ * and falls back to the caller's stack when all are in use. Calls that never
+ * return to this frame (exit, exit_group, the clone family, rt_sigreturn)
+ * are not switched, so no stack is lost to them.
+ */
+#define SIDE_STACKS 256
+#define SIDE_SIZE 65536
+unsigned long ov_side_busy[SIDE_STACKS / 64];
+char ov_side_stk[SIDE_STACKS][SIDE_SIZE] __attribute__((aligned(4096)));
+long ov_dispatch_side(long nr, void *args);
+__asm__(
+	".text\n"
+	".globl ov_dispatch_side\n"
+	".type ov_dispatch_side,@function\n"
+	"ov_dispatch_side:\n"
+#ifdef __linux__
+	"	cmpl $60,%edi\n	je ov_dispatch\n"
+	"	cmpl $231,%edi\n	je ov_dispatch\n"
+	"	cmpl $15,%edi\n	je ov_dispatch\n"
+	"	cmpl $56,%edi\n	je ov_dispatch\n"
+	"	cmpl $57,%edi\n	je ov_dispatch\n"
+	"	cmpl $58,%edi\n	je ov_dispatch\n"
+	"	cmpl $435,%edi\n	je ov_dispatch\n"
+#endif
+	"	push %rbp\n	mov %rsp,%rbp\n	push %rbx\n	push %r12\n"
+	"	lea ov_side_busy(%rip),%r12\n"
+	"	xor %r8d,%r8d\n"
+	"1:	mov (%r12,%r8,8),%rax\n	not %rax\n	bsf %rax,%rcx\n	jz 5f\n"
+	"	lea (%r12,%r8,8),%rdx\n"
+	"	lock btsq %rcx,(%rdx)\n	jc 1b\n"
+	"	mov %r8,%rbx\n	shl $6,%rbx\n	add %rcx,%rbx\n"
+	"	lea 1(%rbx),%rcx\n	shl $16,%rcx\n	lea ov_side_stk(%rip),%rax\n	add %rax,%rcx\n"
+	"	mov %rcx,%rsp\n"
+	"	call ov_dispatch\n"
+	"	mov %rbp,%rsp\n	sub $16,%rsp\n"
+	"	mov %rbx,%rcx\n	shr $6,%rcx\n	lea (%r12,%rcx,8),%rdx\n	and $63,%ebx\n"
+	"	lock btrq %rbx,(%rdx)\n"
+	"	jmp 4f\n"
+	"5:	inc %r8\n	cmp $4,%r8\n	jb 1b\n"
+	"	call ov_dispatch\n"
+	"4:	pop %r12\n	pop %rbx\n	pop %rbp\n	ret\n"
+	".size ov_dispatch_side,.-ov_dispatch_side\n"
+);
 
 /*
  * One trampoline per patched site. It saves the six syscall-argument registers,
@@ -43,11 +94,18 @@ static const unsigned char BODY[] = {
 	0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, /* movabs rax, DISPATCH (@27)   */
 	0xff, 0xd0,                         /* call rax                     */
 	0x48, 0x3d, 0x3d, 0xf0, 0xff, 0xff, /* cmp  $-4095, %rax   (@37)   */
+#ifndef __linux__
 	0x72, 0x0c,                         /* jb   clear                  */
 	0x48, 0x83, 0xf8, 0x00,             /* cmp  $0, %rax               */
 	0x79, 0x06,                         /* jns  clear                  */
 	0x48, 0xf7, 0xd8,                   /* neg  %rax  (errno positive) */
 	0xf9,                               /* stc                         */
+#else
+	0x72, 0x09,                         /* jb   clear                  */
+	0x48, 0x83, 0xf8, 0x00,             /* cmp  $0, %rax               */
+	0x79, 0x03,                         /* jns  clear                  */
+	0xf9,                               /* stc                         */
+#endif
 	0xeb, 0x01,                         /* jmp  done                   */
 	0xf8,                               /* clear: clc                  */
 	0x48, 0x89, 0xdc,                   /* mov rsp, rbx                */
@@ -82,11 +140,18 @@ static const unsigned char BODY_DYN[] = {
 	0x48, 0xb8, 0, 0, 0, 0, 0, 0, 0, 0, /* movabs rax, DISPATCH (@27)   */
 	0xff, 0xd0,                         /* call rax                     */
 	0x48, 0x3d, 0x3d, 0xf0, 0xff, 0xff, /* cmp  $-4095, %rax   (@37)    */
+#ifndef __linux__
 	0x72, 0x0c,                         /* jb   clear                   */
 	0x48, 0x83, 0xf8, 0x00,             /* cmp  $0, %rax               */
 	0x79, 0x06,                         /* jns  clear                   */
 	0x48, 0xf7, 0xd8,                   /* neg  %rax  (errno positive)  */
 	0xf9,                               /* stc                          */
+#else
+	0x72, 0x09,                         /* jb   clear                   */
+	0x48, 0x83, 0xf8, 0x00,             /* cmp  $0, %rax               */
+	0x79, 0x03,                         /* jns  clear                   */
+	0xf9,                               /* stc                          */
+#endif
 	0xeb, 0x01,                         /* jmp  done                    */
 	0xf8,                               /* clear: clc                   */
 	0x48, 0x89, 0xdc,                   /* mov rsp, rbx                 */
@@ -112,7 +177,7 @@ static const unsigned char PRE_R10[] = { 0x49, 0x89, 0xca };   /* mov %rcx,%r10 
  * mapping hint is not a promise, so a pool cannot be asked for at a chosen
  * address. Instead the pool is a corner of memory the loader already owns: the
  * tail of the span reserved for the program and the loader, and, for a library,
- * the first page-block of the reservation its loader made (see map_hook in
+ * the first page-block of the reservation its loader made (see
  * hooks.c). Nothing is mapped MAP_FIXED and nothing is guessed at.
  */
 #define POOL_MAX 32
@@ -214,11 +279,11 @@ static unsigned char *pool_take(int len, uint64_t code)
 }
 
 static unsigned char *make_tramp(uint32_t nr, int with_r10, uint64_t code,
-	const unsigned char *mid, int midlen)
+	const unsigned char *mid, int midlen, int *far)
 {
 	int skip;
 	int len;
-	uint64_t disp = (uint64_t)(void *)ov_dispatch;
+	uint64_t disp = (uint64_t)(void *)ov_dispatch_side;
 	unsigned char *t;
 
 	if (midlen < 0)
@@ -232,8 +297,41 @@ static unsigned char *make_tramp(uint32_t nr, int with_r10, uint64_t code,
 		return t;
 	/* the copied register operations run first, so the argument
 	 * frame is read with the state the original syscall saw */
-	if (midlen > 0)
+	if (midlen > 0) {
+		size_t at = 0, n, rip;
+
 		memcpy(t, mid, (size_t)midlen);
+		/* a rip-relative lea computes from where it runs: re-aim it from
+		 * the copy at the same target; a target the copy cannot reach
+		 * leaves the site as it was */
+		while (at < (size_t)midlen &&
+		       (n = ov_x86_mid_op_len(mid + at, (size_t)midlen - at, &rip)) > 0) {
+			if (rip & (OV_MID_RSP8 | OV_MID_RSP32)) {
+				if (rip & OV_MID_RSP8) {
+					t[at + (rip & 0xfff)] = (unsigned char)(mid[at + (rip & 0xfff)] + 8);
+				} else {
+					int32_t d;
+
+					memcpy(&d, mid + at + (rip & 0xfff), 4);
+					d += 8;
+					memcpy(t + at + (rip & 0xfff), &d, 4);
+				}
+			} else if (rip) {
+				int32_t d;
+				int64_t nd;
+
+				memcpy(&d, mid + at + rip, 4);
+				nd = (int64_t)d + (int64_t)((uint64_t)mid - (uint64_t)t);
+				if (nd != (int32_t)nd) {
+					*far = 1;
+					return 0;
+				}
+				d = (int32_t)nd;
+				memcpy(t + at + rip, &d, 4);
+			}
+			at += n;
+		}
+	}
 	if (with_r10)
 		memcpy(t + midlen, PRE_R10, PRE_R10_LEN);
 	memcpy(t + skip, BODY, BODY_LEN);
@@ -250,30 +348,45 @@ static unsigned char *make_tramp(uint32_t nr, int with_r10, uint64_t code,
  * site) makes its own return: the drop first discards the frame the
  * redirect's call pushed, so the ret and every pop in the tail see exactly
  * the stack the original syscall left behind. */
-static unsigned char *make_tramp_dyn(uint64_t code,
+static unsigned char *make_tramp_dyn(uint64_t code, const unsigned char *pre, int pre_len,
 	const unsigned char *stolen, int stolen_len, int ret_tail)
 {
 	int drop = ret_tail ? 4 : 0;
-	int len = BODY_DYN_LEN + drop +
+	int len = pre_len + BODY_DYN_LEN + drop +
 		(stolen_len > 0 ? stolen_len : 0) + (ret_tail ? 0 : 1);
-	uint64_t disp = (uint64_t)(void *)ov_dispatch;
+	uint64_t disp = (uint64_t)(void *)ov_dispatch_side;
 	unsigned char *t;
 
 	t = pool_take(len, code);
 	if (!t)
 		return t;
-	memcpy(t, BODY_DYN, BODY_DYN_LEN);
+	/* the register copy that gave %rax its number, run first (it is part of
+	 * the site, which the call replaces) */
+	if (pre_len > 0) {
+		size_t at = 0, n, fix;
+
+		memcpy(t, pre, (size_t)pre_len);
+		/* an %rsp displacement in a copy sees the return address the call
+		 * pushed */
+		while (at < (size_t)pre_len &&
+		       (n = ov_x86_pre_op_len(pre + at, (size_t)pre_len - at, &fix)) > 0) {
+			if (fix)
+				t[at + fix] = (unsigned char)(pre[at + fix] + 8);
+			at += n;
+		}
+	}
+	memcpy(t + pre_len, BODY_DYN, BODY_DYN_LEN);
 	if (drop) {
-		t[BODY_DYN_LEN + 0] = 0x48;
-		t[BODY_DYN_LEN + 1] = 0x83;
-		t[BODY_DYN_LEN + 2] = 0xc4;
-		t[BODY_DYN_LEN + 3] = 0x08;   /* add rsp, 8 */
+		t[pre_len + BODY_DYN_LEN + 0] = 0x48;
+		t[pre_len + BODY_DYN_LEN + 1] = 0x83;
+		t[pre_len + BODY_DYN_LEN + 2] = 0xc4;
+		t[pre_len + BODY_DYN_LEN + 3] = 0x08;   /* add rsp, 8 */
 	}
 	if (stolen_len > 0)
-		memcpy(t + BODY_DYN_LEN + drop, stolen, (size_t)stolen_len);
+		memcpy(t + pre_len + BODY_DYN_LEN + drop, stolen, (size_t)stolen_len);
 	if (!ret_tail)
-		t[BODY_DYN_LEN + drop + (stolen_len > 0 ? stolen_len : 0)] = 0xc3;
-	memcpy(t + DYNDISP_OFF, &disp, 8);
+		t[pre_len + BODY_DYN_LEN + drop + (stolen_len > 0 ? stolen_len : 0)] = 0xc3;
+	memcpy(t + pre_len + DYNDISP_OFF, &disp, 8);
 	return t;
 }
 
@@ -294,6 +407,7 @@ static unsigned char *make_tramp_dyn(uint64_t code,
  * begins at or after its end.
  */
 #define SCAN_BATCH 2048
+#define NR_TAB 1024
 
 /* a site is at most 7 + 20 = 27 bytes (b8 + imm32 + 20 ops + syscall); the
  * window resume goes back this far so a pattern that spans the boundary is
@@ -303,40 +417,51 @@ static unsigned char *make_tramp_dyn(uint64_t code,
 /* the alignment-padding decoder behind a ret-tailed site is the scanner's
  * shared one (see scan.h) */
 
-int intercept_patch_range2(unsigned char *code, size_t len, int *bare)
+int intercept_patch_range_h(unsigned char *code, size_t len, int *bare, const scan_hint_t *hint)
 {
 	scan_site_t sites[SCAN_BATCH];
-	int patched = 0, nbare = 0;
+	int patched = 0, nbare = 0, counted = 0, dync = 0;
+	int nr_patched[NR_TAB];
 	uint64_t pstart = (uint64_t)code & ~(uint64_t)(PAGE - 1);
 	uint64_t pend = ((uint64_t)code + len + PAGE - 1) & ~(uint64_t)(PAGE - 1);
 	size_t base = 0;     /* byte offset the next window starts at */
 	size_t seen_to = 0;  /* end of a site already handled */
+	int k;
 
 	if (!has_pool_for((uint64_t)code, len) &&
 	    intercept_pool_init((uint64_t)code) < 0)
 		return -1;
 
+	for (k = 0; k < NR_TAB; k++)
+		nr_patched[k] = 0;
 
 	if (sys3(SYS_mprotect, (long)pstart, pend - pstart,
 		 PROT_READ | PROT_WRITE | PROT_EXEC) < 0)
 		return -1;
 
 	do {
-		int found = scan_x86_64(code + base, len - base, sites, SCAN_BATCH);
-		int n = found < SCAN_BATCH ? found : SCAN_BATCH;
-		int i;
+		scan_hint_t win;
+		int found, n, i;
 
+		if (hint) {
+			win = *hint;
+			win.vbase += base;
+		}
+		found = scan_x86_64_h(code + base, len - base, sites, SCAN_BATCH, hint ? &win : 0);
+		n = found < SCAN_BATCH ? found : SCAN_BATCH;
+
+		counted += found;
 		for (i = 0; i < n; i++) {
 			unsigned char *site;
 			unsigned char *t;
 			const unsigned char *mid;
-			int with_r10, midlen;
+			int with_r10, midlen, far;
 			int32_t rel;
 			size_t q;
 			uint32_t nr = sites[i].nr;
 			uint8_t kind = sites[i].kind;
 			size_t at = base + (size_t)sites[i].offset;
-			size_t syss = at + sites[i].len - 2;   /* the syscall instruction */
+			size_t syss = at + sites[i].len - 2;   /* the syscall instruction */ /* (for a DYN site it ends the pre, the syscall and the stolen tail: syss is only used for overlap) */
 
 			if (syss < seen_to)
 				continue;   /* re-found in the overlap: handled */
@@ -359,23 +484,27 @@ int intercept_patch_range2(unsigned char *code, size_t len, int *bare)
 					 * one-byte nops */
 					pad = ov_x86_pad_nop_len(code + at + sites[i].len,
 						len - at - (size_t)sites[i].len);
-					if (pad == 0) {
+					/* the scanner hands out such a site
+					 * only with padding behind it */
+					if (pad < 5 - (size_t)sites[i].len) {
 						nbare++;
 						continue;
 					}
 				}
-				t = make_tramp_dyn((uint64_t)(code + at),
-					code + at + 2, (int)sites[i].len - 2,
-					ret_tail);
+				t = make_tramp_dyn((uint64_t)(code + at), code + at, sites[i].pre,
+					code + at + sites[i].pre + 2,
+					(int)sites[i].len - 2 - sites[i].pre, ret_tail);
 				if (!t && g_npool < POOL_MAX &&
 				    intercept_pool_init((uint64_t)(code + at)) == 0)
-					t = make_tramp_dyn((uint64_t)(code + at),
-						code + at + 2,
-						(int)sites[i].len - 2, ret_tail);
+					t = make_tramp_dyn((uint64_t)(code + at), code + at, sites[i].pre,
+						code + at + sites[i].pre + 2,
+						(int)sites[i].len - 2 - sites[i].pre, ret_tail);
 				if (!t) {
+
 					sys3(SYS_mprotect, (long)pstart, pend - pstart,
 						PROT_READ | PROT_EXEC);
 					return -1;
+
 				}
 				site = code + at;
 				rel = (int32_t)((long)t - ((long)site + 5));
@@ -387,9 +516,12 @@ int intercept_patch_range2(unsigned char *code, size_t len, int *bare)
 				for (q = 5; q < sites[i].len + pad; q++)
 					site[q] = 0x90;
 				patched++;
+				dync++;
 				continue;
 			}
 			if (kind == SCAN_SITE_BARE || !wanted((long)nr)) {
+				ov_dbgn("overlay-run: bare site at ", (long)(code + at));
+				ov_dbgn("overlay-run:   kind ", (long)kind);
 				nbare++;
 				continue;
 			}
@@ -406,14 +538,22 @@ int intercept_patch_range2(unsigned char *code, size_t len, int *bare)
 				mid = 0;
 				midlen = 0;
 			}
-			t = make_tramp(sites[i].nr, with_r10, (uint64_t)site, mid, midlen);
-			if (!t && g_npool < POOL_MAX &&
+			far = 0;
+			t = make_tramp(sites[i].nr, with_r10, (uint64_t)site, mid, midlen, &far);
+			if (!t && !far && g_npool < POOL_MAX &&
 			    intercept_pool_init((uint64_t)site) == 0)
-				t = make_tramp(sites[i].nr, with_r10, (uint64_t)site, mid, midlen);
+				t = make_tramp(sites[i].nr, with_r10, (uint64_t)site, mid, midlen, &far);
+			if (!t && far) {
+				ov_dbgn("overlay-run: site out of reach at ", (long)site);
+				nbare++;
+				continue;
+			}
 			if (!t) {
+
 				sys3(SYS_mprotect, (long)pstart, pend - pstart,
 					PROT_READ | PROT_EXEC);
 				return -1;
+
 			}
 			rel = (int32_t)((long)t - ((long)site + 5));
 			site[0] = 0xe8;
@@ -422,6 +562,8 @@ int intercept_patch_range2(unsigned char *code, size_t len, int *bare)
 			site[3] = (rel >> 16) & 0xff;
 			site[4] = (rel >> 24) & 0xff;
 			memset(site + 5, 0x90, sites[i].len - 5);
+			if (nr < NR_TAB)
+				nr_patched[nr]++;
 			patched++;
 		}
 		if (found <= SCAN_BATCH)
@@ -434,6 +576,18 @@ int intercept_patch_range2(unsigned char *code, size_t len, int *bare)
 	if (sys3(SYS_mprotect, (long)pstart, pend - pstart,
 		 PROT_READ | PROT_EXEC) < 0)
 		return -1;
+
+	if (ov_dbg_enabled()) {
+		ov_dbgn("overlay-run: sites found ", (long)counted);
+		ov_dbgn("overlay-run: sites patched ", (long)patched);
+		ov_dbgn("overlay-run: sites bare ", (long)nbare);
+		ov_dbgn("overlay-run: sites dyn ", (long)dync);
+		for (k = 0; k < NR_TAB; k++)
+			if (nr_patched[k]) {
+				ov_dbgn("overlay-run: patched nr ", (long)k);
+				ov_dbgn("overlay-run:   count ", (long)nr_patched[k]);
+			}
+	}
 
 	if (bare)
 		*bare = nbare;

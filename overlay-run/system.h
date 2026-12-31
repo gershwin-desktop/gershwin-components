@@ -45,7 +45,12 @@ void ov_dbgn(const char *s, long v);
 void ov_die(const char *message, const char *detail) __attribute__((noreturn));
 
 /* hooks.c */
-void ov_hooks_install(const char *self, const char *from, const char *to,
-	const char *program);
+/* Patches the code mapped at text from offset off of the file open as fd. */
+void ov_patch_code(unsigned char *text, size_t len, int fd, uint64_t off);
+/* The program's mmap of code, patched before any of it runs. */
+long ov_map_code(const long *a);
+struct ov_map;
+void ov_hooks_install(const char *self, const struct ov_map *map,
+	const char *setting, const char *program);
 
 #endif

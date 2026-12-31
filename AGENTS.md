@@ -175,10 +175,17 @@ to the SYSTEM domain unless noted.
 - `make_appimage/` is a GNUstep tool (`make_appimage`, `make_standalone`) that
   packs built `.app`/`.bundle` dirs into self-contained AppImages; uses
   `appimagetool` + `patchelf`.
-- `overlay-run/` (FreeBSD and NextBSD amd64 only, plain C without a C library)
-  runs a program with `/usr/local` taken from another folder by rewriting its
-  system calls, without root or mounts; `OVERLAY_MAP` and `OVERLAY_PROGRAM`
-  steer it. `gmake check` on such a system runs `Tests/`.
+- `overlay-run/` (Linux x86_64, FreeBSD and NextBSD amd64; plain C without a
+  C library) runs a program with folders taken from others
+  (`OVERLAY_MAP=FROM=TO[:FROM=TO]`, `OVERLAY_PROGRAM`) without root or mounts.
+  It rewrites the syscall instructions (no seccomp): `os_linux.c` those of
+  every object mapped, `os_bsd.c` those of libc only (patching big libraries
+  broke programs). `scan.c` finds them, told by `ehranges.c` where functions
+  are, only when the unwind tables cover most of the code (musl has next to
+  none). Programs from outside the mapped folders that a program starts run
+  without the overlay. FreeBSD and NextBSD also build `overlay-run-linux` for
+  their Linux layer. PackageManager's install installs it. `gmake check` runs
+  `Tests/`. OpenBSD cannot run it.
   `PackageManager/GWBundleBuilder` uses it for application bundles made of
   FreeBSD packages: where a placeholder's `Install.plist` has a `bundle` key
   (`program`, optional `libraries`), OnDemand builds `~/Applications/<name>.app`

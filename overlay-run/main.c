@@ -18,21 +18,22 @@
 
 #include "system.h"
 #include "redirect.h"
+#include "os.h"
 
 #define AT_PHDR 3
 #define AT_PHENT 4
 #define AT_PHNUM 5
 #define AT_BASE 7
 #define AT_ENTRY 9
-#define AT_EXECPATH 15
 #define O_RDONLY 0
 #define SEEK_END 2
-#define INTERPRETER "/libexec/ld-elf.so.1"
 
 extern void ov_enter(void *sp, void *entry);
 extern unsigned long ov_entry_sp;
 
-static char g_from[OV_PATH], g_to[OV_PATH], g_program[OV_PATH], g_self[OV_PATH];
+static char g_setting[OV_PATH], g_spec[OV_PATH], g_program[OV_PATH], g_self[OV_PATH];
+static char g_interpreter[OV_PATH];
+static struct ov_map g_map;
 
 static const char *variable(char **envp, const char *name)
 {
@@ -54,24 +55,35 @@ static void copy(char *to, const char *from, const char *what)
 	memcpy(to, from, n + 1);
 }
 
-static void absolute(char *to, const char *path)
+/* The mapped dynamic loader the program names, taken from the overlay. */
+static void interpreter(const char *path, char *out)
 {
-	size_t n;
+	static loader_plan_t pl;
+	char named[OV_PATH], head[OV_PAGE];
+	long fd, got, n;
 
-	if (path[0] == '/') {
-		copy(to, path, path);
+	fd = sys3(SYS_open, (long)path, O_RDONLY, 0);
+	if (fd < 0)
+		ov_die("cannot open", path);
+	got = sys3(SYS_read, fd, (long)head, sizeof(head));
+	sys1(SYS_close, fd);
+	if (got <= 0 || loader_plan((const unsigned char *)head, (size_t)got, OV_PAGE, &pl) < 0)
+		ov_die("not a program", path);
+	out[0] = 0;
+	if (!pl.interp_off)
 		return;
-	}
-	if (sys2(SYS___getcwd, (long)to, OV_PATH) < 0)
-		ov_die("cannot tell the working folder", 0);
-	n = ov_length(to);
-	if (n + ov_length(path) + 2 > OV_PATH)
-		ov_die("name too long", path);
-	to[n] = '/';
-	memcpy(to + n + 1, path, ov_length(path) + 1);
+	if (pl.interp_len >= OV_PATH || pl.interp_off + pl.interp_len > (uint64_t)got)
+		ov_die("cannot tell the dynamic loader of", path);
+	memcpy(named, head + pl.interp_off, pl.interp_len);
+	named[pl.interp_len] = 0;
+	n = ov_redirect(&g_map, named, out, OV_PATH);
+	if (n < 0)
+		ov_die("name too long", named);
+	if (n == 0)
+		copy(out, named, named);
 }
 
-/* Maps a program or the dynamic loader and patches its system calls. */
+/* Maps a program or the dynamic loader, patching its system calls if needed. */
 static void load(const char *path, loader_plan_t *pl, uint64_t *bias)
 {
 	long fd, size, m, base;
@@ -121,12 +133,10 @@ static void load(const char *path, loader_plan_t *pl, uint64_t *bias)
 	for (i = 0; i < pl->nseg; i++) {
 		loader_seg_t *s = &pl->seg[i];
 		uint64_t addr = s->map_addr + *bias;
-		int bare = 0;
-
 		if (sys3(SYS_mprotect, (long)addr, s->mem_len, s->prot) < 0)
 			ov_die("cannot protect", path);
 		if (s->prot & OV_PROT_EXEC)
-			intercept_patch_range2((unsigned char *)addr, s->file_len, &bare);
+			ov_patch_code((unsigned char *)addr, s->file_len, (int)fd, s->map_off);
 	}
 	ov_os_munmap((void *)m, (unsigned long)size);
 	sys1(SYS_close, fd);
@@ -137,8 +147,8 @@ long loader_main(unsigned long *ksp)
 	static loader_plan_t ppl, ipl;
 	uint64_t pbias, ibias = 0;
 	unsigned long *aux;
-	char **argv, **envp, *eq;
-	const char *map, *program, *execpath = 0;
+	char **argv, **envp;
+	const char *map, *program;
 	char real[OV_PATH];
 	long argc, n;
 	int i;
@@ -151,38 +161,31 @@ long loader_main(unsigned long *ksp)
 	for (i = 0; envp[i]; i++)
 		;
 	aux = (unsigned long *)(envp + i + 1);
-	for (i = 0; aux[i]; i += 2) {
-		if (aux[i] == AT_EXECPATH)
-			execpath = (const char *)aux[i + 1];
-	}
-	if (!execpath)
-		ov_die("the kernel does not say where this program is", 0);
-	absolute(g_self, execpath);
+	ov_os_self(g_self, aux, envp);
 
 	map = variable(envp, "OVERLAY_MAP");
 	program = variable(envp, "OVERLAY_PROGRAM");
 	if (!map || !program)
-		ov_die("OVERLAY_MAP=FROM=TO and OVERLAY_PROGRAM=PATH are needed", 0);
-	copy(g_from, map, "OVERLAY_MAP");
-	for (eq = g_from; *eq && *eq != '='; eq++)
-		;
-	if (!*eq || g_from[0] != '/' || eq[1] != '/')
-		ov_die("OVERLAY_MAP is not two absolute folders", map);
-	*eq = 0;
-	copy(g_to, eq + 1, "OVERLAY_MAP");
-	n = ov_redirect(program, g_from, g_to, real, sizeof(real));
+		ov_die("OVERLAY_MAP=FROM=TO[:FROM=TO] and OVERLAY_PROGRAM=PATH are needed", 0);
+	/* the program may overwrite its environment, so both are copies */
+	copy(g_setting, map - 12, "OVERLAY_MAP");
+	copy(g_spec, map, "OVERLAY_MAP");
+	if (ov_map_parse(&g_map, g_spec) < 0)
+		ov_die("OVERLAY_MAP is not FROM=TO of absolute folders", map);
+	n = ov_redirect(&g_map, program, real, sizeof(real));
 	if (n < 0)
 		ov_die("name too long", program);
 	if (n == 0)
-		absolute(real, program);
+		copy(real, program, program);
 	/* a program finds its own files from its real path, links followed */
-	if (sys6(SYS___realpathat, -100, (long)real, (long)g_program, OV_PATH, 0, 0) < 0)
+	if (ov_os_realpath(real, g_program) < 0)
 		ov_die("cannot find", real);
 
-	ov_hooks_install(g_self, g_from, g_to, g_program);
+	interpreter(g_program, g_interpreter);
+	ov_hooks_install(g_self, &g_map, g_setting, g_program);
 	load(g_program, &ppl, &pbias);
-	if (ppl.interp_off) {
-		load(INTERPRETER, &ipl, &ibias);
+	if (g_interpreter[0]) {
+		load(g_interpreter, &ipl, &ibias);
 		n = (long)(ipl.entry + ibias);
 	} else {
 		n = (long)(ppl.entry + pbias);
@@ -206,9 +209,11 @@ long loader_main(unsigned long *ksp)
 		case AT_PHNUM:    aux[i + 1] = ppl.phnum; break;
 		case AT_ENTRY:    aux[i + 1] = ppl.entry + pbias; break;
 		case AT_BASE:     aux[i + 1] = ibias; break;
-		case AT_EXECPATH: aux[i + 1] = (unsigned long)g_program; break;
 		}
+		if (aux[i] == ov_os_execname_tag())
+			aux[i + 1] = (unsigned long)g_program;
 	}
+	ov_os_start(g_program);
 	ov_enter((void *)ov_entry_sp, (void *)n);
 	return 127;
 }
