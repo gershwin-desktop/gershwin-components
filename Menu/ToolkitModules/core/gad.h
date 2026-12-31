@@ -110,6 +110,25 @@ int gad_bridge_connected(void);
 void gad_bridge_push(unsigned long xid, const GadNode *root);
 void gad_bridge_unregister(unsigned long xid);
 
+/* A tray icon, as Menu.app shows it among its status items. */
+typedef struct
+{
+  const char *id;      /* stable for the life of the icon */
+  const char *title;
+  const void *png;     /* NULL without a picture */
+  size_t png_length;
+  int visible;
+  GadNode *menu;       /* NULL without a menu */
+} GadTrayItem;
+
+/* tray.m - sends all tray icons of the program, so one missing is gone */
+void gad_tray_send(const GadTrayItem *items, int count, const char *program);
+int gad_tray_connected(void);
+/* bridge.m - the thread that serves Distributed Objects, as an NSThread */
+void *gad_bridge_thread(void);
+/* the toolkit module - called from that thread: a menu entry was chosen */
+void gad_module_tray_choose(const char *id, const int *path, int len);
+
 /* the toolkit module - called from the Distributed Objects thread */
 /* Menu.app became reachable: send every menu and take the in-window ones away. */
 void gad_module_connected(void);

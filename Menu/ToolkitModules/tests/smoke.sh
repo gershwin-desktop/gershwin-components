@@ -83,6 +83,46 @@ absent dbusmenu $OUT/dbusmenu-app.app "CRITICAL"
 check dbusmenu $S "UNREGISTER window="
 check dbusmenu $OUT/dbusmenu-app.app "ACTIVATED New Tab"
 
+# a tray icon made with appindicator, with no session bus
+tray() {
+  export GAD_STATUS_SERVER_NAME=io.github.gershwin-desktop.StatusItems.GadTest$$
+  export GAD_MENU_SERVER_NAME=io.github.gershwin-desktop.MenuServer.GadTest$$tray
+  MOCK_CHOOSE_PATH=2 DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent xvfb-run $XVFB_ARGS bash -c '
+    "$0"/obj/mock-menu-server > "$1/tray.menu" 2>&1 &
+    MENU=$!
+    "$0"/obj/mock-status-server > "$1/tray.server" 2>&1 &
+    SERVER=$!
+    sleep 1
+    python3 "$0"/tests/tray-app.py > "$1/tray.app" 2>&1
+    kill $SERVER $MENU
+  ' "$ROOT" "$OUT"
+}
+tray
+S=$OUT/tray.server
+check tray $S "ITEM name=gad-tray title= tip=Tray Test png=1"
+check tray $S "state = 1; title = Mute"
+check tray $S "separator = 1"
+check tray $S "title = Quit"
+check tray $OUT/tray.app "CHOSEN Quit"
+for q in 5 6; do
+  python3 -c "import PyQt$q.QtWidgets" 2>/dev/null || continue
+  export GAD_STATUS_SERVER_NAME=io.github.gershwin-desktop.StatusItems.GadTest$$qt$q
+  export GAD_MENU_SERVER_NAME=io.github.gershwin-desktop.MenuServer.GadTest$$qt$q
+  MOCK_CHOOSE_PATH=2 DBUS_SESSION_BUS_ADDRESS=unix:path=/nonexistent xvfb-run $XVFB_ARGS bash -c '
+    "$0"/obj/mock-status-server > "$1/trayqt$2.server" 2>&1 &
+    SERVER=$!
+    sleep 1
+    python3 "$0"/tests/tray-qt-app.py $2 > "$1/trayqt$2.app" 2>&1
+    kill $SERVER
+  ' "$ROOT" "$OUT" $q
+  S=$OUT/trayqt$q.server
+  check trayqt$q $S "name=tray-qt-app.py title= tip=Qt Tray Test png=1"
+  check trayqt$q $S "state = 1; title = Mute"
+  check trayqt$q $S "separator = 1"
+  check trayqt$q $OUT/trayqt$q.app "CHOSEN Quit"
+done
+unset GAD_STATUS_SERVER_NAME GAD_MENU_SERVER_NAME
+
 # programs without a menu bar: menu buttons in a header bar
 run gtk3header gtk3-header-app 0,0
 S=$OUT/gtk3-header-app.server

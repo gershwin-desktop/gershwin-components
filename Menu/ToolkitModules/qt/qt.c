@@ -73,6 +73,7 @@ void (*p_fromUtf8Qt6)(void *ret, long size, const char *data);
 static const void *gWidgetMeta;
 static const void *gMainWindowMeta;
 static const void *gMenuBarMeta;
+static const char *(*p_metaClassName)(const void *meta);
 
 /* Menus found empty and filled by aboutToShow, which need it again on use. */
 static void *gProbed[MAX_DYNAMIC];
@@ -356,36 +357,66 @@ static int gChecked;
 
 enum { FIND_CHILDREN_RECURSIVELY = 1 };
 
-/* A menu bar in any widget below a window, for windows that are not a QMainWindow.
-   The helper behind QObject::findChildren<T>() is exported, which spares the private
-   layout of QObject's children. */
-static const void *find_menu_bar_below(const void *window)
+/* The helper behind QObject::findChildren<T>() is exported, which spares the
+   private layout of QObject's children. */
+void **gad_qt_find_children(const void *parent, const void *meta, int *count)
 {
   unsigned char list[32] = { 0 };
-  const void *found = NULL;
-  void **bars;
-  int n = 0;
+  *count = 0;
   if (!p_findChildrenAny && !p_findChildrenNamed)
     return NULL;
   if (!gQt6)
     *(void **)list = gQListNull;
   if (p_findChildrenAny)
-    p_findChildrenAny(window, gMenuBarMeta, list, FIND_CHILDREN_RECURSIVELY);
+    p_findChildrenAny(parent, meta, list, FIND_CHILDREN_RECURSIVELY);
   else
     {
       /* a null QString matches every name */
       unsigned char name[32] = { 0 };
       if (!gQt6)
         p_fromUtf8Qt5(name, NULL, 0);
-      p_findChildrenNamed(window, name, gMenuBarMeta, list, FIND_CHILDREN_RECURSIVELY);
+      p_findChildrenNamed(parent, name, meta, list, FIND_CHILDREN_RECURSIVELY);
       qstring_free(name);
     }
-  bars = qlist_take(list, &n);
+  return qlist_take(list, count);
+}
+
+/* A menu bar in any widget below a window, for windows that are not a QMainWindow. */
+static const void *find_menu_bar_below(const void *window)
+{
+  const void *found = NULL;
+  int n = 0;
+  void **bars = gad_qt_find_children(window, gMenuBarMeta, &n);
   for (int i = 0; i < n && found == NULL; i++)
     if (p_widgetIsVisibleTo(bars[i], window))
       found = bars[i];
   free(bars);
   return found;
+}
+
+void **gad_qt_top_widgets(int *count)
+{
+  unsigned char list[32] = { 0 };
+  p_topLevelWidgets(list);
+  return qlist_take(list, count);
+}
+
+int gad_qt_is_class(const void *object, const char *name)
+{
+  const void *(*metaObject)(const void *) = (*(const void *(*const *const *)(const void *))object)[0];
+  const char *found = p_metaClassName(metaObject(object));
+  return found != NULL && strcmp(found, name) == 0;
+}
+
+unsigned long gad_qt_window_id(const void *widget)
+{
+  return (unsigned long)p_widgetWinId(widget);
+}
+
+void gad_qt_fill_menu(GadNode *parent, const void *menu)
+{
+  gProbe = gRefresh = 0;
+  fill_actions(parent, menu, 1);
 }
 
 static void enumerate_windows(void (*found)(void *, void *, unsigned long, void *), void *ctx)
@@ -443,6 +474,11 @@ static void set_bar_shown(void *bar, void *window, int shown)
 static void activate_action(void *action)
 {
   p_actionActivate(action, ACTION_TRIGGER);
+}
+
+void gad_qt_activate(void *action)
+{
+  activate_action(action);
 }
 
 static const GadToolkit gQtToolkit = {
@@ -528,6 +564,7 @@ void gad_qt_start(void)
 
   QSYM(p_menuWidget, "_ZNK11QMainWindow10menuWidgetEv");
   QSYM(p_metaInherits, "_ZNK11QMetaObject8inheritsEPKS_");
+  QSYM(p_metaClassName, "_ZNK11QMetaObject9classNameEv");
   QSYM(p_widgetActions, "_ZNK7QWidget7actionsEv");
   QSYM(p_actionText, "_ZNK7QAction4textEv");
   QSYM(p_actionIsSeparator, "_ZNK7QAction11isSeparatorEv");
@@ -577,5 +614,6 @@ void gad_qt_start(void)
     }
   gad_qt_dialogs_start(p_g_idle_add);
   gad_poller_start(&gQtToolkit, p_g_idle_add, p_g_timeout_add, TICK_MS);
+  gad_qt_tray_start(p_g_idle_add, p_g_timeout_add);
   TRACE("running\n");
 }

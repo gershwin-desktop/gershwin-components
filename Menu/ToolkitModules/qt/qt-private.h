@@ -8,6 +8,7 @@
 #define GAD_QT_PRIVATE_H
 
 #include <stdio.h>
+#include "gad.h"
 
 /* What qt.c (the menu bar) and filedialog.c (the file dialogs) share: the
    symbol lookup and the value types both read. */
@@ -27,6 +28,16 @@ void *sym(const char *name);
 int ref_release(int *ref);
 void qstring_free(void *qs);
 char *qstring_to_utf8(const void *qs, int as_menu_text);
+
+/* What qt.c offers the tray icons (tray.c).  The lists are copies to free(). */
+void **gad_qt_top_widgets(int *count);
+void **gad_qt_find_children(const void *parent, const void *meta, int *count);
+int gad_qt_is_class(const void *object, const char *name);
+unsigned long gad_qt_window_id(const void *widget);
+void gad_qt_fill_menu(GadNode *parent, const void *menu);
+void gad_qt_activate(void *action);
+void gad_qt_tray_start(unsigned (*idle_add)(int (*)(void *), void *),
+                       unsigned (*timeout_add)(unsigned, int (*)(void *), void *));
 
 /* Native file dialogs: the platform theme Qt picked is given a file dialog
    helper that asks the desktop's file panel service. */

@@ -16,34 +16,10 @@
 #define STATUSBAR_SBREMOTE_H
 
 #import <AppKit/AppKit.h>
-
-/* Posted (distributed, object: the server's name) when Menu starts
-   serving, so a program that outlived the Menu it knew registers again. */
-extern NSString *const SBRemoteHostStartedNotification;
+#import "SBRemoteProtocols.h"
 
 /* The name Menu serves under: scoped to the user and the display. */
 NSString *SBRemoteServerName(void);
-
-/* What Menu sends back to the program.  item is the id the program gave
-   the item in its state. */
-@protocol SBRemoteClient <NSObject>
-- (oneway void)clickItem:(bycopy NSString *)item count:(NSInteger)count;
-/* path: the indexes of the entries from the item's menu down. */
-- (oneway void)chooseMenuItemOf:(bycopy NSString *)item path:(bycopy NSArray *)path;
-- (oneway void)menuOf:(bycopy NSString *)item opened:(BOOL)opened;
-- (oneway void)setVisible:(BOOL)visible ofItem:(bycopy NSString *)item;
-@end
-
-/* What the program sends: every time anything changed, the state of all
-   its items (a dictionary each: id, title, image, alternateImage,
-   toolTip, length, visible, enabled, name, behavior, mask, doubleAction,
-   menu), so an item missing from the list is gone. */
-@protocol SBRemoteHostProtocol <NSObject>
-- (oneway void)updateItems:(bycopy NSArray *)items
-                    client:(bycopy NSString *)identifier
-          bundleIdentifier:(bycopy NSString *)bundleIdentifier
-                     proxy:(byref id<SBRemoteClient>)client;
-@end
 
 /* The serving side, in Menu. */
 @interface SBRemoteHost : NSObject <SBRemoteHostProtocol>

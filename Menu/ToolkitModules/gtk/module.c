@@ -22,6 +22,7 @@
 #include "chooser.h"
 #include "dbusmenu.h"
 #include "header.h"
+#include "tray.h"
 
 typedef unsigned long GType;
 typedef int gboolean;
@@ -1043,6 +1044,7 @@ void gtk_module_init(int *argc, char ***argv)
   p_g_signal_add_emission_hook(signal_id, 0, (void *)map_hook, NULL, NULL);
   p_g_timeout_add(2000, tick_cb, NULL);
   gad_dbusmenu_init(found_tree);
+  gad_tray_init(fill_gtk_menu);
   gHeaders = gad_popover_init();
   if (gHeaders)
     {

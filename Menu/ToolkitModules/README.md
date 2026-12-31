@@ -26,7 +26,8 @@ of each toolkit. Build time needs only GNUstep base, and libxcb for egui, Java a
 
 - `core/`: what both modules share. `bridge.m` is the Foundation-only Distributed Objects
   side on its own thread (registers the client name, reconnects to the server, converts
-  the item tree to the dictionaries Menu.app expects). `node.c` is the plain-C menu tree
+  the item tree to the dictionaries Menu.app expects). `tray.m` sends tray icons as status
+  items (see Tray icons below). `node.c` is the plain-C menu tree
   with the pure helpers (accelerators, signatures), `mainsync.c` runs a function on the
   toolkit's GLib main loop from the Distributed Objects thread.
 - `gtk/module.c`: a GTK module. On the first map of a `GtkMenuBar` it walks the items,
@@ -285,6 +286,23 @@ What they do not tell (Firefox 153):
 - A check mark that changes (View > Sidebar, Full Screen, Work Offline) is exported only
   when Firefox next rebuilds its menus, for instance when History is opened.
 
+## Tray icons
+
+Without a session bus a program's tray icon would be drawn into an X system tray window with
+a menu of its own. The modules give it to Menu instead, which shows it among its status items
+and draws the menu itself (`core/tray.m`, the channel of `Libraries/StatusBar`).
+
+- appindicator icons of GTK 2 and 3 programs (`gtk/tray.c`): the module takes over the class
+  once the program has loaded the library, and leaves appindicator's X tray fallback out.
+- `QSystemTrayIcon` of Qt 5 and 6 (`qt/tray.c`): the icons found below the application and its
+  windows; Qt's X tray window is marked hidden. When one icon has no such parent, the program
+  keeps the X system tray for all of them.
+
+A click opens the menu; activating the icon itself (opening the window) is not passed on.
+An icon without a menu cannot be used this way. `GtkStatusIcon` used directly, and the tray
+icons of Java and Tk programs, stay in the X system tray. An appindicator library that a
+program loads only long after it started may keep the X system tray for that first icon.
+
 ## Java
 
 Any Swing program with a `JMenuBar`, as released, with Java 8 or newer. There is no agent, no
@@ -352,6 +370,7 @@ modifier, so all of its keys are shown that way.
                   # (tests/SwingApp.java) when a JDK is installed; GAD_JAVAS names
                   # more java commands to run it with,
                   # and tests/tk-app.tcl in wish 8.6, wish 9.0 and tkinter when installed;
+                  # tray icons: appindicator and Qt against a stand-in for the status items;
                   # file panels: Qt (above), Tk (tests/tk-filedialog.tcl and .py),
                   # Swing (tests/FileChooserApp.java) and rfd (tests/rfd-app.c)
     tests/filepanel.sh  # (part of make check) the file dialogs of GTK 2 and 3

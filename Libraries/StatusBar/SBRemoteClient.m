@@ -12,14 +12,7 @@ NSString *const SBRemoteHostStartedNotification = @"SBRemoteHostStartedNotificat
 
 NSString *SBRemoteServerName(void)
 {
-    NSMutableString *display = [NSMutableString string];
-    const char *env = getenv("DISPLAY");
-    for (const char *c = env != NULL ? env : ""; *c != 0; c++) {
-        BOOL plain = (*c >= '0' && *c <= '9') || (*c >= 'a' && *c <= 'z') || (*c >= 'A' && *c <= 'Z');
-        [display appendFormat:@"%c", plain ? *c : '_'];
-    }
-    return [NSString stringWithFormat:@"io.github.gershwin-desktop.StatusItems.%@.%@",
-                                      NSUserName(), display];
+    return SBRemoteScopedServerName();
 }
 
 static NSData *SBImageData(NSImage *image)

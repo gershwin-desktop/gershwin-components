@@ -118,6 +118,11 @@ static NSArray *StatesForMenu(const GadNode *root)
   return states;
 }
 
+void *gad_bridge_thread(void)
+{
+  return (__bridge void *)gThread;
+}
+
 @implementation GADBridge
 
 + (GADBridge *)shared

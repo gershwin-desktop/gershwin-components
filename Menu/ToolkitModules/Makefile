@@ -46,6 +46,12 @@ $(HEADER_OBJS) $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk4/gtk4.o: gtk/header.h
 
 $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk/dbusmenu.o: gtk/dbusmenu.h
 
+$(OBJDIR)/gtk/module.o $(OBJDIR)/gtk/tray.o: gtk/tray.h core/gad.h
+
+$(OBJDIR)/core/tray.o: core/tray.m core/gad.h ../../Libraries/StatusBar/SBRemoteProtocols.h
+	mkdir -p $(dir $@)
+	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra -Icore -c $< -o $@
+
 $(OBJDIR)/%.o: %.c core/gad.h
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC -Icore -Igtk -c $< -o $@
@@ -62,7 +68,7 @@ CHOOSER_OBJS := $(OBJDIR)/gtk/chooser.o $(OBJDIR)/gtk/chooserrules.o $(OBJDIR)/c
 
 $(CHOOSER_OBJS) $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk4/gtk4.o: gtk/chooser.h core/panelclient.h
 
-$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk/dbusmenu.o $(HEADER_OBJS) $(CHOOSER_OBJS) $(CORE_OBJS)
+$(GTK_MODULE): $(OBJDIR)/gtk/module.o $(OBJDIR)/gtk/dbusmenu.o $(OBJDIR)/gtk/tray.o $(OBJDIR)/core/tray.o $(HEADER_OBJS) $(CHOOSER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
 	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
 
@@ -76,16 +82,20 @@ $(GTK4_STUB): gtk4/gio-stub.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIC -shared -o $@ $< $(DL_LIBS)
 
-$(OBJDIR)/qt/qt.o $(OBJDIR)/qt/filedialog.o: qt/qt-private.h core/panelclient.h
+$(OBJDIR)/qt/qt.o $(OBJDIR)/qt/filedialog.o $(OBJDIR)/qt/tray.o: qt/qt-private.h core/gad.h core/panelclient.h
+
+$(OBJDIR)/qt/tray.o: qt/tray.c
+	mkdir -p $(dir $@)
+	$(CC) -std=gnu11 -Wall -Wextra -O2 -g -fPIC $(XCB_CFLAGS) -Icore -c $< -o $@
 
 # The file panel client, Foundation only like the bridge.
 $(OBJDIR)/core/panelclient.o: core/panelclient.m core/panelclient.h core/filepanel.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -fobjc-arc -Wextra -Icore -c $< -o $@
 
-$(QT_CORE): $(OBJDIR)/qt/qt.o $(OBJDIR)/qt/filedialog.o $(OBJDIR)/core/panelclient.o $(POLLER_OBJS) $(CORE_OBJS)
+$(QT_CORE): $(OBJDIR)/qt/qt.o $(OBJDIR)/qt/filedialog.o $(OBJDIR)/qt/tray.o $(OBJDIR)/core/tray.o $(OBJDIR)/core/panelclient.o $(POLLER_OBJS) $(CORE_OBJS)
 	mkdir -p $(dir $@)
-	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread
+	$(CC) -shared -o $@ $^ $(GS_LIBS) $(DL_LIBS) -lpthread $(XCB_LIBS)
 
 $(OBJDIR)/core/xwindows.o: core/xwindows.c core/xwindows.h
 	mkdir -p $(dir $@)
@@ -163,6 +173,10 @@ $(OBJDIR)/mock-menu-server: tests/mock-menu-server.m
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -o $@ $< $(GS_LIBS)
 
+$(OBJDIR)/mock-status-server: tests/mock-status-server.m
+	mkdir -p $(dir $@)
+	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -o $@ $< $(GS_LIBS)
+
 $(OBJDIR)/mock-filepanel-server: tests/mock-filepanel-server.m core/filepanel.h
 	mkdir -p $(dir $@)
 	$(CC) $(filter-out -MMD -MP,$(GS_FLAGS)) -o $@ $< $(GS_LIBS)
@@ -189,7 +203,7 @@ $(OBJDIR)/rfd/photocraft: tests/rfd-app.c
 	mkdir -p $(dir $@)
 	$(CC) -std=gnu11 -Wall -Wextra -O2 -fPIE -pie -Wl,-z,relro,-z,now -o $@ $< $(DL_LIBS)
 
-test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/mock-filepanel-server $(OBJDIR)/egui-app $(OBJDIR)/client-list \
+test: all $(OBJDIR)/mock-menu-server $(OBJDIR)/mock-status-server $(OBJDIR)/mock-filepanel-server $(OBJDIR)/egui-app $(OBJDIR)/client-list \
 		$(OBJDIR)/rfd/photocraft
 	$(MAKE) -C tests/Unit
 	cd tests/Unit && for t in obj/t_*; do [ -x $$t ] && [ -f $$t ] && ./$$t 2>&1; done | tee obj/unit.log | grep -E "Failed|Uncaught" ; \

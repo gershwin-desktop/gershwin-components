@@ -29,7 +29,8 @@ libStatusBar_OBJC_FILES = \
 libStatusBar_HEADER_FILES = \
 	StatusBar.h \
 	StatusBarHost.h \
-	SBRemote.h
+	SBRemote.h \
+	SBRemoteProtocols.h
 
 libStatusBar_HEADER_FILES_INSTALL_DIR = StatusBar
 # SBStatusBar uses dispatch_once; linked here so programs that link only
