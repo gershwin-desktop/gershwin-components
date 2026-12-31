@@ -144,9 +144,9 @@ SKIP_TOOLS="t_PrimaryMonitorLive t_JackSupportLive t_JackSupervisorLive"
 #   t_NotificationBus: runs a dbus-daemon of its own
 #   t_ImageWriter:    poppler's pdfinfo, pdfimages and pdftoppm read the PDFs
 #   t_AppImageReader: mksquashfs makes the sample AppImage
-#   t_Updater:        python3 serves the updates
+#   t_Updater, t_Installer: python3 serves the updates
 #   t_Signature:      gpg signs and verifies
-NEEDS="t_TextRecognizer:tesseract t_NotificationBus:dbus-daemon t_ImageWriter:pdfinfo t_ImageWriter:pdfimages t_ImageWriter:pdftoppm t_AppImageReader:mksquashfs t_Updater:python3 t_Signature:gpg"
+NEEDS="t_TextRecognizer:tesseract t_NotificationBus:dbus-daemon t_ImageWriter:pdfinfo t_ImageWriter:pdfimages t_ImageWriter:pdftoppm t_AppImageReader:mksquashfs t_Updater:python3 t_Installer:python3 t_Signature:gpg"
 
 # The program a tool needs and the system lacks, or nothing.
 missing_program() {

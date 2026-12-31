@@ -118,7 +118,7 @@ jobs:
             MULTIHEAD_REQUIRE=1 sh "$BASE/gershwin-components/Tests/run-multihead.sh"
             # The components' unit tests; the GUI ones on a private Xvfb,
             # with the fonts Gershwin installs in /System/Library/Fonts.
-            pkg install -y xorg-vfbserver poppler-utils
+            pkg install -y xorg-vfbserver poppler-utils python3
             UNIT_REQUIRE_X=1 sh "$BASE/gershwin-components/Tests/run-unit.sh"
             ccache --show-stats
             # Not copied back to the runner.
