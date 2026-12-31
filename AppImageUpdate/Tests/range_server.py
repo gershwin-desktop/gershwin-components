@@ -4,6 +4,9 @@
 #
 # A web server for the tests that answers Range requests, which zsync needs
 # and python's own server does not do. Prints its port on standard output.
+#
+# What is below /release/ is redirected as GitHub does it: to an address signed
+# for the method of the request, which refuses every other method.
 import http.server, os, re, sys
 
 ROOT = sys.argv[1]
@@ -14,12 +17,24 @@ class Handler(http.server.BaseHTTPRequestHandler):
     def log_message(self, *args):
         pass
 
+    def answer(self, status, header=None, value=None):
+        self.send_response(status)
+        if header:
+            self.send_header(header, value)
+        self.send_header('Content-Length', '0')
+        self.end_headers()
+
     def send(self, body_wanted):
+        name = os.path.basename(self.path)
+        if self.path.startswith('/release/'):
+            self.answer(302, 'Location', '/signed-for-%s/%s' % (self.command, name))
+            return
+        if self.path.startswith('/signed-for-') and self.path != '/signed-for-%s/%s' % (self.command, name):
+            self.answer(401)
+            return
         path = os.path.join(ROOT, os.path.basename(self.path.split('?')[0]))
         if not os.path.isfile(path):
-            self.send_response(404)
-            self.send_header('Content-Length', '0')
-            self.end_headers()
+            self.answer(404)
             return
         data = open(path, 'rb').read()
         match = re.match(r'bytes=(\d+)-(\d*)', self.headers.get('Range', ''))

@@ -134,6 +134,17 @@ int main(void)
         PASS(outcome == AUOutcomeUpdated, "a .zsync beside the file updates it");
         PASS_EQUAL([NSData dataWithContentsOfFile:plain], new, "to the new contents");
 
+        /* GitHub signs the address it redirects to for one method. */
+        [fm removeItemAtPath:[plain stringByAppendingString:@".zs-old"] error:NULL];
+        [unmarked writeToFile:plain atomically:NO];
+        control = [control stringByReplacingOccurrencesOfString:@"/App-2.AppImage"
+                                                     withString:@"/release/App-2.AppImage"];
+        [[control dataUsingEncoding:NSISOLatin1StringEncoding]
+            writeToFile:[plain stringByAppendingString:@".zsync"] atomically:NO];
+        u = updater(plain);
+        PASS([u update] == AUOutcomeUpdated, "a redirection to a signed address is followed");
+        PASS_EQUAL([NSData dataWithContentsOfFile:plain], new, "to the new contents, too");
+
         /* Errors leave everything as it was. */
         [old writeToFile:app atomically:NO];
         [fm removeItemAtPath:updated error:NULL];

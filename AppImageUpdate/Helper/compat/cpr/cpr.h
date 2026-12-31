@@ -63,8 +63,10 @@ public:
     void SetHeader(const Header &h) { _header = h; }
     void SetOption(const SslOptions &o) { _ca = o.ca; }
     void SetRedirect(const Redirect &r) { _redirects = r.maximum; }
-    Response Get() { return perform(false); }
-    Response Head() { return perform(true); }
+    Response Get() { return perform(onBody); }
+    /* The answer to a GET without its body, which is refused as soon as it
+       begins. */
+    Response Head() { return perform(refuseBody); }
 
 private:
     std::string _url;
@@ -77,6 +79,8 @@ private:
         static_cast<std::string *>(user)->append(data, size * count);
         return size * count;
     }
+
+    static size_t refuseBody(char *, size_t, size_t, void *) { return 0; }
 
     static size_t onHeader(char *data, size_t size, size_t count, void *user)
     {
@@ -97,7 +101,7 @@ private:
         return size * count;
     }
 
-    Response perform(bool headersOnly)
+    Response perform(curl_write_callback receiveBody)
     {
         Response response;
         CURL *curl = curl_easy_init();
@@ -115,9 +119,8 @@ private:
         curl_easy_setopt(curl, CURLOPT_USERAGENT, "AppImageUpdate");
         curl_easy_setopt(curl, CURLOPT_FOLLOWLOCATION, _redirects > 0 ? 1L : 0L);
         curl_easy_setopt(curl, CURLOPT_MAXREDIRS, _redirects);
-        curl_easy_setopt(curl, CURLOPT_NOBODY, headersOnly ? 1L : 0L);
         curl_easy_setopt(curl, CURLOPT_ERRORBUFFER, message);
-        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, onBody);
+        curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, receiveBody);
         curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response.text);
         curl_easy_setopt(curl, CURLOPT_HEADERFUNCTION, onHeader);
         curl_easy_setopt(curl, CURLOPT_HEADERDATA, &response.header);
@@ -125,7 +128,8 @@ private:
             curl_easy_setopt(curl, CURLOPT_CAINFO, _ca.c_str());
         }
         CURLcode code = curl_easy_perform(curl);
-        if (code != CURLE_OK) {
+        bool wasRefused = receiveBody == refuseBody && code == CURLE_WRITE_ERROR;
+        if (code != CURLE_OK && !wasRefused) {
             response.error.message = message[0] != '\0' ? message : curl_easy_strerror(code);
         }
         long status = 0;
@@ -140,6 +144,10 @@ private:
     }
 };
 
+/* Asks with GET, although zsync2 says HEAD: it wants to know where the address
+   leads in order to download from there, and GitHub signs the address it
+   redirects to for the method of the request. One found with HEAD answers a
+   download with 401. */
 inline Response Head(const Url &url)
 {
     Session session;
