@@ -61,6 +61,8 @@ int main(void)
         error = nil;
         PASS(request(in(@"plain.txt"), &error) == nil && [error code] == AUErrorNotUpdatable,
              "a file without any update source");
+        PASS([[error localizedRecoverySuggestion] containsString:@"ISO image"],
+             "the reason names ISO images as well");
         save(in(@"B.AppImage"), TestAppImage(@[], [NSData data]));
         error = nil;
         PASS(request(in(@"B.AppImage"), &error) == nil && [error code] == AUErrorNoUpdateInformation,

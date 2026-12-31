@@ -11,14 +11,12 @@
 
 @implementation AUApplication
 {
-    NSArray *_initialFiles;
     NSMutableArray *_controllers;
     BWLogWindowController *_log;
     BOOL _launched;
     BOOL _stayForLog;
+    BOOL _receivedFiles;
 }
-
-@synthesize initialFiles = _initialFiles;
 
 - (instancetype)init
 {
@@ -109,9 +107,6 @@
 - (void)applicationDidFinishLaunching:(NSNotification *)notification
 {
     _launched = YES;
-    if ([_initialFiles count] > 0) {
-        [self updateFiles:_initialFiles];
-    }
     /* Files opened from the desktop arrive right after launching; only when
        none came is the user asked for one. */
     [self performSelector:@selector(openIfIdle) withObject:nil afterDelay:0.5];
@@ -119,8 +114,12 @@
 
 - (void)openIfIdle
 {
+    /* A file that could not be updated leaves nothing running, but it was
+       the reason for this launch: ask for no other one. */
     if ([_controllers count] == 0) {
-        [self open:nil];
+        if (!_receivedFiles) {
+            [self open:nil];
+        }
         [self quitIfDone];
     }
 }
@@ -167,6 +166,7 @@
 
 - (void)updateFiles:(NSArray *)paths
 {
+    _receivedFiles = YES;
     for (NSString *path in paths) {
         NSString *absolute = [path isAbsolutePath] ? path
             : [[[NSFileManager defaultManager] currentDirectoryPath]
@@ -217,6 +217,7 @@
     if (again == nil) {
         AURunAlert([error localizedDescription], [error localizedRecoverySuggestion], [request path],
                    @[ NSLocalizedString(@"OK", @"") ]);
+        [self performSelector:@selector(quitIfDone) withObject:nil afterDelay:0.0];
         return;
     }
     [self startRequest:again];

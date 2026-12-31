@@ -141,8 +141,8 @@ static AUZsyncHeader *headerOfFile(NSString *path)
     } else {
         fail(error, AUErrorNotUpdatable,
              [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
-             NSLocalizedString(@"It is not an AppImage, and there is no .zsync file for it "
-                               @"in the same folder.", @""));
+             NSLocalizedString(@"It is not an AppImage or an ISO image with update information, "
+                               @"and there is no .zsync file for it in the same folder.", @""));
     }
     return nil;
 }

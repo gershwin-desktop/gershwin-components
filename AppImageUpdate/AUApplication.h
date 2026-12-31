@@ -11,9 +11,6 @@
    last one. */
 @interface AUApplication : NSObject <AUUpdateControllerDelegate>
 
-/* Files given on the command line. */
-@property (nonatomic, copy) NSArray *initialFiles;
-
 - (void)updateFiles:(NSArray *)paths;
 
 @end

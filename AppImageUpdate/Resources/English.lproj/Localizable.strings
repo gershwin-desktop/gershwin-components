@@ -33,7 +33,7 @@
 "It is a copy an earlier update left behind. Choose the application itself." = "It is a copy an earlier update left behind. Choose the application itself.";
 "Choose an AppImage, an ISO image or a .zsync file." = "Choose an AppImage, an ISO image or a .zsync file.";
 "It does not say where new versions are. Download the new version from its publisher, or put its .zsync file next to it." = "It does not say where new versions are. Download the new version from its publisher, or put its .zsync file next to it.";
-"It is not an AppImage, and there is no .zsync file for it in the same folder." = "It is not an AppImage, and there is no .zsync file for it in the same folder.";
+"It is not an AppImage or an ISO image with update information, and there is no .zsync file for it in the same folder." = "It is not an AppImage or an ISO image with update information, and there is no .zsync file for it in the same folder.";
 "The signature could not be checked." = "The signature could not be checked.";
 "This application is signed, but the program gpg is not installed. Install gpg and try again." = "This application is signed, but the program gpg is not installed. Install gpg and try again.";
 "No temporary folder could be made." = "No temporary folder could be made.";

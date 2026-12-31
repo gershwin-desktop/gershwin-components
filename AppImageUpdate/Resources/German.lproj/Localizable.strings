@@ -33,7 +33,7 @@
 "It is a copy an earlier update left behind. Choose the application itself." = "Dies ist eine Kopie, die eine fr\U00FChere Aktualisierung hinterlassen hat. W\U00E4hlen Sie das Programm selbst.";
 "Choose an AppImage, an ISO image or a .zsync file." = "W\U00E4hlen Sie ein AppImage, ein ISO-Abbild oder eine .zsync-Datei.";
 "It does not say where new versions are. Download the new version from its publisher, or put its .zsync file next to it." = "Es gibt nicht an, wo neue Versionen liegen. Laden Sie die neue Version beim Herausgeber herunter oder legen Sie die zugeh\U00F6rige .zsync-Datei daneben.";
-"It is not an AppImage, and there is no .zsync file for it in the same folder." = "Es ist kein AppImage und im selben Ordner gibt es keine passende .zsync-Datei.";
+"It is not an AppImage or an ISO image with update information, and there is no .zsync file for it in the same folder." = "Es ist kein AppImage und keine ISO-Datei mit Update-Informationen, und im selben Ordner gibt es keine passende .zsync-Datei.";
 "The signature could not be checked." = "Die Signatur konnte nicht gepr\U00FCft werden.";
 "This application is signed, but the program gpg is not installed. Install gpg and try again." = "Dieses Programm ist signiert, aber gpg ist nicht installiert. Installieren Sie gpg und versuchen Sie es erneut.";
 "No temporary folder could be made." = "Es konnte kein tempor\U00E4rer Ordner erstellt werden.";
