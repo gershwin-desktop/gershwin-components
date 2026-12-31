@@ -99,12 +99,13 @@ int pd_publisher_argv(enum pd_backend backend, const char *name,
     return n;
 }
 
-int pd_pidfile_alive(const char *path)
+/* 1 and the pid in *pid when the pid file holds a plausible process id. */
+static int pd_read_pidfile(const char *path, pid_t *pid)
 {
     FILE *f = fopen(path, "r");
     char line[32];
     char *end;
-    long pid;
+    long value;
 
     if (f == NULL) {
         return 0;
@@ -115,12 +116,33 @@ int pd_pidfile_alive(const char *path)
     }
     fclose(f);
     errno = 0;
-    pid = strtol(line, &end, 10);
-    if (errno != 0 || end == line || pid <= 1 || (*end != '\0' && !isspace((unsigned char)*end))) {
+    value = strtol(line, &end, 10);
+    if (errno != 0 || end == line || value <= 1 || (*end != '\0' && !isspace((unsigned char)*end))) {
         return 0;
     }
-    if (kill((pid_t)pid, 0) == 0) {
+    *pid = (pid_t)value;
+    return 1;
+}
+
+int pd_pidfile_alive(const char *path)
+{
+    pid_t pid;
+
+    if (!pd_read_pidfile(path, &pid)) {
+        return 0;
+    }
+    if (kill(pid, 0) == 0) {
         return 1;
     }
     return errno == EPERM;
+}
+
+int pd_pidfile_signal(const char *path, int sig)
+{
+    pid_t pid;
+
+    if (!pd_read_pidfile(path, &pid)) {
+        return -1;
+    }
+    return kill(pid, sig) == 0 ? 0 : -1;
 }

@@ -83,17 +83,20 @@ int main(void)
       @"Secret12", SARequestPassword, [NSNumber numberWithBool:YES], SARequestTurnOffRemoteLogin,
       @"de", SARequestKeyboardLayout, @"nodeadkeys", SARequestKeyboardVariant, nil];
     NSArray *steps = SARootSteps(all, @"admin");
-    PASS_EQUAL(stepNames(steps), @"keyboard,remote-login,password",
+    PASS_EQUAL(stepNames(steps), @"keyboard,sftp-stop,remote-login,password",
       "the password comes last, so sudo's stays valid for the rest");
     PASS_EQUAL([[steps objectAtIndex:0] objectForKey:@"layout"], @"de", "the layout is saved");
     PASS_EQUAL([[steps objectAtIndex:0] objectForKey:@"variant"], @"nodeadkeys", "with its variant");
     PASS_EQUAL([[steps objectAtIndex:1] objectForKey:@"command"],
+      ([NSArray arrayWithObjects:SASharingHelper, @"sftp-stop", nil]),
+      "File Sharing (SFTP) is turned off with Remote Login");
+    PASS_EQUAL([[steps objectAtIndex:2] objectForKey:@"command"],
       ([NSArray arrayWithObjects:SASharingHelper, @"ssh-stop", nil]),
       "Remote Login is turned off the way the Sharing pane does it");
-    PASS_EQUAL([[steps objectAtIndex:2] objectForKey:@"command"],
+    PASS_EQUAL([[steps objectAtIndex:3] objectForKey:@"command"],
       ([NSArray arrayWithObjects:SADirectoryTool, @"user", @"passwd", @"admin", @"--no-prompt", nil]),
       "the password is set with dscli for the account sudo ran for");
-    PASS_EQUAL([[steps objectAtIndex:2] objectForKey:@"input"], @"Secret12",
+    PASS_EQUAL([[steps objectAtIndex:3] objectForKey:@"input"], @"Secret12",
       "on its standard input, never on a command line");
 
     PASS_EQUAL(stepNames(SARootSteps([NSDictionary dictionary], @"admin")), @"",
@@ -193,7 +196,7 @@ int main(void)
     NSArray *zoneSteps = SARootSteps([NSDictionary dictionaryWithObjectsAndKeys:
         @"Europe/Berlin", SARequestTimeZone, [NSNumber numberWithBool:YES], SARequestTurnOffRemoteLogin,
         @"de", SARequestKeyboardLayout, nil], @"admin");
-    PASS_EQUAL([zoneSteps valueForKey:@"name"], ([NSArray arrayWithObjects:@"keyboard", @"time-zone", @"remote-login", nil]),
+    PASS_EQUAL([zoneSteps valueForKey:@"name"], ([NSArray arrayWithObjects:@"keyboard", @"time-zone", @"sftp-stop", @"remote-login", nil]),
       "the time zone is set after the keyboard and before Remote Login");
     PASS_EQUAL([[zoneSteps objectAtIndex:1] objectForKey:@"zone"], @"Europe/Berlin", "the zone chosen");
     PASS(SARootSteps([NSDictionary dictionaryWithObject:@"../x" forKey:SARequestTimeZone], @"admin") == nil,

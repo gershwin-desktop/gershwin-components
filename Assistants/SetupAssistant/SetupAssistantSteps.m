@@ -1107,7 +1107,7 @@ static NSString *SACurrentZoneName(void)
     CGFloat width = NSWidth(frame);
     CGFloat y = NSHeight(frame);
     y -= METRICS_SPACE_8 + METRICS_RADIO_BUTTON_SIZE;
-    _turnOff = [self radioWithTitle:NSLocalizedString(@"Turn off Remote Login (recommended)", @"") in:view y:y];
+    _turnOff = [self radioWithTitle:NSLocalizedString(@"Turn off Remote Login and File Sharing (recommended)", @"") in:view y:y];
     y -= METRICS_RADIO_BUTTON_LINE_SPACING + 4;
     _leaveOn = [self radioWithTitle:NSLocalizedString(@"Leave Remote Login on", @"") in:view y:y];
     [_turnOff setState:NSOnState];

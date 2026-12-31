@@ -26,7 +26,7 @@
 "Anyone on your network who knows your password can log in to this computer with SSH and use it as you do." = "Anyone on your network who knows your password can log in to this computer with SSH and use it as you do.";
 "Remote Login is turned on." = "Remote Login is turned on.";
 "Unless you need to reach this computer from another one, turn Remote Login off." = "Unless you need to reach this computer from another one, turn Remote Login off.";
-"Turn off Remote Login (recommended)" = "Turn off Remote Login (recommended)";
+"Turn off Remote Login and File Sharing (recommended)" = "Turn off Remote Login and File Sharing (recommended)";
 "Leave Remote Login on" = "Leave Remote Login on";
 "You can change this later in Sharing preferences." = "You can change this later in Sharing preferences.";
 "Your settings could not be saved, because sudo is not installed." = "Your settings could not be saved, because sudo is not installed.";

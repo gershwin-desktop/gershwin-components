@@ -789,9 +789,14 @@ static const float METRICS_SPACE_20 = 20.0;  // Between control groups, checkbox
     
     if (success) {
         sftpEnabled = shouldEnable;
-        
+
         // Announce or unannounce via mDNS
         if (shouldEnable) {
+            // publishd (root) would only notice the new service at its next
+            // round; the helper tells it now, while the pane's own announce
+            // below covers the case where publishd is not running.
+            [self runHelperWithSudo:@"publishd-kick"];
+
             GSServiceDiscoveryManager *mgr = [self ensureServiceDiscoveryManager];
             if (mgr && [mgr isAvailable]) {
                 // Announce SFTP service

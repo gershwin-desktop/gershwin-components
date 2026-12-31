@@ -389,6 +389,10 @@ NSArray *SARootSteps(NSDictionary *request, NSString *user)
             return nil;
         }
         if ([remote boolValue]) {
+            // SFTP is served by sshd, but its mDNS announcement is stopped on
+            // its own step so it never outlives the choice.
+            [steps addObject:@{@"name": @"sftp-stop",
+                               @"command": @[SASharingHelper, @"sftp-stop"]}];
             [steps addObject:@{@"name": @"remote-login",
                                @"command": @[SASharingHelper, @"ssh-stop"]}];
         }

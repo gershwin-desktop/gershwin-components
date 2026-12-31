@@ -49,4 +49,9 @@ int pd_publisher_argv(enum pd_backend backend, const char *name,
  * may not signal (the pane runs as the user, publishd as root). */
 int pd_pidfile_alive(const char *path);
 
+/* Sends sig to the process the pid file names; 0 when it was sent, -1 when
+ * there is no such process or the caller may not signal it. Used so that
+ * publishd (root) hears about a change at once, not at its next round. */
+int pd_pidfile_signal(const char *path, int sig);
+
 #endif

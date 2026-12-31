@@ -48,9 +48,9 @@ include $(GNUSTEP_MAKEFILES)/bundle.make
 HELPER_SRC = sharing-helper.c
 HELPER_BIN = obj/sharing-helper
 
-$(HELPER_BIN): $(HELPER_SRC) sshd-x11.c sshd-x11.h nextbsd.c nextbsd.h service-control.c service-control.h
+$(HELPER_BIN): $(HELPER_SRC) sshd-x11.c sshd-x11.h nextbsd.c nextbsd.h publishd-core.c publishd-core.h service-control.c service-control.h
 	@mkdir -p obj
-	$(CC) -O2 -Wall -o $@ $(HELPER_SRC) sshd-x11.c nextbsd.c service-control.c
+	$(CC) -O2 -Wall -o $@ $(HELPER_SRC) sshd-x11.c nextbsd.c publishd-core.c service-control.c
 
 # publishd announces the running services from boot on, before any login;
 # plain C as well, for the same reason.
@@ -96,6 +96,8 @@ custom-install: $(BUNDLE_NAME)$(BUNDLE_EXTENSION) $(HELPER_BIN) $(PUBLISHD_BIN)
 		echo "Creating state directory"; \
 		mkdir -p /var/lib/gershwin; \
 		chmod 755 /var/lib/gershwin; \
+		echo "Turning on SSH and SFTP by default (first install only)"; \
+		$(HELPER_INSTALL_DIR)/sharing-helper apply-defaults || exit 1; \
 	fi
 
 custom-uninstall:

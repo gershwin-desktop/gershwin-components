@@ -18,6 +18,7 @@
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <sys/utsname.h>
+#include <signal.h>
 #include <syslog.h>
 #include <ctype.h>
 #include <sys/wait.h>
@@ -25,6 +26,7 @@
 
 #include "sshd-x11.h"
 #include "nextbsd.h"
+#include "publishd-core.h"
 #include "service-control.h"
 
 #define MAX_HOSTNAME_LEN 256
@@ -934,6 +936,46 @@ static void cmd_sftp_start(void)
     cmd_ssh_start(); /* This will exit, so we won't reach here */
 }
 
+/* Written once the defaults were applied, so that a later install does not
+ * turn SSH back on after the user turned it off. */
+#define APPLIED_DEFAULTS_MARKER "/var/lib/gershwin/sharing-defaults-applied"
+
+/* File Sharing (SFTP) is on by default: sshd runs at boot, and its SFTP
+ * subsystem advertises itself through publishd. Only the first install
+ * applies this; afterwards the Sharing pane is the only switch. A system
+ * without sshd keeps SSH and SFTP off and tries again at the next install. */
+static void cmd_apply_defaults(void)
+{
+    if (access(APPLIED_DEFAULTS_MARKER, F_OK) == 0) {
+        exit(0);
+    }
+    if (!binary_exists("sshd")) {
+        fprintf(stderr, "sharing-helper: sshd is not installed, File Sharing stays off\n");
+        exit(0);
+    }
+    if (sshd_set(1) != 0) {
+        exit(1);
+    }
+    FILE *marker = fopen(APPLIED_DEFAULTS_MARKER, "w");
+    if (marker == NULL) {
+        syslog(LOG_ERR, "sharing-helper: cannot record the applied defaults");
+        exit(1);
+    }
+    fclose(marker);
+    exit(0);
+}
+
+/* Asks publishd to announce what changed now rather than at its next round.
+ * Not an error when publishd is not running: the Sharing pane then
+ * announces the service itself. */
+static void cmd_publishd_kick(void)
+{
+    if (pd_pidfile_signal(PUBLISHD_PIDFILE, SIGHUP) != 0) {
+        syslog(LOG_INFO, "sharing-helper: publishd is not running, nothing to kick");
+    }
+    exit(0);
+}
+
 /* Stop SFTP - We don't actually stop SSH, just note that SFTP won't be available */
 static void cmd_sftp_stop(void)
 {
@@ -1141,6 +1183,8 @@ static void usage(const char *progname)
     fprintf(stderr, "  sftp-installed        Check if SFTP subsystem is installed\n");
     fprintf(stderr, "  sftp-start            Start SFTP (enables SSH)\n");
     fprintf(stderr, "  sftp-stop             Stop SFTP announcement\n");
+    fprintf(stderr, "  publishd-kick         Make publishd announce changed services now\n");
+    fprintf(stderr, "  apply-defaults        Turn on SSH and SFTP once, at the first install\n");
     fprintf(stderr, "  afp-status            Check AFP server status\n");
     fprintf(stderr, "  afp-installed         Check if AFP server (Netatalk) is installed\n");
     fprintf(stderr, "  afp-start             Start AFP server (Netatalk)\n");
@@ -1245,6 +1289,10 @@ int main(int argc, char *argv[])
         cmd_sftp_start();
     } else if (strcmp(cmd, "sftp-stop") == 0) {
         cmd_sftp_stop();
+    } else if (strcmp(cmd, "publishd-kick") == 0) {
+        cmd_publishd_kick();
+    } else if (strcmp(cmd, "apply-defaults") == 0) {
+        cmd_apply_defaults();
     } else if (strcmp(cmd, "afp-start") == 0) {
         cmd_shared_start(&afp_shared);
     } else if (strcmp(cmd, "afp-stop") == 0) {

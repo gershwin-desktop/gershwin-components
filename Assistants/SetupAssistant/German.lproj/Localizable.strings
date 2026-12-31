@@ -26,7 +26,7 @@
 "Anyone on your network who knows your password can log in to this computer with SSH and use it as you do." = "Jeder in Ihrem Netzwerk, der Ihr Passwort kennt, kann sich mit SSH an diesem Computer anmelden und ihn so benutzen wie Sie.";
 "Remote Login is turned on." = "Die entfernte Anmeldung ist eingeschaltet.";
 "Unless you need to reach this computer from another one, turn Remote Login off." = "Schalten Sie die entfernte Anmeldung aus, wenn Sie diesen Computer nicht von einem anderen aus erreichen müssen.";
-"Turn off Remote Login (recommended)" = "Entfernte Anmeldung ausschalten (empfohlen)";
+"Turn off Remote Login and File Sharing (recommended)" = "Entfernte Anmeldung und Dateifreigabe ausschalten (empfohlen)";
 "Leave Remote Login on" = "Entfernte Anmeldung eingeschaltet lassen";
 "You can change this later in Sharing preferences." = "Sie können dies später in den Freigabe-Einstellungen ändern.";
 "Your settings could not be saved, because sudo is not installed." = "Ihre Einstellungen konnten nicht gesichert werden, weil sudo nicht installiert ist.";
