@@ -5,17 +5,18 @@
  */
 
 /* Included before every vendored C++ file. zsync2 reads gzip seed files
-   through glibc's fopencookie, which the BSDs do not have; funopen does the
-   same there. */
+   through fopencookie, which glibc and FreeBSD have; on the other BSDs
+   funopen does the same. */
 
 #ifndef AU_ZS_COMPAT_H
 #define AU_ZS_COMPAT_H
 
 /* Upstream gets these through cpr's headers. */
 #include <fstream>
+#include <sstream>
 #include <unistd.h>
 
-#if defined(__FreeBSD__) || defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
+#if defined(__OpenBSD__) || defined(__NetBSD__) || defined(__DragonFly__)
 
 #include <stdio.h>
 #include <stdlib.h>
