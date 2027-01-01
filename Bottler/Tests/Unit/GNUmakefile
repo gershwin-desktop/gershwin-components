@@ -6,7 +6,7 @@ include $(GNUSTEP_MAKEFILES)/common.make
 GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 TEST_TOOL_NAME = t_BTProgramFile t_BTProgramFolder t_BTPartScript t_BTPartMatcher \
-	t_BTManifest t_BTCatalog t_BTDotNetRuntime t_Translations
+	t_BTManifest t_BTCatalog t_BTDotNetRuntime t_BTLinuxLayer t_Translations
 
 # As a system folder, because its header compares signed with unsigned numbers.
 ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
@@ -14,6 +14,8 @@ ADDITIONAL_INCLUDE_DIRS += -I../..
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
 t_Translations_OBJC_FILES = t_Translations.m
+
+t_BTLinuxLayer_OBJC_FILES = t_BTLinuxLayer.m ../../BTLinuxLayer.m
 
 t_BTProgramFile_OBJC_FILES = t_BTProgramFile.m ../../BTProgramFile.m
 t_BTProgramFile_TOOL_LIBS += -lz

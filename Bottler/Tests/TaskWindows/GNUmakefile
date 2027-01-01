@@ -30,7 +30,7 @@ t_Question_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
 t_TaskController_OBJC_FILES = t_TaskController.m BTStandInTask.m BTTaskController.m BTQuestion.m BTQuestionPanel.m BTTaskProgress.m \
 	BWProgressEstimate.m BWProgressPanel.m BWProgressRow.m BWLogWindowController.m \
-	BTTask.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
+	BTTask.m BTLinuxLayer.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
 t_TaskController_TOOL_LIBS += -lgnustep-gui -lX11 -lcrypto -lz -lsqlite3
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

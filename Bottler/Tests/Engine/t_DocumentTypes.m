@@ -47,8 +47,9 @@ int main(void)
         key(@"Applications\\reader.exe\\shell\\open\\command", open),
         key(@"Applications\\reader.exe\\SupportedTypes", @"\".cbz\"=\"\"\n\".pdf\"=\"\"\n\"*\"=\"\"\n\".dll\"=\"\""),
         key(@"reader\\shell\\open\\command", open),
-        @"[Software\\\\Reader\\\\Capabilities\\\\FileAssociations] 1\n\".DjVu\"=\"Reader.EPUB\"\n\".exe\"=\"Reader.epub\"\n"
-        @"\".alien\"=\"Other.file\"\n\n"
+        /* One literal in two lines, not two entries. */
+        (@"[Software\\\\Reader\\\\Capabilities\\\\FileAssociations] 1\n\".DjVu\"=\"Reader.EPUB\"\n\".exe\"=\"Reader.epub\"\n"
+        "\".alien\"=\"Other.file\"\n\n")
     ] componentsJoinedByString:@""];
     NSString *person = [key(@"Reader.epub", @"@=\"My book\"") stringByAppendingString:key(@".own", @"@=\"Reader.epub\"")];
     NSArray *types = [BTDocumentTypes typesForProgram:program registryTexts:@[machine, person]];

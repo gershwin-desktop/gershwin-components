@@ -5,6 +5,7 @@
  */
 
 #import "BTTask.h"
+#import "BTLinuxLayer.h"
 #import "BTBundleWriter.h"
 #import "BTCatalogStore.h"
 #import "BTFontRules.h"
@@ -189,14 +190,13 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
 
 - (BOOL)checkComputerWithError:(NSError **)error
 {
-#if defined(__linux__) && defined(__x86_64__)
-    (void)error;
+    /* Before 200 MB of programs this computer cannot run. */
+    NSString *problem = BTLinuxLayerProblem();
+    if (problem != nil) {
+        *error = errorWithText(problem);
+        return NO;
+    }
     return YES;
-#else
-    /* Better than 200 MB of programs this computer cannot run. */
-    *error = errorWithText(NSLocalizedString(@"Windows programs cannot be used on this kind of computer yet.", @"Error"));
-    return NO;
-#endif
 }
 
 - (BTWineStore *)storeWithError:(NSError **)error

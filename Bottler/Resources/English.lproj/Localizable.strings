@@ -150,6 +150,8 @@
 /* Errors: the installation */
 "Canceled." = "Canceled.";
 "Windows programs cannot be used on this kind of computer yet." = "Windows programs cannot be used on this kind of computer yet.";
+"Windows programs need the Linux compatibility of this computer, which is not turned on. Install a Linux runtime with Install Devuan Runtime, then try again." = "Windows programs need the Linux compatibility of this computer, which is not turned on. Install a Linux runtime with Install Devuan Runtime, then try again.";
+"The Linux runtime in %@ lacks what Windows programs need: %@. Install a Linux runtime with Install Devuan Runtime, or add these libraries to it, then try again." = "The Linux runtime in %@ lacks what Windows programs need: %@. Install a Linux runtime with Install Devuan Runtime, or add these libraries to it, then try again.";
 "There is no program \"%@\" in the list." = "There is no program \"%@\" in the list.";
 "Did you mean one of these: %@?" = "Did you mean one of these: %@?";
 "%@ comes in a form that cannot be installed here." = "%@ comes in a form that cannot be installed here.";

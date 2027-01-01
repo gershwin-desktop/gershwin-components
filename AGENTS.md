@@ -96,6 +96,9 @@ to the SYSTEM domain unless noted.
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
+  Its Wine is a Linux build: FreeBSD and NextBSD on amd64 run it through
+  the Linuxulator with the Linux root at `compat.linux.emul_path`
+  (`BTLinuxLayer` checks for it and the libraries Wine needs there).
 - `AppGarden/Windows/` is all of AppGarden that deals with Windows programs
   (Bottler's list, which Bottler installs). `gmake windows_programs=no`
   builds AppGarden without it (default yes, no on OpenBSD; `gmake clean`

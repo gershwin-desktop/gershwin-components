@@ -150,6 +150,8 @@
 /* Errors: the installation */
 "Canceled." = "Abgebrochen.";
 "Windows programs cannot be used on this kind of computer yet." = "Windows-Programme können auf dieser Art von Computer noch nicht verwendet werden.";
+"Windows programs need the Linux compatibility of this computer, which is not turned on. Install a Linux runtime with Install Devuan Runtime, then try again." = "Windows-Programme brauchen die Linux-Kompatibilität dieses Computers, die nicht eingeschaltet ist. Installieren Sie eine Linux-Laufzeitumgebung mit „Install Devuan Runtime“ und versuchen Sie es dann erneut.";
+"The Linux runtime in %@ lacks what Windows programs need: %@. Install a Linux runtime with Install Devuan Runtime, or add these libraries to it, then try again." = "Der Linux-Laufzeitumgebung in %@ fehlt, was Windows-Programme brauchen: %@. Installieren Sie eine Linux-Laufzeitumgebung mit „Install Devuan Runtime“ oder fügen Sie ihr diese Bibliotheken hinzu und versuchen Sie es dann erneut.";
 "There is no program \"%@\" in the list." = "Es gibt kein Programm „%@“ in der Liste.";
 "Did you mean one of these: %@?" = "Meinten Sie eines von diesen: %@?";
 "%@ comes in a form that cannot be installed here." = "%@ liegt in einer Form vor, die hier nicht installiert werden kann.";
