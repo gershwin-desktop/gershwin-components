@@ -216,6 +216,11 @@ to the SYSTEM domain unless noted.
   FreeBSD packages: where a placeholder's `Install.plist` has a `bundle` key
   (`program`, optional `libraries`, `environment`: variables the program starts with), OnDemand builds `~/Applications/<name>.app`
   instead of installing, and NextBSD gets placeholders only for those.
+- `CursorTheme/` draws the cursor theme "Gershwin" (`makecursors.c`, plain C
+  and libXcursor, shapes as distance functions, no images in the tree) at
+  every size from 24 to 96, installed to `/System/Library/Icons/Gershwin`.
+  libXcursor does not search there by itself (`XCURSOR_PATH`,
+  `XCURSOR_THEME`).
 - `svgconvert/` is a C++17 command line tool (lunasvg and plutovg vendored
   in `ThirdParty/`, MIT) that renders SVG to PNG and takes ImageMagick
   convert's SVG options (`-background -density -size -resize -gravity
