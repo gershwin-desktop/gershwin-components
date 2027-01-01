@@ -17,6 +17,8 @@ static const NSTimeInterval RAMRefreshSeconds = 2.0;
 @interface RAMStatusItem : NSObject
 @property (nonatomic, readonly) NSStatusItem *item;
 - (void)refresh;
+/* Memory in kB; NO where it cannot be read. The tests answer in its place. */
+- (BOOL)readTotalKB:(unsigned long long *)total usedKB:(unsigned long long *)used;
 @property (nonatomic, readonly) double usage;
 @end
 
@@ -40,10 +42,15 @@ static const NSTimeInterval RAMRefreshSeconds = 2.0;
     return self;
 }
 
+- (BOOL)readTotalKB:(unsigned long long *)total usedKB:(unsigned long long *)used
+{
+    return RAMReadKB(total, used);
+}
+
 - (void)refresh
 {
     unsigned long long total = 0, used = 0;
-    if (RAMReadKB(&total, &used)) {
+    if ([self readTotalKB:&total usedKB:&used]) {
         _totalKB = total;
         _usedKB = used;
         _usage = 100.0 * (double)used / (double)total;

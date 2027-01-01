@@ -17,6 +17,9 @@ static const NSTimeInterval CPURefreshSeconds = 2.0;
 @interface CPUStatusItem : NSObject
 @property (nonatomic, readonly) NSStatusItem *item;
 - (void)refresh;
+/* The kernel's counts since boot; NO where they cannot be read. The tests
+   answer in its place. */
+- (BOOL)readTotalTicks:(unsigned long long *)total idleTicks:(unsigned long long *)idle;
 @property (nonatomic, readonly) double usage;
 @end
 
@@ -40,12 +43,17 @@ static const NSTimeInterval CPURefreshSeconds = 2.0;
     return self;
 }
 
+- (BOOL)readTotalTicks:(unsigned long long *)total idleTicks:(unsigned long long *)idle
+{
+    return CPUReadTicks(total, idle);
+}
+
 /* The share of the time since the last reading the processors were busy;
    the first reading only sets the starting point. */
 - (void)refresh
 {
     unsigned long long total = 0, idle = 0;
-    if (CPUReadTicks(&total, &idle)) {
+    if ([self readTotalTicks:&total idleTicks:&idle]) {
         if (_lastTotal > 0 && total > _lastTotal) {
             _usage = 100.0 * (1.0 - (double)(idle - _lastIdle) / (double)(total - _lastTotal));
         }
