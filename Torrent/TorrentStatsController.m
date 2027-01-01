@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentStatsController.h"
@@ -18,27 +18,29 @@
   NSTimer *_timer;
 }
 
-- (NSBox *)groupTitled: (NSString *)title frame: (NSRect)frame values: (NSMutableArray *)values top: (CGFloat)top
+/* A heading with its four counters below it, the labels right-aligned. */
+- (void)addSection: (NSString *)title to: (NSView *)view values: (NSMutableArray *)values top: (CGFloat)top
 {
-  NSBox *box = [[NSBox alloc] initWithFrame: frame];
-  [box setTitle: title];
-  NSView *content = [box contentView];
-  CGFloat y = top;
+  NSTextField *heading = TorrentLabel(title, NSMakeRect(24, top - 17, 280, 17));
+  [heading setFont: [NSFont boldSystemFontOfSize: [NSFont systemFontSize]]];
+  [view addSubview: heading];
+  CGFloat y = top - 42;
   for (NSString *name in @[@"Uploaded:", @"Downloaded:", @"Ratio:", @"Duration:"])
     {
-      [content addSubview: TorrentLabel(name, NSMakeRect(12, y, 110, 20))];
-      NSTextField *value = TorrentLabel(@"", NSMakeRect(126, y, 160, 20));
-      [content addSubview: value];
+      NSTextField *label = TorrentLabel(name, NSMakeRect(24, y, 112, 17));
+      [label setAlignment: NSTextAlignmentRight];
+      [view addSubview: label];
+      NSTextField *value = TorrentLabel(@"", NSMakeRect(144, y, 152, 17));
+      [view addSubview: value];
       [values addObject: value];
-      y -= 24;
+      y -= 21;
     }
-  return box;
 }
 
 - (instancetype)initWithSession: (id<TorrentSession>)session
 {
   NSWindow *window = [[NSWindow alloc]
-    initWithContentRect: NSMakeRect(200, 200, 340, 340)
+    initWithContentRect: NSMakeRect(200, 200, 320, 300)
               styleMask: NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
                 backing: NSBackingStoreBuffered
                   defer: NO];
@@ -52,12 +54,10 @@
   _total = [NSMutableArray array];
   [window setTitle: @"Statistics"];
   NSView *content = [window contentView];
-  [content addSubview: [self groupTitled: @"Current Session" frame: NSMakeRect(16, 190, 308, 140)
-                                  values: _current top: 88]];
-  NSBox *total = [self groupTitled: @"Total" frame: NSMakeRect(16, 16, 308, 166) values: _total top: 88];
-  _started = TorrentLabel(@"", NSMakeRect(12, 112, 260, 20));
-  [[total contentView] addSubview: _started];
-  [content addSubview: total];
+  [self addSection: @"Current Session" to: content values: _current top: 285];
+  [self addSection: @"Total" to: content values: _total top: 158];
+  _started = TorrentLabel(@"", NSMakeRect(144, 20, 172, 17));
+  [content addSubview: _started];
   [self update];
   _timer = [NSTimer scheduledTimerWithTimeInterval: 1.0 target: self selector: @selector(update)
                                           userInfo: nil repeats: YES];

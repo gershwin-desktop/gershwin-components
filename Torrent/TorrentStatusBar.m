@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentStatusBar.h"
@@ -30,7 +30,7 @@ static const double kRatios[] = { 0.25, 0.50, 0.75, 1, 1.5, 2, 3 };
   NSPopUpButton *button = [[NSPopUpButton alloc] initWithFrame: frame pullsDown: YES];
   [button addItemWithTitle: @""];
   [[button itemAtIndex: 0] setImage: image];
-  [[button cell] setArrowPosition: NSPopUpArrowAtBottom];
+  [[button cell] setArrowPosition: NSPopUpNoArrow];
   return button;
 }
 
@@ -45,7 +45,7 @@ static const double kRatios[] = { 0.25, 0.50, 0.75, 1, 1.5, 2, 3 };
   [[NSUserDefaults standardUserDefaults] registerDefaults: @{kStatsModeKey: @"total-ratio"}];
 
   _options = [self pullDown: NSMakeRect(6, 3, 44, 24)
-                      image: [TorrentIcons imageForGlyph: TorrentGlyphOptions size: 16]];
+                      image: [TorrentIcons imageNamed: @"options" size: 16]];
   [_options setToolTip: @"Options"];
   [self addSubview: _options];
   /* Not a menu delegate: changing the items would ask for an update again. */
@@ -58,7 +58,7 @@ static const double kRatios[] = { 0.25, 0.50, 0.75, 1, 1.5, 2, 3 };
   _altSpeed = [[NSButton alloc] initWithFrame: NSMakeRect(56, 3, 32, 24)];
   [_altSpeed setButtonType: NSPushOnPushOffButton];
   [_altSpeed setImagePosition: NSImageOnly];
-  [_altSpeed setImage: [TorrentIcons imageForGlyph: TorrentGlyphTurtle size: 16]];
+  [_altSpeed setImage: [TorrentIcons imageNamed: @"turtle" size: 20]];
   [_altSpeed setTarget: self];
   [_altSpeed setAction: @selector(toggleAltSpeed:)];
   [self addSubview: _altSpeed];
@@ -71,7 +71,7 @@ static const double kRatios[] = { 0.25, 0.50, 0.75, 1, 1.5, 2, 3 };
   _stats = TorrentLabel(@"", NSMakeRect(width - 250, 5, 200, 20));
   [_stats setAlignment: NSTextAlignmentRight];
   _mode = [self pullDown: NSMakeRect(width - 46, 3, 40, 24)
-                   image: [TorrentIcons imageForGlyph: TorrentGlyphNetwork size: 14]];
+                   image: [TorrentIcons imageNamed: @"ratio" size: 12]];
   for (NSView *view in @[_down, _up, _stats, _mode])
     {
       [view setAutoresizingMask: NSViewMinXMargin];

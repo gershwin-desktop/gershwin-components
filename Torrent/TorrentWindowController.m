@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentWindowController.h"
@@ -225,6 +225,8 @@ static NSString *const kItemProperties = @"Properties";
   [_scroll setHasVerticalScroller: YES];
   [_scroll setBorderType: NSBezelBorder];
 
+  [[self window] setDelegate: (id)self];
+
   _tableView = [[TorrentTableView alloc] initWithFrame: [[_scroll contentView] bounds]];
   [_tableView setAllowsMultipleSelection: YES];
   [_tableView setHeaderView: nil];
@@ -252,7 +254,7 @@ static NSString *const kItemProperties = @"Properties";
   NSToolbar *toolbar = [[NSToolbar alloc] initWithIdentifier: @"TorrentToolbar"];
   [toolbar setDelegate: self];
   [toolbar setAllowsUserCustomization: NO];
-  [toolbar setDisplayMode: NSToolbarDisplayModeIconOnly];
+  [toolbar setDisplayMode: NSToolbarDisplayModeIconAndLabel];
   [[self window] setToolbar: toolbar];
   [toolbar setVisible: [[NSUserDefaults standardUserDefaults] boolForKey: kToolbarKey]];
   [self layoutViews];
@@ -307,7 +309,8 @@ static NSString *const kItemProperties = @"Properties";
 
 - (NSArray<NSString *> *)toolbarDefaultItemIdentifiers: (NSToolbar *)toolbar
 {
-  return @[kItemOpen, kItemOpenURL, kItemStart, kItemPause, kItemRemove,
+  return @[kItemOpen, kItemOpenURL, NSToolbarSeparatorItemIdentifier,
+           kItemStart, kItemPause, kItemRemove,
            NSToolbarSeparatorItemIdentifier, kItemProperties];
 }
 
@@ -316,12 +319,12 @@ static NSString *const kItemProperties = @"Properties";
  willBeInsertedIntoToolbar: (BOOL)flag
 {
   NSDictionary *specs = @{
-    kItemOpen: @[@"Open...", @(TorrentGlyphOpen), NSStringFromSelector(@selector(openTorrentFile:))],
-    kItemOpenURL: @[@"Open URL...", @(TorrentGlyphOpenURL), NSStringFromSelector(@selector(openTorrentURL:))],
-    kItemStart: @[@"Start", @(TorrentGlyphStart), NSStringFromSelector(@selector(startSelectedTorrents:))],
-    kItemPause: @[@"Pause", @(TorrentGlyphPause), NSStringFromSelector(@selector(stopSelectedTorrents:))],
-    kItemRemove: @[@"Remove", @(TorrentGlyphRemove), NSStringFromSelector(@selector(removeSelectedTorrents:))],
-    kItemProperties: @[@"Properties", @(TorrentGlyphProperties), NSStringFromSelector(@selector(showProperties:))],
+    kItemOpen: @[@"Open", @"toolbar-open", NSStringFromSelector(@selector(openTorrentFile:))],
+    kItemOpenURL: @[@"Open URL", @"toolbar-open-url", NSStringFromSelector(@selector(openTorrentURL:))],
+    kItemStart: @[@"Start", @"toolbar-start", NSStringFromSelector(@selector(startSelectedTorrents:))],
+    kItemPause: @[@"Pause", @"toolbar-pause", NSStringFromSelector(@selector(stopSelectedTorrents:))],
+    kItemRemove: @[@"Remove", @"toolbar-remove", NSStringFromSelector(@selector(removeSelectedTorrents:))],
+    kItemProperties: @[@"Inspector", @"toolbar-info", NSStringFromSelector(@selector(showProperties:))],
   };
   NSArray *spec = specs[identifier];
   if (spec == nil)
@@ -332,7 +335,7 @@ static NSString *const kItemProperties = @"Properties";
   [item setLabel: spec[0]];
   [item setPaletteLabel: spec[0]];
   [item setToolTip: spec[0]];
-  [item setImage: [TorrentIcons imageForGlyph: (TorrentGlyph)[spec[1] integerValue] size: 24]];
+  [item setImage: [TorrentIcons imageNamed: spec[1] size: 20]];
   [item setTarget: self];
   [item setAction: NSSelectorFromString(spec[2])];
   return item;
@@ -371,7 +374,7 @@ static NSString *const kItemProperties = @"Properties";
   if (wanted && _statusItem == nil)
     {
       _statusItem = [[NSStatusBar systemStatusBar] statusItemWithLength: NSSquareStatusItemLength];
-      [[_statusItem button] setImage: [TorrentIcons imageForGlyph: TorrentGlyphNetwork size: 18]];
+      [[_statusItem button] setImage: [TorrentIcons imageNamed: @"Torrent" size: 18]];
       [[_statusItem button] setToolTip: @"Torrent"];
       [_statusItem setMenu: [TorrentMainMenu trayMenuWithTarget: self]];
     }
@@ -576,6 +579,17 @@ static BOOL IsSource(NSString *text)
         }
     }
   return sources;
+}
+
+- (void)addSourcesFromPasteboard: (NSPasteboard *)pasteboard
+{
+  [self addSources: [self sourcesOnPasteboard: pasteboard]];
+}
+
+/* Reached through the window's delegate when no text field has the keyboard. */
+- (void)paste: (id)sender
+{
+  [self addSourcesFromPasteboard: [NSPasteboard generalPasteboard]];
 }
 
 - (void)readClipboard: (NSNotification *)notification

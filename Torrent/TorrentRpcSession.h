@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import <Foundation/Foundation.h>
@@ -23,5 +23,9 @@
 /* The settings a session is asked about by their settings.json names, which
  * Transmission-Qt keeps in its client preferences instead. */
 + (NSDictionary *)clientDefaults;
+
+/* Whether the blocklist is in use but empty, or old while automatic updates
+ * are on. */
+- (BOOL)isBlocklistUpdateDueAt: (NSDate *)date;
 
 @end

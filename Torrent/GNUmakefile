@@ -1,3 +1,7 @@
+# Copyright (c) 2026 Simon Peter
+#
+# SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
+
 # sudo drops GNUSTEP_MAKEFILES and the PATH to the GNUstep tools.
 ifeq ($(GNUSTEP_MAKEFILES),)
  export PATH := $(PATH):/System/Library/Tools
@@ -67,6 +71,10 @@ Torrent_OBJC_LIBS += $(TRANSMISSION_LIBS) -lstdc++
 
 ADDITIONAL_OBJCFLAGS = -Wall -Wextra -fobjc-arc
 ADDITIONAL_OBJCCFLAGS = -std=c++20 -Wall -Wextra -fobjc-arc
+
+# Transmission's icons; Icons/SOURCES.md has their license.
+Torrent_RESOURCE_FILES = $(wildcard Icons/*.png) Icons/SOURCES.md
+Torrent_APPLICATION_ICON = Torrent.png
 
 include $(GNUSTEP_MAKEFILES)/application.make
 

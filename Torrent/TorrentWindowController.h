@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import <AppKit/AppKit.h>
@@ -22,5 +22,8 @@
 
 /* The session changed from local to remote or back. */
 - (void)useSession: (id<TorrentSession>)session;
+
+/* Adds the torrents that files, addresses or text on the pasteboard name. */
+- (void)addSourcesFromPasteboard: (NSPasteboard *)pasteboard;
 
 @end

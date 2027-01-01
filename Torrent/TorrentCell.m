@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentCell.h"
@@ -89,7 +89,9 @@ static void DrawText(NSString *text, NSRect rect, NSFont *font, NSColor *color, 
 
 - (NSImage *)iconOfSize: (CGFloat)size
 {
-  NSImage *image = [TorrentIcons imageForGlyph: _item.isFolder ? TorrentGlyphFolder : TorrentGlyphFile size: size];
+  NSImage *image = _item.isFolder
+    ? [TorrentIcons folderImageWithSize: size]
+    : [TorrentIcons imageForGlyph: TorrentGlyphFile size: size];
 
   if (![_item hasError])
     {
@@ -98,7 +100,7 @@ static void DrawText(NSString *text, NSRect rect, NSFont *font, NSColor *color, 
   NSImage *badged = [[NSImage alloc] initWithSize: NSMakeSize(size, size)];
   [badged lockFocus];
   [image compositeToPoint: NSZeroPoint operation: NSCompositeSourceOver];
-  [[TorrentIcons imageForGlyph: TorrentGlyphWarning size: size / 2]
+  [[TorrentIcons imageNamed: @"warning" size: size / 2]
     compositeToPoint: NSMakePoint(size / 2, 0) operation: NSCompositeSourceOver];
   [badged unlockFocus];
   return badged;

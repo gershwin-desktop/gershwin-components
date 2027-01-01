@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import <Foundation/Foundation.h>
@@ -101,6 +101,34 @@ int main(void)
 
       [session setBoolSetting: YES forKey: @"show-options-window"];
       PASS([session boolSettingForKey: @"show-options-window"], "client preference stays local");
+
+      NSDate *now = [NSDate date];
+      NSDate *nextWeek = [now dateByAddingTimeInterval: 8 * 86400];
+      [[NSUserDefaults standardUserDefaults] removeObjectForKey: @"blocklist-update-date"];
+      [session setBoolSetting: YES forKey: @"blocklist-updates-enabled"];
+      transport->replies[@"session-get"] = Reply(@{@"blocklist-enabled": @NO, @"blocklist-size": @0});
+      /* Changing a setting makes the session ask again. */
+      [session setBoolSetting: NO forKey: @"blocklist-enabled"];
+      PASS(![session isBlocklistUpdateDueAt: now], "a disabled blocklist is not fetched");
+      transport->replies[@"session-get"] = Reply(@{@"blocklist-enabled": @YES, @"blocklist-size": @0});
+      [session setBoolSetting: YES forKey: @"blocklist-enabled"];
+      PASS([session isBlocklistUpdateDueAt: now], "a blocklist without rules is fetched");
+
+      transport->replies[@"blocklist-update"] = Reply(@{@"blocklist-size": @12});
+      transport->replies[@"session-get"] = Reply(@{@"blocklist-enabled": @YES, @"blocklist-size": @12});
+      __block BOOL done = NO;
+      [session updateBlocklistWithCompletion: ^(NSInteger rules, NSString *errorText) { done = YES; }];
+      NSDate *limit = [NSDate dateWithTimeIntervalSinceNow: 5];
+      while (!done && [limit timeIntervalSinceNow] > 0)
+        {
+          [[NSRunLoop currentRunLoop] runUntilDate: [NSDate dateWithTimeIntervalSinceNow: 0.05]];
+        }
+      PASS(done && ![session isBlocklistUpdateDueAt: now], "a fresh blocklist is left alone");
+      PASS([session isBlocklistUpdateDueAt: nextWeek], "a week old blocklist is fetched again");
+      [session setBoolSetting: NO forKey: @"blocklist-updates-enabled"];
+      PASS(![session isBlocklistUpdateDueAt: nextWeek], "unless automatic updates are off");
+      [[NSUserDefaults standardUserDefaults] removeObjectForKey: @"blocklist-update-date"];
+      [[NSUserDefaults standardUserDefaults] removeObjectForKey: @"blocklist-updates-enabled"];
     }
   return 0;
 }

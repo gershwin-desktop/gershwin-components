@@ -1,11 +1,12 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentEngine.h"
 
+#include <cstring>
 #include <libtransmission/quark.h>
 #include <libtransmission/rpcimpl.h>
 #include <libtransmission/transmission.h>
@@ -22,6 +23,12 @@ static NSString *const kEngineErrorDomain = @"io.github.gershwin-desktop.Torrent
 /* Some requests (adding by URL, testing the port) answer from the session
  * thread later; a session that never answers must not freeze the program. */
 static const NSTimeInterval kResponseTimeout = 90;
+
+/* libtransmission's own default is an address that serves no list, and it
+ * saves it with the settings, so it counts as "nothing chosen yet". */
+static char const* const kPlaceholderBlocklist = "http://www.example.com/blocklist";
+static char const* const kDefaultBlocklist =
+  "https://github.com/colindean/transmission-blocklist/releases/latest/download/blocklist.gz";
 
 @implementation TorrentEngine
 {
@@ -53,6 +60,11 @@ static const NSTimeInterval kResponseTimeout = 90;
       return nil;
     }
   _configDirectory = [configDirectory copy];
+  if (std::strcmp(tr_blocklistGetURL(_session), kPlaceholderBlocklist) == 0)
+    {
+      tr_blocklistSetURL(_session, kDefaultBlocklist);
+      tr_blocklistSetEnabled(_session, true);
+    }
   tr_ctor *ctor = tr_ctorNew(_session);
   tr_sessionLoadTorrents(_session, ctor);
   tr_ctorFree(ctor);

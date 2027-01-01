@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentMainMenu.h"
@@ -64,7 +64,10 @@ static void Retarget(NSMenu *menu, id target)
   for (NSMenuItem *item in [menu itemArray])
     {
       SEL action = [item action];
-      if (action == @selector(terminate:) || action == @selector(orderFrontStandardAboutPanel:))
+      if (action == @selector(terminate:) || action == @selector(orderFrontStandardAboutPanel:)
+          || action == @selector(hide:) || action == @selector(hideOtherApplications:)
+          || action == @selector(unhideAllApplications:) || action == @selector(performClose:)
+          || action == @selector(performMiniaturize:) || action == @selector(performZoom:))
         {
           continue;
         }
@@ -124,7 +127,7 @@ static void Retarget(NSMenu *menu, id target)
     MenuItem(@"Open...", @selector(openTorrentFile:), @"", 0),
     MenuItem(@"Open URL...", @selector(openTorrentURL:), @"", 0),
     Separator(),
-    MenuItem(@"Preferences", @selector(showPreferences:), @"", 0),
+    MenuItem(@"Preferences...", @selector(showPreferences:), @"", 0),
     Separator(),
     MenuItem(@"Show or Hide Main Window", @selector(toggleMainWindow:), @"", 0),
     MenuItem(@"Start All", @selector(startAllTorrents:), @"", 0),
@@ -137,7 +140,20 @@ static void Retarget(NSMenu *menu, id target)
 
 + (NSMenu *)mainMenuWithTarget: (id)target
 {
-  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle: @"Main Menu"];
+  NSMenu *mainMenu = [[NSMenu alloc] initWithTitle: @"Torrent"];
+
+  /* Application */
+  NSArray *application = @[
+    MenuItem(@"About Torrent", @selector(orderFrontStandardAboutPanel:), @"", 0),
+    Separator(),
+    MenuItem(@"Preferences...", @selector(showPreferences:), @",", kCommand),
+    Separator(),
+    MenuItem(@"Hide Torrent", @selector(hide:), @"h", kCommand),
+    MenuItem(@"Hide Others", @selector(hideOtherApplications:), @"h", kCommand | kOption),
+    MenuItem(@"Show All", @selector(unhideAllApplications:), @"", 0),
+    Separator(),
+    MenuItem(@"Quit Torrent", @selector(terminate:), @"q", kCommand),
+  ];
 
   /* File */
   NSArray *file = @[
@@ -145,10 +161,7 @@ static void Retarget(NSMenu *menu, id target)
     MenuItem(@"Open URL...", @selector(openTorrentURL:), @"u", kCommand),
     MenuItem(@"New...", @selector(newTorrent:), @"n", kCommand),
     Separator(),
-    MenuItem(@"Start All", @selector(startAllTorrents:), @"", 0),
-    MenuItem(@"Pause All", @selector(pauseAllTorrents:), @"", 0),
-    Separator(),
-    MenuItem(@"Quit", @selector(terminate:), @"q", kCommand),
+    MenuItem(@"Close Window", @selector(performClose:), @"w", kCommand),
   ];
 
   /* Edit */
@@ -162,11 +175,12 @@ static void Retarget(NSMenu *menu, id target)
     MenuItem(@"Deselect All", @selector(deselectAllTorrents:), @"a", kCommand | kShift),
     Separator(),
     MenuItem(@"Change Session...", @selector(changeSession:), @"", 0),
-    Separator(),
-    MenuItem(@"Preferences", @selector(showPreferences:), @"", 0),
   ];
 
-  NSArray *torrent = [self torrentItems];
+  NSMutableArray *transfers = [NSMutableArray arrayWithArray: [self torrentItems]];
+  [transfers addObject: Separator()];
+  [transfers addObject: MenuItem(@"Start All", @selector(startAllTorrents:), @"", 0)];
+  [transfers addObject: MenuItem(@"Pause All", @selector(pauseAllTorrents:), @"", 0)];
 
   /* View: the sort items are one radio group; the window controller sets the state. */
   NSArray *view = @[
@@ -189,21 +203,28 @@ static void Retarget(NSMenu *menu, id target)
     CheckableItem(@"Reverse Sort Order", @selector(reverseSortOrder:)),
   ];
 
-  /* Help: About is the desktop's standard About panel, not a ported dialog. */
+  NSArray *window = @[
+    MenuItem(@"Minimize", @selector(performMiniaturize:), @"m", kCommand),
+    MenuItem(@"Zoom", @selector(performZoom:), @"", 0),
+  ];
+
   NSArray *help = @[
     MenuItem(@"Statistics", @selector(showStatistics:), @"", 0),
     Separator(),
     MenuItem(@"Donate", @selector(donate:), @"", 0),
     Separator(),
     MenuItem(@"Contents", @selector(showHelp:), KeyString(NSF1FunctionKey), 0),
-    MenuItem(@"About", @selector(orderFrontStandardAboutPanel:), @"", 0),
   ];
 
+  [mainMenu addItem: Submenu(@"Torrent", application)];
   [mainMenu addItem: Submenu(@"File", file)];
   [mainMenu addItem: Submenu(@"Edit", edit)];
-  [mainMenu addItem: Submenu(@"Torrent", torrent)];
+  [mainMenu addItem: Submenu(@"Transfers", transfers)];
   [mainMenu addItem: Submenu(@"View", view)];
+  NSMenuItem *windowItem = Submenu(@"Window", window);
+  [mainMenu addItem: windowItem];
   [mainMenu addItem: Submenu(@"Help", help)];
+  [NSApp setWindowsMenu: [windowItem submenu]];
 
   for (NSMenuItem *topItem in [mainMenu itemArray])
     {

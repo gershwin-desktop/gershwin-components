@@ -1,9 +1,10 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
+#import "TorrentIcons.h"
 #import "TorrentPropertiesController.h"
 #import "TorrentDetails.h"
 #import "TorrentFileTreeView.h"
@@ -78,7 +79,7 @@ static NSString *const kShowBackupKey = @"show-backup-trackers";
   [window setTitle: @"Properties"];
   [window setMinSize: NSMakeSize(560, 440)];
 
-  NSTabView *tabs = [[NSTabView alloc] initWithFrame: NSMakeRect(8, 48, kWidth - 16, kHeight - 56)];
+  NSTabView *tabs = [[NSTabView alloc] initWithFrame: NSMakeRect(8, 8, kWidth - 16, kHeight - 16)];
   [tabs setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
   NSArray *pages = @[
     @[@"Information", [self informationPage]],
@@ -95,11 +96,8 @@ static NSString *const kShowBackupKey = @"show-backup-trackers";
       [tabs addTabViewItem: item];
     }
   [[window contentView] addSubview: tabs];
-  NSButton *close = TorrentPushButton(@"Close", NSMakeRect(kWidth - 112, 12, 96, 24), window, @selector(performClose:));
-  [close setAutoresizingMask: NSViewMinXMargin | NSViewMaxYMargin];
-  [[window contentView] addSubview: close];
   /* Not one of the selectable values, which would show highlighted. */
-  [window setInitialFirstResponder: close];
+  [window setInitialFirstResponder: tabs];
   return self;
 }
 
@@ -114,7 +112,9 @@ static NSView *Page(void)
 
 - (void)addInfoRow: (NSString *)key title: (NSString *)title to: (NSView *)view y: (CGFloat)y width: (CGFloat)width
 {
-  [view addSubview: TorrentLabel(title, NSMakeRect(8, y, 110, 18))];
+  NSTextField *label = TorrentLabel(title, NSMakeRect(8, y, 110, 18));
+  [label setAlignment: NSTextAlignmentRight];
+  [view addSubview: label];
   NSTextField *value = TorrentLabel(@"", NSMakeRect(122, y, width - 130, 18));
   [value setSelectable: YES];
   [value setAutoresizingMask: NSViewWidthSizable];
@@ -157,14 +157,18 @@ static NSView *Page(void)
       [self addInfoRow: row[0] title: row[1] to: page y: y width: width];
       y -= 20;
     }
-  [page addSubview: TorrentLabel(@"Labels:", NSMakeRect(8, y, 110, 20))];
+  NSTextField *labelsTitle = TorrentLabel(@"Labels:", NSMakeRect(8, y, 110, 20));
+  [labelsTitle setAlignment: NSTextAlignmentRight];
+  [page addSubview: labelsTitle];
   _labels = TorrentField(NSMakeRect(122, y, width - 130, 22));
   [_labels setAutoresizingMask: NSViewWidthSizable];
   [_labels setTarget: self];
   [_labels setAction: @selector(labelsChanged:)];
   [page addSubview: _labels];
 
-  [page addSubview: TorrentLabel(@"Comment:", NSMakeRect(8, y - 24, 110, 18))];
+  NSTextField *commentTitle = TorrentLabel(@"Comment:", NSMakeRect(8, y - 24, 110, 18));
+  [commentTitle setAlignment: NSTextAlignmentRight];
+  [page addSubview: commentTitle];
   /* The rows stay with the top edge; the comment below takes the rest. */
   for (NSView *view in [page subviews])
     {
@@ -232,6 +236,9 @@ static NSView *Page(void)
                                       frame: NSInsetRect([page bounds], 6, 6)
                                       table: &table]];
   _peers = table;
+  NSImageCell *lock = [[NSImageCell alloc] init];
+  [lock setImageScaling: NSImageScaleProportionallyDown];
+  [[table tableColumnWithIdentifier: @"lock"] setDataCell: lock];
   return page;
 }
 
@@ -244,24 +251,24 @@ static NSView *Page(void)
   CGFloat height = NSHeight([page frame]);
   NSTableView *table = nil;
   [page addSubview: [self tableWithColumns: @[@[@"tracker", @"Tracker", @(width - 140)]]
-                                      frame: NSMakeRect(6, 66, width - 118, height - 72)
+                                      frame: NSMakeRect(12, 66, width - 136, height - 78)
                                       table: &table]];
   _trackers = table;
   [_trackers setRowHeight: 76];
   [_trackers setHeaderView: nil];
   [[_trackers tableColumns][0] setResizingMask: NSTableColumnAutoresizingMask];
 
-  _addTracker = TorrentPushButton(@"Add", NSMakeRect(width - 104, height - 32, 96, 24), self, @selector(addTracker:));
-  _editTracker = TorrentPushButton(@"Edit", NSMakeRect(width - 104, height - 62, 96, 24), self, @selector(editTrackers:));
-  _removeTracker = TorrentPushButton(@"Remove", NSMakeRect(width - 104, height - 92, 96, 24), self, @selector(removeTracker:));
+  _addTracker = TorrentPushButton(@"Add", NSMakeRect(width - 112, height - 32, 100, 20), self, @selector(addTracker:));
+  _editTracker = TorrentPushButton(@"Edit", NSMakeRect(width - 112, height - 64, 100, 20), self, @selector(editTrackers:));
+  _removeTracker = TorrentPushButton(@"Remove", NSMakeRect(width - 112, height - 96, 100, 20), self, @selector(removeTracker:));
   for (NSButton *button in @[_addTracker, _editTracker, _removeTracker])
     {
       [button setAutoresizingMask: NSViewMinXMargin | NSViewMinYMargin];
       [page addSubview: button];
     }
   NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-  _showMore = TorrentCheckBox(@"Show more details", NSMakeRect(8, 34, 260, 22));
-  _showBackup = TorrentCheckBox(@"Show backup trackers", NSMakeRect(8, 10, 260, 22));
+  _showMore = TorrentCheckBox(@"Show more details", NSMakeRect(12, 36, 260, 18));
+  _showBackup = TorrentCheckBox(@"Show backup trackers", NSMakeRect(12, 12, 260, 18));
   [_showMore setState: [defaults boolForKey: kShowMoreKey] ? NSOnState : NSOffState];
   [_showBackup setState: [defaults boolForKey: kShowBackupKey] ? NSOnState : NSOffState];
   for (NSButton *box in @[_showMore, _showBackup])
@@ -300,7 +307,7 @@ static NSString *AskForTrackers(NSString *title, NSString *explanation, NSString
   [view setString: text];
   [scroll setDocumentView: view];
   [content addSubview: scroll];
-  return TorrentRunDialog(title, content, @"OK") ? [view string] : nil;
+  return TorrentRunDialog(title, content, [title hasPrefix: @"Add"] ? @"Add" : @"Save") ? [view string] : nil;
 }
 
 - (void)addTracker: (id)sender
@@ -385,57 +392,55 @@ static NSString *AskForTrackers(NSString *title, NSString *explanation, NSString
 
 #pragma mark - Options
 
-- (NSBox *)box: (NSString *)title frame: (NSRect)frame
+- (void)addSection: (NSString *)title to: (NSView *)page y: (CGFloat)y
 {
-  NSBox *box = [[NSBox alloc] initWithFrame: frame];
-  [box setTitle: title];
-  [box setAutoresizingMask: NSViewWidthSizable | NSViewMinYMargin];
-  return box;
+  NSTextField *label = TorrentLabel(title, NSMakeRect(12, y, 130, 17));
+  [label setAlignment: NSTextAlignmentRight];
+  [page addSubview: label];
 }
 
 - (NSView *)optionsPage
 {
   NSView *page = Page();
-  CGFloat width = NSWidth([page frame]);
   CGFloat top = NSHeight([page frame]);
 
-  NSBox *speed = [self box: @"Speed" frame: NSMakeRect(6, top - 158, width - 12, 150)];
-  NSView *view = [speed contentView];
-  _honor = TorrentCheckBox(@"Honor global limits", NSMakeRect(8, 92, 260, 22));
-  _downloadLimited = TorrentCheckBox(@"Limit download speed (kB/s):", NSMakeRect(8, 66, 260, 22));
-  _downloadLimit = TorrentField(NSMakeRect(272, 66, 90, 22));
-  _uploadLimited = TorrentCheckBox(@"Limit upload speed (kB/s):", NSMakeRect(8, 40, 260, 22));
-  _uploadLimit = TorrentField(NSMakeRect(272, 40, 90, 22));
-  [view addSubview: TorrentLabel(@"Torrent priority:", NSMakeRect(8, 12, 200, 20))];
-  _priority = TorrentPopUp(NSMakeRect(272, 10, 120, 24), @[@"Low", @"Normal", @"High"]);
-  for (NSView *control in @[_honor, _downloadLimited, _downloadLimit, _uploadLimited, _uploadLimit, _priority])
-    {
-      [view addSubview: control];
-    }
-  [page addSubview: speed];
+  /* Sections named at the left, their controls in the column beside. */
+  CGFloat x = 150;
+  [self addSection: @"Speed:" to: page y: top - 32];
+  [self addSection: @"Seeding Limits:" to: page y: top - 166];
+  [self addSection: @"Peer Connections:" to: page y: top - 240];
 
-  NSBox *seeding = [self box: @"Seeding Limits" frame: NSMakeRect(6, top - 266, width - 12, 102)];
-  view = [seeding contentView];
-  [view addSubview: TorrentLabel(@"Ratio:", NSMakeRect(8, 44, 100, 20))];
-  _ratioMode = TorrentPopUp(NSMakeRect(112, 42, 250, 24), @[@"Use Global Settings", @"Stop seeding at ratio:",
-                                                            @"Seed regardless of ratio"]);
-  _ratio = TorrentField(NSMakeRect(372, 43, 80, 22));
-  [view addSubview: TorrentLabel(@"Idle:", NSMakeRect(8, 14, 100, 20))];
-  _idleMode = TorrentPopUp(NSMakeRect(112, 12, 250, 24), @[@"Use Global Settings", @"Stop seeding if idle for (minutes):",
-                                                           @"Seed regardless of activity"]);
-  _idle = TorrentField(NSMakeRect(372, 13, 80, 22));
-  for (NSView *control in @[_ratioMode, _ratio, _idleMode, _idle])
-    {
-      [view addSubview: control];
-    }
-  [page addSubview: seeding];
+  _honor = TorrentCheckBox(@"Honor global limits", NSMakeRect(x, top - 32, 260, 18));
+  _downloadLimited = TorrentCheckBox(@"Limit download speed (kB/s):", NSMakeRect(x, top - 60, 260, 18));
+  _downloadLimit = TorrentField(NSMakeRect(x + 268, top - 62, 70, 22));
+  _uploadLimited = TorrentCheckBox(@"Limit upload speed (kB/s):", NSMakeRect(x, top - 90, 260, 18));
+  _uploadLimit = TorrentField(NSMakeRect(x + 268, top - 92, 70, 22));
+  [page addSubview: TorrentLabel(@"Torrent priority:", NSMakeRect(x, top - 120, 120, 17))];
+  _priority = TorrentPopUp(NSMakeRect(x + 128, top - 122, 120, 22), @[@"Low", @"Normal", @"High"]);
 
-  NSBox *peers = [self box: @"Peer Connections" frame: NSMakeRect(6, top - 334, width - 12, 62)];
-  view = [peers contentView];
-  [view addSubview: TorrentLabel(@"Maximum peers:", NSMakeRect(8, 8, 200, 20))];
-  _peerLimit = TorrentField(NSMakeRect(272, 8, 90, 22));
-  [view addSubview: _peerLimit];
-  [page addSubview: peers];
+  [page addSubview: TorrentLabel(@"Ratio:", NSMakeRect(x, top - 166, 50, 17))];
+  _ratioMode = TorrentPopUp(NSMakeRect(x + 58, top - 168, 260, 22), @[@"Use Global Settings", @"Stop seeding at ratio:",
+                                                                      @"Seed regardless of ratio"]);
+  _ratio = TorrentField(NSMakeRect(x + 326, top - 168, 70, 22));
+  [page addSubview: TorrentLabel(@"Idle:", NSMakeRect(x, top - 196, 50, 17))];
+  _idleMode = TorrentPopUp(NSMakeRect(x + 58, top - 198, 260, 22), @[@"Use Global Settings",
+                                                                     @"Stop seeding if idle for (minutes):",
+                                                                     @"Seed regardless of activity"]);
+  _idle = TorrentField(NSMakeRect(x + 326, top - 198, 70, 22));
+
+  [page addSubview: TorrentLabel(@"Maximum peers:", NSMakeRect(x, top - 240, 120, 17))];
+  _peerLimit = TorrentField(NSMakeRect(x + 128, top - 242, 70, 22));
+
+  for (NSView *view in @[_honor, _downloadLimited, _downloadLimit, _uploadLimited, _uploadLimit, _priority,
+                         _ratioMode, _ratio, _idleMode, _idle, _peerLimit])
+    {
+      [page addSubview: view];
+    }
+  /* The rows stay with the top edge. */
+  for (NSView *view in [page subviews])
+    {
+      [view setAutoresizingMask: NSViewMinYMargin];
+    }
 
   for (NSControl *control in @[_honor, _downloadLimited, _downloadLimit, _uploadLimited, _uploadLimit,
                                _priority, _ratioMode, _ratio, _idleMode, _idle, _peerLimit])
@@ -631,7 +636,7 @@ static void SetState(NSButton *button, BOOL on)
       TorrentPeer *peer = _peerRows[(NSUInteger)row];
       if ([identifier isEqualToString: @"lock"])
         {
-          return peer.encrypted ? @"\u2713" : @"";
+          return peer.encrypted ? [TorrentIcons imageNamed: @"encrypted" size: 14] : nil;
         }
       if ([identifier isEqualToString: @"up"])
         {

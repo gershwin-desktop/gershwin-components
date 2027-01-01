@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentNewController.h"
@@ -55,12 +55,14 @@ static const int kLargestPieceExponent = 24;
   NSView *content = [window contentView];
   NSString *home = NSHomeDirectory();
 
-  [content addSubview: TorrentLabel(@"Files", NSMakeRect(16, 486, 200, 20))];
+  NSTextField *files = TorrentLabel(@"Files", NSMakeRect(16, 486, 200, 20));
+  [files setFont: [NSFont boldSystemFontOfSize: [NSFont systemFontSize]]];
+  [content addSubview: files];
   [content addSubview: TorrentLabel(@"Save to:", NSMakeRect(28, 458, 100, 20))];
-  _saveTo = TorrentField(NSMakeRect(130, 458, 298, 22));
+  _saveTo = TorrentField(NSMakeRect(130, 458, 282, 22));
   [_saveTo setStringValue: home];
   [content addSubview: _saveTo];
-  [content addSubview: TorrentPushButton(@"Choose...", NSMakeRect(436, 457, 88, 24), self, @selector(chooseSaveTo:))];
+  [content addSubview: TorrentPushButton(@"Choose...", NSMakeRect(424, 459, 100, 20), self, @selector(chooseSaveTo:))];
 
   _folderRadio = TorrentRadioButton(@"Source folder:", NSMakeRect(28, 430, 130, 22));
   _fileRadio = TorrentRadioButton(@"Source file:", NSMakeRect(28, 402, 130, 22));
@@ -73,7 +75,7 @@ static const int kLargestPieceExponent = 24;
     }
   _sourcePath = TorrentLabel(@"", NSMakeRect(164, 416, 264, 22));
   [content addSubview: _sourcePath];
-  [content addSubview: TorrentPushButton(@"Choose...", NSMakeRect(436, 415, 88, 24), self, @selector(chooseSource:))];
+  [content addSubview: TorrentPushButton(@"Choose...", NSMakeRect(424, 417, 100, 20), self, @selector(chooseSource:))];
 
   _sizeText = TorrentLabel(@"No source selected", NSMakeRect(28, 376, 496, 18));
   [content addSubview: _sizeText];
@@ -87,7 +89,9 @@ static const int kLargestPieceExponent = 24;
   [_pieceSlider setAction: @selector(pieceSizeChanged:)];
   [content addSubview: _pieceSlider];
 
-  [content addSubview: TorrentLabel(@"Properties", NSMakeRect(16, 318, 200, 20))];
+  NSTextField *properties = TorrentLabel(@"Properties", NSMakeRect(16, 318, 200, 20));
+  [properties setFont: [NSFont boldSystemFontOfSize: [NSFont systemFontSize]]];
+  [content addSubview: properties];
   [content addSubview: TorrentLabel(@"Trackers:", NSMakeRect(28, 290, 100, 20))];
   NSScrollView *scroll = [[NSScrollView alloc] initWithFrame: NSMakeRect(130, 216, 394, 96)];
   [scroll setBorderType: NSBezelBorder];
@@ -120,10 +124,10 @@ static const int kLargestPieceExponent = 24;
   _status = TorrentLabel(@"", NSMakeRect(16, 40, 508, 18));
   [content addSubview: _status];
 
-  _create = TorrentPushButton(@"New", NSMakeRect(428, 10, 96, 24), self, @selector(create:));
+  _create = TorrentPushButton(@"Create", NSMakeRect(416, 20, 100, 20), self, @selector(create:));
   [_create setEnabled: NO];
   [content addSubview: _create];
-  [content addSubview: TorrentPushButton(@"Close", NSMakeRect(324, 10, 96, 24), window, @selector(performClose:))];
+  [content addSubview: TorrentPushButton(@"Cancel", NSMakeRect(304, 20, 100, 20), window, @selector(performClose:))];
   return self;
 }
 

@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentViews.h"
@@ -99,7 +99,9 @@ BOOL TorrentRunDialog(NSString *title, NSView *content, NSString *acceptTitle)
 {
   NSSize size = [content frame].size;
   NSWindow *window = [[NSWindow alloc]
-    initWithContentRect: NSMakeRect(0, 0, size.width, size.height + 52)
+    /* The content views keep 16 points at their sides; with 8 more outside,
+     * and 9 above, the margins are those of the desktop's windows. */
+    initWithContentRect: NSMakeRect(0, 0, size.width + 16, size.height + 61)
               styleMask: NSWindowStyleMaskTitled
                 backing: NSBackingStoreBuffered
                   defer: NO];
@@ -107,12 +109,12 @@ BOOL TorrentRunDialog(NSString *title, NSView *content, NSString *acceptTitle)
 
   [window setTitle: title];
   [window setReleasedWhenClosed: NO];
-  [content setFrameOrigin: NSMakePoint(0, 52)];
+  [content setFrameOrigin: NSMakePoint(8, 52)];
   [[window contentView] addSubview: content];
-  NSButton *accept = TorrentPushButton(acceptTitle, NSMakeRect(size.width - 112, 14, 96, 24),
+  NSButton *accept = TorrentPushButton(acceptTitle, NSMakeRect(size.width - 108, 20, 100, 20),
                                        target, @selector(accept:));
   [accept setKeyEquivalent: @"\r"];
-  NSButton *cancel = TorrentPushButton(@"Cancel", NSMakeRect(size.width - 220, 14, 96, 24),
+  NSButton *cancel = TorrentPushButton(@"Cancel", NSMakeRect(size.width - 220, 20, 100, 20),
                                        target, @selector(cancel:));
   [cancel setKeyEquivalent: @"\033"];
   [[window contentView] addSubview: accept];

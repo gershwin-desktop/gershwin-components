@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentPrompts.h"
@@ -110,7 +110,7 @@
   [content addSubview: field];
   if ([session remoteName] == nil)
     {
-      [content addSubview: TorrentPushButton(@"Choose...", NSMakeRect(336, 80, 88, 24),
+      [content addSubview: TorrentPushButton(@"Choose...", NSMakeRect(336, 83, 88, 20),
                                              radios, @selector(chooseFolder:))];
     }
   radios->first = TorrentRadioButton(@"Move from the current folder", NSMakeRect(16, 44, 300, 22));
@@ -122,7 +122,7 @@
       [radio setAction: @selector(pick:)];
       [content addSubview: radio];
     }
-  if (!TorrentRunDialog(@"Set Torrent Location", content, @"OK"))
+  if (!TorrentRunDialog(@"Set Torrent Location", content, @"Set Location"))
     {
       return nil;
     }
@@ -176,7 +176,7 @@
       detail = [lines componentsJoinedByString: @"\n"];
     }
   /* Cancel is the default, as removing is not to be done by pressing Return. */
-  return NSRunAlertPanel(question, @"%@", @"Cancel", @"OK", nil, detail) == NSAlertAlternateReturn;
+  return NSRunAlertPanel(question, @"%@", @"Cancel", deleteData ? @"Delete" : @"Remove", nil, detail) == NSAlertAlternateReturn;
 }
 
 + (TorrentRemote *)askForSessionStartingWith: (TorrentRemote *)current
@@ -219,7 +219,7 @@
   radios->authOnly = @[username, password];
   [radios update: nil];
 
-  if (!TorrentRunDialog(@"Change Session", content, @"OK"))
+  if (!TorrentRunDialog(@"Change Session", content, @"Change"))
     {
       return nil;
     }

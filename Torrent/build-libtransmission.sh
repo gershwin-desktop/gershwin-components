@@ -2,7 +2,7 @@
 #
 # Copyright (c) 2026 Simon Peter
 #
-# SPDX-License-Identifier: BSD-2-Clause
+# SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
 #
 # Builds the libtransmission that Torrent links, from one pinned release.
 # Distributions ship no usable library of it (no package with all headers and
@@ -30,6 +30,13 @@ if [ "$FOUND" != "$COMMIT" ]; then
 	echo "$SOURCE is at $FOUND, not the pinned $COMMIT" >&2
 	exit 1
 fi
+
+# Fixes the release lacks. A patch already in place reverses cleanly.
+for PATCH in "$HERE"/patches/*.patch; do
+	if ! git -C "$SOURCE" apply --reverse --check "$PATCH" 2>/dev/null; then
+		git -C "$SOURCE" apply "$PATCH"
+	fi
+done
 
 # The parts Transmission carries itself are built in, so that the application
 # needs nothing the systems do not all package.

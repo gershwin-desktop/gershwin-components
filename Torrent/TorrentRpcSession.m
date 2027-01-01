@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentRpcSession.h"
@@ -33,6 +33,10 @@ static NSString *Text(id value)
 {
   return [value isKindOfClass: [NSString class]] ? value : @"";
 }
+
+static NSString *const kBlocklistDateKey = @"blocklist-update-date";
+/* Lists of this kind are rebuilt about weekly. */
+static const NSTimeInterval kBlocklistAge = 7 * 24 * 60 * 60;
 
 @implementation TorrentRpcSession
 {
@@ -678,6 +682,21 @@ static TorrentStats *StatsFromFields(NSDictionary *fields)
   }];
 }
 
+- (BOOL)isBlocklistUpdateDueAt: (NSDate *)date
+{
+  if (![self boolSettingForKey: @"blocklist-enabled"])
+    {
+      return NO;
+    }
+  if ([self integerSettingForKey: @"blocklist-size"] == 0)
+    {
+      return YES;
+    }
+  NSDate *last = [[NSUserDefaults standardUserDefaults] objectForKey: kBlocklistDateKey];
+  return [self boolSettingForKey: @"blocklist-updates-enabled"]
+    && (last == nil || [date timeIntervalSinceDate: last] > kBlocklistAge);
+}
+
 - (void)updateBlocklistWithCompletion: (void (^)(NSInteger, NSString *))completion
 {
   [NSThread detachNewThreadWithBlock: ^{
@@ -685,6 +704,15 @@ static TorrentStats *StatsFromFields(NSDictionary *fields)
     NSDictionary *reply = [self call: @"blocklist-update" arguments: nil error: &error];
     NSInteger rules = [reply[@"blocklist-size"] integerValue];
     NSString *text = error.localizedDescription;
+    if (reply != nil)
+      {
+        /* The cached settings still hold the old rule count. */
+        @synchronized (self)
+          {
+            _settings = nil;
+          }
+        [[NSUserDefaults standardUserDefaults] setObject: [NSDate date] forKey: kBlocklistDateKey];
+      }
     [[NSOperationQueue mainQueue] addOperationWithBlock: ^{
       completion(rules, text);
     }];

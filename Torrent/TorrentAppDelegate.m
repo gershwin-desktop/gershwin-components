@@ -1,7 +1,7 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentAppDelegate.h"
@@ -35,6 +35,22 @@
       return nil;
     }
   return directory;
+}
+
+- (void)updateBlocklistIfDue: (NSTimer *)timer
+{
+  if (![_local isBlocklistUpdateDueAt: [NSDate date]])
+    {
+      return;
+    }
+  [_local updateBlocklistWithCompletion: ^(NSInteger rules, NSString *errorText) {
+    if (errorText != nil)
+      {
+        NSLog(@"Torrent: blocklist update failed: %@", errorText);
+        return;
+      }
+    NSLog(@"Torrent: blocklist has %ld rules", (long)rules);
+  }];
 }
 
 - (void)applicationDidFinishLaunching: (NSNotification *)notification
@@ -79,6 +95,13 @@
       [_windowController showWindow: self];
       [[_windowController window] miniaturize: self];
     }
+  /* A daemon keeps its own list up to date; only ours is our business. */
+  [self updateBlocklistIfDue: nil];
+  [NSTimer scheduledTimerWithTimeInterval: 60 * 60
+                                   target: self
+                                 selector: @selector(updateBlocklistIfDue:)
+                                 userInfo: nil
+                                  repeats: YES];
   /* After launching, so that the options window is not behind the main one. */
   [_windowController performSelector: @selector(addSources:) withObject: _pending afterDelay: 0.5];
   _pending = nil;

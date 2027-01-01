@@ -1,12 +1,13 @@
 /*
  * Copyright (c) 2026 Simon Peter
  *
- * SPDX-License-Identifier: BSD-2-Clause
+ * SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
  */
 
 #import "TorrentPreferencesController.h"
 #import "TorrentFormat.h"
 #import "TorrentSession.h"
+#import "TorrentIcons.h"
 #import "TorrentViews.h"
 
 /* Row types, named after the controls Transmission-Qt's dialog uses. */
@@ -24,12 +25,25 @@ static NSString *const kRowTrackers = @"trackers";
 static NSString *const kRowInfo = @"info";
 static NSString *const kRowAction = @"action";
 
-static const CGFloat kRowHeight = 24;
-static const CGFloat kRowSpacing = 6;
-static const CGFloat kLabelWidth = 260;
-static const CGFloat kGroupPadding = 12;
-static const CGFloat kTabMargin = 14;
-static const CGFloat kWindowWidth = 560;
+/* The measures of the desktop's AppearanceMetrics.h. */
+static const CGFloat kSideMargin = 24;
+static const CGFloat kTopMargin = 15;
+static const CGFloat kBottomMargin = 20;
+static const CGFloat kLabelGap = 8;
+static const CGFloat kRowSpacing = 8;
+static const CGFloat kSectionSpacing = 20;
+static const CGFloat kFieldHeight = 22;
+static const CGFloat kButtonHeight = 20;
+static const CGFloat kButtonWidth = 100;
+static const CGFloat kButtonSpacing = 12;
+static const CGFloat kCheckHeight = 18;
+static const CGFloat kTextHeight = 17;
+static const CGFloat kCheckIndent = 22;
+static const CGFloat kTabViewInset = 8;
+
+static const CGFloat kContentWidth = 420;
+static const CGFloat kNumberWidth = 70;
+static const CGFloat kTrackersHeight = 110;
 
 /* Pages lay their groups out from the top; a view with the default origin at
  * the bottom would leave the free space above the groups when the tab is taller
@@ -43,9 +57,6 @@ static const CGFloat kWindowWidth = 560;
   return YES;
 }
 @end
-static const CGFloat kWindowHeight = 640;
-static const CGFloat kCheckFieldRowHeight = 50;
-static const CGFloat kTrackersHeight = 110;
 
 /* Binding of one control to one libtransmission setting. */
 @interface TorrentPreferenceBinding : NSObject
@@ -65,8 +76,23 @@ static NSTextField *NumberField(NSRect frame)
   NSNumberFormatter *formatter = [[NSNumberFormatter alloc] init];
   [formatter setNumberStyle: NSNumberFormatterDecimalStyle];
   [formatter setAllowsFloats: YES];
+  /* Ports and counts read as plain numbers. */
+  [formatter setUsesGroupingSeparator: NO];
   [field setFormatter: formatter];
   return field;
+}
+
+static CGFloat TextWidth(NSString *text)
+{
+  NSDictionary *attributes = @{NSFontAttributeName: [NSFont systemFontOfSize: [NSFont systemFontSize]]};
+  /* The cell keeps a small margin on both sides of the text. */
+  return ceil([text sizeWithAttributes: attributes].width) + 6;
+}
+
+/* A label whose text sits on the baseline of a field in the same row. */
+static NSTextField *RowLabel(NSString *text, CGFloat x, CGFloat y, CGFloat width)
+{
+  return TorrentLabel(text, NSMakeRect(x, y + (kFieldHeight - kTextHeight) / 2, width, kTextHeight));
 }
 
 /* Sunday first, as the English locale of Transmission-Qt lists them. */
@@ -88,13 +114,17 @@ static NSArray<NSArray *> *DayOptions(void)
   id<TorrentSession> _engine;
   NSMutableArray<TorrentPreferenceBinding *> *_bindings;
   NSTabView *_tabView;
+  NSMutableDictionary<NSString *, NSValue *> *_pageSizes;
+  CGFloat _sectionWidth;
+  /* Where the fields of the tab being built start, so that they line up. */
+  CGFloat _labelWidth;
   NSMutableDictionary<NSString *, NSTextField *> *_statusLines;
 }
 
 - (instancetype)initWithSession: (id<TorrentSession>)engine
 {
   NSWindow *window = [[NSWindow alloc]
-    initWithContentRect: NSMakeRect(120, 120, kWindowWidth, kWindowHeight)
+    initWithContentRect: NSMakeRect(120, 120, 600, 400)
               styleMask: NSWindowStyleMaskTitled | NSWindowStyleMaskClosable
                 backing: NSBackingStoreBuffered
                   defer: NO];
@@ -106,10 +136,23 @@ static NSArray<NSArray *> *DayOptions(void)
   _engine = engine;
   _bindings = [NSMutableArray array];
   _statusLines = [NSMutableDictionary dictionary];
+  _pageSizes = [NSMutableDictionary dictionary];
   [window setTitle: @"Preferences"];
   [self buildTabs];
   [self loadValues];
   return self;
+}
+
+- (NSControl *)controlForKey: (NSString *)key
+{
+  for (TorrentPreferenceBinding *binding in _bindings)
+    {
+      if ([binding.key isEqualToString: key])
+        {
+          return binding.control;
+        }
+    }
+  return nil;
 }
 
 #pragma mark - Layout
@@ -125,7 +168,7 @@ static NSArray<NSArray *> *DayOptions(void)
         @{@"type": kRowCheckSpin, @"label": @"Download:", @"key": @"speed-limit-down-enabled", @"spinKey": @"speed-limit-down", @"suffix": @"kB/s"},
       ]},
       @{@"title": @"Alternative Speed Limits", @"rows": @[
-        @{@"type": kRowInfo, @"label": @"Override normal speed limits manually or at scheduled times"},
+        @{@"type": kRowInfo, @"label": @"Override normal speed limits manually or at scheduled times", @"icon": @"turtle"},
         @{@"type": kRowSpin, @"label": @"Upload:", @"key": @"alt-speed-up", @"suffix": @"kB/s"},
         @{@"type": kRowSpin, @"label": @"Download:", @"key": @"alt-speed-down", @"suffix": @"kB/s"},
         @{@"type": kRowSchedule, @"label": @"Scheduled times:", @"key": @"alt-speed-time-enabled", @"beginKey": @"alt-speed-time-begin", @"endKey": @"alt-speed-time-end"},
@@ -173,7 +216,7 @@ static NSArray<NSArray *> *DayOptions(void)
       @{@"title": @"Incoming Peers", @"rows": @[
         @{@"type": kRowSpin, @"label": @"Port for incoming connections:", @"key": @"peer-port"},
         @{@"type": kRowAction, @"action": @"port", @"button": @"Test Port"},
-        @{@"type": kRowCheck, @"label": @"Pick a random port every time Transmission is started", @"key": @"peer-port-random-on-start"},
+        @{@"type": kRowCheck, @"label": @"Pick a random port every time Torrent is started", @"key": @"peer-port-random-on-start"},
         @{@"type": kRowCheck, @"label": @"Use UPnP or NAT-PMP port forwarding from my router", @"key": @"port-forwarding-enabled"},
       ]},
       @{@"title": @"Peer Limits", @"rows": @[
@@ -192,7 +235,7 @@ static NSArray<NSArray *> *DayOptions(void)
     ]},
     @{@"title": @"Desktop", @"groups": @[
       @{@"title": @"Desktop", @"rows": @[
-        @{@"type": kRowCheck, @"label": @"Show Transmission icon in the notification area", @"key": @"show-notification-area-icon"},
+        @{@"type": kRowCheck, @"label": @"Show Torrent icon in the notification area", @"key": @"show-notification-area-icon"},
         @{@"type": kRowCheck, @"label": @"Start minimized in notification area", @"key": @"start-minimized"},
       ]},
       @{@"title": @"Notification", @"rows": @[
@@ -218,83 +261,127 @@ static NSArray<NSArray *> *DayOptions(void)
 - (void)buildTabs
 {
   NSView *content = [[self window] contentView];
-  NSRect bounds = [content bounds];
-  _tabView = [[NSTabView alloc] initWithFrame: NSInsetRect(bounds, 8, 8)];
+  _tabView = [[NSTabView alloc] initWithFrame: NSInsetRect([content bounds], kTabViewInset, kTabViewInset)];
   [_tabView setAutoresizingMask: NSViewWidthSizable | NSViewHeightSizable];
 
-  for (NSDictionary *tabSpec in [self tabSpecs])
+  NSArray<NSDictionary *> *tabSpecs = [self tabSpecs];
+  _sectionWidth = 0;
+  for (NSDictionary *tabSpec in tabSpecs)
+    {
+      for (NSDictionary *group in tabSpec[@"groups"])
+        {
+          _sectionWidth = MAX(_sectionWidth, TextWidth([group[@"title"] stringByAppendingString: @":"]));
+        }
+    }
+  for (NSDictionary *tabSpec in tabSpecs)
     {
       NSTabViewItem *item = [[NSTabViewItem alloc] initWithIdentifier: tabSpec[@"title"]];
       [item setLabel: tabSpec[@"title"]];
       NSView *page = [self pageForGroups: tabSpec[@"groups"]];
+      _pageSizes[tabSpec[@"title"]] = [NSValue valueWithSize: [page frame].size];
       [item setView: page];
       [_tabView addTabViewItem: item];
     }
   [content addSubview: _tabView];
+  [_tabView setDelegate: (id)self];
+  [self fitWindowToItem: [_tabView selectedTabViewItem]];
 }
 
-/* Stacks the groups top to bottom; each group's height follows its rows. */
+/* The window is as tall as the shown tab needs, with its title bar staying put. */
+- (void)fitWindowToItem: (NSTabViewItem *)item
+{
+  NSRect outer = [_tabView frame];
+  NSRect inner = [_tabView contentRect];
+  NSSize page = [_pageSizes[[item identifier]] sizeValue];
+  NSSize size = NSMakeSize(page.width + NSWidth(outer) - NSWidth(inner) + 2 * kTabViewInset,
+                           page.height + NSHeight(outer) - NSHeight(inner) + 2 * kTabViewInset);
+  NSWindow *window = [self window];
+  NSRect frame = [window frameRectForContentRect: (NSRect){NSZeroPoint, size}];
+  frame.origin.x = NSMinX([window frame]);
+  frame.origin.y = NSMaxY([window frame]) - NSHeight(frame);
+  [window setFrame: frame display: YES];
+}
+
+- (void)tabView: (NSTabView *)tabView didSelectTabViewItem: (NSTabViewItem *)item
+{
+  [self fitWindowToItem: item];
+}
+
+/* The fields of a section line up after its widest label. */
+- (CGFloat)labelWidthForRows: (NSArray<NSDictionary *> *)rows
+{
+  CGFloat width = 0;
+  for (NSDictionary *row in rows)
+    {
+      NSString *type = row[@"type"];
+      if ([type isEqualToString: kRowCheckSpin] || [type isEqualToString: kRowSchedule])
+        {
+          width = MAX(width, kCheckIndent + TextWidth(row[@"label"]));
+        }
+      else if ([type isEqualToString: kRowSpin] || [type isEqualToString: kRowText]
+               || [type isEqualToString: kRowPath] || [type isEqualToString: kRowPopup])
+        {
+          width = MAX(width, TextWidth(row[@"label"]));
+        }
+    }
+  return width;
+}
+
+/* Each group is a section: its name at the left, its rows in the column beside it. */
 - (NSView *)pageForGroups: (NSArray<NSDictionary *> *)groups
 {
-  CGFloat total = kTabMargin;
-  NSMutableArray<NSDictionary *> *placed = [NSMutableArray array];
+  CGFloat width = 2 * kSideMargin + _sectionWidth + kLabelGap + kContentWidth;
+  NSView *page = [[TorrentFlippedView alloc] initWithFrame: NSMakeRect(0, 0, width, 10)];
+  CGFloat x = kSideMargin + _sectionWidth + kLabelGap;
+  CGFloat y = kTopMargin;
   for (NSDictionary *group in groups)
     {
-      CGFloat height = [self heightForRows: group[@"rows"]] + 2 * kGroupPadding + 18;
-      [placed addObject: @{@"group": group, @"height": @(height)}];
-      total += height + kRowSpacing;
+      NSString *title = [group[@"title"] stringByAppendingString: @":"];
+      NSArray<NSDictionary *> *rows = group[@"rows"];
+      _labelWidth = [self labelWidthForRows: rows];
+      /* On the text of the first row, whatever its height is. */
+      CGFloat first = MIN([self heightForRow: rows.firstObject], kFieldHeight);
+      NSTextField *section = TorrentLabel(title,
+        NSMakeRect(kSideMargin, y + (first - kTextHeight) / 2, _sectionWidth, kTextHeight));
+      [section setAlignment: NSTextAlignmentRight];
+      [page addSubview: section];
+      for (NSDictionary *row in rows)
+        {
+          CGFloat height = [self heightForRow: row];
+          [self addRow: row inView: page frame: NSMakeRect(x, y, kContentWidth, height)];
+          y += height + kRowSpacing;
+        }
+      y += kSectionSpacing - kRowSpacing;
     }
-  NSView *page = [[TorrentFlippedView alloc] initWithFrame: NSMakeRect(0, 0, kWindowWidth - 36, total)];
-  CGFloat y = kTabMargin;
-  for (NSDictionary *entry in placed)
-    {
-      CGFloat height = [entry[@"height"] doubleValue];
-      NSBox *box = [[NSBox alloc] initWithFrame: NSMakeRect(kTabMargin, y, kWindowWidth - 36 - 2 * kTabMargin, height)];
-      [box setTitle: entry[@"group"][@"title"]];
-      [box setTitlePosition: NSAtTop];
-      [page addSubview: box];
-      [self fillBox: box rows: entry[@"group"][@"rows"]];
-      y += height + kRowSpacing;
-    }
+  CGFloat height = y - kSectionSpacing + kBottomMargin;
+  [page setFrameSize: NSMakeSize(width, height)];
   return page;
 }
 
-- (CGFloat)heightForRowType: (NSString *)type
+- (CGFloat)heightForRow: (NSDictionary *)row
 {
+  NSString *type = row[@"type"];
   if ([type isEqualToString: kRowTrackers])
     {
       return kTrackersHeight;
     }
   if ([type isEqualToString: kRowCheckText] || [type isEqualToString: kRowCheckPath])
     {
-      return kCheckFieldRowHeight;
+      return kCheckHeight + kRowSpacing + kFieldHeight;
     }
-  return kRowHeight;
-}
-
-- (CGFloat)heightForRows: (NSArray<NSDictionary *> *)rows
-{
-  CGFloat height = 0;
-  for (NSDictionary *row in rows)
+  if ([type isEqualToString: kRowCheck])
     {
-      height += [self heightForRowType: row[@"type"]] + kRowSpacing;
+      return kCheckHeight;
     }
-  return height;
-}
-
-- (void)fillBox: (NSBox *)box rows: (NSArray<NSDictionary *> *)rows
-{
-  NSView *content = [box contentView];
-  CGFloat width = NSWidth([content bounds]);
-  CGFloat y = NSHeight([content bounds]) - kGroupPadding - 2;
-  for (NSDictionary *row in rows)
+  if ([type isEqualToString: kRowInfo])
     {
-      CGFloat rowHeight = [self heightForRowType: row[@"type"]];
-      y -= rowHeight;
-      NSRect frame = NSMakeRect(kGroupPadding, y, width - 2 * kGroupPadding, rowHeight);
-      [self addRow: row inView: content frame: frame];
-      y -= kRowSpacing;
+      return kFieldHeight;
     }
+  if ([type isEqualToString: kRowAction])
+    {
+      return row[@"button"] != nil ? kButtonHeight : kTextHeight;
+    }
+  return kFieldHeight;
 }
 
 /* Rows with a "key" bind to a libtransmission setting; the row type decides
@@ -306,13 +393,22 @@ static NSArray<NSArray *> *DayOptions(void)
   CGFloat x = NSMinX(frame);
   CGFloat y = NSMinY(frame);
   CGFloat h = NSHeight(frame);
-  CGFloat controlX = x + kLabelWidth;
-  CGFloat controlWidth = NSWidth(frame) - kLabelWidth;
+  CGFloat controlX = x + _labelWidth + kLabelGap;
+  CGFloat controlWidth = NSWidth(frame) - _labelWidth - kLabelGap;
+  CGFloat suffixX = controlX + kNumberWidth + kLabelGap;
 
   if ([type isEqualToString: kRowInfo])
     {
-      NSTextField *info = TorrentLabel(label, NSMakeRect(x, y, NSWidth(frame), h));
-      [info setFont: [NSFont systemFontOfSize: 11]];
+      CGFloat indent = 0;
+      if (row[@"icon"] != nil)
+        {
+          NSImageView *picture = [[NSImageView alloc] initWithFrame: NSMakeRect(x, y, 20, h)];
+          [picture setImage: [TorrentIcons imageNamed: row[@"icon"] size: 20]];
+          [view addSubview: picture];
+          indent = 20 + kLabelGap;
+        }
+      NSTextField *info = RowLabel(label, x + indent, y, NSWidth(frame) - indent);
+      [info setFont: [NSFont systemFontOfSize: [NSFont smallSystemFontSize]]];
       [view addSubview: info];
       return;
     }
@@ -323,19 +419,18 @@ static NSArray<NSArray *> *DayOptions(void)
     }
   if ([type isEqualToString: kRowCheck])
     {
-      NSButton *check = TorrentCheckBox(label, NSMakeRect(x, y, NSWidth(frame), h));
+      NSButton *check = TorrentCheckBox(label, frame);
       [view addSubview: check];
       [self bindControl: check key: row[@"key"] kind: @"bool" enabledBy: row[@"enabledBy"] companion: nil];
       return;
     }
   if ([type isEqualToString: kRowCheckSpin])
     {
-      NSButton *check = TorrentCheckBox(label, NSMakeRect(x, y, kLabelWidth, h));
-      NSTextField *field = NumberField(NSMakeRect(controlX, y, 90, h));
-      NSTextField *suffix = TorrentLabel(row[@"suffix"] ?: @"", NSMakeRect(controlX + 96, y, 120, h));
+      NSButton *check = TorrentCheckBox(label, NSMakeRect(x, y + (h - kCheckHeight) / 2, _labelWidth, kCheckHeight));
+      NSTextField *field = NumberField(NSMakeRect(controlX, y, kNumberWidth, h));
       [view addSubview: check];
       [view addSubview: field];
-      [view addSubview: suffix];
+      [view addSubview: RowLabel(row[@"suffix"] ?: @"", suffixX, y, NSMaxX(frame) - suffixX)];
       NSString *kind = row[@"double"] ? @"double" : @"int";
       [self bindControl: check key: row[@"key"] kind: @"bool" enabledBy: nil companion: nil];
       [self bindControl: field key: row[@"spinKey"] kind: kind enabledBy: row[@"key"] companion: nil];
@@ -346,74 +441,63 @@ static NSArray<NSArray *> *DayOptions(void)
       /* The check box sits on its own line and the value below it, indented,
        * as the Qt dialog lays out these rows. */
       BOOL pathRow = [type isEqualToString: kRowCheckPath];
-      NSButton *check = TorrentCheckBox(label, NSMakeRect(x, y + h - kRowHeight, NSWidth(frame), kRowHeight));
+      NSButton *check = TorrentCheckBox(label, NSMakeRect(x, y, NSWidth(frame), kCheckHeight));
       [view addSubview: check];
-      CGFloat fieldX = x + kGroupPadding;
-      CGFloat fieldWidth = NSWidth(frame) - kGroupPadding - (pathRow ? 94 : 0);
-      NSTextField *field = [[NSTextField alloc] initWithFrame: NSMakeRect(fieldX, y, fieldWidth, kRowHeight)];
+      CGFloat fieldY = y + kCheckHeight + kRowSpacing;
+      CGFloat fieldWidth = NSWidth(frame) - kCheckIndent - (pathRow ? kButtonWidth + kButtonSpacing : 0);
+      NSTextField *field = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(x + kCheckIndent, fieldY, fieldWidth, kFieldHeight)];
       [view addSubview: field];
       NSString *valueKey = pathRow ? row[@"pathKey"] : row[@"textKey"];
       [self bindControl: check key: row[@"key"] kind: @"bool" enabledBy: nil companion: nil];
       NSButton *choose = nil;
       if (pathRow)
         {
-          choose = TorrentPushButton(@"Choose...", NSMakeRect(NSMaxX(frame) - 88, y, 88, kRowHeight), nil, NULL);
+          choose = [self chooseButtonAtX: NSMaxX(frame) - kButtonWidth y: fieldY];
           [view addSubview: choose];
-          [choose setTarget: self];
-          [choose setAction: @selector(chooseDirectory:)];
         }
       [self bindControl: field key: valueKey kind: @"string" enabledBy: row[@"key"] companion: choose];
       return;
     }
-  if ([type isEqualToString: kRowSpin])
+  if ([type isEqualToString: kRowSpin] || [type isEqualToString: kRowDouble])
     {
-      NSTextField *title = TorrentLabel(label, NSMakeRect(x, y, kLabelWidth, h));
-      NSTextField *field = NumberField(NSMakeRect(controlX, y, 90, h));
-      [view addSubview: title];
+      NSTextField *field = NumberField(NSMakeRect(controlX, y, kNumberWidth, h));
+      [view addSubview: RowLabel(label, x, y, _labelWidth)];
       [view addSubview: field];
       if (row[@"suffix"] != nil)
         {
-          [view addSubview: TorrentLabel(row[@"suffix"], NSMakeRect(controlX + 96, y, 120, h))];
+          [view addSubview: RowLabel(row[@"suffix"], suffixX, y, NSMaxX(frame) - suffixX)];
         }
-      [self bindControl: field key: row[@"key"] kind: @"int" enabledBy: row[@"enabledBy"] companion: nil];
-      return;
-    }
-  if ([type isEqualToString: kRowDouble])
-    {
-      NSTextField *title = TorrentLabel(label, NSMakeRect(x, y, kLabelWidth, h));
-      NSTextField *field = NumberField(NSMakeRect(controlX, y, 90, h));
-      [view addSubview: title];
-      [view addSubview: field];
-      [self bindControl: field key: row[@"key"] kind: @"double" enabledBy: nil companion: nil];
+      NSString *kind = [type isEqualToString: kRowDouble] ? @"double" : @"int";
+      [self bindControl: field key: row[@"key"] kind: kind enabledBy: row[@"enabledBy"] companion: nil];
       return;
     }
   if ([type isEqualToString: kRowText])
     {
-      NSTextField *title = TorrentLabel(label, NSMakeRect(x, y, kLabelWidth, h));
-      NSTextField *field = [[NSTextField alloc] initWithFrame: NSMakeRect(controlX, y, controlWidth, h)];
-      [view addSubview: title];
+      NSRect fieldFrame = NSMakeRect(controlX, y, controlWidth, h);
+      NSTextField *field = row[@"secure"] != nil ? [[NSSecureTextField alloc] initWithFrame: fieldFrame]
+                                                 : [[NSTextField alloc] initWithFrame: fieldFrame];
+      [view addSubview: RowLabel(label, x, y, _labelWidth)];
       [view addSubview: field];
       [self bindControl: field key: row[@"key"] kind: @"string" enabledBy: row[@"enabledBy"] companion: nil];
       return;
     }
   if ([type isEqualToString: kRowPath])
     {
-      NSTextField *title = TorrentLabel(label, NSMakeRect(x, y, kLabelWidth, h));
-      NSTextField *field = [[NSTextField alloc] initWithFrame: NSMakeRect(controlX, y, controlWidth - 94, h)];
-      NSButton *choose = TorrentPushButton(@"Choose...", NSMakeRect(NSMaxX(frame) - 88, y, 88, h), nil, NULL);
-      [view addSubview: title];
+      NSTextField *field = [[NSTextField alloc] initWithFrame:
+        NSMakeRect(controlX, y, controlWidth - kButtonWidth - kButtonSpacing, h)];
+      NSButton *choose = [self chooseButtonAtX: NSMaxX(frame) - kButtonWidth y: y];
+      [view addSubview: RowLabel(label, x, y, _labelWidth)];
       [view addSubview: field];
       [view addSubview: choose];
-      [choose setTarget: self];
-      [choose setAction: @selector(chooseDirectory:)];
       [self bindControl: field key: row[@"key"] kind: @"string" enabledBy: nil companion: choose];
       return;
     }
   if ([type isEqualToString: kRowPopup])
     {
-      NSTextField *title = TorrentLabel(label, NSMakeRect(x, y, kLabelWidth, h));
-      NSPopUpButton *popup = [[NSPopUpButton alloc] initWithFrame: NSMakeRect(controlX, y, controlWidth, h) pullsDown: NO];
-      [view addSubview: title];
+      NSPopUpButton *popup = [[NSPopUpButton alloc] initWithFrame:
+        NSMakeRect(controlX, y, MIN(controlWidth, 200), h) pullsDown: NO];
+      [view addSubview: RowLabel(label, x, y, _labelWidth)];
       [view addSubview: popup];
       [self populatePopup: popup forItems: row[@"items"]];
       [self bindControl: popup key: row[@"key"] kind: @"popup" enabledBy: row[@"enabledBy"] companion: nil];
@@ -421,10 +505,11 @@ static NSArray<NSArray *> *DayOptions(void)
     }
   if ([type isEqualToString: kRowSchedule])
     {
-      NSButton *check = TorrentCheckBox(label, NSMakeRect(x, y, kLabelWidth, h));
-      NSTextField *begin = [self timeFieldAt: NSMakeRect(controlX, y, 90, h)];
-      NSTextField *to = TorrentLabel(@"to", NSMakeRect(controlX + 96, y, 24, h));
-      NSTextField *end = [self timeFieldAt: NSMakeRect(controlX + 124, y, 90, h)];
+      NSButton *check = TorrentCheckBox(label, NSMakeRect(x, y + (h - kCheckHeight) / 2, _labelWidth, kCheckHeight));
+      NSTextField *begin = [self timeFieldAt: NSMakeRect(controlX, y, kNumberWidth, h)];
+      NSTextField *to = RowLabel(@"to", suffixX, y, TextWidth(@"to"));
+      NSTextField *end = [self timeFieldAt:
+        NSMakeRect(suffixX + TextWidth(@"to") + kLabelGap, y, kNumberWidth, h)];
       [view addSubview: check];
       [view addSubview: begin];
       [view addSubview: to];
@@ -436,10 +521,10 @@ static NSArray<NSArray *> *DayOptions(void)
     }
   if ([type isEqualToString: kRowTrackers])
     {
-      NSScrollView *scroll = [[NSScrollView alloc] initWithFrame: NSMakeRect(x + kGroupPadding, y, NSWidth(frame) - 2 * kGroupPadding, h)];
+      NSScrollView *scroll = [[NSScrollView alloc] initWithFrame: frame];
       [scroll setHasVerticalScroller: YES];
       [scroll setBorderType: NSBezelBorder];
-      NSTextView *text = [[NSTextView alloc] initWithFrame: NSMakeRect(0, 0, NSWidth(frame) - 2 * kGroupPadding, h)];
+      NSTextView *text = [[NSTextView alloc] initWithFrame: [[scroll contentView] bounds]];
       [scroll setDocumentView: text];
       [view addSubview: scroll];
       TorrentPreferenceBinding *binding = [[TorrentPreferenceBinding alloc] init];
@@ -456,28 +541,41 @@ static NSArray<NSArray *> *DayOptions(void)
   [NSException raise: NSInvalidArgumentException format: @"Torrent: unknown preference row %@", type];
 }
 
+- (NSButton *)chooseButtonAtX: (CGFloat)x y: (CGFloat)y
+{
+  NSButton *choose = TorrentPushButton(@"Choose...",
+    NSMakeRect(x, y + (kFieldHeight - kButtonHeight) / 2, kButtonWidth, kButtonHeight),
+    self, @selector(chooseDirectory:));
+  return choose;
+}
+
 #pragma mark - Buttons and status lines
 
 /* A button with the line that tells what came of it. */
 - (void)addAction: (NSDictionary *)row inView: (NSView *)view frame: (NSRect)frame
 {
   NSString *action = row[@"action"];
-  CGFloat x = NSMinX(frame) + kGroupPadding;
-  NSTextField *status = TorrentLabel(@"", NSMakeRect(x, NSMinY(frame), NSWidth(frame) - kGroupPadding, NSHeight(frame)));
+  CGFloat x = NSMinX(frame);
+  /* The lines under a check box or field belong to it. */
+  NSString *anchor = row[@"button"] == nil ? @"" : row[@"button"];
+  NSRect statusFrame = frame;
 
-  if (row[@"button"] != nil)
+  if (anchor.length > 0)
     {
-      NSButton *button = TorrentPushButton(row[@"button"], NSMakeRect(x, NSMinY(frame), 140, NSHeight(frame)), nil, NULL);
-      [status setFrame: NSMakeRect(x + 148, NSMinY(frame), NSWidth(frame) - kGroupPadding - 148, NSHeight(frame))];
+      CGFloat width = MAX(kButtonWidth, TextWidth(anchor) + 32);
+      NSButton *button = TorrentPushButton(anchor, NSMakeRect(x, NSMinY(frame), width, kButtonHeight), nil, NULL);
+      statusFrame = NSMakeRect(x + width + kButtonSpacing, NSMinY(frame) + (kButtonHeight - kTextHeight) / 2,
+                               NSWidth(frame) - width - kButtonSpacing, kTextHeight);
       [view addSubview: button];
-      [button setTarget: self];
-      [button setAction: NSSelectorFromString([action stringByAppendingString: @"Clicked:"])];
       if (row[@"enabledBy"] != nil)
         {
           [self bindControl: button key: @"" kind: @"button" enabledBy: row[@"enabledBy"] companion: nil];
-          [button setAction: NSSelectorFromString([action stringByAppendingString: @"Clicked:"])];
         }
+      [button setTarget: self];
+      [button setAction: NSSelectorFromString([action stringByAppendingString: @"Clicked:"])];
     }
+  NSTextField *status = TorrentLabel(@"", statusFrame);
+  [status setFont: [NSFont systemFontOfSize: [NSFont smallSystemFontSize]]];
   [view addSubview: status];
   _statusLines[action] = status;
 }
@@ -611,7 +709,9 @@ static NSArray<NSArray *> *DayOptions(void)
         }
       else if ([kind isEqualToString: @"string"])
         {
-          [binding.control setStringValue: [_engine stringSettingForKey: binding.key]];
+          /* The engine keeps only a hash of a password, which is of no use to show. */
+          [binding.control setStringValue: [binding.control isKindOfClass: [NSSecureTextField class]]
+            ? @"" : [_engine stringSettingForKey: binding.key]];
         }
       else if ([kind isEqualToString: @"popup"])
         {
@@ -686,6 +786,11 @@ static NSArray<NSArray *> *DayOptions(void)
     }
   else if ([kind isEqualToString: @"string"])
     {
+      /* An empty password field means the password stays as it is. */
+      if ([binding.control isKindOfClass: [NSSecureTextField class]] && [[binding.control stringValue] length] == 0)
+        {
+          return;
+        }
       [_engine setStringSetting: [binding.control stringValue] forKey: binding.key];
     }
   else if ([kind isEqualToString: @"popup"])
