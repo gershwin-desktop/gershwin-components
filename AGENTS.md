@@ -386,6 +386,16 @@ to the SYSTEM domain unless noted.
   headless. After a change in `Bottler/WindowsMenus` run
   `gmake windows-helpers` there on a machine with mingw-w64 and commit
   `Built` and `Checksums` with it; no build machine needs mingw.
+- `Bottler/WindowsPanels/` (prototype, not yet part of Bottler's build or of
+  the applications it makes) turns the open, save and folder dialogs of
+  Windows programs into the desktop's panels: `PanelInside.c` (classic
+  dialogs) and `PanelItemDialog.c` (`IFileDialog`) stand in for
+  `comdlg32.dll` (Wine's own beside it as `winecomdlg32.dll`) and start
+  `BottlerPanel` (path in `BOTTLER_PANEL_PROGRAM`), which asks the file panel
+  server. Dialogs with parts of the program's own stay Wine's. Build the
+  library with `gmake windows-library` (mingw-w64). `Bottler/Tests/Panels/`:
+  `t_PanelExchange` (what the two say to each other): `gmake`, then run it,
+  headless, no Wine.
 - `Bottler/Tests/TaskWindows/`: what is shown during one installation:
   `t_Question` (every text, sizes, telling programs of one name apart) and
   `t_TaskProgress` (which reports of a download reach the progress row),

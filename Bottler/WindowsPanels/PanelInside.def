@@ -1,0 +1,32 @@
+; The names comdlg32.dll has.  Those that are not about opening and saving go
+; on to Wine's own, which stands beside this one as winecomdlg32.dll.
+LIBRARY comdlg32.dll
+EXPORTS
+    ChooseColorA = winecomdlg32.ChooseColorA @1
+    ChooseColorW = winecomdlg32.ChooseColorW @2
+    ChooseFontA = winecomdlg32.ChooseFontA @3
+    ChooseFontW = winecomdlg32.ChooseFontW @4
+    CommDlgExtendedError @5
+    DllGetClassObject @6
+    DllRegisterServer = winecomdlg32.DllRegisterServer @7
+    DllUnregisterServer = winecomdlg32.DllUnregisterServer @8
+    FindTextA = winecomdlg32.FindTextA @9
+    FindTextW = winecomdlg32.FindTextW @10
+    GetFileTitleA = winecomdlg32.GetFileTitleA @11
+    GetFileTitleW = winecomdlg32.GetFileTitleW @12
+    GetOpenFileNameA @13
+    GetOpenFileNameW @14
+    GetSaveFileNameA @15
+    GetSaveFileNameW @16
+    LoadAlterBitmap = winecomdlg32.LoadAlterBitmap @17
+    PageSetupDlgA = winecomdlg32.PageSetupDlgA @18
+    PageSetupDlgW = winecomdlg32.PageSetupDlgW @19
+    PrintDlgA = winecomdlg32.PrintDlgA @20
+    PrintDlgExA = winecomdlg32.PrintDlgExA @21
+    PrintDlgExW = winecomdlg32.PrintDlgExW @22
+    PrintDlgW = winecomdlg32.PrintDlgW @23
+    ReplaceTextA = winecomdlg32.ReplaceTextA @24
+    ReplaceTextW = winecomdlg32.ReplaceTextW @25
+    WantArrows = winecomdlg32.WantArrows @26
+    dwLBSubclass = winecomdlg32.dwLBSubclass @27
+    dwOKSubclass = winecomdlg32.dwOKSubclass @28
