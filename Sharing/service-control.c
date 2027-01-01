@@ -113,6 +113,9 @@ static const char *const runit_dirs[] = { "/etc/sv", "/etc/runit/sv" };
 static const char *const s6_dirs[] = { "/etc/s6/sv" };
 static const char *const dinit_dirs[] = { "/etc/dinit.d" };
 static const char *const bsdrc_dirs[] = { "/etc/rc.d", "/usr/local/etc/rc.d" };
+/* pkgsrc leaves the scripts of its packages in /usr/pkg/share/examples/rc.d
+ * and copies them to /etc/rc.d, the only place rc reads. */
+static const char *const netbsd_dirs[] = { "/etc/rc.d" };
 
 ServiceInit service_linux_init(const char *root)
 {
@@ -144,6 +147,9 @@ ServiceInit service_detect(const char *root)
 #elif defined(__OpenBSD__)
     (void)root;
     return SERVICE_INIT_RCCTL;
+#elif defined(__NetBSD__)
+    (void)root;
+    return SERVICE_INIT_NETBSDRC;
 #else
     /* NextBSD's compiler also says FreeBSD; only the running system can
      * tell the two apart. */
@@ -184,6 +190,9 @@ const char *service_name(ServiceInit init, const char *root, const ServiceInfo *
             break;
         case SERVICE_INIT_LAUNCHD:
             found = info->launchd_job != NULL && exists(root, info->launchd_job);
+            break;
+        case SERVICE_INIT_NETBSDRC:
+            found = exists_in(root, netbsd_dirs, COUNT(netbsd_dirs), name, "");
             break;
         }
         if (found) {
@@ -410,7 +419,8 @@ int service_running(ServiceInit init, const char *root, const ServiceInfo *info,
     if (init == SERVICE_INIT_LAUNCHD) {
         return launchd_running(root, info, run, ctx);
     }
-    if (init != SERVICE_INIT_BSDRC && init != SERVICE_INIT_RCCTL && pidfile_pid(root, info) > 0) {
+    if (init != SERVICE_INIT_BSDRC && init != SERVICE_INIT_RCCTL && init != SERVICE_INIT_NETBSDRC
+        && pidfile_pid(root, info) > 0) {
         return 1;
     }
     const char *found = service_name(init, root, info);
@@ -462,10 +472,63 @@ int service_running(ServiceInit init, const char *root, const ServiceInfo *info,
         int rc = run(argv, NULL, 0, ctx);
         return rc == 0 ? 1 : rc < 0 ? -1 : 0;
     }
+    case SERVICE_INIT_NETBSDRC: {
+        /* onestatus, for the same reason as on FreeBSD. */
+        char *const argv[] = { "service", name, "onestatus", NULL };
+        int rc = run(argv, NULL, 0, ctx);
+        return rc == 0 ? 1 : rc < 0 ? -1 : 0;
+    }
     case SERVICE_INIT_LAUNCHD:
         break;
     }
     return -1;
+}
+
+/* Sets name=YES or name=NO in root's /etc/rc.conf, which NetBSD has no
+ * command for: every other line stays, an earlier setting of the name is
+ * replaced where it was, and a new one is added at the end. */
+static int netbsd_rc_conf(const char *root, const char *name, int enable)
+{
+    char path[1024], temp[1100];
+    at(path, sizeof(path), root, "/etc/rc.conf");
+    snprintf(temp, sizeof(temp), "%s.gershwin", path);
+    size_t length = strlen(name);
+    FILE *in = fopen(path, "r");
+    FILE *out = fopen(temp, "w");
+    if (out == NULL) {
+        if (in != NULL) {
+            fclose(in);
+        }
+        return -1;
+    }
+    int written = 0;
+    char line[1024];
+    while (in != NULL && fgets(line, sizeof(line), in) != NULL) {
+        const char *start = line + strspn(line, " \t");
+        if (strncmp(start, name, length) == 0 && start[length] == '=') {
+            if (!written) {
+                fprintf(out, "%s=%s\n", name, enable ? "YES" : "NO");
+                written = 1;
+            }
+            continue;
+        }
+        fputs(line, out);
+    }
+    if (!written) {
+        fprintf(out, "%s=%s\n", name, enable ? "YES" : "NO");
+    }
+    if (in != NULL) {
+        struct stat info;
+        if (fstat(fileno(in), &info) == 0) {
+            fchmod(fileno(out), info.st_mode & 07777);
+        }
+        fclose(in);
+    }
+    if (fclose(out) != 0 || rename(temp, path) != 0) {
+        unlink(temp);
+        return -1;
+    }
+    return 0;
 }
 
 /* The first command with the conf one, so a refusal to record the choice
@@ -559,6 +622,20 @@ int service_set(ServiceInit init, const char *root, const ServiceInfo *info, int
         char *const now[] = { "rcctl", enable ? "start" : "stop", name, NULL };
         return conf_and_now(conf, now, enable, run, ctx);
     }
+    case SERVICE_INIT_NETBSDRC: {
+        /* As conf_and_now: a refusal to record the choice counts, starting
+         * what runs or stopping what does not is no failure. */
+        char *const now[] = { "service", name, enable ? "start" : "stop", NULL };
+        int conf_rc;
+        if (enable) {
+            conf_rc = netbsd_rc_conf(root, name, 1);
+            run(now, NULL, 0, ctx);
+        } else {
+            run(now, NULL, 0, ctx);
+            conf_rc = netbsd_rc_conf(root, name, 0);
+        }
+        return conf_rc;
+    }
     case SERVICE_INIT_LAUNCHD: {
         /* -w records the choice in launchd's overrides, so it lasts across
          * reboots. */
@@ -585,7 +662,8 @@ int service_reload(ServiceInit init, const char *root, const ServiceInfo *info,
         char *const argv[] = { "systemctl", "reload", unit, NULL };
         return run(argv, NULL, 0, ctx) == 0 ? 0 : -1;
     }
-    case SERVICE_INIT_BSDRC: {
+    case SERVICE_INIT_BSDRC:
+    case SERVICE_INIT_NETBSDRC: {
         char *const argv[] = { "service", name, "reload", NULL };
         return run(argv, NULL, 0, ctx) == 0 ? 0 : -1;
     }

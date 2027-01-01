@@ -24,7 +24,8 @@ typedef enum {
     SERVICE_INIT_DINIT,    /* Artix dinit */
     SERVICE_INIT_BSDRC,    /* FreeBSD, GhostBSD */
     SERVICE_INIT_RCCTL,    /* OpenBSD */
-    SERVICE_INIT_LAUNCHD   /* NextBSD */
+    SERVICE_INIT_LAUNCHD,  /* NextBSD */
+    SERVICE_INIT_NETBSDRC  /* NetBSD: name=YES in rc.conf, service(8) */
 } ServiceInit;
 
 /* A service as the systems name it. */
