@@ -921,19 +921,24 @@ static void cmd_sftp_installed(void)
 }
 
 /* Start SFTP - Ensures SSH is running and SFTP subsystem is enabled */
+/* Turns SFTP on: sshd runs at boot, and on NextBSD the advertisement file
+ * that publishd and mDNSResponder read exists. Without that file SFTP
+ * stays unannounced even with sshd running, so both paths go through here. */
+static int sftp_enable(void)
+{
+    if (sshd_set(1) != 0) {
+        return 1;
+    }
+    if (running_on_nextbsd()) {
+        return nextbsd_write_service(NEXTBSD_SFTP_SERVICE, "_sftp-ssh._tcp", 22) == 0 ? 0 : 1;
+    }
+    return 0;
+}
+
 static void cmd_sftp_start(void)
 {
     syslog(LOG_INFO, "sharing-helper: Starting SFTP service");
-
-    if (running_on_nextbsd()) {
-        if (sshd_set(1) != 0) {
-            exit(1);
-        }
-        exit(nextbsd_write_service(NEXTBSD_SFTP_SERVICE, "_sftp-ssh._tcp", 22) == 0 ? 0 : 1);
-    }
-    
-    /* First ensure SSH is running */
-    cmd_ssh_start(); /* This will exit, so we won't reach here */
+    exit(sftp_enable());
 }
 
 /* Written once the defaults were applied, so that a later install does not
@@ -953,7 +958,7 @@ static void cmd_apply_defaults(void)
         fprintf(stderr, "sharing-helper: sshd is not installed, File Sharing stays off\n");
         exit(0);
     }
-    if (sshd_set(1) != 0) {
+    if (sftp_enable() != 0) {
         exit(1);
     }
     FILE *marker = fopen(APPLIED_DEFAULTS_MARKER, "w");
