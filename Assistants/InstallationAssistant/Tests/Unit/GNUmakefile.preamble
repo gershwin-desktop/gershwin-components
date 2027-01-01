@@ -1,0 +1,14 @@
+#
+# Settings for the Installation Assistant's unit tests.  gnustep-tests
+# regenerates GNUmakefile on every run, so everything a tool needs beyond
+# its own t_*.m lives here.  Run them with "gnustep-tests --sequential ."
+# (headless).
+#
+GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
+
+ADDITIONAL_INCLUDE_DIRS += -I../..
+ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Werror -Wno-unused-parameter
+
+# What the engine's answer means to the window, and what the engine itself
+# decides before it erases anything: Foundation only.
+t_ISORoute_OBJC_FILES += ../../IAISORoute.m

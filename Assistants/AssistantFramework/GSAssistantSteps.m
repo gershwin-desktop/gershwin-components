@@ -466,6 +466,11 @@ static const CGFloat GSCompletionSmallestIcon = 48.0;
     return self;
 }
 
+- (void)setCompletionMessage:(NSString *)completionMessage {
+    _completionMessage = [completionMessage copy];
+    self.view = [self createCompletionView];
+}
+
 - (NSView *)createCompletionView {
     return [self createCompletionViewWithMessage:_completionMessage success:_wasSuccessful];
 }

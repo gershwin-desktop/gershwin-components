@@ -39,13 +39,6 @@
 "Welcome" = "Willkommen";
 "This assistant will guide you through installing the operating system." = "Dieser Assistent führt Sie durch die Installation des Betriebssystems.";
 "Click Continue to begin." = "Klicken Sie auf „Fortfahren“, um zu beginnen.";
-"Installation Type" = "Installationstyp";
-"Choose how to install the system" = "Wählen Sie, wie das System installiert werden soll";
-"Choose the installation method:" = "Wählen Sie die Installationsart:";
-"Clone running system to disk" = "Laufendes System auf die Festplatte kopieren";
-"Image based installation (from external media)" = "Installation aus einem Image (von einem externen Medium)";
-"No installation media detected" = "Kein Installationsmedium gefunden";
-"Image source detected: %@" = "Gefundene Image-Quelle: %@";
 "Select Destination Disk" = "Zielfestplatte auswählen";
 "Select the disk where you want to install the operating system." = "Wählen Sie die Festplatte, auf der das Betriebssystem installiert werden soll.";
 "Scanning for disks..." = "Festplatten werden gesucht...";
@@ -71,3 +64,16 @@
 "About %d minutes remaining" = "Noch etwa %d Minuten";
 "About a minute remaining" = "Noch etwa eine Minute";
 "Less than a minute remaining" = "Noch weniger als eine Minute";
+
+/* Start from ISO file */
+"Start from ISO file" = "Von ISO-Datei starten";
+"Only available when running from a live medium." = "Nur verfügbar, wenn von einem Live-Medium gestartet wurde.";
+"Only available when the computer was started with UEFI." = "Nur verfügbar, wenn der Computer mit UEFI gestartet wurde.";
+"File system:" = "Dateisystem:";
+"The file system that is tested most." = "Das am meisten erprobte Dateisystem.";
+"The boot loader cannot remember which ISO file was chosen." = "Der Bootloader kann sich nicht merken, welche ISO-Datei gewählt wurde.";
+"Every system can write to it. Files must be smaller than 4 GB." = "Jedes System kann darauf schreiben. Dateien müssen kleiner als 4 GB sein.";
+"The disk will start the live system. Changes made there are not kept." = "Die Festplatte startet das Live-System. Dort gemachte Änderungen werden nicht behalten.";
+"Copying the live system to the selected disk" = "Das Live-System wird auf die ausgewählte Festplatte kopiert";
+"The disk is ready.\nStarting the computer from it runs the live system." = "Die Festplatte ist bereit.\nWird der Computer von ihr gestartet, läuft das Live-System.";
+"Select the disk that is to start the live system." = "Wählen Sie die Festplatte, die das Live-System starten soll.";

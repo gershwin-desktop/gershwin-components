@@ -11,39 +11,19 @@
 
 #import <Foundation/Foundation.h>
 #import "GSAssistantFramework.h"
+#import "IAISORoute.h"
 
 // ============================================================================
 // Helper: get path to the correct installer script based on uname
 // ============================================================================
 NSString *IAInstallerScriptPath(void);
-NSString *IACheckImageSourceAvailable(void);
+IAISORoute *IACheckISORoute(void);
 
 // ============================================================================
-// IAInstallTypeDelegate - Callback when install type changes
+// IAWelcomeDelegate - Callback when "Start from ISO file" changes
 // ============================================================================
-@protocol IAInstallTypeDelegate <NSObject>
-- (void)installTypeStep:(id)step didSelectImageSource:(NSString *)imageSourcePath;
-@end
-
-// ============================================================================
-// IAInstallTypeStep - Choose between clone and image-based installation
-// ============================================================================
-@interface IAInstallTypeStep : NSObject <GSAssistantStepProtocol>
-{
-    NSView *_stepView;
-    NSButton *_cloneRadio;
-    NSButton *_imageRadio;
-    NSTextField *_imageSourceLabel;
-    NSString *_detectedImageSource;
-    BOOL _imageSourceAvailable;
-}
-@property (copy, nonatomic) NSString *stepTitle;
-@property (copy, nonatomic) NSString *stepDescription;
-@property (assign, nonatomic) id<IAInstallTypeDelegate> delegate;
-- (BOOL)useImageInstall;
-- (NSString *)imageSourcePath;
-- (void)detectImageSource;
-- (void)setImageSource:(NSString *)sourcePath;
+@protocol IAWelcomeDelegate <NSObject>
+- (void)welcomeStep:(id)step didChooseISO:(BOOL)useISO;
 @end
 
 // ============================================================================
@@ -52,9 +32,12 @@ NSString *IACheckImageSourceAvailable(void);
 @interface IAWelcomeStep : NSObject <GSAssistantStepProtocol>
 {
     NSView *_stepView;
+    NSButton *_isoCheckbox;
 }
 @property (copy, nonatomic) NSString *stepTitle;
 @property (copy, nonatomic) NSString *stepDescription;
+@property (assign, nonatomic) id<IAWelcomeDelegate> delegate;
+- (instancetype)initWithRoute:(IAISORoute *)route;
 @end
 
 // ============================================================================
@@ -135,12 +118,21 @@ NSString *IACheckImageSourceAvailable(void);
     NSProgressIndicator *_spinner;
     NSMutableString *_diagnostics;
     BOOL _isLoading;
+    NSView *_fileSystemRow;
+    NSPopUpButton *_fileSystemPopup;
+    NSTextField *_fileSystemHint;
+    BOOL _useISO;
 }
 @property (copy, nonatomic) NSString *stepTitle;
 @property (copy, nonatomic) NSString *stepDescription;
 @property (assign, nonatomic) id<IADiskSelectionDelegate> delegate;
 - (IADiskInfo *)selectedDisk;
 - (void)refreshDiskList;
+/* nil to install the system; else the disk starts the live system from its
+ * ISO file and these are the file systems to choose from. */
+- (void)setISOFileSystems:(NSArray *)fileSystems;
+/* "ufs", "zfs" or "fat32"; nil when installing. */
+- (NSString *)selectedFileSystem;
 @end
 
 // ============================================================================
@@ -152,10 +144,11 @@ NSString *IACheckImageSourceAvailable(void);
     NSButton *_confirmCheckbox;
     NSTextField *_warningLabel;
     NSTextField *_diskInfoLabel;
+    NSTextField *_isoNoteLabel;
 }
 @property (copy, nonatomic) NSString *stepTitle;
 @property (copy, nonatomic) NSString *stepDescription;
-- (void)updateWithDisk:(IADiskInfo *)disk;
+- (void)updateWithDisk:(IADiskInfo *)disk fromISOFile:(BOOL)fromISOFile;
 @end
 
 // ============================================================================
@@ -200,8 +193,8 @@ NSString *IACheckImageSourceAvailable(void);
 @property (copy, nonatomic) NSString *stepDescription;
 @property (assign, nonatomic) id<IAInstallProgressDelegate> delegate;
 @property (retain, nonatomic) IALogWindowController *logWindowController;
-- (void)startInstallationToDisk:(IADiskInfo *)disk;
-- (void)startInstallationToDisk:(IADiskInfo *)disk source:(NSString *)sourcePathOrNil;
+/* A file system makes a disk that starts from the ISO file; nil installs. */
+- (void)startInstallationToDisk:(IADiskInfo *)disk fileSystem:(NSString *)fileSystemOrNil;
 - (BOOL)isFinished;
 - (BOOL)wasSuccessful;
 @end

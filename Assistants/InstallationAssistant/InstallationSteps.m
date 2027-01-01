@@ -115,56 +115,34 @@ NSString *IAInstallerScriptPath(void)
 }
 
 // ============================================================================
-// Helper: Synchronously check for image source availability
-// Returns the mount path of the image source, or nil if none found.
+// Helper: Ask the ISO engine what this system can do
 // ============================================================================
-NSString *IACheckImageSourceAvailable(void)
+static NSString *IAISOScriptPath(void)
 {
-    /* The NextBSD engine always clones the running system */
-    if (IAIsNextBSD()) {
-        NSDebugLLog(@"gwcomp", @"IACheckImageSourceAvailable: NextBSD, no image install");
-        return nil;
-    }
+    return [[NSBundle mainBundle] pathForResource:@"installer-ISO" ofType:@"sh"];
+}
 
-    NSString *scriptPath = IAInstallerScriptPath();
-    NSDebugLLog(@"gwcomp", @"IACheckImageSourceAvailable: running %@ --check-image-source", scriptPath);
-
+IAISORoute *IACheckISORoute(void)
+{
     NSTask *task = [[NSTask alloc] init];
-    [task setLaunchPath:scriptPath];
-    [task setArguments:@[@"--check-image-source"]];
+    [task setLaunchPath:IAISOScriptPath()];
+    [task setArguments:@[@"--check"]];
 
     NSPipe *outPipe = [NSPipe pipe];
-    NSPipe *errPipe = [NSPipe pipe];
     [task setStandardOutput:outPipe];
-    [task setStandardError:errPipe];
 
-    NSString *result = nil;
+    NSString *output = @"";
     @try {
         [task launch];
-        NSData *outData = [[outPipe fileHandleForReading] readDataToEndOfFile];
+        NSData *data = [[outPipe fileHandleForReading] readDataToEndOfFile];
         [task waitUntilExit];
-
-        NSString *outStr = outData ? [[[NSString alloc] initWithData:outData encoding:NSUTF8StringEncoding] autorelease] : @"";
-        NSDebugLLog(@"gwcomp", @"IACheckImageSourceAvailable: script output: %@", outStr);
-
-        NSArray *lines = [outStr componentsSeparatedByCharactersInSet:[NSCharacterSet newlineCharacterSet]];
-        for (NSString *line in lines) {
-            if ([line hasPrefix:@"IMAGE_SOURCE:"]) {
-                NSString *src = [line substringFromIndex:[@"IMAGE_SOURCE:" length]];
-                src = [src stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-                if ([src length] > 0) {
-                    result = src;
-                }
-                break;
-            }
-        }
+        output = [[[NSString alloc] initWithData:data
+                                        encoding:NSUTF8StringEncoding] autorelease];
     } @catch (NSException *ex) {
-        NSDebugLLog(@"gwcomp", @"IACheckImageSourceAvailable: exception: %@", ex);
+        NSDebugLLog(@"gwcomp", @"IACheckISORoute: %@", ex);
     }
     [task release];
-
-    NSDebugLLog(@"gwcomp", @"IACheckImageSourceAvailable: result = %@", result ?: @"(none)");
-    return result;
+    return [IAISORoute routeFromCheckOutput:output];
 }
 
 /* Inner width of the assistant card: every page fills it, the card already
@@ -443,9 +421,9 @@ static const CGFloat IAPageWidth = 378.0;
 
 @implementation IAWelcomeStep
 
-@synthesize stepTitle, stepDescription;
+@synthesize stepTitle, stepDescription, delegate;
 
-- (instancetype)init
+- (instancetype)initWithRoute:(IAISORoute *)route
 {
     if (self = [super init]) {
         self.stepTitle = NSLocalizedString(@"Welcome", @"");
@@ -454,23 +432,62 @@ static const CGFloat IAPageWidth = 378.0;
         self.stepDescription = [NSString stringWithFormat:@"%@\n\n%@",
             NSLocalizedString(@"This assistant will guide you through installing the operating system.", @""),
             NSLocalizedString(@"Click Continue to begin.", @"")];
-        [self setupView];
+        [self setupViewWithRoute:route];
     }
     return self;
 }
 
 - (void)dealloc
 {
+    [_isoCheckbox release];
     [_stepView release];
     [stepTitle release];
     [stepDescription release];
     [super dealloc];
 }
 
-- (void)setupView
+- (void)setupViewWithRoute:(IAISORoute *)route
 {
-    // The page has no controls of its own
-    _stepView = [[NSView alloc] initWithFrame:NSZeroRect];
+    if ([route state] == IAISORouteUnsupported) {
+        _stepView = [[NSView alloc] initWithFrame:NSZeroRect];
+        return;
+    }
+    // Grows to the card's height so that the checkbox stays at its bottom
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 44)];
+    [_stepView setAutoresizingMask:NSViewHeightSizable];
+
+    _isoCheckbox = [[NSButton alloc] initWithFrame:NSMakeRect(0, 26, IAPageWidth, 18)];
+    [_isoCheckbox setButtonType:NSSwitchButton];
+    [_isoCheckbox setTitle:NSLocalizedString(@"Start from ISO file", @"")];
+    [_isoCheckbox setTarget:self];
+    [_isoCheckbox setAction:@selector(isoToggled:)];
+    [_stepView addSubview:_isoCheckbox];
+
+    // Why the checkbox is disabled, below its title
+    NSString *reason = nil;
+    if ([route state] == IAISORouteNotLive) {
+        reason = NSLocalizedString(@"Only available when running from a live medium.", @"");
+    } else if ([route state] == IAISORouteBIOS) {
+        reason = NSLocalizedString(@"Only available when the computer was started with UEFI.", @"");
+    }
+    if (reason) {
+        [_isoCheckbox setEnabled:NO];
+        NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 4, IAPageWidth - 20, 17)];
+        [label setBezeled:NO];
+        [label setDrawsBackground:NO];
+        [label setEditable:NO];
+        [label setSelectable:NO];
+        [label setFont:[NSFont systemFontOfSize:11]];
+        [label setTextColor:[NSColor darkGrayColor]];
+        [label setStringValue:reason];
+        [_stepView addSubview:label];
+        [label release];
+    }
+}
+
+- (void)isoToggled:(id)sender
+{
+    [delegate welcomeStep:self didChooseISO:([_isoCheckbox state] == NSOnState)];
 }
 
 - (NSView *)stepView
@@ -478,145 +495,6 @@ static const CGFloat IAPageWidth = 378.0;
     return _stepView;
 }
 
-- (NSString *)stepTitle { return stepTitle; }
-- (NSString *)stepDescription { return stepDescription; }
-- (BOOL)canContinue { return YES; }
-
-@end
-
-// ============================================================================
-// IAInstallTypeStep - Choose clone vs image-based installation
-// ============================================================================
-
-@implementation IAInstallTypeStep
-
-@synthesize stepTitle, stepDescription, delegate;
-
-- (instancetype)init
-{
-    if (self = [super init]) {
-        self.stepTitle = NSLocalizedString(@"Installation Type", @"");
-        self.stepDescription = NSLocalizedString(@"Choose how to install the system", @"");
-        _detectedImageSource = nil;
-        _imageSourceAvailable = NO;
-        [self setupView];
-    }
-    return self;
-}
-
-- (void)dealloc
-{
-    [_stepView release];
-    [stepTitle release];
-    [stepDescription release];
-    [_detectedImageSource release];
-    [super dealloc];
-}
-
-- (void)setupView
-{
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, 400, 200)];
-
-    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(20, 160, 360, 20)];
-    [label setBezeled:NO];
-    [label setDrawsBackground:NO];
-    [label setEditable:NO];
-    [label setSelectable:NO];
-    [label setStringValue:NSLocalizedString(@"Choose the installation method:", @"")];
-    [_stepView addSubview:label];
-    [label release];
-
-    _cloneRadio = [[NSButton alloc] initWithFrame:NSMakeRect(20, 126, 360, 24)];
-    [_cloneRadio setButtonType:NSRadioButton];
-    [_cloneRadio setTitle:NSLocalizedString(@"Clone running system to disk", @"")];
-    [_cloneRadio setState:NSOnState];
-    [_cloneRadio setTarget:self];
-    [_cloneRadio setAction:@selector(radioChanged:)];
-    [_stepView addSubview:_cloneRadio];
-
-    _imageRadio = [[NSButton alloc] initWithFrame:NSMakeRect(20, 90, 360, 24)];
-    [_imageRadio setButtonType:NSRadioButton];
-    [_imageRadio setTitle:NSLocalizedString(@"Image based installation (from external media)", @"")];
-    [_imageRadio setState:NSOffState];
-    [_imageRadio setEnabled:NO];
-    [_imageRadio setTarget:self];
-    [_imageRadio setAction:@selector(radioChanged:)];
-    [_stepView addSubview:_imageRadio];
-
-    _imageSourceLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(40, 62, 340, 20)];
-    [_imageSourceLabel setBezeled:NO];
-    [_imageSourceLabel setDrawsBackground:NO];
-    [_imageSourceLabel setEditable:NO];
-    [_imageSourceLabel setSelectable:NO];
-    [_imageSourceLabel setTextColor:[NSColor grayColor]];
-    [_imageSourceLabel setStringValue:NSLocalizedString(@"No installation media detected", @"")];
-    [_stepView addSubview:_imageSourceLabel];
-}
-
-- (void)radioChanged:(id)sender
-{
-    if (sender == _cloneRadio) {
-        [_cloneRadio setState:NSOnState];
-        [_imageRadio setState:NSOffState];
-    } else if (sender == _imageRadio) {
-        [_imageRadio setState:NSOnState];
-        [_cloneRadio setState:NSOffState];
-    }
-    if (delegate && [delegate respondsToSelector:@selector(installTypeStep:didSelectImageSource:)]) {
-        [delegate installTypeStep:self didSelectImageSource:[self useImageInstall] ? _detectedImageSource : nil];
-    }
-}
-
-- (void)detectImageSource
-{
-    /* Called externally if the caller already knows the image source path.
-     * Alternatively runs the check script to detect it. */
-    NSString *source = IACheckImageSourceAvailable();
-    if (source && [source length] > 0) {
-        [_detectedImageSource release];
-        _detectedImageSource = [source copy];
-        _imageSourceAvailable = YES;
-        [_imageRadio setEnabled:YES];
-        [_imageSourceLabel setStringValue:[NSString stringWithFormat:
-            NSLocalizedString(@"Image source detected: %@", @""), _detectedImageSource]];
-        [_imageSourceLabel setTextColor:[NSColor controlTextColor]];
-        NSDebugLLog(@"gwcomp", @"IAInstallTypeStep: image source available at %@", _detectedImageSource);
-    } else {
-        _imageSourceAvailable = NO;
-        [_imageRadio setEnabled:NO];
-        [_imageSourceLabel setStringValue:NSLocalizedString(@"No installation media detected", @"")];
-        [_imageSourceLabel setTextColor:[NSColor grayColor]];
-        NSDebugLLog(@"gwcomp", @"IAInstallTypeStep: no image source available");
-    }
-}
-
-- (void)setImageSource:(NSString *)sourcePath
-{
-    [_detectedImageSource release];
-    _detectedImageSource = [sourcePath copy];
-    if (_detectedImageSource && [_detectedImageSource length] > 0) {
-        _imageSourceAvailable = YES;
-        [_imageRadio setEnabled:YES];
-        [_imageSourceLabel setStringValue:[NSString stringWithFormat:
-            NSLocalizedString(@"Image source detected: %@", @""), _detectedImageSource]];
-        [_imageSourceLabel setTextColor:[NSColor controlTextColor]];
-    }
-}
-
-- (BOOL)useImageInstall
-{
-    return (_imageSourceAvailable && [_imageRadio state] == NSOnState);
-}
-
-- (NSString *)imageSourcePath
-{
-    if ([self useImageInstall]) {
-        return _detectedImageSource;
-    }
-    return nil;
-}
-
-- (NSView *)stepView { return _stepView; }
 - (NSString *)stepTitle { return stepTitle; }
 - (NSString *)stepDescription { return stepDescription; }
 - (BOOL)canContinue { return YES; }
@@ -655,6 +533,9 @@ static const CGFloat IAPageWidth = 378.0;
     [_statusLabel release];
     [_spinner release];
     [_diagnostics release];
+    [_fileSystemRow release];
+    [_fileSystemPopup release];
+    [_fileSystemHint release];
     [super dealloc];
 }
 
@@ -697,6 +578,77 @@ static const CGFloat IAPageWidth = 378.0;
     [_spinner setStyle:NSProgressIndicatorSpinningStyle];
     [_spinner startAnimation:nil];
     [_stepView addSubview:_spinner];
+
+    // Below the list, only shown for "Start from ISO file"
+    _fileSystemRow = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, pageWidth, 52)];
+    [_fileSystemRow setHidden:YES];
+
+    NSTextField *label = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 30, 90, 18)];
+    [label setBezeled:NO];
+    [label setDrawsBackground:NO];
+    [label setEditable:NO];
+    [label setSelectable:NO];
+    [label setStringValue:NSLocalizedString(@"File system:", @"")];
+    [_fileSystemRow addSubview:label];
+    [label release];
+
+    _fileSystemPopup = [[NSPopUpButton alloc] initWithFrame:NSMakeRect(94, 28, 120, 22)];
+    [_fileSystemPopup setTarget:self];
+    [_fileSystemPopup setAction:@selector(fileSystemChanged:)];
+    [_fileSystemRow addSubview:_fileSystemPopup];
+
+    _fileSystemHint = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 4, pageWidth, 17)];
+    [_fileSystemHint setBezeled:NO];
+    [_fileSystemHint setDrawsBackground:NO];
+    [_fileSystemHint setEditable:NO];
+    [_fileSystemHint setSelectable:NO];
+    [_fileSystemHint setFont:[NSFont systemFontOfSize:11]];
+    [_fileSystemHint setTextColor:[NSColor darkGrayColor]];
+    [_fileSystemRow addSubview:_fileSystemHint];
+    [_stepView addSubview:_fileSystemRow];
+}
+
+- (void)setISOFileSystems:(NSArray *)fileSystems
+{
+    BOOL useISO = (fileSystems != nil);
+    if (useISO == _useISO) {
+        return;
+    }
+    _useISO = useISO;
+    self.stepDescription = useISO
+        ? NSLocalizedString(@"Select the disk that is to start the live system.", @"")
+        : NSLocalizedString(@"Select the disk where you want to install the operating system.", @"");
+    [_fileSystemPopup removeAllItems];
+    for (NSString *fs in fileSystems) {
+        [_fileSystemPopup addItemWithTitle:[fs uppercaseString]];
+        [[_fileSystemPopup lastItem] setRepresentedObject:fs];
+    }
+    [self fileSystemChanged:nil];
+    [_fileSystemRow setHidden:!useISO];
+
+    // The two routes offer different disks, so no selection survives
+    [_disks removeAllObjects];
+    [_tableView reloadData];
+    [self refreshDiskList];
+}
+
+- (void)fileSystemChanged:(id)sender
+{
+    NSString *fs = [self selectedFileSystem];
+    NSString *hint = @"";
+    if ([fs isEqualToString:@"ufs"]) {
+        hint = NSLocalizedString(@"The file system that is tested most.", @"");
+    } else if ([fs isEqualToString:@"zfs"]) {
+        hint = NSLocalizedString(@"The boot loader cannot remember which ISO file was chosen.", @"");
+    } else if ([fs isEqualToString:@"fat32"]) {
+        hint = NSLocalizedString(@"Every system can write to it. Files must be smaller than 4 GB.", @"");
+    }
+    [_fileSystemHint setStringValue:hint];
+}
+
+- (NSString *)selectedFileSystem
+{
+    return _useISO ? [[_fileSystemPopup selectedItem] representedObject] : nil;
 }
 
 - (void)refreshDiskList
@@ -706,9 +658,13 @@ static const CGFloat IAPageWidth = 378.0;
     [_statusLabel setStringValue:NSLocalizedString(@"Scanning for disks...", @"")];
     [_spinner startAnimation:nil];
 
+    BOOL useISO = _useISO;
     dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_DEFAULT, 0), ^{
-        BOOL nextBSD = IAIsNextBSD();
-        NSString *scriptPath = nextBSD ? IA_NEXTBSD_PROBE_DISKS : IAInstallerScriptPath();
+        /* The ISO engine lists its own disks, so that the list and what it
+         * agrees to erase cannot differ. */
+        BOOL nextBSD = !useISO && IAIsNextBSD();
+        NSString *scriptPath = useISO ? IAISOScriptPath()
+            : (nextBSD ? IA_NEXTBSD_PROBE_DISKS : IAInstallerScriptPath());
         NSDebugLLog(@"gwcomp", @"IADiskSelectionStep: using script %@", scriptPath);
         NSTask *task = [[NSTask alloc] init];
         [task setLaunchPath:scriptPath];
@@ -917,6 +873,7 @@ static const CGFloat IAPageWidth = 378.0;
 
 - (void)dealloc
 {
+    [_isoNoteLabel release];
     [_stepView release];
     [stepTitle release];
     [stepDescription release];
@@ -927,7 +884,17 @@ static const CGFloat IAPageWidth = 378.0;
 {
     /* The warning, the disk it is about, then the checkbox that accepts it,
      * a control group further down. */
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 92)];
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 130)];
+
+    _isoNoteLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 98, IAPageWidth, 32)];
+    [_isoNoteLabel setBezeled:NO];
+    [_isoNoteLabel setDrawsBackground:NO];
+    [_isoNoteLabel setEditable:NO];
+    [_isoNoteLabel setSelectable:NO];
+    [_isoNoteLabel setStringValue:NSLocalizedString(@"The disk will start the live system. Changes made there are not kept.", @"")];
+    [[_isoNoteLabel cell] setWraps:YES];
+    [_isoNoteLabel setHidden:YES];
+    [_stepView addSubview:_isoNoteLabel];
 
     _warningLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 60, IAPageWidth, 32)];
     [_warningLabel setBezeled:NO];
@@ -966,8 +933,9 @@ static const CGFloat IAPageWidth = 378.0;
     }
 }
 
-- (void)updateWithDisk:(IADiskInfo *)disk
+- (void)updateWithDisk:(IADiskInfo *)disk fromISOFile:(BOOL)fromISOFile
 {
+    [_isoNoteLabel setHidden:!fromISOFile];
     if (disk) {
         [_diskInfoLabel setStringValue:disk.displayName];
     } else {
@@ -1135,12 +1103,7 @@ static const CGFloat IAPageWidth = 378.0;
     _lineBuffer = [[NSMutableString alloc] init];
 }
 
-- (void)startInstallationToDisk:(IADiskInfo *)disk
-{
-    [self startInstallationToDisk:disk source:nil];
-}
-
-- (void)startInstallationToDisk:(IADiskInfo *)disk source:(NSString *)sourcePathOrNil
+- (void)startInstallationToDisk:(IADiskInfo *)disk fileSystem:(NSString *)fileSystemOrNil
 {
     if (!disk) {
         NSDebugLLog(@"gwcomp", @"IAInstallProgressStep: ERROR - no disk provided");
@@ -1174,8 +1137,9 @@ static const CGFloat IAPageWidth = 378.0;
                                                userInfo:nil
                                                 repeats:YES] retain];
 
-    BOOL nextBSD = IAIsNextBSD();
-    NSString *scriptPath = nextBSD ? IA_NEXTBSD_INSTALL_ENGINE : IAInstallerScriptPath();
+    BOOL nextBSD = !fileSystemOrNil && IAIsNextBSD();
+    NSString *scriptPath = fileSystemOrNil ? IAISOScriptPath()
+        : (nextBSD ? IA_NEXTBSD_INSTALL_ENGINE : IAInstallerScriptPath());
     NSDebugLLog(@"gwcomp", @"IAInstallProgressStep: launching installer %@", scriptPath);
 
     NSMutableArray *taskArgs = [NSMutableArray array];
@@ -1196,7 +1160,9 @@ static const CGFloat IAPageWidth = 378.0;
         NSDebugLLog(@"gwcomp", @"IAInstallProgressStep: running as root");
     }
 
-    if (nextBSD) {
+    if (fileSystemOrNil) {
+        [taskArgs addObjectsFromArray:@[@"--disk", disk.devicePath, @"--fs", fileSystemOrNil]];
+    } else if (nextBSD) {
         /* do-install.sh -d takes the bare disk name (ada0), not /dev/ada0 */
         NSString *diskName = disk.devicePath;
         if ([diskName hasPrefix:@"/dev/"]) {
@@ -1205,12 +1171,6 @@ static const CGFloat IAPageWidth = 378.0;
         [taskArgs addObjectsFromArray:@[@"-d", diskName]];
     } else {
         [taskArgs addObjectsFromArray:@[@"--noninteractive", @"--disk", disk.devicePath, @"--debug"]];
-    }
-
-    if (!nextBSD && sourcePathOrNil && [sourcePathOrNil length] > 0) {
-        [taskArgs addObject:@"--source"];
-        [taskArgs addObject:sourcePathOrNil];
-        NSDebugLLog(@"gwcomp", @"IAInstallProgressStep: using image source %@", sourcePathOrNil);
     }
 
     [self _appendLog:[NSString stringWithFormat:@"--- Installation started ---\n"]];

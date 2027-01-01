@@ -363,6 +363,15 @@ to the SYSTEM domain unless noted.
   and keeping descriptions, native programs of AppGarden) and `t_ListWindow`
   (needs `DISPLAY` set to a private Xvfb): `gmake`, then run `./obj/t_*`, no
   network. `./obj/show_list` opens the window with the real list.
+- `Assistants/InstallationAssistant/`: installs the system, or, with "Start
+  from ISO file" (`Resources/installer-ISO.sh`, NextBSD x86_64 live only),
+  makes a disk that starts the running live ISO from its file. The disk takes
+  its loader from the running system, so the checkbox is only offered where
+  `/boot` has the isoboot loader. `make-iso-disk.sh` and `update-iso-disk.sh`
+  are verbatim copies from probonopd/nextbsd-freebsd-compat, put on the new
+  disk; do not edit them here. `Tests/Unit/t_ISORoute` runs the engine's
+  decisions with stubbed system commands: `gnustep-tests --sequential .`,
+  headless.
 - `Books/Tests/Selection/`: ObjectTesting tools for the reading selection
   (`t_TextSelection`, headless, every state x event pair) and the copied text
   (`t_TextExtraction`, headless; `t_CopyToPasteboard` needs `DISPLAY` set to

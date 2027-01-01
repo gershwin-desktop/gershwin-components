@@ -39,13 +39,6 @@
 "Welcome" = "Welcome";
 "This assistant will guide you through installing the operating system." = "This assistant will guide you through installing the operating system.";
 "Click Continue to begin." = "Click Continue to begin.";
-"Installation Type" = "Installation Type";
-"Choose how to install the system" = "Choose how to install the system";
-"Choose the installation method:" = "Choose the installation method:";
-"Clone running system to disk" = "Clone running system to disk";
-"Image based installation (from external media)" = "Image based installation (from external media)";
-"No installation media detected" = "No installation media detected";
-"Image source detected: %@" = "Image source detected: %@";
 "Select Destination Disk" = "Select Destination Disk";
 "Select the disk where you want to install the operating system." = "Select the disk where you want to install the operating system.";
 "Scanning for disks..." = "Scanning for disks...";
@@ -71,3 +64,16 @@
 "About %d minutes remaining" = "About %d minutes remaining";
 "About a minute remaining" = "About a minute remaining";
 "Less than a minute remaining" = "Less than a minute remaining";
+
+/* Start from ISO file */
+"Start from ISO file" = "Start from ISO file";
+"Only available when running from a live medium." = "Only available when running from a live medium.";
+"Only available when the computer was started with UEFI." = "Only available when the computer was started with UEFI.";
+"File system:" = "File system:";
+"The file system that is tested most." = "The file system that is tested most.";
+"The boot loader cannot remember which ISO file was chosen." = "The boot loader cannot remember which ISO file was chosen.";
+"Every system can write to it. Files must be smaller than 4 GB." = "Every system can write to it. Files must be smaller than 4 GB.";
+"The disk will start the live system. Changes made there are not kept." = "The disk will start the live system. Changes made there are not kept.";
+"Copying the live system to the selected disk" = "Copying the live system to the selected disk";
+"The disk is ready.\nStarting the computer from it runs the live system." = "The disk is ready.\nStarting the computer from it runs the live system.";
+"Select the disk that is to start the live system." = "Select the disk that is to start the live system.";

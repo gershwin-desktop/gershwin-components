@@ -18,12 +18,15 @@ APP_NAME = InstallationAssistant
 InstallationAssistant_APPLICATION_ICON = InstallationAssistant.png
 
 # Source files
-InstallationAssistant_OBJC_FILES = InstallationAssistant.m InstallationSteps.m
+InstallationAssistant_OBJC_FILES = InstallationAssistant.m InstallationSteps.m IAISORoute.m
 
 # Resource files
 InstallationAssistant_RESOURCE_FILES = \
 	Resources/installer-FreeBSD.sh \
 	Resources/installer-Linux.sh \
+	Resources/installer-ISO.sh \
+	Resources/make-iso-disk.sh \
+	Resources/update-iso-disk.sh \
 	Resources/InstallationAssistant.png
 
 # Each language keeps its own table in English.lproj and German.lproj.
@@ -53,6 +56,7 @@ after-all::
 	@echo "Making installer scripts executable..."
 	@chmod +x $(APP_NAME).app/Resources/installer-FreeBSD.sh 2>/dev/null || true
 	@chmod +x $(APP_NAME).app/Resources/installer-Linux.sh 2>/dev/null || true
+	@chmod +x $(APP_NAME).app/Resources/installer-ISO.sh
 	@echo "Installer scripts ready"
 
 
