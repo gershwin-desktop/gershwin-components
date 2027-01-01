@@ -191,7 +191,7 @@
 "Memory +%.1f MB/min" = "Memory +%.1f MB/min";
 
 /* ./ProcessHealth.m:627 */
-"Resident memory grew by %@ over the last %@ (%.1f MB/min) and never fell back. Memory that only ever grows is the usual sign of a leak; quitting and reopening the program gives it back." = "Resident memory grew by %@ over the last %@ (%.1f MB/min) and never fell back. Memory that only ever grows is the usual sign of a leak; quitting and reopening the program gives it back.";
+"Memory use grew by %@ over the last %@ (%.1f MB/min) and never fell back. Memory that only ever grows is the usual sign of a leak; quitting and reopening the program gives it back." = "Memory use grew by %@ over the last %@ (%.1f MB/min) and never fell back. Memory that only ever grows is the usual sign of a leak; quitting and reopening the program gives it back.";
 
 /* ./ProcessHealth.m:651 */
 "CPU %.0f%% for %@" = "CPU %.0f%% for %@";
@@ -232,3 +232,5 @@
 /* ./ProcessHealth.m:798 */
 "Holds %@ of memory, %.0f%% of everything the machine has. That is what the rest of the system has to do without." = "Holds %@ of memory, %.0f%% of everything the machine has. That is what the rest of the system has to do without.";
 
+"RAM: %.0f%% (%.1f of %.1f GB)" = "RAM: %.0f%% (%.1f of %.1f GB)";
+"CPU: %.0f%%" = "CPU: %.0f%%";

@@ -24,4 +24,5 @@ SHARED_CODE = yes
 STRINGS = yes
 
 include ../Shared/Shared.make
+ADDITIONAL_INCLUDE_DIRS += -I../../Sources/Common
 include $(GNUSTEP_MAKEFILES)/bundle.make

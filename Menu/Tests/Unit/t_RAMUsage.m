@@ -8,6 +8,7 @@
 #import <Foundation/Foundation.h>
 #import "Testing.h"
 #import "RAMUsage.h"
+#import "CPUUsage.h"
 
 #define MB (1024ULL * 1024ULL)
 #define GB (1024ULL * MB)
@@ -48,6 +49,18 @@ int main(void)
 
         PASS_EQUAL(shown, @"2.5 / 16.0 GB", "the count is in the unit the menu expects");
     }
+
+#if defined(__linux__) || defined(__FreeBSD__)
+    {
+        unsigned long long total = 0, used = 0;
+
+        PASS(RAMReadKB(&total, &used) && used > 0 && used < total,
+             "the running system's memory in use is read");
+
+        PASS(CPUReadTicks(&total, &used) && used > 0 && used < total,
+             "the running system's processor times are read");
+    }
+#endif
 
     [arp release];
     return 0;

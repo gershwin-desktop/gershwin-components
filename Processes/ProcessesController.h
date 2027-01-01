@@ -23,6 +23,9 @@
     NSSearchField *_searchField;
     NSButton *_problemsOnlyCheckbox;
     NSTextField *_summaryLabel;
+    NSTextField *_totalsLabel;
+    unsigned long long _lastCPUTicks;
+    unsigned long long _lastIdleTicks;
     NSTableView *_processesTableView;
 
     // Inspector drawer

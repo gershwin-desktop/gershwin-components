@@ -9,6 +9,13 @@
 
 #import "ProcessHealth.h"
 
+/* The RAM in KB that a Linux process keeps from other programs, out of the
+ * text of its /proc/<pid>/smaps_rollup.  0 when the text does not say. */
+long ProcessUsedMemoryKB(const char *smapsRollup);
+/* The same from /proc/<pid>/status, which anyone may read: too high by
+ * shared memory counted in full and by pages already handed back. */
+long ProcessEstimatedMemoryKB(const char *status);
+
 @interface ProcessInfo : NSObject
 {
     int _pid;
@@ -19,14 +26,15 @@
     NSString *_command;
     NSString *_state;
     long _virtualMemory;
-    long _residentMemory;
+    long _usedMemory;
+    BOOL _usedMemoryEstimated;
     NSString *_tty;
     NSString *_startTime;
     NSString *_cpuTime;
 
     int _threads;
-    /* The most resident memory the process ever held, as the kernel
-     * remembers it over the whole life of the process. */
+    /* The most resident memory the process ever held, as the BSD kernels
+     * remember it over the whole life of the process. */
     long _peakResidentMemory;
     unsigned long long _majorFaults;
     /* Cumulative user+system CPU ticks, and whether they were readable: the
@@ -47,13 +55,13 @@
 @property (nonatomic, strong) NSString *command;
 @property (nonatomic, strong) NSString *state;
 @property (nonatomic, assign) long virtualMemory;
-@property (nonatomic, assign) long residentMemory;
+@property (nonatomic, assign) long usedMemory;
+@property (nonatomic, assign) BOOL usedMemoryEstimated;
 @property (nonatomic, strong) NSString *tty;
 @property (nonatomic, strong) NSString *startTime;
 @property (nonatomic, strong) NSString *cpuTime;
 @property (nonatomic, assign) int threads;
-/* Reading it asks the kernel for the high-water mark unless the process list
- * already delivered one; 0 when the system does not report it. */
+/* 0 when the system does not report it. */
 @property (nonatomic, assign) long peakResidentMemory;
 @property (nonatomic, assign) unsigned long long majorFaults;
 @property (nonatomic, assign) unsigned long long cpuTicks;

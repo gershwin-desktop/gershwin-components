@@ -105,6 +105,15 @@ NSString *ProcessFormatMemoryKB(long kb)
     return [NSString stringWithFormat: @"%.2f GB", (double)kb / (1024.0 * 1024.0)];
 }
 
+NSString *ProcessFormatEstimableMemoryKB(long kb, BOOL estimated)
+{
+    NSString *text = ProcessFormatMemoryKB(kb);
+    if (estimated && kb > 0) {
+        return [@"~" stringByAppendingString: text];
+    }
+    return text;
+}
+
 NSString *ProcessFormatDuration(NSTimeInterval seconds)
 {
     if (seconds < 90.0) {
@@ -227,6 +236,7 @@ typedef struct {
 
     long residentKB;
     long peakResidentKB;
+    BOOL memoryEstimated;
     int threads;
     unichar state;
     float cpu;
@@ -437,6 +447,14 @@ static NSTimeInterval PHRunDuration(NSTimeInterval start, NSTimeInterval end)
     return percent;
 }
 
+- (void)noteMemoryEstimatedForPid:(int)pid
+{
+    PHTrack *track = [_tracks objectForKey: [NSNumber numberWithInt: pid]];
+    if (track != nil) {
+        track->memoryEstimated = YES;
+    }
+}
+
 - (void)notePid:(int)pid
           token:(unsigned long long)token
      residentKB:(long)residentKB
@@ -450,6 +468,7 @@ static NSTimeInterval PHRunDuration(NSTimeInterval start, NSTimeInterval end)
     track->round = _round;
     track->lastSeen = now;
     track->residentKB = residentKB;
+    track->memoryEstimated = NO;
     if (residentKB > track->peakResidentKB) {
         track->peakResidentKB = residentKB;
     }
@@ -624,10 +643,10 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
                                 rate / 1024.0];
     NSString *explanation =
         [NSString stringWithFormat:
-            NSLocalizedString(@"Resident memory grew by %@ over the last %@ (%.1f MB/min) and "
+            NSLocalizedString(@"Memory use grew by %@ over the last %@ (%.1f MB/min) and "
              "never fell back. Memory that only ever grows is the usual sign "
              "of a leak; quitting and reopening the program gives it back.", nil),
-            ProcessFormatMemoryKB((long)growth),
+            ProcessFormatEstimableMemoryKB((long)growth, track->memoryEstimated),
             ProcessFormatDuration(window),
             rate / 1024.0];
     return [ProcessIssue issueWithLevel: level
@@ -797,7 +816,8 @@ static BOOL PHMemoryTrend(PHTrack *track, double *ratePerMinute,
         [NSString stringWithFormat:
             NSLocalizedString(@"Holds %@ of memory, %.0f%% of everything the machine has. That "
              "is what the rest of the system has to do without.", nil),
-            ProcessFormatMemoryKB(track->residentKB), share * 100.0];
+            ProcessFormatEstimableMemoryKB(track->residentKB,
+                                           track->memoryEstimated), share * 100.0];
     return [ProcessIssue issueWithLevel: ProcessHealthLevelWatch
                                    rank: kRankFootprint
                                   label: label

@@ -1,8 +1,8 @@
 # Copyright (c) 2026 Simon Peter
 # SPDX-License-Identifier: BSD-2-Clause
 #
-# The RAM status item: the memory in use on the bar.  How FreeBSD's
-# counts become the memory in use is RAMUsage.h, which the tests use too.
+# The RAM status item: the memory in use on the bar.  How it is counted is
+# Sources/Common/RAMUsage.h, which Processes and the tests use too.
 
 ifeq ($(GNUSTEP_MAKEFILES),)
  export PATH := $(PATH):/System/Library/Tools
@@ -25,4 +25,5 @@ SHARED_CODE = yes
 STRINGS = yes
 
 include ../Shared/Shared.make
+ADDITIONAL_INCLUDE_DIRS += -I../../Sources/Common
 include $(GNUSTEP_MAKEFILES)/bundle.make
