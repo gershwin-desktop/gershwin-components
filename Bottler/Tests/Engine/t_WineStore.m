@@ -27,6 +27,48 @@ static NSDictionary *partFor(NSString *archive, NSString *address, NSString *fol
               @"Size": @([[NSData dataWithContentsOfFile:archive] length]) };
 }
 
+/* Takes its time with single parts, to see what goes on meanwhile. */
+@interface SlowStore : BTWineStore
+{
+@public
+    NSMutableArray *added;
+    NSMutableSet *requested;
+    NSString *slow;
+    NSString *awaited;
+    NSString *failing;
+    BOOL overlapped;
+    volatile BOOL slowStarted;
+}
+@end
+
+@implementation SlowStore
+
+- (BOOL)addPart:(NSDictionary *)part archive:(NSString *)archive toFolder:(NSString *)folder
+     workFolder:(NSString *)work error:(NSError **)error
+{
+    NSString *name = [[part objectForKey:@"URL"] lastPathComponent];
+    [added addObject:name];
+    if ([name isEqual:slow]) {
+        slowStarted = YES;
+        for (int i = 0; i < 100 && !overlapped; i++) {
+            [NSThread sleepForTimeInterval:0.05];
+            @synchronized (requested) {
+                overlapped = awaited != nil && [requested containsObject:awaited];
+            }
+            if (awaited == nil && i >= 20) {
+                break;
+            }
+        }
+    }
+    if ([name isEqual:failing]) {
+        *error = [NSError errorWithDomain:@"mine" code:1 userInfo:nil];
+        return NO;
+    }
+    return [super addPart:part archive:archive toFolder:folder workFolder:work error:error];
+}
+
+@end
+
 int main(void)
 {
     NSAutoreleasePool *pool = [NSAutoreleasePool new];
@@ -47,9 +89,13 @@ int main(void)
     run([root stringByAppendingPathComponent:@"extra"], @[@"tar", @"-cJf", @"../extra.tar.xz", @"."]);
     putFile(root, @"second/other.txt", @"second");
     run([root stringByAppendingPathComponent:@"second"], @[@"tar", @"-cJf", @"../second.tar.xz", @"."]);
+    NSMutableSet *requested = [NSMutableSet set];
     TestHTTPServer *server = [[TestHTTPServer alloc] initWithHandler:
         ^NSData *(NSString *path, NSDictionary *headers) {
             (void)headers;
+            @synchronized (requested) {
+                [requested addObject:[path lastPathComponent]];
+            }
             NSData *body = [NSData dataWithContentsOfFile:[root stringByAppendingString:path]];
             NSString *head = [NSString stringWithFormat:@"HTTP/1.1 %@\r\nContent-Length: %lu\r\nLast-Modified: Mon, 08 Dec 2025 14:08:03 GMT\r\nConnection: close\r\n\r\n",
                               body == nil ? @"404 Not Found" : @"200 OK", (unsigned long)[body length]];
@@ -157,6 +203,60 @@ int main(void)
                "changed and missing files are noticed");
     PASS([store installParts:parts progress:nil error:&error] && [[store changedFiles] count] == 0,
          "installing again repairs them");
+
+    NSString *second = [root stringByAppendingPathComponent:@"Slow"];
+    SlowStore *(^slowStore)(void) = ^SlowStore * {
+        [fm removeItemAtPath:second error:NULL];
+        @synchronized (requested) {
+            [requested removeAllObjects];
+        }
+        SlowStore *made = [[[SlowStore alloc] initWithDirectory:second version:@"1.0"] autorelease];
+        made->added = [NSMutableArray array];
+        made->requested = requested;
+        made->slow = @"wine.tar.xz";
+        return made;
+    };
+    NSArray *(^left)(void) = ^NSArray * {
+        return [[fm contentsOfDirectoryAtPath:second error:NULL] sortedArrayUsingSelector:@selector(compare:)];
+    };
+
+    SlowStore *slow = slowStore();
+    slow->awaited = @"second.tar.xz";
+    __block long long last = 0;
+    __block BOOL backwards = NO;
+    PASS([slow installParts:parts progress:^BOOL(long long done, long long total) {
+            (void)total;
+            backwards = backwards || done < last;
+            last = done;
+            return YES;
+        } error:&error], "installed while one part is slow to unpack");
+    PASS(slow->overlapped, "later parts are downloaded meanwhile");
+    PASS_EQUAL(slow->added, (@[@"wine.tar.xz", @"extra.tar.xz", @"second.tar.xz", @"abc"]),
+               "parts are unpacked in the order of the list");
+    PASS(!backwards && last > 0, "progress never goes back");
+
+    slow = slowStore();
+    slow->failing = @"extra.tar.xz";
+    PASS(![slow installParts:parts progress:nil error:&error] && [[error domain] isEqual:@"mine"],
+         "a failure while unpacking is reported");
+    PASS_EQUAL(slow->added, (@[@"wine.tar.xz", @"extra.tar.xz"]), "and nothing more is unpacked");
+    PASS_EQUAL(left(), (@[@".lock"]), "nor left behind");
+
+    slow = slowStore();
+    [missing setObject:[base stringByAppendingString:@"/none"] forKey:@"URL"];
+    PASS(![slow installParts:(@[[parts objectAtIndex:0], missing, [parts objectAtIndex:1]]) progress:nil error:&error]
+         && [error code] == BTDownloadErrorFailed, "a failed download is reported while unpacking goes on");
+    PASS([slow->added count] <= 1, "and nothing after it is unpacked");
+    PASS_EQUAL(left(), (@[@".lock"]), "nor left behind");
+
+    slow = slowStore();
+    slow->slow = @"abc";
+    PASS(![slow installParts:parts progress:^BOOL(long long done, long long total) {
+            (void)done;
+            (void)total;
+            return !slow->slowStarted;
+        } error:&error] && [error code] == BTDownloadErrorCanceled, "unpacking can be stopped after the downloads");
+    PASS_EQUAL(left(), (@[@".lock"]), "and leaves nothing behind");
 
     [server release];
     [fm removeItemAtPath:root error:NULL];

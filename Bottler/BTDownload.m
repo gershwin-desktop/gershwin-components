@@ -132,7 +132,9 @@ static NSData *outputOfCurl(NSArray *arguments)
            unexpectedFile:(BTDownloadUnexpectedFile)unexpectedFile
                     error:(NSError **)error
 {
-    NSFileManager *fm = [NSFileManager defaultManager];
+    /* One of its own, because parts are unpacked on another thread meanwhile
+       and the shared one keeps state. */
+    NSFileManager *fm = [[[NSFileManager alloc] init] autorelease];
     NSString *expected = [sha256 lowercaseString];
     if ([[self sha256OfFile:path] isEqual:expected]) {
         return YES;

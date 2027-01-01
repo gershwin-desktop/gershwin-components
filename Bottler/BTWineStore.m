@@ -37,6 +37,151 @@ static long long nanosecondsOfChange(const struct stat *info)
     return (long long)info->st_mtim.tv_sec * 1000000000LL + info->st_mtim.tv_nsec;
 }
 
+/*
+ * Unpacks parts on a thread of its own while the next ones are downloaded.
+ * One thread and the order of the list, because a later part may replace
+ * files of an earlier one.
+ */
+@interface BTPartUnpacker : NSObject
+{
+    BTWineStore *_store;
+    NSString *_folder;
+    NSString *_work;
+    NSCondition *_condition;
+    NSMutableArray *_waiting;
+    NSError *_error;
+    BOOL _failed;
+    BOOL _closed;
+    BOOL _ended;
+}
+
+- (id)initWithStore:(BTWineStore *)store folder:(NSString *)folder workFolder:(NSString *)work;
+- (void)addPart:(NSDictionary *)part archive:(NSString *)archive;
+- (BOOL)hasFailed;
+/** Forgets the parts that wait; YES if unpacking had failed before. */
+- (BOOL)abort;
+/** No part comes after this; YES once the thread is done. */
+- (BOOL)finishWithin:(NSTimeInterval)seconds;
+- (NSError *)error;
+
+@end
+
+@implementation BTPartUnpacker
+
+- (id)initWithStore:(BTWineStore *)store folder:(NSString *)folder workFolder:(NSString *)work
+{
+    self = [super init];
+    if (self != nil) {
+        _store = [store retain];
+        _folder = [folder copy];
+        _work = [work copy];
+        _condition = [[NSCondition alloc] init];
+        _waiting = [[NSMutableArray alloc] init];
+        [NSThread detachNewThreadSelector:@selector(unpack) toTarget:self withObject:nil];
+    }
+    return self;
+}
+
+- (void)dealloc
+{
+    [_store release];
+    [_folder release];
+    [_work release];
+    [_condition release];
+    [_waiting release];
+    [_error release];
+    [super dealloc];
+}
+
+- (void)unpack
+{
+    NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+    for (;;) {
+        [_condition lock];
+        while ([_waiting count] == 0 && !_closed) {
+            [_condition wait];
+        }
+        NSArray *next = [_waiting count] > 0 ? [[_waiting objectAtIndex:0] retain] : nil;
+        if (next != nil) {
+            [_waiting removeObjectAtIndex:0];
+        }
+        [_condition unlock];
+        if (next == nil) {
+            break;
+        }
+        NSAutoreleasePool *each = [[NSAutoreleasePool alloc] init];
+        NSError *problem = nil;
+        if (![_store addPart:[next objectAtIndex:0] archive:[next objectAtIndex:1] toFolder:_folder
+                  workFolder:_work error:&problem]) {
+            [_condition lock];
+            _failed = YES;
+            _error = [problem retain];
+            _closed = YES;
+            [_waiting removeAllObjects];
+            [_condition unlock];
+        }
+        [each drain];
+        [next release];
+    }
+    [_condition lock];
+    _ended = YES;
+    [_condition broadcast];
+    [_condition unlock];
+    [pool drain];
+}
+
+- (void)addPart:(NSDictionary *)part archive:(NSString *)archive
+{
+    [_condition lock];
+    if (!_closed) {
+        [_waiting addObject:@[part, archive]];
+        [_condition signal];
+    }
+    [_condition unlock];
+}
+
+- (BOOL)hasFailed
+{
+    [_condition lock];
+    BOOL failed = _failed;
+    [_condition unlock];
+    return failed;
+}
+
+- (BOOL)abort
+{
+    [_condition lock];
+    BOOL failed = _failed;
+    _closed = YES;
+    [_waiting removeAllObjects];
+    [_condition signal];
+    [_condition unlock];
+    return failed;
+}
+
+- (BOOL)finishWithin:(NSTimeInterval)seconds
+{
+    NSDate *until = [NSDate dateWithTimeIntervalSinceNow:seconds];
+    [_condition lock];
+    _closed = YES;
+    [_condition broadcast];
+    while (!_ended && [_condition waitUntilDate:until]) {
+    }
+    BOOL ended = _ended;
+    [_condition unlock];
+    return ended;
+}
+
+- (NSError *)error
+{
+    [_condition lock];
+    NSError *error = [[_error retain] autorelease];
+    [_condition unlock];
+    return error;
+}
+
+@end
+
 @implementation BTWineStore
 
 @synthesize version = _version;
@@ -434,13 +579,20 @@ static NSString *directoryInDomain(NSSearchPathDomainMask domain)
         [NSString stringWithFormat:@".installing-%d", getpid()]];
     NSString *folder = [work stringByAppendingPathComponent:@"complete"];
     BOOL ok = [fm createDirectoryAtPath:work withIntermediateDirectories:YES attributes:nil error:error];
+    BTPartUnpacker *unpacker = ok
+        ? [[[BTPartUnpacker alloc] initWithStore:self folder:folder workFolder:work] autorelease] : nil;
     long long before = 0;
+    NSUInteger number = 0;
     for (NSDictionary *part in parts) {
-        if (!ok) {
+        if (!ok || [unpacker hasFailed]) {
             break;
         }
         NSString *address = [part objectForKey:@"URL"];
-        NSString *archive = [work stringByAppendingPathComponent:[address lastPathComponent]];
+        /* A folder each: two parts of one name must not meet while the first
+           is still being unpacked. */
+        NSString *archive = [[work stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"%lu", (unsigned long)number++]]
+            stringByAppendingPathComponent:[address lastPathComponent]];
         long long size = [[part objectForKey:@"Size"] longLongValue];
         ok = [BTDownload downloadURLString:address
                                     toPath:archive
@@ -448,10 +600,31 @@ static NSString *directoryInDomain(NSSearchPathDomainMask domain)
                                       size:size
                                   progress:^BOOL(long long done, long long ofPart) {
                 (void)ofPart;
-                return progress == nil || progress(before + done, total);
-            } error:error]
-            && [self addPart:part archive:archive toFolder:folder workFolder:work error:error];
+                return ![unpacker hasFailed] && (progress == nil || progress(before + done, total));
+            } error:error];
+        if (ok) {
+            [unpacker addPart:part archive:archive];
+        }
         before += size;
+    }
+    /* The first failure is the one to tell: a download that unpacking stopped
+       has only its own, later one. */
+    BOOL unpackingFailed = !ok && [unpacker abort];
+    while (unpacker != nil && ![unpacker finishWithin:0.1]) {
+        if (ok && progress != nil && !progress(total, total)) {
+            ok = NO;
+            unpackingFailed = [unpacker abort];
+            if (error != NULL) {
+                *error = [NSError errorWithDomain:BTDownloadErrorDomain code:BTDownloadErrorCanceled userInfo:
+                    @{ NSLocalizedDescriptionKey: NSLocalizedString(@"The download was stopped.", @"Error") }];
+            }
+        }
+    }
+    if (unpackingFailed || (ok && [unpacker hasFailed])) {
+        ok = NO;
+        if (error != NULL) {
+            *error = [unpacker error];
+        }
     }
     ok = ok && [self completeFolder:folder error:error] && [self placeFolder:folder error:error];
     NSError *problem = (!ok && error != NULL) ? *error : nil;
