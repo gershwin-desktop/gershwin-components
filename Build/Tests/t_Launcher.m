@@ -21,6 +21,35 @@ script(NSString *path, NSString *body)
        ofItemAtPath: path error: NULL];
 }
 
+/* The platform directory launcher.sh looks for, by its rules: uname -s and
+   the major release name the system, except on Linux. */
+static NSString *
+platformPrefix(void)
+{
+  struct utsname u;
+  uname(&u);
+  NSString *system = [[NSString stringWithUTF8String: u.sysname] lowercaseString];
+  NSString *release = [NSString stringWithUTF8String: u.release];
+  if ([system isEqualToString: @"linux"])
+    {
+      NSArray *lib = [[NSFileManager defaultManager] contentsOfDirectoryAtPath: @"/lib" error: NULL];
+      NSString *os = @"linux_gnu";
+      for (NSString *name in lib)
+        {
+          if ([name hasPrefix: @"ld-musl-"])
+            {
+              os = @"linux_musl";
+            }
+        }
+      return [NSString stringWithFormat: @"%@-%s", os, u.machine];
+    }
+  if (![system isEqualToString: @"openbsd"])
+    {
+      release = [[release componentsSeparatedByString: @"."] objectAtIndex: 0];
+    }
+  return [NSString stringWithFormat: @"%@%@-%s", system, release, u.machine];
+}
+
 static NSString *
 run(NSString *program, NSDictionary *extra, int *status)
 {
@@ -51,11 +80,9 @@ main(void)
   NSString *app = [tmp stringByAppendingPathComponent: @"App.app"];
   NSString *launcher = [app stringByAppendingPathComponent: @"App"];
   NSString *libs = [tmp stringByAppendingPathComponent: @"libs"];
-  struct utsname u;
   int status;
 
-  uname(&u);
-  NSString *platform = [NSString stringWithFormat: @"linux_gnu-%s-objc2.2-base1.0", u.machine];
+  NSString *platform = [platformPrefix() stringByAppendingString: @"-objc2.2-base1.0"];
   [fm createDirectoryAtPath: libs withIntermediateDirectories: YES attributes: nil error: NULL];
   [@"" writeToFile: [libs stringByAppendingPathComponent: @"libgnustep-base.so.1.0"]
         atomically: NO encoding: NSUTF8StringEncoding error: NULL];
