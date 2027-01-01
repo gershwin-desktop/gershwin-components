@@ -18,7 +18,7 @@
 "OK" = "OK";
 "The update was stopped." = "Die Aktualisierung wurde gestoppt.";
 "Update is damaged." = "Update ist besch\U00E4digt.";
-"A part of the application is missing. Install it again." = "Ein Teil des Programms fehlt. Installieren Sie es erneut.";
+"A part of the application is missing. Get the application again." = "Ein Teil des Programms fehlt. Laden Sie das Programm erneut herunter.";
 "The update could not be downloaded." = "Die Aktualisierung konnte nicht geladen werden.";
 "%@ is limiting requests at the moment. Try again in an hour." = "%@ begrenzt derzeit die Anfragen. Versuchen Sie es in einer Stunde erneut.";
 "%@ answered with an error (%@). The publisher may have moved or removed the file." = "%@ meldet einen Fehler (%@). Der Herausgeber hat die Datei m\U00F6glicherweise verschoben oder entfernt.";
@@ -36,7 +36,7 @@
 "It is damaged or incomplete. Download it again from its publisher." = "Die Datei ist besch\U00E4digt oder unvollst\U00E4ndig. Laden Sie sie erneut beim Herausgeber herunter.";
 "It is not an AppImage or ISO image that specifies where to download updates from, and there is no .zsync file for it in the same folder." = "Es ist kein AppImage und keine ISO-Datei mit Angabe, von wo Updates geladen werden k\U00F6nnen, und im selben Ordner gibt es keine passende .zsync-Datei.";
 "The signature could not be checked." = "Die Signatur konnte nicht gepr\U00FCft werden.";
-"This application is signed, but the program gpg is not installed. Install gpg and try again." = "Dieses Programm ist signiert, aber gpg ist nicht installiert. Installieren Sie gpg und versuchen Sie es erneut.";
+"This application is signed, but the program gpg is missing. Add gpg and try again." = "Dieses Programm ist signiert, aber das Programm gpg fehlt. Stellen Sie gpg bereit und versuchen Sie es erneut.";
 "No temporary folder could be made." = "Es konnte kein tempor\U00E4rer Ordner erstellt werden.";
 "Updating %@" = "%@ wird aktualisiert";
 "of" = "von";
@@ -75,10 +75,10 @@
 "A temporary file could not be written." = "Eine tempor\U00E4re Datei konnte nicht geschrieben werden.";
 "Check the free space on the disk." = "Pr\U00FCfen Sie den freien Speicherplatz.";
 "Waiting for permission..." = "Warten auf Erlaubnis...";
-"Installing..." = "Wird installiert...";
+"Replacing..." = "Wird ersetzt...";
 "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own." = "Daf\U00FCr wird das Passwort eines Benutzers ben\U00F6tigt, der diesen Computer verwalten darf. Versuchen Sie es erneut oder verschieben Sie die Datei in einen eigenen Ordner.";
 "Downloading..." = "Wird geladen...";
-"Looking for parts to reuse..." = "Wiederverwendbare Teile werden gesucht...";
+"Identifying reusable parts..." = "Wiederverwendbare Teile werden ermittelt...";
 "Verifying..." = "Wird \U00FCberpr\U00FCft...";
 "Checking the signature..." = "Signatur wird gepr\U00FCft...";
 "The new version has a bad signature." = "Die neue Version hat eine ung\U00FCltige Signatur.";
@@ -91,3 +91,11 @@
 "About %lu minutes" = "Etwa %lu Minuten";
 "About an hour" = "Etwa eine Stunde";
 "About %lu hours" = "Etwa %lu Stunden";
+"Start from the updated system?" = "Vom aktualisierten System starten?";
+"“%@” was updated, and your computer can start from it. Choose “Change for next restart” to use it the next time the computer restarts. Choose “Cancel” to keep the current system." = "\U201E%@\U201C wurde aktualisiert, und Ihr Computer kann von ihm starten. W\U00E4hlen Sie \U201EBei n\U00E4chstem Neustart \U00E4ndern\U201C, um es beim n\U00E4chsten Neustart zu verwenden. W\U00E4hlen Sie \U201EAbbrechen\U201C, um das aktuelle System zu behalten.";
+"Cancel" = "Abbrechen";
+"Change for next restart" = "Bei n\U00E4chstem Neustart \U00E4ndern";
+"The next restart could not be changed." = "Der n\U00E4chste Neustart konnte nicht ge\U00E4ndert werden.";
+"The image could not be found." = "Das Abbild wurde nicht gefunden.";
+"The image has a path that cannot be used." = "Das Abbild hat einen Pfad, der nicht verwendet werden kann.";
+"Move the image to a place with a shorter path." = "Verschieben Sie das Abbild an einen Ort mit k\U00FCrzerem Pfad.";

@@ -20,7 +20,8 @@ typedef NS_ENUM(NSInteger, AUErrorCode) {
     AUErrorNoSpace,
     AUErrorDownload,
     AUErrorSignature,
-    AUErrorCanceled
+    AUErrorCanceled,
+    AUErrorBadPath
 };
 
 /* An error as an alert shows it: what happened in the description, what it

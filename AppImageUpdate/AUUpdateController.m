@@ -6,17 +6,21 @@
 
 #import "AUUpdateController.h"
 #import "AUAlert.h"
+#import "AUBootChoice.h"
 #import "AUError.h"
 #import "AUHelper.h"
+#import "AUInstaller.h"
 #import "AUUpdater.h"
 #import "BWProgressEstimate.h"
 #import "BWProgressPanel.h"
+#import <sys/stat.h>
 
 @implementation AUUpdateController
 {
     AURequest *_request;
     BWLogWindowController *_log;
     BWProgressPanel *_panel;
+    AUHelper *_helper;
     AUUpdater *_updater;
     BWProgressEstimate *_estimate;
     __unsafe_unretained id<AUUpdateControllerDelegate> _delegate;
@@ -33,8 +37,8 @@
     if (self) {
         _request = request;
         _log = logController;
-        _updater = [[AUUpdater alloc] initWithRequest:request
-                                               helper:[[AUHelper alloc] initWithPath:helperPath]];
+        _helper = [[AUHelper alloc] initWithPath:helperPath];
+        _updater = [[AUUpdater alloc] initWithRequest:request helper:_helper];
     }
     return self;
 }
@@ -121,7 +125,10 @@
                                                     startTime:[NSDate timeIntervalSinceReferenceDate]];
         [row setMaxValue:(double)length];
     }
-    double done = fraction * (double)length;
+    /* The bar stops short of full until the helper reports the new file in
+       place and synced; the window closes then, so the bar never reads done
+       while the disk still has work to do. */
+    double done = MIN(fraction, 0.99) * (double)length;
     [_estimate setDone:done atTime:[NSDate timeIntervalSinceReferenceDate]];
     [row setDoubleValue:done];
     [row setStatus:[AUUpdateController statusOfBytes:(long long)done
@@ -208,6 +215,11 @@
     }
 
     NSString *result = [_updater resultPath];
+    if ([AUBootChoice offersChoiceForImageAtPath:result]) {
+        [self offerBootChoiceForImage:result name:name];
+        [_delegate updateControllerDidFinish:self];
+        return;
+    }
     NSArray *buttons = [AURequest offersToOpenFile:result]
         ? @[ NSLocalizedString(@"Open", @""), NSLocalizedString(@"Show", @""),
              NSLocalizedString(@"OK", @"") ]
@@ -236,6 +248,62 @@
                          inFileViewerRootedAtPath:[result stringByDeletingLastPathComponent]];
     }
     [_delegate updateControllerDidFinish:self];
+}
+
+/* Asks whether the updated image starts the next restart. Cancel writes
+   nothing; the boot file is only written on the user's choice. */
+- (void)offerBootChoiceForImage:(NSString *)image name:(NSString *)name
+{
+    NSInteger choice = AURunAlert(NSLocalizedString(@"Start from the updated system?", @""),
+        [NSString stringWithFormat:NSLocalizedString(
+            @"“%@” was updated, and your computer can start from it. Choose “Change for next "
+            @"restart” to use it the next time the computer restarts. Choose “Cancel” to keep "
+            @"the current system.", @""), name],
+        image,
+        @[ NSLocalizedString(@"Cancel", @""), NSLocalizedString(@"Change for next restart", @"") ]);
+    if (choice != NSAlertSecondButtonReturn) {
+        return;
+    }
+    NSError *error = nil;
+    if (![self writeBootChoiceForImage:image error:&error]) {
+        AURunAlert(NSLocalizedString(@"The next restart could not be changed.", @""),
+                   [error localizedDescription], image, @[ NSLocalizedString(@"OK", @"") ]);
+    }
+}
+
+/* The boot file is a root file: it is replaced through the installer, which
+   asks for the password the way an update of a system folder does. */
+- (BOOL)writeBootChoiceForImage:(NSString *)image error:(NSError **)error
+{
+    NSData *contents = [AUBootChoice fileContentsForImagePath:image error:error];
+    if (contents == nil) {
+        return NO;
+    }
+    NSString *bootFile = [AUBootChoice bootFilePath];
+    NSString *temporary = [NSTemporaryDirectory() stringByAppendingPathComponent:
+        [NSString stringWithFormat:@"AppImageUpdate-boot-%@",
+                                   [[NSProcessInfo processInfo] globallyUniqueString]]];
+    if (![contents writeToFile:temporary atomically:NO]) {
+        if (error != NULL) {
+            *error = AUMakeError(AUErrorNotWritable,
+                                 NSLocalizedString(@"A temporary file could not be written.", @""),
+                                 NSLocalizedString(@"Check the free space on the disk.", @""));
+        }
+        return NO;
+    }
+    /* The file keeps the owner and mode it has, so the loader can still read it. */
+    struct stat existing;
+    mode_t mode = stat([bootFile fileSystemRepresentation], &existing) == 0
+        ? existing.st_mode & 0777 : 0644;
+    AUInstaller *installer = [[AUInstaller alloc] initWithHelper:_helper
+                                                            path:bootFile
+                                                    previousName:[bootFile lastPathComponent]
+                                                          length:(long long)[contents length]
+                                                            mode:mode];
+    BOOL written = [installer requestPermission:error] && [installer installFile:temporary error:error];
+    [installer close];
+    [[NSFileManager defaultManager] removeItemAtPath:temporary error:NULL];
+    return written;
 }
 
 - (void)finishWithError:(NSError *)error

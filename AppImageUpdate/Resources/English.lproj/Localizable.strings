@@ -18,7 +18,7 @@
 "OK" = "OK";
 "The update was stopped." = "The update was stopped.";
 "Update is damaged." = "Update is damaged.";
-"A part of the application is missing. Install it again." = "A part of the application is missing. Install it again.";
+"A part of the application is missing. Get the application again." = "A part of the application is missing. Get the application again.";
 "The update could not be downloaded." = "The update could not be downloaded.";
 "%@ is limiting requests at the moment. Try again in an hour." = "%@ is limiting requests at the moment. Try again in an hour.";
 "%@ answered with an error (%@). The publisher may have moved or removed the file." = "%@ answered with an error (%@). The publisher may have moved or removed the file.";
@@ -36,7 +36,7 @@
 "It is damaged or incomplete. Download it again from its publisher." = "It is damaged or incomplete. Download it again from its publisher.";
 "It is not an AppImage or ISO image that specifies where to download updates from, and there is no .zsync file for it in the same folder." = "It is not an AppImage or ISO image that specifies where to download updates from, and there is no .zsync file for it in the same folder.";
 "The signature could not be checked." = "The signature could not be checked.";
-"This application is signed, but the program gpg is not installed. Install gpg and try again." = "This application is signed, but the program gpg is not installed. Install gpg and try again.";
+"This application is signed, but the program gpg is missing. Add gpg and try again." = "This application is signed, but the program gpg is missing. Add gpg and try again.";
 "No temporary folder could be made." = "No temporary folder could be made.";
 "Updating %@" = "Updating %@";
 "of" = "of";
@@ -75,10 +75,10 @@
 "A temporary file could not be written." = "A temporary file could not be written.";
 "Check the free space on the disk." = "Check the free space on the disk.";
 "Waiting for permission..." = "Waiting for permission...";
-"Installing..." = "Installing...";
+"Replacing..." = "Replacing...";
 "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own." = "This needs the password of a user who may administer this computer. Try again, or move the file to a folder of your own.";
 "Downloading..." = "Downloading...";
-"Looking for parts to reuse..." = "Looking for parts to reuse...";
+"Identifying reusable parts..." = "Identifying reusable parts...";
 "Verifying..." = "Verifying...";
 "Checking the signature..." = "Checking the signature...";
 "The new version has a bad signature." = "The new version has a bad signature.";
@@ -91,3 +91,11 @@
 "About %lu minutes" = "About %lu minutes";
 "About an hour" = "About an hour";
 "About %lu hours" = "About %lu hours";
+"Start from the updated system?" = "Start from the updated system?";
+"“%@” was updated, and your computer can start from it. Choose “Change for next restart” to use it the next time the computer restarts. Choose “Cancel” to keep the current system." = "“%@” was updated, and your computer can start from it. Choose “Change for next restart” to use it the next time the computer restarts. Choose “Cancel” to keep the current system.";
+"Cancel" = "Cancel";
+"Change for next restart" = "Change for next restart";
+"The next restart could not be changed." = "The next restart could not be changed.";
+"The image could not be found." = "The image could not be found.";
+"The image has a path that cannot be used." = "The image has a path that cannot be used.";
+"Move the image to a place with a shorter path." = "Move the image to a place with a shorter path.";

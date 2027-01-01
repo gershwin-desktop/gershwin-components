@@ -90,7 +90,7 @@ int main(void)
             NSLog(@"%@ %@", [u error], [[u error] userInfo]);
         }
         PASS(reached > 0.5, "progress is reported");
-        NSUInteger reading = [said indexOfObject:@"Looking for parts to reuse..."];
+        NSUInteger reading = [said indexOfObject:@"Identifying reusable parts..."];
         NSUInteger loading = [said indexOfObject:@"Downloading..."];
         NSUInteger verifying = [said indexOfObject:@"Verifying..."];
         PASS(reading != NSNotFound && loading != NSNotFound && verifying != NSNotFound

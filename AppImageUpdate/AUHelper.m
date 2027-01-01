@@ -46,7 +46,7 @@ static NSError *canceledError(void)
                 *error = AUMakeError(AUErrorDownload,
                                      NSLocalizedString(@"Update is damaged.", @""),
                                      NSLocalizedString(@"A part of the application is missing. "
-                                                       @"Install it again.", @""));
+                                                       @"Get the application again.", @""));
             }
             return nil;
         }

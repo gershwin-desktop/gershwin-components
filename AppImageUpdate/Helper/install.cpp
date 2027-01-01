@@ -111,6 +111,9 @@ int install(const char *directory, const char *name, const char *previous, long 
         complete = fchown(file, old.st_uid, old.st_gid) == 0;
     }
     complete = complete && fchmod(file, mode & 0777) == 0;
+    /* The contents reach the disk before the name does, so a power cut never
+       leaves a file of the right name with missing data. */
+    complete = complete && fsync(file) == 0;
     int reason = errno;
     if (close(file) != 0 && complete) {
         reason = errno;
@@ -130,6 +133,18 @@ int install(const char *directory, const char *name, const char *previous, long 
             renameat(folder, backup.c_str(), folder, name);
         }
         unlinkat(folder, part.c_str(), 0);
+        errno = reason;
+        return failed(name);
+    }
+    /* The renames are only durable once the folder is synced, and the app
+       reports the update as done only after this answer. A failed sync takes
+       the new file back out, so the old version stays as it was. */
+    if (fsync(folder) != 0) {
+        reason = errno;
+        unlinkat(folder, name, 0);
+        if (replaced) {
+            renameat(folder, backup.c_str(), folder, name);
+        }
         errno = reason;
         return failed(name);
     }

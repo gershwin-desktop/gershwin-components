@@ -32,6 +32,7 @@ Update_OBJC_FILES = \
 	AUZsyncHeader.m \
 	AUSignature.m \
 	AUHelper.m \
+	AUBootChoice.m \
 	AUInstaller.m \
 	AUAlert.m \
 	AUError.m
