@@ -5,6 +5,7 @@
  */
 
 #import "BTPrefix.h"
+#import "BTLog.h"
 #import "BTRegistryText.h"
 #import "BTWineLinks.h"
 
@@ -269,8 +270,9 @@ static BOOL removeFolderOfLinks(const char *path)
     [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
     NSString *problem = nil;
     @try {
-        [task launch];
+        [BTLog launch:task collectingOutput:YES];
         [task waitUntilExit];
+        [BTLog ended:task];
         [self stop];
     } @catch (NSException *exception) {
         problem = [exception reason];
@@ -281,7 +283,9 @@ static BOOL removeFolderOfLinks(const char *path)
     }
     NSString *registry = [[self writableDirectory] stringByAppendingPathComponent:@"system.reg"];
     return ([task terminationStatus] == 0 && [fm fileExistsAtPath:registry])
-        || fail(error, NSLocalizedString(@"The Windows folder could not be prepared.", @"Error"));
+        || fail(error, [NSString stringWithFormat:NSLocalizedString(
+            @"Wine, which runs Windows programs, could not set up the program's Windows folder (exit status %d).",
+            @"Error with a number"), [task terminationStatus]]);
 }
 
 - (BOOL)createWithError:(NSError **)error
@@ -346,16 +350,8 @@ static BOOL removeFolderOfLinks(const char *path)
     return [settings writeToFile:path options:NSDataWritingAtomic error:error];
 }
 
-- (BOOL)isRunning
+static BOOL lockIsHeld(const char *path)
 {
-    /* Wine's server holds this lock for as long as it runs. */
-    struct stat info;
-    if (stat([[self writableDirectory] fileSystemRepresentation], &info) != 0) {
-        return NO;
-    }
-    char path[128];
-    snprintf(path, sizeof(path), "/tmp/.wine-%u/server-%llx-%llx/lock", (unsigned)getuid(),
-             (unsigned long long)info.st_dev, (unsigned long long)info.st_ino);
     int file = open(path, O_RDONLY | O_CLOEXEC);
     if (file < 0) {
         return NO;
@@ -370,14 +366,37 @@ static BOOL removeFolderOfLinks(const char *path)
     return held;
 }
 
+- (BOOL)isRunning
+{
+    /* Wine's server holds a lock in a folder named after the device and the
+       inode of the Windows folder, for as long as it runs. */
+    struct stat info;
+    if (stat([[self writableDirectory] fileSystemRepresentation], &info) != 0) {
+        return NO;
+    }
+    /* Only the inode is the same for everyone: Wine is a Linux program, which
+       the BSDs tell another device number than their own programs. */
+    NSString *servers = [NSString stringWithFormat:@"/tmp/.wine-%u", (unsigned)getuid()];
+    NSString *suffix = [NSString stringWithFormat:@"-%llx", (unsigned long long)info.st_ino];
+    for (NSString *name in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:servers error:NULL]) {
+        if ([name hasPrefix:@"server-"] && [name hasSuffix:suffix]
+            && lockIsHeld([[[servers stringByAppendingPathComponent:name]
+                stringByAppendingPathComponent:@"lock"] fileSystemRepresentation])) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
 - (void)stop
 {
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:[self wineServerPath]];
     [task setArguments:@[@"-k"]];
     [task setEnvironment:[self environmentWithBase:[[NSProcessInfo processInfo] environment]]];
-    [task launch];
+    [BTLog launch:task collectingOutput:YES];
     [task waitUntilExit];
+    [BTLog ended:task];
 }
 
 #pragma mark - Paths

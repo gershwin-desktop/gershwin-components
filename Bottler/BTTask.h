@@ -33,6 +33,10 @@ typedef NS_ENUM(NSInteger, BTFolderAnswer) {
  * on the thread the task runs on, which waits for the answers.
  */
 @protocol BTTaskDelegate <NSObject>
+@optional
+/** Where everything that happens from now on is written down. */
+- (void)task:(BTTask *)task didBeginLogAtPath:(NSString *)path;
+@required
 /** What is being done now, for the person. */
 - (void)task:(BTTask *)task didBegin:(NSString *)status;
 /** How far the download is that began last. */

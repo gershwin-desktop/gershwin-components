@@ -5,6 +5,7 @@
  */
 
 #import "BTPartInstaller.h"
+#import "BTLog.h"
 #import "BTCatalogStore.h"
 #import "BTDownload.h"
 #import "BTFolderLock.h"
@@ -307,7 +308,7 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
     [task setEnvironment:environment];
     [task setCurrentDirectoryPath:[folder directory]];
     [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
-    [task launch];
+    [BTLog launch:task collectingOutput:YES];
     while ([task isRunning]) {
         if (![self goesOnWithError:NULL]) {
             [task terminate];
@@ -315,6 +316,7 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
         }
         [NSThread sleepForTimeInterval:0.2];
     }
+    [BTLog ended:task];
     [folder stop];
     [lock unlock];
     BOOL ok = [self goesOnWithError:error]
@@ -346,8 +348,9 @@ static long long missingSize(BTInstaller *installer, NSString *cacheDirectory)
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:cabextract];
     [task setArguments:@[@"-q", @"-L", @"-d", folder, file]];
-    [task launch];
+    [BTLog launch:task collectingOutput:YES];
     [task waitUntilExit];
+    [BTLog ended:task];
     return [task terminationStatus] == 0 || fail(error, BTPartInstallerErrorFailed, [NSString stringWithFormat:
         NSLocalizedString(@"The %@ could not be installed (%d).", @"Error with a part and a number"),
         title, [task terminationStatus]]);

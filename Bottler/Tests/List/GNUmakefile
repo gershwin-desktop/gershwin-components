@@ -28,7 +28,7 @@ t_ListFilter_TOOL_LIBS += $(CATALOG_LIBS)
 t_ListNames_OBJC_FILES = t_ListNames.m BTListNames.m $(CATALOG_FILES)
 t_ListNames_TOOL_LIBS += $(CATALOG_LIBS)
 
-STORE_FILES = BTCatalogStore.m BTDownload.m BTFolderLock.m BTManifest.m BWCachedDownload.m BWToolPath.m \
+STORE_FILES = BTCatalogStore.m BTDownload.m BTLog.m BTFolderLock.m BTManifest.m BWCachedDownload.m BWToolPath.m \
 	BTNativePrograms.m BTProgramDescriptions.m $(CATALOG_FILES)
 WINDOW_FILES = BTListController.m BTListFilter.m BTListNames.m BWFilterField.m BWListCell.m BTSizeLookup.m BTDownloadSize.m $(STORE_FILES)
 

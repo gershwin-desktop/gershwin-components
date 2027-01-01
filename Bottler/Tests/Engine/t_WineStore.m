@@ -8,6 +8,7 @@
 #import "BTTestFolder.h"
 #import "Testing.h"
 #import "BTFolderLock.h"
+#import "BTLog.h"
 #import "BTWineStore.h"
 #import "TestHTTPServer.h"
 
@@ -48,6 +49,7 @@ static NSDictionary *partFor(NSString *archive, NSString *address, NSString *fol
 {
     NSString *name = [[part objectForKey:@"URL"] lastPathComponent];
     [added addObject:name];
+    [BTLog note:[@"adding " stringByAppendingString:name]];
     if ([name isEqual:slow]) {
         slowStarted = YES;
         for (int i = 0; i < 100 && !overlapped; i++) {
@@ -222,6 +224,7 @@ int main(void)
 
     SlowStore *slow = slowStore();
     slow->awaited = @"second.tar.xz";
+    BTLog *log = [BTLog beginInFolder:[root stringByAppendingPathComponent:@"logs"] name:@"slow" error:&error];
     __block long long last = 0;
     __block BOOL backwards = NO;
     PASS([slow installParts:parts progress:^BOOL(long long done, long long total) {
@@ -230,10 +233,14 @@ int main(void)
             last = done;
             return YES;
         } error:&error], "installed while one part is slow to unpack");
+    [log end];
     PASS(slow->overlapped, "later parts are downloaded meanwhile");
     PASS_EQUAL(slow->added, (@[@"wine.tar.xz", @"extra.tar.xz", @"second.tar.xz", @"abc"]),
                "parts are unpacked in the order of the list");
     PASS(!backwards && last > 0, "progress never goes back");
+    NSString *logged = readFile([log path]);
+    PASS([logged rangeOfString:@"adding second.tar.xz"].length > 0
+         && [logged rangeOfString:@"tar ended with status 0"].length > 0, "unpacking is in the log");
 
     slow = slowStore();
     slow->failing = @"extra.tar.xz";

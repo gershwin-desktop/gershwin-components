@@ -5,6 +5,7 @@
  */
 
 #import "BTDownload.h"
+#import "BTLog.h"
 #import "BWToolPath.h"
 
 #include <errno.h>
@@ -78,9 +79,10 @@ static NSData *outputOfCurl(NSArray *arguments)
     [task setArguments:[@[@"--proto", @"=http,https", @"--proto-redir", @"=http,https"]
         arrayByAddingObjectsFromArray:arguments]];
     [task setStandardOutput:pipe];
-    [task launch];
+    [BTLog launch:task collectingOutput:NO];
     NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
     [task waitUntilExit];
+    [BTLog ended:task];
     return [task terminationStatus] == 0 ? data : nil;
 }
 
@@ -137,8 +139,10 @@ static NSData *outputOfCurl(NSArray *arguments)
     NSFileManager *fm = [[[NSFileManager alloc] init] autorelease];
     NSString *expected = [sha256 lowercaseString];
     if ([[self sha256OfFile:path] isEqual:expected]) {
+        [BTLog note:[NSString stringWithFormat:@"already here: %@, from %@", path, urlString]];
         return YES;
     }
+    [BTLog note:[NSString stringWithFormat:@"downloading %@ to %@", urlString, path]];
     NSString *curl = BWToolPath(@"curl");
     if (curl == nil) {
         return fail(error, BTDownloadErrorFailed,
@@ -159,10 +163,10 @@ static NSData *outputOfCurl(NSArray *arguments)
        computer. */
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:curl];
-    [task setArguments:@[@"-fsSL", @"--proto", @"=http,https", @"--proto-redir", @"=http,https",
+    [task setArguments:@[@"-fsSL", @"-w", @"HTTP %{http_code}, %{size_download} bytes from %{url_effective}\n", @"--proto", @"=http,https", @"--proto-redir", @"=http,https",
                          @"--connect-timeout", @"30", @"--speed-time", @"60", @"--speed-limit", @"1",
                          @"-o", partial, @"--", urlString]];
-    [task launch];
+    [BTLog launch:task collectingOutput:YES];
     BOOL canceled = NO;
     while ([task isRunning]) {
         [NSThread sleepForTimeInterval:0.1];
@@ -173,6 +177,7 @@ static NSData *outputOfCurl(NSArray *arguments)
         }
     }
     [task waitUntilExit];
+    [BTLog ended:task];
     NSString *problem = nil;
     BTDownloadError code = BTDownloadErrorFailed;
     if (canceled) {
@@ -206,6 +211,10 @@ static NSData *outputOfCurl(NSArray *arguments)
                               @"It may have been changed by its maker, damaged or tampered with.",
                               @"Error with server"),
             [[NSURL URLWithString:urlString] host]];
+    }
+    if (code == BTDownloadErrorChecksum) {
+        [BTLog note:[NSString stringWithFormat:@"SHA-256 expected %@, got %@", expected,
+            [self sha256OfFile:partial]]];
     }
     if (problem == nil && rename([partial fileSystemRepresentation], [path fileSystemRepresentation]) == 0) {
         return YES;

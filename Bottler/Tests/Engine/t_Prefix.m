@@ -9,6 +9,10 @@
 #import "Testing.h"
 #import "BTLaunchArguments.h"
 #import "BTPrefix.h"
+#include <fcntl.h>
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
 
 int main(void)
 {
@@ -130,6 +134,66 @@ int main(void)
          "linking twice changes nothing");
 
     [fm removeItemAtPath:root error:NULL];
+    START_SET("a running Wine, seen by programs that number devices differently")
+        NSString *place = [NSTemporaryDirectory() stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"t_Prefix-running-%d", getpid()]];
+        [[NSFileManager defaultManager] createDirectoryAtPath:place withIntermediateDirectories:YES
+                                                   attributes:nil error:NULL];
+        struct stat info;
+        stat([place fileSystemRepresentation], &info);
+        NSString *server = [NSString stringWithFormat:@"/tmp/.wine-%u/server-ff0b-%llx", (unsigned)getuid(),
+                            (unsigned long long)info.st_ino];
+        [[NSFileManager defaultManager] createDirectoryAtPath:server withIntermediateDirectories:YES
+                                                   attributes:nil error:NULL];
+        NSString *lockFile = putFile(server, @"lock", @"");
+        BTPrefix *running = [[[BTPrefix alloc] initWithDirectory:place wineDirectory:@"/opt/wine"] autorelease];
+        PASS(![running isRunning], "a lock that nobody holds");
+
+        /* As Wine's server does, from another process. */
+        int held[2], done[2];
+        PASS(pipe(held) == 0 && pipe(done) == 0, "pipes");
+        pid_t child = fork();
+        if (child == 0) {
+            int file = open([lockFile fileSystemRepresentation], O_RDWR);
+            struct flock lock = { .l_type = F_WRLCK, .l_whence = SEEK_SET, .l_len = 1 };
+            char answer = fcntl(file, F_SETLK, &lock) == 0;
+            close(done[1]);
+            if (write(held[1], &answer, 1) == 1) {
+                (void)read(done[0], &answer, 1);
+            }
+            _exit(0);
+        }
+        char answer = 0;
+        PASS(read(held[0], &answer, 1) == 1 && answer == 1, "the lock is held");
+        PASS([running isRunning], "Wine runs");
+        close(done[1]);
+        waitpid(child, NULL, 0);
+        close(done[0]);
+        close(held[0]);
+        close(held[1]);
+        [[NSFileManager defaultManager] removeItemAtPath:server error:NULL];
+        [[NSFileManager defaultManager] removeItemAtPath:place error:NULL];
+    END_SET("a running Wine, seen by programs that number devices differently")
+
+    START_SET("Wine that does not start")
+        NSString *wine = [NSTemporaryDirectory() stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"t_Prefix-wine-%d", getpid()]];
+        NSString *place = [wine stringByAppendingPathComponent:@"prefix"];
+        for (NSString *name in @[@"wine", @"wineserver"]) {
+            NSString *program = putFile(wine, [@"bin/" stringByAppendingString:name],
+                [name isEqual:@"wine"] ? @"#!/bin/sh\nexit 127\n" : @"#!/bin/sh\nexit 0\n");
+            [[NSFileManager defaultManager] setAttributes:@{ NSFilePosixPermissions: @0755 }
+                                             ofItemAtPath:program error:NULL];
+        }
+        BTPrefix *broken = [[[BTPrefix alloc] initWithDirectory:place wineDirectory:wine] autorelease];
+        NSError *reason = nil;
+        PASS(![broken createWithError:&reason], "no Windows folder is made");
+        PASS([[reason localizedDescription] rangeOfString:@"Wine"].length > 0
+             && [[reason localizedDescription] rangeOfString:@"127"].length > 0,
+             "the message says that Wine failed, and how");
+        [[NSFileManager defaultManager] removeItemAtPath:wine error:NULL];
+    END_SET("Wine that does not start")
+
     [pool release];
     return 0;
 }

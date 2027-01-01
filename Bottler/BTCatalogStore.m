@@ -7,6 +7,7 @@
 #import "BTCatalogStore.h"
 #import "BTFolderLock.h"
 #import "BWCachedDownload.h"
+#import "BTLog.h"
 
 static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache/source2.msix";
 
@@ -48,6 +49,7 @@ static NSString * const BTListAddress = @"https://cdn.winget.microsoft.com/cache
     /* Taking the list out is also the check that it is one: a sign-in page
        of a public network does not replace the last good list. */
     NSString *message = nil;
+    [BTLog note:[NSString stringWithFormat:@"getting the list of programs from %@", BTListAddress]];
     BWDownloadResult result = [BWCachedDownload
         downloadURLString:BTListAddress
               toCachePath:[_directory stringByAppendingPathComponent:@"source2.msix"]

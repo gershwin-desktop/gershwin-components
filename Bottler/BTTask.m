@@ -13,6 +13,7 @@
 #import "BTBundleWriter.h"
 #import "BTCatalogStore.h"
 #import "BTFontRules.h"
+#import "BTLog.h"
 #import "BTLayeredStore.h"
 #import "BTProgramNeighbors.h"
 #import "BTTestedPrograms.h"
@@ -21,6 +22,16 @@ static NSError *errorWithText(NSString *text)
 {
     return [NSError errorWithDomain:@"io.github.gershwin-desktop.Bottler.Task" code:1
                            userInfo:@{NSLocalizedDescriptionKey: text}];
+}
+
+/* The message alone does not say why; the file does. */
+static NSError *errorPointingToLog(NSError *error, NSString *path)
+{
+    NSMutableDictionary *info = [NSMutableDictionary dictionaryWithDictionary:[error userInfo]];
+    [info setObject:[NSString stringWithFormat:@"%@\n\n%@", [error localizedDescription],
+        [NSString stringWithFormat:NSLocalizedString(@"Details are in the file %@.", @"Error with a path"),
+            [path stringByAbbreviatingWithTildeInPath]]] forKey:NSLocalizedDescriptionKey];
+    return [NSError errorWithDomain:[error domain] code:[error code] userInfo:info];
 }
 
 static NSError *cancellation(void)
@@ -213,6 +224,12 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     return installer == nil ? nil : downloadSize(manifest, installer);
 }
 
+- (void)begin:(NSString *)status
+{
+    [BTLog note:status];
+    [_delegate task:self didBegin:status];
+}
+
 - (BOOL)runAsAdministrator:(NSArray *)command error:(NSError **)error
 {
     NSString *sudo = BWToolPath(@"sudo");
@@ -252,7 +269,7 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
         *error = cancellation();
         return NO;
     }
-    [_delegate task:self didBegin:
+    [self begin:
         NSLocalizedString(@"Preparing this computer for Windows programs...", @"Status")];
     for (NSArray *command in commands) {
         if (![self runAsAdministrator:command error:error]) {
@@ -286,7 +303,7 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
         return YES;
     }
     if (mayShare) {
-        [_delegate task:self didBegin:NSLocalizedString(@"Waiting for an administrator's password...", @"Status")];
+        [self begin:NSLocalizedString(@"Waiting for an administrator's password...", @"Status")];
         *administrator = [[[BTAdministrator alloc] initWithSudo:BWToolPath(@"sudo")] autorelease];
     }
     /* Programs run with what is there, only without the newest improvements. */
@@ -324,12 +341,12 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     }
     BOOL ok = YES;
     if (![store isInstalled] || [[store changedFiles] count] > 0) {
-        [_delegate task:self didBegin:
+        [self begin:
             NSLocalizedString(@"Downloading the software needed for Windows programs...", @"Status")];
         ok = [store installParts:[store partsWithError:error] progress:[self progress] error:error];
     }
     if (ok) {
-        [_delegate task:self didBegin:NSLocalizedString(@"Preparing Windows...", @"Status")];
+        [self begin:NSLocalizedString(@"Preparing Windows...", @"Status")];
         ok = [store prepareWithError:error];
     }
     [administrator end];
@@ -423,7 +440,7 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
 /* Finds out what there is to download. */
 - (BOOL)findInstallerInList:(BTCatalogStore *)list error:(NSError **)error
 {
-    [_delegate task:self didBegin:NSLocalizedString(@"Looking for the program...", @"Status")];
+    [self begin:NSLocalizedString(@"Looking for the program...", @"Status")];
     if (![list refreshWithError:error]) {
         return NO;
     }
@@ -456,7 +473,7 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
         return NO;
     }
     _downloadSize = [downloadSize(_manifest, _installer) retain];
-    [_delegate task:self didBegin:[_downloadSize text]];
+    [self begin:[_downloadSize text]];
     return YES;
 }
 
@@ -473,7 +490,7 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
         *error = cancellation();
         return nil;
     }
-    [_delegate task:self didBegin:[NSString stringWithFormat:
+    [self begin:[NSString stringWithFormat:
         NSLocalizedString(@"Downloading %@ %@...", @"Status with name and version"), [manifest name], [manifest version]]];
     NSString *path = [list downloadInstaller:installer intoFolder:folder progress:[self progress]
                               unexpectedFile:[self unexpectedFileFromURL:[installer URL]] error:error];
@@ -557,7 +574,7 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     [installation setWantedProgram:_wantedProgram];
     [installation setKeepsUnfinished:_keepsUnfinished];
     [installation setStatus:^(NSString *text) {
-        [_delegate task:self didBegin:text];
+        [self begin:text];
     }];
     [installation setInstallerShown:^(BOOL isShown) {
         [_delegate task:self installerIsShown:isShown];
@@ -595,10 +612,24 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     } else {
         NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:
             [NSString stringWithFormat:@"Bottler-%@", [[NSProcessInfo processInfo] globallyUniqueString]]];
-        if ([fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:&problem]) {
+        NSString *subject = _catalogIdentifier != nil ? _catalogIdentifier
+            : [(_applicationPath != nil ? _applicationPath : _path) lastPathComponent];
+        BTLog *log = [BTLog beginInFolder:[BTLog defaultFolder] name:subject error:&problem];
+        if (log != nil && [_delegate respondsToSelector:@selector(task:didBeginLogAtPath:)]) {
+            [_delegate task:self didBeginLogAtPath:[log path]];
+        }
+        if (log != nil
+            && [fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:&problem]) {
             path = _applicationPath != nil ? [self completeApplicationWithError:&problem]
                 : [self makeApplicationInFolder:folder error:&problem];
             [fm removeItemAtPath:folder error:NULL];
+        }
+        if (log != nil) {
+            [BTLog note:path != nil ? @"done" : [problem localizedDescription]];
+            if (path == nil && ![BTTask isCancellation:problem]) {
+                problem = errorPointingToLog(problem, [log path]);
+            }
+            [log end];
         }
     }
     if (path == nil && error != NULL) {

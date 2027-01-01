@@ -181,7 +181,7 @@
 "There is no program \"%@\", only: %@." = "There is no program \"%@\", only: %@.";
 "The program has no usable name." = "The program has no usable name.";
 "\"%@\" is already in your Applications folder." = "\"%@\" is already in your Applications folder.";
-"The Windows folder could not be prepared." = "The Windows folder could not be prepared.";
+"Wine, which runs Windows programs, could not set up the program's Windows folder (exit status %d)." = "Wine, which runs Windows programs, could not set up the program's Windows folder (exit status %d).";
 "The %@ could not be installed (%d)." = "The %@ could not be installed (%d).";
 "The required part \"%@\" is not in the list." = "The required part \"%@\" is not in the list.";
 "The required part \"%@\" cannot be installed here." = "The required part \"%@\" cannot be installed here.";
@@ -289,3 +289,4 @@
 "Prepare it now? (y)es, (n)o:" = "Prepare it now? (y)es, (n)o:";
 "This is a 32-bit program. Only 64-bit Windows programs can be used on this computer." = "This is a 32-bit program. Only 64-bit Windows programs can be used on this computer.";
 "Windows programs cannot be used now." = "Windows programs cannot be used now.";
+"Details are in the file %@." = "Details are in the file %@.";

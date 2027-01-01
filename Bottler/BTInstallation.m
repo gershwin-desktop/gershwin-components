@@ -13,6 +13,7 @@
 #import "BTIconFile.h"
 #import "BTInstallerRun.h"
 #import "BTLinuxLayer.h"
+#import "BTLog.h"
 #import "BTPrefix.h"
 #import "BTProgramFile.h"
 #import "BTProgramFolder.h"
@@ -167,6 +168,8 @@ static void tellDesktop(void)
 static BOOL runsHere(BTProgramFile *file, NSError **error)
 {
     if ([file architecture] == BTArchitectureX86 && !BTLinuxLayerRuns32BitPrograms()) {
+        /* The message does not say which of the files it was. */
+        [BTLog note:[NSString stringWithFormat:@"refused, built for 32-bit x86: %@", [file path]]];
         return fail(error, BTInstallationErrorInstaller,
                     NSLocalizedString(@"This is a 32-bit program. Only 64-bit Windows programs can be used on this computer.",
                                       @"Error"));

@@ -15,7 +15,7 @@ vpath BW%.m $(AG_TREE)/Libraries/CatalogTaskUI
 ADDITIONAL_INCLUDE_DIRS += -I$(AG_TREE)/Bottler -I$(AG_TREE)/Libraries/CatalogTaskUI
 
 AG_BOTTLER_FILES = BTCatalog.m BTYAMLReader.m BTZipFile.m BTManifest.m \
-  BTCatalogStore.m BTDownload.m BTFolderLock.m BWCachedDownload.m BWToolPath.m \
+  BTCatalogStore.m BTDownload.m BTLog.m BTFolderLock.m BWCachedDownload.m BWToolPath.m \
   BTListNames.m BTNativePrograms.m \
   BTProgramDescriptions.m BTTestedPrograms.m BTPartMatcher.m BTPartScript.m BTProgramFile.m \
   BTIconFile.m BTSizeLookup.m BTDownloadSize.m

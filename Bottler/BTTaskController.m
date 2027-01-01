@@ -183,6 +183,8 @@ static NSArray *allModes(void)
     [_picture release];
     [_progressPanel release];
     [_logController release];
+    [_logPath release];
+    [_logTail release];
     [_questionPanel release];
     [_pendingAnswer release];
     [super dealloc];
@@ -266,6 +268,10 @@ static NSArray *allModes(void)
 
 - (void)taskDidEnd:(BTTaskResult *)result
 {
+    /* The timer keeps this controller alive as long as it runs. */
+    [_logTimer invalidate];
+    _logTimer = nil;
+    [self showNewLog];
     [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(showFirstProgress) object:nil];
     _applicationPath = [result->path copy];
     if (_applicationPath == nil && (_isStopping || [BTTask isCancellation:result->error])) {
@@ -320,9 +326,38 @@ static NSArray *allModes(void)
         : NSLocalizedString(@"Installing %@", @"Title with a program name"), [self name]];
 }
 
+/* The window shows the file, so that both tell the same. */
 - (void)log:(NSString *)text
 {
-    [_logController appendLog:[text stringByAppendingString:@"\n"]];
+    if (_logPath != nil) {
+        [BTLog append:text toPath:_logPath];
+        [self showNewLog];
+    } else {
+        [_logController appendLog:[text stringByAppendingString:@"\n"]];
+    }
+}
+
+- (void)showNewLog
+{
+    [_logController appendLog:[_logTail newText]];
+}
+
+- (void)showLogAtPath:(NSString *)path
+{
+    _logPath = [path copy];
+    _logTail = [[BTLogTail alloc] initWithPath:path];
+    [_logController appendLog:[path stringByAppendingString:@"\n"]];
+    _logTimer = [NSTimer timerWithTimeInterval:0.5 target:self selector:@selector(showNewLog)
+                                      userInfo:nil repeats:YES];
+    for (NSString *mode in allModes()) {
+        [[NSRunLoop currentRunLoop] addTimer:_logTimer forMode:mode];
+    }
+}
+
+- (void)task:(BTTask *)task didBeginLogAtPath:(NSString *)path
+{
+    (void)task;
+    [self perform:@selector(showLogAtPath:) with:path];
 }
 
 - (void)setIcon:(NSImage *)icon

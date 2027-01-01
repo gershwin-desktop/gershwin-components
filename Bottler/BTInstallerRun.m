@@ -5,6 +5,7 @@
  */
 
 #import "BTInstallerRun.h"
+#import "BTLog.h"
 #import "BTHangWatch.h"
 #import "BTProcessList.h"
 #import "BTShortcut.h"
@@ -163,7 +164,7 @@ static NSString *programPath(NSString *commandLine)
     [task setEnvironment:[self environment]];
     [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
     @try {
-        [task launch];
+        [BTLog launch:task collectingOutput:YES];
     } @catch (NSException *exception) {
         if (error != NULL) {
             *error = [NSError errorWithDomain:BTPrefixErrorDomain
@@ -200,6 +201,7 @@ static NSString *programPath(NSString *commandLine)
     [_prefix stop];
     [task waitUntilExit];
     _exitStatus = [task terminationStatus];
+    [BTLog ended:task];
     return YES;
 }
 

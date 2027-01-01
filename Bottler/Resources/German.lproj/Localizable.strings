@@ -181,7 +181,7 @@
 "There is no program \"%@\", only: %@." = "Es gibt kein Programm „%@“, nur: %@.";
 "The program has no usable name." = "Das Programm hat keinen brauchbaren Namen.";
 "\"%@\" is already in your Applications folder." = "„%@“ ist bereits in Ihrem Ordner „Programme“.";
-"The Windows folder could not be prepared." = "Der Windows-Ordner konnte nicht vorbereitet werden.";
+"Wine, which runs Windows programs, could not set up the program's Windows folder (exit status %d)." = "Wine, das Windows-Programme ausf\U00FChrt, konnte den Windows-Ordner des Programms nicht einrichten (Status %d).";
 "The %@ could not be installed (%d)." = "%@ konnte nicht installiert werden (%d).";
 "The required part \"%@\" is not in the list." = "Die benötigte Komponente „%@“ ist nicht in der Liste.";
 "The required part \"%@\" cannot be installed here." = "Die benötigte Komponente „%@“ kann hier nicht installiert werden.";
@@ -289,3 +289,4 @@
 "Prepare it now? (y)es, (n)o:" = "Jetzt vorbereiten? (j) Ja, (n) Nein:";
 "This is a 32-bit program. Only 64-bit Windows programs can be used on this computer." = "Dies ist ein 32-Bit-Programm. Auf diesem Computer können nur 64-Bit-Windows-Programme benutzt werden.";
 "Windows programs cannot be used now." = "Windows-Programme können jetzt nicht verwendet werden.";
+"Details are in the file %@." = "Einzelheiten stehen in der Datei %@.";

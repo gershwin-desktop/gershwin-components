@@ -6,6 +6,7 @@
 
 #import <AppKit/AppKit.h>
 #import "BWLogWindowController.h"
+#import "BTLog.h"
 #import "BWProgressPanel.h"
 #import "BTQuestionPanel.h"
 #import "BTTask.h"
@@ -48,6 +49,9 @@
     BTTaskPicture *_picture;
     BWProgressPanel *_progressPanel;
     BWLogWindowController *_logController;
+    NSString *_logPath;
+    BTLogTail *_logTail;
+    NSTimer *_logTimer;
     BTQuestionPanel *_questionPanel;
     BTPendingAnswer *_pendingAnswer;
 }

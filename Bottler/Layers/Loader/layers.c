@@ -30,6 +30,7 @@
  * programs; which layer it belongs to is read back from its path.
  */
 
+#include "names.h"
 #include "system.h"
 
 #define MAX_FOLDERS 4
@@ -76,6 +77,9 @@ static const char *g_starter = "";
 static int g_owns, g_program_dirs, g_folders;
 static folder_t g_folder[MAX_FOLDERS];
 static char g_program[LF_PATH];
+/* What the system puts in front of the names of the layers, see names.h. */
+static char g_prefix[LF_PATH];
+static size_t g_prefix_length;
 
 /* Where a name leads. */
 typedef struct {
@@ -197,6 +201,20 @@ long lf_fd_path(long fd, char *out)
 	r = sys4(SYS_readlinkat, LF_AT_FDCWD, (long)link, (long)out, LF_PATH - 1);
 	if (r >= 0) {
 		out[r] = 0;
+		lf_strip_prefix(out, g_prefix, g_prefix_length, g_root);
+		r = (long)lf_length(out);
+	}
+	return r;
+}
+
+/* like the system call: the length with the end of the name, or an error */
+static long current_folder(char *out)
+{
+	long r = sys2(SYS_getcwd, (long)out, LF_PATH);
+
+	if (r > 0) {
+		lf_strip_prefix(out, g_prefix, g_prefix_length, g_root);
+		r = (long)lf_length(out) + 1;
 	}
 	return r;
 }
@@ -684,6 +702,7 @@ static int through_process(const char *name, char *out)
 		return 0;
 	}
 	target[r] = 0;
+	lf_strip_prefix(target, g_prefix, g_prefix_length, g_root);
 	if (!shown_name(target, shown)) {
 		return 0;
 	}
@@ -717,7 +736,7 @@ static long meant(long dirfd, const char *name, char *out)
 		char dir[LF_PATH];
 
 		if ((int)dirfd == LF_AT_FDCWD) {
-			r = sys2(SYS_getcwd, (long)dir, LF_PATH);
+			r = current_folder(dir);
 		} else {
 			r = lf_fd_path(dirfd, dir);
 		}
@@ -1469,7 +1488,7 @@ static int bad_address(long address)
 static int open_below(long fd, place_t *p)
 {
 	char full[LF_PATH];
-	long r = (int)fd == LF_AT_FDCWD ? sys2(SYS_getcwd, (long)p->path, LF_PATH) : lf_fd_path(fd, p->path);
+	long r = (int)fd == LF_AT_FDCWD ? current_folder(p->path) : lf_fd_path(fd, p->path);
 	int i;
 
 	if (r <= 0 || !shown_name(p->path, full)) {
@@ -1874,9 +1893,15 @@ static int h_getcwd(syscall_frame_t *f, long *res)
 	char dir[LF_PATH], shown[LF_PATH];
 	size_t n;
 
-	*res = sys2(SYS_getcwd, (long)dir, LF_PATH);
-	if (*res <= 0 || !shown_name(dir, shown)) {
+	*res = current_folder(dir);
+	if (*res <= 0) {
 		return LF_PROCEED;
+	}
+	if (!shown_name(dir, shown)) {
+		if (!g_prefix_length) {
+			return LF_PROCEED;
+		}
+		memmove(shown, dir, (size_t)*res);
 	}
 	n = lf_length(shown) + 1;
 	if ((long)n > f->a[1]) {
@@ -2364,6 +2389,8 @@ void lf_layers_install(void)
 		lf_die("the system does not tell which file is open (/proc is needed)", 0);
 	}
 	sys1(SYS_close, fd);
+	g_prefix_length = lf_prefix_of(path, g_root);
+	memmove(g_prefix, path, g_prefix_length);
 	make_lock();
 	for (i = 0; i < sizeof(g_calls) / sizeof(g_calls[0]); i++) {
 		handlers_set(g_calls[i].number, h_name, 0);

@@ -5,6 +5,7 @@
  */
 
 #import "BTWineStore.h"
+#import "BTLog.h"
 #import "BTBundleKeys.h"
 #import "BTFolderLock.h"
 #import "BTLayeredStore.h"
@@ -47,6 +48,7 @@ static long long nanosecondsOfChange(const struct stat *info)
     BTWineStore *_store;
     NSString *_folder;
     NSString *_work;
+    BTLog *_log;
     NSCondition *_condition;
     NSMutableArray *_waiting;
     NSError *_error;
@@ -75,6 +77,8 @@ static long long nanosecondsOfChange(const struct stat *info)
         _store = [store retain];
         _folder = [folder copy];
         _work = [work copy];
+        /* Logs belong to threads, and what tar says belongs in this one. */
+        _log = [[BTLog current] retain];
         _condition = [[NSCondition alloc] init];
         _waiting = [[NSMutableArray alloc] init];
         [NSThread detachNewThreadSelector:@selector(unpack) toTarget:self withObject:nil];
@@ -87,6 +91,7 @@ static long long nanosecondsOfChange(const struct stat *info)
     [_store release];
     [_folder release];
     [_work release];
+    [_log release];
     [_condition release];
     [_waiting release];
     [_error release];
@@ -96,6 +101,7 @@ static long long nanosecondsOfChange(const struct stat *info)
 - (void)unpack
 {
     NSAutoreleasePool *pool = [[NSAutoreleasePool alloc] init];
+    [_log useOnThisThread];
     for (;;) {
         [_condition lock];
         while ([_waiting count] == 0 && !_closed) {
@@ -123,6 +129,7 @@ static long long nanosecondsOfChange(const struct stat *info)
         [each drain];
         [next release];
     }
+    [_log end];
     [_condition lock];
     _ended = YES;
     [_condition broadcast];
@@ -485,8 +492,9 @@ static NSString *directoryInDomain(NSSearchPathDomainMask domain)
         arguments = [arguments arrayByAddingObjectsFromArray:@[@"-T", list]];
     }
     [task setArguments:arguments];
-    [task launch];
+    [BTLog launch:task collectingOutput:YES];
     [task waitUntilExit];
+    [BTLog ended:task];
     if ([task terminationStatus] != 0) {
         return fail(error, BTWineStoreErrorUnpack, [NSString stringWithFormat:
             NSLocalizedString(@"The archive \"%@\" could not be unpacked.", @"Error with a file name"),

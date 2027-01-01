@@ -93,6 +93,9 @@ to the SYSTEM domain unless noted.
   lists these first.
   `Resources/Fonts.plist` says which font of the desktop stands in for
   which font of Windows, in every new application (`BTFontRules`).
+  Every installation writes `~/Library/Logs/Bottler/<date> <name>.log`
+  (`BTLog`): start Wine and other programs through `+[BTLog
+  launch:collectingOutput:]`, not `-launch`, so their output gets there.
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.

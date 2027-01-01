@@ -538,6 +538,26 @@ int main(void)
         PASS(endedWith(nil, NO), "the other one ends too");
     END_SET("two at once")
 
+    START_SET("the log window shows the log file")
+        NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:
+            [NSString stringWithFormat:@"t_TaskController-log-%d", getpid()]];
+        BTTaskController *controller = controllerWith((BTStandInScript)0);
+        BTLog *log = [BTLog beginInFolder:folder name:@"window" error:NULL];
+        [controller task:nil didBeginLogAtPath:[log path]];
+        [BTLog note:@"downloading https://example.org/setup.exe"];
+        [[NSRunLoop currentRunLoop] runUntilDate:[NSDate dateWithTimeIntervalSinceNow:1.5]];
+        NSString *shown = nil;
+        for (NSView *view in [[[controller logWindow] contentView] subviews]) {
+            if ([view isKindOfClass:[NSScrollView class]]) {
+                shown = [(NSTextView *)[(NSScrollView *)view documentView] string];
+            }
+        }
+        PASS([shown rangeOfString:[log path]].length > 0, "where the file is");
+        PASS([shown rangeOfString:@"https://example.org/setup.exe"].length > 0, "the address");
+        [log end];
+        [[NSFileManager defaultManager] removeItemAtPath:folder error:NULL];
+    END_SET("the log window shows the log file")
+
     [pool release];
     return 0;
 }
