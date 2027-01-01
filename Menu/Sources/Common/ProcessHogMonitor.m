@@ -106,7 +106,7 @@ static const double kMemoryThresholdPercent = 50.0;
             cpu = usedSeconds / elapsed * 100.0;
         }
         double memory = (_totalMemoryKB > 0)
-            ? (double)[info residentMemory] * 100.0 / (double)_totalMemoryKB : 0.0;
+            ? (double)[info usedMemory] * 100.0 / (double)_totalMemoryKB : 0.0;
 
         NSString *reason = [ProcessHogMonitor reasonForCPU:cpu memory:memory];
         if ([reason length] == 0) {
