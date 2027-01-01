@@ -948,7 +948,9 @@ static void cmd_sftp_start(void)
 /* File Sharing (SFTP) is on by default: sshd runs at boot, and its SFTP
  * subsystem advertises itself through publishd. Only the first install
  * applies this; afterwards the Sharing pane is the only switch. A system
- * without sshd keeps SSH and SFTP off and tries again at the next install. */
+ * without sshd, or one where it cannot be turned on now (an image built in
+ * a chroot), keeps SSH and SFTP off and tries again at the next install;
+ * the install itself goes on either way. */
 static void cmd_apply_defaults(void)
 {
     if (access(APPLIED_DEFAULTS_MARKER, F_OK) == 0) {

@@ -97,7 +97,8 @@ custom-install: $(BUNDLE_NAME)$(BUNDLE_EXTENSION) $(HELPER_BIN) $(PUBLISHD_BIN)
 		mkdir -p /var/lib/gershwin; \
 		chmod 755 /var/lib/gershwin; \
 		echo "Turning on SSH and SFTP by default (first install only)"; \
-		$(HELPER_INSTALL_DIR)/sharing-helper apply-defaults || exit 1; \
+		$(HELPER_INSTALL_DIR)/sharing-helper apply-defaults || \
+			echo "SSH and SFTP stay off for now; the next install turns them on"; \
 	fi
 
 custom-uninstall:
