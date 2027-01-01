@@ -224,6 +224,66 @@ static void reap(size_t count, time_t now)
     }
 }
 
+/* Runs "sharing-helper get-hostname": on NextBSD the computer name is not
+ * the kernel hostname. */
+static int helper_computer_name(const char *helper, char *name, size_t size)
+{
+    char command[512];
+    FILE *p;
+
+    snprintf(command, sizeof(command), "%s get-hostname", helper);
+    p = popen(command, "r");
+    if (p == NULL) {
+        return -1;
+    }
+    if (fgets(name, (int)size, p) == NULL) {
+        name[0] = '\0';
+    }
+    if (pclose(p) != 0) {
+        return -1;
+    }
+    name[strcspn(name, "\n")] = '\0';
+    return name[0] == '\0' ? -1 : 0;
+}
+
+/* mDNSResponder announces service files, so on NextBSD a round keeps those
+ * in step with what runs instead of running publishers. */
+static void nextbsd_round(const char *helper)
+{
+    size_t count;
+    const struct pd_service *services = pd_services(&count);
+    char name[256];
+
+    if (helper_computer_name(helper, name, sizeof(name)) != 0) {
+        syslog(LOG_ERR, "cannot get the computer name");
+        return;
+    }
+    for (size_t i = 0; i < count; i++) {
+        const char *service = services[i].name;
+        int publish;
+        switch (nextbsd_publication(service)) {
+        case PUBLICATION_BY_SSHD:
+            continue;
+        case PUBLICATION_RENAME_ONLY:
+            if (!nextbsd_is_published(NEXTBSD_SERVICES_DIR, service)) {
+                continue;
+            }
+            publish = 1;
+            break;
+        case PUBLICATION_FOLLOWS_SERVICE:
+        default:
+            publish = service_running(helper, service);
+            break;
+        }
+        if (publish) {
+            nextbsd_publish(NEXTBSD_SERVICES_DIR, service, name,
+                            services[i].type, services[i].port);
+        } else {
+            nextbsd_unpublish(NEXTBSD_SERVICES_DIR, service);
+        }
+    }
+}
+
 static void one_round(const char *helper)
 {
     size_t count;
@@ -307,10 +367,7 @@ int main(int argc, char **argv)
         }
     }
 
-    if (uname(&un) == 0 && nextbsd_is_sysname(un.sysname)) {
-        fprintf(stderr, "publishd: mDNSResponder announces the Sharing services on NextBSD\n");
-        return 0;
-    }
+    int nextbsd = uname(&un) == 0 && nextbsd_is_sysname(un.sysname);
 
     /* Started by init, PATH may hold only /bin and /sbin, while the mDNS
      * tools live in /usr/local on the BSDs. */
@@ -342,7 +399,11 @@ int main(int argc, char **argv)
     sigaction(SIGHUP, &sa, NULL);
 
     while (!stop_requested) {
-        one_round(helper);
+        if (nextbsd) {
+            nextbsd_round(helper);
+        } else {
+            one_round(helper);
+        }
         /* sleep returns early when a signal arrives. */
         sleep((unsigned)interval);
     }
