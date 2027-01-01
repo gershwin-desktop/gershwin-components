@@ -55,27 +55,62 @@ int main(void)
     PASS(computer_name_parse_scutil_get("ComputerName", "a very long computer name\n", 0, name, 8) == COMPUTER_NAME_ERROR,
          "a name that does not fit is an error, not truncated");
 
-    /* A stored name would go stale when the computer is renamed outside the
-     * pane; without one mDNSResponder announces the computer's name. */
+    /* NextBSD's mDNSResponder skips a file without a Name. */
     char plist[2048];
-    PASS(nextbsd_service_plist("_sftp-ssh._tcp", 22, plist, sizeof(plist)) == 0
+    PASS(nextbsd_service_plist("My PC", "_sftp-ssh._tcp", 22, plist, sizeof(plist)) == 0
+         && strstr(plist, "<key>Name</key>\n\t<string>My PC</string>") != NULL
          && strstr(plist, "<key>Type</key>\n\t<string>_sftp-ssh._tcp</string>") != NULL
          && strstr(plist, "<key>Port</key>\n\t<integer>22</integer>") != NULL,
-         "a service file carries Type and Port, the port as an integer");
+         "a service file carries Name, Type and Port, the port as an integer");
 
-    PASS(strstr(plist, "<key>Name</key>") == NULL,
-         "a service file stores no computer name");
-
-    PASS(nextbsd_service_plist("A&B <C>", 22, plist, sizeof(plist)) == 0
+    PASS(nextbsd_service_plist("A&B <C>", "_sftp-ssh._tcp", 22, plist, sizeof(plist)) == 0
          && strstr(plist, "<string>A&amp;B &lt;C&gt;</string>") != NULL,
          "text is escaped for XML");
 
-    PASS(nextbsd_service_plist("_sftp-ssh._tcp", 0, plist, sizeof(plist)) != 0
-         && nextbsd_service_plist("_sftp-ssh._tcp", 65536, plist, sizeof(plist)) != 0,
+    PASS(nextbsd_service_plist("", "_sftp-ssh._tcp", 22, plist, sizeof(plist)) != 0,
+         "an empty name is refused");
+
+    PASS(nextbsd_service_plist("pc", "_sftp-ssh._tcp", 0, plist, sizeof(plist)) != 0
+         && nextbsd_service_plist("pc", "_sftp-ssh._tcp", 65536, plist, sizeof(plist)) != 0,
          "a port outside 1-65535 is refused");
 
-    PASS(nextbsd_service_plist("_sftp-ssh._tcp", 22, plist, 64) != 0,
+    PASS(nextbsd_service_plist("pc", "_sftp-ssh._tcp", 22, plist, 64) != 0,
          "a file that does not fit is refused, not truncated");
+
+    NSString *dir = [NSTemporaryDirectory() stringByAppendingPathComponent:
+      [[NSProcessInfo processInfo] globallyUniqueString]];
+    const char *d = [[dir stringByAppendingPathComponent: @"Services"] fileSystemRepresentation];
+    [[NSFileManager defaultManager] createDirectoryAtPath: dir
+        withIntermediateDirectories: YES attributes: nil error: NULL];
+    NSString *file = [dir stringByAppendingPathComponent:
+      @"Services/io.github.gershwin-desktop.sharing.web.plist"];
+
+    PASS(nextbsd_publish(d, "web", "old", "_http._tcp", 80) == 0
+         && [[NSString stringWithContentsOfFile: file] rangeOfString: @"<string>old</string>"].length > 0,
+         "publishing writes the service's file, creating the directory");
+    PASS(nextbsd_is_published(d, "web") && !nextbsd_is_published(d, "smb"),
+         "only the written service is published");
+
+    NSNumber *inode = [[[NSFileManager defaultManager] fileAttributesAtPath: file traverseLink: NO]
+      objectForKey: NSFileSystemFileNumber];
+    PASS(nextbsd_publish(d, "web", "old", "_http._tcp", 80) == 0
+         && [inode isEqual: [[[NSFileManager defaultManager] fileAttributesAtPath: file traverseLink: NO]
+              objectForKey: NSFileSystemFileNumber]],
+         "an unchanged announcement is not written again");
+
+    PASS(nextbsd_publish(d, "web", "new", "_http._tcp", 80) == 0
+         && [[NSString stringWithContentsOfFile: file] rangeOfString: @"<string>new</string>"].length > 0,
+         "a rename rewrites the file");
+
+    PASS(nextbsd_unpublish(d, "web") == 0 && !nextbsd_is_published(d, "web")
+         && nextbsd_unpublish(d, "web") == 0,
+         "unpublishing removes the file, and is fine when there is none");
+    [[NSFileManager defaultManager] removeFileAtPath: dir handler: nil];
+
+    PASS(nextbsd_publication("ssh") == PUBLICATION_BY_SSHD
+         && nextbsd_publication("sftp") == PUBLICATION_RENAME_ONLY
+         && nextbsd_publication("vnc") == PUBLICATION_FOLLOWS_SERVICE,
+         "sshd announces SSH, the SFTP file is its own switch, the rest follow their daemon");
 
     [pool release];
     return 0;

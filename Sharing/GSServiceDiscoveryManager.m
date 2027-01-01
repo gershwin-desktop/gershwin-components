@@ -101,7 +101,7 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
         Class netServiceClass = NSClassFromString(@"NSNetService");
         if (uname(&buf) == 0 && nextbsd_is_sysname(buf.sysname)) {
             /* On NextBSD sshd advertises SSH itself and mDNSResponder keeps
-             * the service files sharing-helper writes for the rest, across
+             * the service files sharing-helper and publishd write for the rest, across
              * reboots; publishers of our own would only duplicate them. */
             backend = GSServiceBackendServiceFiles;
             isAvailable = YES;
@@ -201,7 +201,7 @@ static GSServiceDiscoveryManager *sharedInstance = nil;
     ASSIGN(computerName, name);
 
     if (backend == GSServiceBackendServiceFiles) {
-        // mDNSResponder announces the service files under the computer name.
+        // sharing-helper wrote the new name into the service files.
         [lock unlock];
         return;
     }

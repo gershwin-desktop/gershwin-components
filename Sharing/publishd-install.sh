@@ -33,7 +33,7 @@ remove_legacy() {
 
 init_kind() {
   case $os in
-    NextBSD) echo none ;;
+    NextBSD) echo launchd ;;
     FreeBSD|DragonFly) echo freebsd ;;
     OpenBSD) echo openbsd ;;
     *)
@@ -53,6 +53,17 @@ install_publishd() {
   install -m 755 "$here/obj/publishd" "$dest$tooldir/publishd"
   remove_legacy
   case $(init_kind) in
+    launchd)
+      plist=/System/Library/LaunchDaemons/io.github.gershwin-desktop.publishd.plist
+      mkdir -p "$dest/System/Library/LaunchDaemons"
+      sed "s|@TOOLDIR@|$tooldir|" "$here/publishd.plist" > "$dest$plist"
+      chmod 644 "$dest$plist"
+      if live; then
+        # unload fails when the job was not loaded, as on a first install
+        launchctl unload "$plist" >/dev/null 2>&1 || true
+        launchctl load "$plist" || echo "publishd: starts at the next boot"
+      fi
+      ;;
     freebsd)
       mkdir -p "$dest/usr/local/etc/rc.d"
       install -m 555 "$here/publishd.rc" "$dest/usr/local/etc/rc.d/publishd"
@@ -94,6 +105,11 @@ install_publishd() {
 
 uninstall_publishd() {
   case $(init_kind) in
+    launchd)
+      plist=/System/Library/LaunchDaemons/io.github.gershwin-desktop.publishd.plist
+      live && launchctl unload "$plist" >/dev/null 2>&1
+      rm -f "$dest$plist"
+      ;;
     freebsd)
       live && service publishd onestop >/dev/null 2>&1
       rm -f "$dest/usr/local/etc/rc.d/publishd"

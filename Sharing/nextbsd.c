@@ -4,6 +4,9 @@
  * SPDX-License-Identifier: BSD-2-Clause OR GPL-3.0-or-later
  */
 
+#include <unistd.h>
+#include <sys/stat.h>
+#include <errno.h>
 #include "nextbsd.h"
 
 #include <ctype.h>
@@ -80,13 +83,13 @@ static int append_escaped(char *buf, size_t size, size_t *len, const char *s)
     return 0;
 }
 
-int nextbsd_service_plist(const char *type, int port,
+int nextbsd_service_plist(const char *name, const char *type, int port,
                           char *buf, size_t size)
 {
     size_t len = 0;
     int n;
 
-    if (port < 1 || port > 65535 || size == 0) {
+    if (name[0] == '\0' || port < 1 || port > 65535 || size == 0) {
         return -1;
     }
     n = snprintf(buf, size,
@@ -95,12 +98,23 @@ int nextbsd_service_plist(const char *type, int port,
                  "\"http://www.apple.com/DTDs/PropertyList-1.0.dtd\">\n"
                  "<plist version=\"1.0\">\n"
                  "<dict>\n"
-                 "\t<key>Type</key>\n"
+                 "\t<key>Name</key>\n"
                  "\t<string>");
     if (n < 0 || (size_t)n >= size) {
         return -1;
     }
     len = (size_t)n;
+    if (append_escaped(buf, size, &len, name) != 0) {
+        return -1;
+    }
+    n = snprintf(buf + len, size - len,
+                 "</string>\n"
+                 "\t<key>Type</key>\n"
+                 "\t<string>");
+    if (n < 0 || (size_t)n >= size - len) {
+        return -1;
+    }
+    len += (size_t)n;
     if (append_escaped(buf, size, &len, type) != 0) {
         return -1;
     }
@@ -114,4 +128,117 @@ int nextbsd_service_plist(const char *type, int port,
         return -1;
     }
     return 0;
+}
+
+static void service_path(char *path, size_t size, const char *dir,
+                         const char *prefix, const char *service, const char *suffix)
+{
+    snprintf(path, size, "%s/%sio.github.gershwin-desktop.sharing.%s.plist%s",
+             dir, prefix, service, suffix);
+}
+
+static int make_dir(const char *path)
+{
+    if (mkdir(path, 0755) != 0 && errno != EEXIST) {
+        perror(path);
+        return -1;
+    }
+    return 0;
+}
+
+static int file_holds(const char *path, const char *text)
+{
+    char old[2048];
+    FILE *f = fopen(path, "r");
+
+    if (f == NULL) {
+        return 0;
+    }
+    size_t n = fread(old, 1, sizeof(old) - 1, f);
+    old[n] = '\0';
+    fclose(f);
+    return strcmp(old, text) == 0;
+}
+
+/* Written beside the target and renamed over it, because mDNSResponder watches
+ * the directory and must never read half a file; it skips names starting with
+ * a dot, so the temporary file is never advertised. */
+int nextbsd_publish(const char *dir, const char *service, const char *name,
+                    const char *type, int port)
+{
+    char plist[2048];
+    char parent[512];
+    char path[512];
+    char tmp[512];
+    char *slash;
+    FILE *f;
+
+    if (nextbsd_service_plist(name, type, port, plist, sizeof(plist)) != 0) {
+        fprintf(stderr, "Cannot advertise %s on port %d\n", type, port);
+        return -1;
+    }
+    service_path(path, sizeof(path), dir, "", service, "");
+    if (file_holds(path, plist)) {
+        return 0;
+    }
+    snprintf(parent, sizeof(parent), "%s", dir);
+    slash = strrchr(parent, '/');
+    if (slash != NULL && slash != parent) {
+        *slash = '\0';
+        if (make_dir(parent) != 0) {
+            return -1;
+        }
+    }
+    if (make_dir(dir) != 0) {
+        return -1;
+    }
+    service_path(tmp, sizeof(tmp), dir, ".", service, ".tmp");
+    f = fopen(tmp, "w");
+    if (f == NULL) {
+        perror(tmp);
+        return -1;
+    }
+    if (fputs(plist, f) == EOF || fflush(f) != 0 || fsync(fileno(f)) != 0) {
+        perror(tmp);
+        fclose(f);
+        unlink(tmp);
+        return -1;
+    }
+    if (fclose(f) != 0 || chmod(tmp, 0644) != 0 || rename(tmp, path) != 0) {
+        perror(path);
+        unlink(tmp);
+        return -1;
+    }
+    return 0;
+}
+
+int nextbsd_unpublish(const char *dir, const char *service)
+{
+    char path[512];
+
+    service_path(path, sizeof(path), dir, "", service, "");
+    if (unlink(path) != 0 && errno != ENOENT) {
+        perror(path);
+        return -1;
+    }
+    return 0;
+}
+
+int nextbsd_is_published(const char *dir, const char *service)
+{
+    char path[512];
+
+    service_path(path, sizeof(path), dir, "", service, "");
+    return access(path, F_OK) == 0;
+}
+
+nextbsd_publication_kind nextbsd_publication(const char *service)
+{
+    if (strcmp(service, "ssh") == 0) {
+        return PUBLICATION_BY_SSHD;
+    }
+    if (strcmp(service, "sftp") == 0) {
+        return PUBLICATION_RENAME_ONLY;
+    }
+    return PUBLICATION_FOLLOWS_SERVICE;
 }
