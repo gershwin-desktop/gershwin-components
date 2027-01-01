@@ -123,7 +123,7 @@ int main(void)
             @"admin      4711  3.4  1.2 812345 123456 ??  S    22:16   1:02:03 /usr/bin/someprog --flag"];
         PASS([info pid] == 4711, "the pid is read");
         PASS_EQUAL([info user], @"admin", "the owner is read");
-        PASS([info residentMemory] == 123456, "the resident size is read");
+        PASS([info usedMemory] == 123456, "the resident size is read");
         PASS([info usesCPUTicks] == YES,
              "the CPU figure is a counter that can be differenced");
         long hz = sysconf(_SC_CLK_TCK);
@@ -161,8 +161,8 @@ int main(void)
             PASS(0, "this system's ps aux lists the running test");
         } else {
             PASS([[own user] length] > 0, "the owner is parsed from this system's ps");
-            PASS([own residentMemory] > 0, "the resident size is parsed (got %ld KB)",
-                 [own residentMemory]);
+            PASS([own usedMemory] > 0, "the resident size is parsed (got %ld KB)",
+                 [own usedMemory]);
             PASS([[own command] length] > 0, "the command is parsed");
             PASS([own usesCPUTicks] == YES, "the CPU counter is usable");
             /* A test tool that has just started cannot have burned minutes
@@ -174,19 +174,43 @@ int main(void)
         }
     }
 
+    /* --- other users' programs: an estimate, marked as one --- */
+    {
+        const char *status =
+            "Name:\tXorg\nVmRSS:\t 195300 kB\nRssAnon:\t 81472 kB\n"
+            "RssFile:\t 50776 kB\nRssShmem:\t 63052 kB\n";
+        PASS(ProcessEstimatedMemoryKB(status) == 144524,
+             "anonymous and shared memory are added (got %ld KB)",
+             ProcessEstimatedMemoryKB(status));
+        PASS(ProcessEstimatedMemoryKB("Name:\tx\n") == 0,
+             "a status without the fields gives no figure");
+        PASS([ProcessFormatEstimableMemoryKB(2048, YES) isEqualToString: @"~2 MB"],
+             "an estimate carries a tilde");
+        PASS([ProcessFormatEstimableMemoryKB(2048, NO) isEqualToString: @"2 MB"],
+             "an exact figure does not");
+        PASS([ProcessFormatEstimableMemoryKB(0, YES) isEqualToString: @"-"],
+             "no figure is not an estimate");
+
+        ProcessHistory *h = [ProcessHistory new];
+        [h setTotalMemoryKB: 4 * 1024 * 1024];
+        [h beginRound];
+        [h notePid: 7 token: 1 residentKB: 3 * 1024 * 1024 cpu: 0 threads: 1
+              majorFaults: 0 state: 'S' atTime: 1000.0];
+        [h noteMemoryEstimatedForPid: 7];
+        [h endRound];
+        PASS([[[h healthForPid: 7] explanation] rangeOfString: @"~3.00 GB"].location
+               != NSNotFound, "the health text marks the estimate too");
+        [h release];
+    }
+
     /* --- the peak is the one the kernel remembers, not ours --- */
     {
-        /* Asking this very process: its high-water mark cannot be below what
-         * it holds right now, and it must be a real figure. */
+        /* Linux only remembers the peak of the resident size, which is not
+         * what the memory column counts, so there is none to show. */
         ProcessInfo *own = processWithState(@"R", 1.0);
         [own setPid: (int)getpid()];
-        long peak = [own peakResidentMemory];
-#ifdef __linux__
-        PASS(peak > 0, "the kernel's high-water mark is read (got %ld KB)", peak);
-#else
-        /* The BSDs give the figure only with the process list. */
-        PASS(peak >= 0, "without the list there is no figure to look up (got %ld KB)", peak);
-#endif
+        PASS([own peakResidentMemory] == 0,
+             "without the list there is no figure to look up");
 
         /* Whatever the process list already reported is kept: the BSDs hand
          * the figure over with the list and there is nothing to look up. */
@@ -218,6 +242,26 @@ int main(void)
     }
 
     NSLog(@"%@ done", kToolDescription);
+    /* RAM nothing else can have: what the program wrote, without the pages
+     * it handed back (LazyFree) and without cached files. */
+    {
+        const char *rollup =
+            "00400000-7fff rw-p 00000000 00:00 0   [rollup]\n"
+            "Rss:              900000 kB\n"
+            "Pss:              800000 kB\n"
+            "Pss_Anon:         600000 kB\n"
+            "Pss_File:         150000 kB\n"
+            "Pss_Shmem:         50000 kB\n"
+            "LazyFree:         500000 kB\n"
+            "Swap:              40000 kB\n";
+        PASS(ProcessUsedMemoryKB(rollup) == 150000,
+             "handed back and file pages are not counted (got %ld KB)",
+             ProcessUsedMemoryKB(rollup));
+        PASS(ProcessUsedMemoryKB("Rss: 100 kB\nPss_Anon: 100 kB\n") == 0,
+             "an answer lacking a field is no answer");
+        PASS(ProcessUsedMemoryKB("") == 0, "an unreadable process has no figure");
+    }
+
     [arp release];
     return 0;
 }

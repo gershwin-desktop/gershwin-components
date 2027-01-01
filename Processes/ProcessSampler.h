@@ -13,7 +13,7 @@
 @interface ProcessSampler : NSObject
 
 /* One ProcessInfo per process with raw readings (cumulative CPU ticks,
- * resident memory); percentages are derived from two samples by the caller.
+ * memory in use); percentages are derived from two samples by the caller.
  * *truncated is set when the scan hit its time budget and the list is
  * incomplete. */
 + (NSArray *)scanProcessesTruncated:(BOOL *)truncated;

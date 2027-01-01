@@ -5,6 +5,9 @@
  */
 
 #import "ProcessesController.h"
+#import "AppearanceMetrics.h"
+#import "RAMUsage.h"
+#import "CPUUsage.h"
 #import "ProcessSampler.h"
 #include <stdint.h>
 #import <unistd.h>
@@ -315,6 +318,7 @@ static ProcessesController *sharedController = nil;
     NSTimeInterval now = [NSDate timeIntervalSinceReferenceDate];
     long ticksPerSecond = sysconf(_SC_CLK_TCK);
 
+    [self updateTotalsLabel];
     [_history beginRound];
     for (ProcessInfo *info in newProcesses) {
         if (info.usesCPUTicks) {
@@ -325,17 +329,20 @@ static ProcessesController *sharedController = nil;
                                            atTime:now];
         }
         if (_totalMemoryKB > 0) {
-            info.memory = (float)(info.residentMemory * 100.0 / _totalMemoryKB);
+            info.memory = (float)(info.usedMemory * 100.0 / _totalMemoryKB);
         }
         [_history notePid:info.pid
                     token:info.startToken
-               residentKB:info.residentMemory
+               residentKB:info.usedMemory
                       cpu:info.cpu
                   threads:info.threads
               majorFaults:info.majorFaults
                     state:([info.state length] > 0
                                ? [info.state characterAtIndex:0] : '?')
                    atTime:now];
+        if (info.usedMemoryEstimated) {
+            [_history noteMemoryEstimatedForPid:info.pid];
+        }
         info.health = [_history healthForPid:info.pid];
     }
     /* A scan that was cut short has not seen every process, so forgetting the
@@ -435,6 +442,34 @@ static ProcessesController *sharedController = nil;
     }
 
     [_summaryLabel setStringValue:text];
+}
+
+- (void)updateTotalsLabel
+{
+    NSMutableArray *parts = [NSMutableArray array];
+    unsigned long long totalKB = 0, usedKB = 0, ticks = 0, idle = 0;
+
+    if (RAMReadKB(&totalKB, &usedKB)) {
+        [parts addObject:
+            [NSString stringWithFormat:NSLocalizedString(@"RAM: %.0f%% (%.1f of %.1f GB)", nil),
+                      100.0 * (double)usedKB / (double)totalKB,
+                      (double)usedKB / (1024.0 * 1024.0),
+                      (double)totalKB / (1024.0 * 1024.0)]];
+    }
+    /* A load is the difference of two readings; the first only sets the
+     * starting point. */
+    if (CPUReadTicks(&ticks, &idle)) {
+        if (_lastCPUTicks > 0 && ticks > _lastCPUTicks) {
+            double busy = 1.0 - (double)(idle - _lastIdleTicks)
+                                / (double)(ticks - _lastCPUTicks);
+            [parts addObject:
+                [NSString stringWithFormat:NSLocalizedString(@"CPU: %.0f%%", nil),
+                          100.0 * busy]];
+        }
+        _lastCPUTicks = ticks;
+        _lastIdleTicks = idle;
+    }
+    [_totalsLabel setStringValue:[parts componentsJoinedByString:@"   "]];
 }
 
 - (ProcessInfo *)selectedProcess
@@ -638,7 +673,8 @@ static ProcessesController *sharedController = nil;
         return [NSString stringWithFormat:@"%.1f", info.cpu];
     }
     if ([identifier isEqualToString:@"memory"]) {
-        return ProcessFormatMemoryKB(info.residentMemory);
+        return ProcessFormatEstimableMemoryKB(info.usedMemory,
+                                              info.usedMemoryEstimated);
     }
     if ([identifier isEqualToString:@"status"]) {
         return [info statusText];
@@ -918,8 +954,10 @@ static ProcessesController *sharedController = nil;
     [_memorySparkline setMaximum:((double)watchedPeakKB / 1024.0) * 1.2];
     [_memorySparkline setValueText:
         [NSString stringWithFormat:NSLocalizedString(@"%@ now, up to %@", nil),
-                  ProcessFormatMemoryKB(info.residentMemory),
-                  ProcessFormatMemoryKB(watchedPeakKB)]];
+                  ProcessFormatEstimableMemoryKB(info.usedMemory,
+                                                 info.usedMemoryEstimated),
+                  ProcessFormatEstimableMemoryKB(watchedPeakKB,
+                                                 info.usedMemoryEstimated)]];
 
     [_cpuSparkline setCaption:
         [NSString stringWithFormat:NSLocalizedString(@"CPU, last %@", nil), span]];
@@ -941,7 +979,8 @@ static ProcessesController *sharedController = nil;
         [text appendFormat:NSLocalizedString(@"Threads: %d\n", nil), info.threads];
     }
     [text appendFormat:NSLocalizedString(@"Memory: %@ (%.1f%% of the machine)\n", nil),
-                       ProcessFormatMemoryKB(info.residentMemory), info.memory];
+                       ProcessFormatEstimableMemoryKB(info.usedMemory,
+                                                      info.usedMemoryEstimated), info.memory];
     /* The kernel's high-water mark reaches back to the start of the process,
      * far beyond anything this application can have watched. */
     long everKB = [info peakResidentMemory];
@@ -1069,7 +1108,9 @@ static ProcessesController *sharedController = nil;
 - (void)createUI
 {
     const CGFloat topStrip = 26.0;
-    const CGFloat bottomStrip = 22.0;
+    /* As slim as the scroller above it, so that the two read as one frame. */
+    const CGFloat bottomStrip = [NSScroller scrollerWidth];
+    const CGFloat totalsWidth = 260.0;
 
     // Create main window
     _mainWindow = [[NSWindow alloc] initWithContentRect:NSMakeRect(100, 100, 840, 600)
@@ -1093,6 +1134,11 @@ static ProcessesController *sharedController = nil;
     [_problemsOnlyCheckbox setButtonType:NSSwitchButton];
     [_problemsOnlyCheckbox setTitle:NSLocalizedString(@"Show only processes with problems", nil)];
     [_problemsOnlyCheckbox sizeToFit];
+    /* The fitted width leaves no room for the gap between box and title, so
+     * the last word would wrap out of sight. */
+    NSSize fitted = [_problemsOnlyCheckbox frame].size;
+    [_problemsOnlyCheckbox setFrameSize:
+        NSMakeSize(ceil(fitted.width) + METRICS_SPACE_8, fitted.height)];
     [_problemsOnlyCheckbox setTarget:self];
     [_problemsOnlyCheckbox setAction:@selector(toggleProblemsOnly:)];
     [_problemsOnlyCheckbox setAutoresizingMask:NSViewMinYMargin];
@@ -1112,7 +1158,9 @@ static ProcessesController *sharedController = nil;
 
     // What the whole list adds up to
     _summaryLabel = [[NSTextField alloc]
-        initWithFrame:NSMakeRect(8.0, 3.0, NSWidth(bounds) - 16.0, 16.0)];
+        initWithFrame:NSMakeRect(8.0, 0.0,
+                                 (NSWidth(bounds) - totalsWidth) / 2.0 - 8.0,
+                                 bottomStrip)];
     [_summaryLabel setEditable:NO];
     [_summaryLabel setSelectable:NO];
     [_summaryLabel setBordered:NO];
@@ -1120,8 +1168,25 @@ static ProcessesController *sharedController = nil;
     [_summaryLabel setDrawsBackground:NO];
     [_summaryLabel setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]];
     [_summaryLabel setStringValue:NSLocalizedString(@"Reading the process list...", nil)];
-    [_summaryLabel setAutoresizingMask:NSViewWidthSizable | NSViewMaxYMargin];
+    [[_summaryLabel cell] setLineBreakMode:NSLineBreakByTruncatingTail];
+    /* Takes half of any growth, which keeps it clear of the centered totals. */
+    [_summaryLabel setAutoresizingMask:
+        NSViewWidthSizable | NSViewMaxXMargin | NSViewMaxYMargin];
     [[_mainWindow contentView] addSubview:_summaryLabel];
+
+    _totalsLabel = [[NSTextField alloc]
+        initWithFrame:NSMakeRect((NSWidth(bounds) - totalsWidth) / 2.0, 0.0,
+                                 totalsWidth, bottomStrip)];
+    [_totalsLabel setEditable:NO];
+    [_totalsLabel setSelectable:NO];
+    [_totalsLabel setBezeled:NO];
+    [_totalsLabel setDrawsBackground:NO];
+    [_totalsLabel setAlignment:NSCenterTextAlignment];
+    [_totalsLabel setFont:[NSFont systemFontOfSize:[NSFont smallSystemFontSize]]];
+    [_totalsLabel setAutoresizingMask:
+        NSViewMinXMargin | NSViewMaxXMargin | NSViewMaxYMargin];
+    [self updateTotalsLabel];
+    [[_mainWindow contentView] addSubview:_totalsLabel];
 
     // Create scroll view for table
     NSScrollView *scrollView = [[NSScrollView alloc]
@@ -1174,7 +1239,7 @@ static ProcessesController *sharedController = nil;
                           sortKey:@"cpu" ascending:NO
                         alignment:NSRightTextAlignment];
     [self addColumnWithIdentifier:@"memory" title:NSLocalizedString(@"Memory", nil) width:80.0
-                          sortKey:@"residentMemory" ascending:NO
+                          sortKey:@"usedMemory" ascending:NO
                         alignment:NSRightTextAlignment];
     [self addColumnWithIdentifier:@"status" title:NSLocalizedString(@"Status", nil) width:180.0
                           sortKey:@"healthLevel" ascending:NO

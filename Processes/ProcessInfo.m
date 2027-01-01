@@ -45,6 +45,39 @@ double ProcessParseCPUTimeSeconds(NSString *text)
 static const float kStatusBusyPercent = 50.0;
 static const float kStatusWorkingPercent = 1.0;
 
+static long fieldKB(const char *text, const char *name)
+{
+    const char *line = strstr(text, name);
+    long kb = -1;
+    if (line != NULL && sscanf(line + strlen(name), "%ld", &kb) != 1) {
+        return -1;
+    }
+    return kb;
+}
+
+long ProcessUsedMemoryKB(const char *smapsRollup)
+{
+    long anonymous = fieldKB(smapsRollup, "\nPss_Anon:");
+    long shared = fieldKB(smapsRollup, "\nPss_Shmem:");
+    long lazyFree = fieldKB(smapsRollup, "\nLazyFree:");
+    if (anonymous < 0 || shared < 0 || lazyFree < 0) {
+        return 0;
+    }
+    /* Cached files and pages handed back with MADV_FREE are left out: the
+     * kernel gives both to the next program that asks. */
+    return anonymous + shared - lazyFree;
+}
+
+long ProcessEstimatedMemoryKB(const char *status)
+{
+    long anonymous = fieldKB(status, "\nRssAnon:");
+    long shared = fieldKB(status, "\nRssShmem:");
+    if (anonymous < 0 || shared < 0) {
+        return 0;
+    }
+    return anonymous + shared;
+}
+
 @implementation ProcessInfo
 
 @synthesize pid = _pid;
@@ -55,7 +88,8 @@ static const float kStatusWorkingPercent = 1.0;
 @synthesize command = _command;
 @synthesize state = _state;
 @synthesize virtualMemory = _virtualMemory;
-@synthesize residentMemory = _residentMemory;
+@synthesize usedMemory = _usedMemory;
+@synthesize usedMemoryEstimated = _usedMemoryEstimated;
 @synthesize tty = _tty;
 @synthesize startTime = _startTime;
 @synthesize cpuTime = _cpuTime;
@@ -85,7 +119,7 @@ static const float kStatusWorkingPercent = 1.0;
             _cpu = [[filtered objectAtIndex:2] floatValue];
             _memory = [[filtered objectAtIndex:3] floatValue];
             _virtualMemory = [[filtered objectAtIndex:4] longLongValue];
-            _residentMemory = [[filtered objectAtIndex:5] longLongValue];
+            _usedMemory = [[filtered objectAtIndex:5] longLongValue];
             _tty = [filtered objectAtIndex:6];
             _state = [filtered objectAtIndex:7];
             _startTime = [filtered objectAtIndex:8];
@@ -103,37 +137,6 @@ static const float kStatusWorkingPercent = 1.0;
         }
     }
     return self;
-}
-
-- (long)peakResidentMemory
-{
-    /* The BSDs report the high-water mark with the process list, so there is
-     * nothing left to look up. */
-    if (_peakResidentMemory > 0) {
-        return _peakResidentMemory;
-    }
-#ifdef __linux__
-    /* VmHWM is the kernel's own high-water mark, which reaches back to the
-     * start of the process - unlike anything this application could have
-     * watched itself. */
-    char path[64];
-    snprintf(path, sizeof(path), "/proc/%d/status", _pid);
-    FILE *status = fopen(path, "r");
-    if (status != NULL) {
-        char line[256];
-        while (fgets(line, sizeof(line), status) != NULL) {
-            if (strncmp(line, "VmHWM:", 6) == 0) {
-                long peak = 0;
-                if (sscanf(line, "VmHWM: %ld", &peak) == 1 && peak > 0) {
-                    _peakResidentMemory = peak;
-                }
-                break;
-            }
-        }
-        fclose(status);
-    }
-#endif
-    return _peakResidentMemory;
 }
 
 - (NSString *)stateDescription

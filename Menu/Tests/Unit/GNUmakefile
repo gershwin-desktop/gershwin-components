@@ -421,7 +421,6 @@ t_StatusItems_LDFLAGS += -Wl,--disable-new-dtags -Wl,-rpath,$(STATUSBAR)/obj \
 	-Wl,-rpath,$(BACKLIGHT)/obj
 
 t_RAMUsage_OBJC_FILES = t_RAMUsage.m
-t_RAMUsage_INCLUDE_DIRS += -I$(ITEMS)/RAM
 t_BluetoothMenuState_OBJC_FILES = t_BluetoothMenuState.m \
 	$(ITEMS)/Bluetooth/BluetoothMenuState.m $(ITEMS)/Bluetooth/BluetoothMenuRefresher.m
 t_BluetoothMenuState_INCLUDE_DIRS += -I$(ITEMS)/Bluetooth -I../../../Bluetooth

@@ -43,6 +43,7 @@ Processes_MAIN_MODEL_FILE =
 Processes_APPLICATION_ICON = Processes.png
 
 Processes_OBJCFLAGS = -Wall -O2
+Processes_INCLUDE_DIRS = -I../Menu/Sources/Common
 Processes_LDFLAGS = -lgnustep-base -lgnustep-gui -ldispatch -Wl,-rpath,/System/Library/Libraries
 
 # Enable ARC for implementation files in this target
@@ -55,7 +56,7 @@ main.m_FILE_FLAGS += -DGS_WITH_ARC=1 -fobjc-arc -fobjc-arc-exceptions
 
 ADDITIONAL_OBJCFLAGS += -Wno-import
 
-Processes_LANGUAGES = English Japanese
+Processes_LANGUAGES = English German Japanese
 Processes_LOCALIZED_RESOURCE_FILES = Localizable.strings
 
 include $(GNUSTEP_MAKEFILES)/application.make

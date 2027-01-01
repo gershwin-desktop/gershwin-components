@@ -137,6 +137,38 @@ static NSString *userNameForUid(uid_t uid, NSMutableDictionary *cache)
  * are derived later, in one place.
  * ------------------------------------------------------------------------ */
 
+#ifdef __linux__
+static BOOL readProcFile(int pid, const char *name, char *text, size_t size)
+{
+    char path[64];
+    snprintf(path, sizeof(path), "/proc/%d/%s", pid, name);
+    FILE *file = fopen(path, "r");
+    if (file == NULL) {
+        return NO;
+    }
+    size_t length = fread(text, 1, size - 1, file);
+    fclose(file);
+    text[length] = '\0';
+    return YES;
+}
+
+/* The exact figure is for the user's own processes, or for root.  For the
+ * others an estimate beats nothing: a large server run by root would
+ * otherwise be missing from the list of what fills the memory. */
+static void readUsedMemory(ProcessInfo *info)
+{
+    char text[4096];
+    errno = 0;
+    if (readProcFile(info.pid, "smaps_rollup", text, sizeof(text))) {
+        info.usedMemory = ProcessUsedMemoryKB(text);
+    } else if (errno == EACCES &&
+               readProcFile(info.pid, "status", text, sizeof(text))) {
+        info.usedMemory = ProcessEstimatedMemoryKB(text);
+        info.usedMemoryEstimated = (info.usedMemory > 0);
+    }
+}
+#endif
+
 /* Reads /proc.  Returns NO when there is no /proc to read.  *truncated is set
  * when the scan was cut short, in which case the list is incomplete. */
 static BOOL scanProcFilesystem(NSMutableArray *out, BOOL *truncated)
@@ -147,7 +179,9 @@ static BOOL scanProcFilesystem(NSMutableArray *out, BOOL *truncated)
     }
 
     NSMutableDictionary *userCache = [NSMutableDictionary dictionary];
+#ifndef __linux__
     long pageSizeKB = sysconf(_SC_PAGESIZE) / 1024;
+#endif
     NSTimeInterval startTime = [NSDate timeIntervalSinceReferenceDate];
     struct dirent *entry;
 
@@ -197,7 +231,9 @@ static BOOL scanProcFilesystem(NSMutableArray *out, BOOL *truncated)
         int ppid = 0, threads = 0;
         unsigned long long majorFaults = 0, utime = 0, stime = 0, startTicks = 0;
         unsigned long vsizeBytes = 0;
+#ifndef __linux__
         long rssPages = 0;
+#endif
         char *saveptr = NULL;
         char *token = strtok_r(rparen + 2, " ", &saveptr);
         int field = 1;
@@ -211,7 +247,9 @@ static BOOL scanProcFilesystem(NSMutableArray *out, BOOL *truncated)
                 case 18: threads = atoi(token); break;
                 case 20: startTicks = strtoull(token, NULL, 10); break;
                 case 21: vsizeBytes = strtoul(token, NULL, 10); break;
+#ifndef __linux__
                 case 22: rssPages = atol(token); break;
+#endif
                 default: break;
             }
             if (field >= 22) {
@@ -231,7 +269,11 @@ static BOOL scanProcFilesystem(NSMutableArray *out, BOOL *truncated)
         info.cpuTicks = utime + stime;
         info.usesCPUTicks = YES;
         info.virtualMemory = (long)(vsizeBytes / 1024);
-        info.residentMemory = rssPages * pageSizeKB;
+#ifdef __linux__
+        readUsedMemory(info);
+#else
+        info.usedMemory = rssPages * pageSizeKB;
+#endif
 
         /* Kernel threads have no command line; they are the kernel's business,
          * not the user's.  A zombie has none either, and it is exactly what
@@ -327,7 +369,7 @@ static BOOL scanSysctl(NSMutableArray *out)
                            ? [NSString stringWithUTF8String:p->ki_comm]
                            : @"";
         info.user = userNameForUid(p->ki_uid, userCache);
-        info.residentMemory = (long)p->ki_rssize * pageSizeKB;
+        info.usedMemory = (long)p->ki_rssize * pageSizeKB;
 
         char stateChar;
         switch (p->ki_stat) {

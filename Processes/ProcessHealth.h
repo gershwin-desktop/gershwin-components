@@ -20,6 +20,8 @@ NSString *ProcessStateDescription(unichar state);
 
 /* "88 MB", "1.20 GB". */
 NSString *ProcessFormatMemoryKB(long kb);
+/* The same, led by "~" when the figure is only an estimate. */
+NSString *ProcessFormatEstimableMemoryKB(long kb, BOOL estimated);
 
 /* "45s", "6m", "2h 10m". */
 NSString *ProcessFormatDuration(NSTimeInterval seconds);
@@ -104,6 +106,10 @@ NSString *ProcessFormatDuration(NSTimeInterval seconds);
     majorFaults:(unsigned long long)majorFaults
           state:(unichar)state
          atTime:(NSTimeInterval)now;
+
+/* Says that the size just noted for the process is an estimate, so that the
+ * findings show it as one. */
+- (void)noteMemoryEstimatedForPid:(int)pid;
 
 - (ProcessHealth *)healthForPid:(int)pid;
 
