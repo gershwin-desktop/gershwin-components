@@ -22,11 +22,14 @@
 @interface InstallationDelegate : NSObject <GSAssistantWindowDelegate,
                                             IADiskSelectionDelegate,
                                             IAInstallProgressDelegate,
-                                            IAInstallTypeDelegate>
+                                            IAWelcomeDelegate>
 {
     @public
     IADiskInfo *_selectedDisk;
-    NSString *_imageSourcePath;
+    IAISORoute *_isoRoute;
+    BOOL _useISO;
+    IADiskSelectionStep *_diskStep;
+    GSCompletionStep *_completionStep;
     IAInstallProgressStep *_progressStep;
     IAConfirmStep *_confirmStep;
     GSAssistantWindow *_assistantWindow;
@@ -40,7 +43,7 @@
 - (void)dealloc
 {
     [_selectedDisk release];
-    [_imageSourcePath release];
+    [_isoRoute release];
     [_logWindowController release];
     /* _progressStep, _confirmStep, _assistantWindow are not owned */
     [super dealloc];
@@ -82,10 +85,9 @@
 - (void)assistantWindow:(GSAssistantWindow *)window willShowStep:(id<GSAssistantStepProtocol>)step
 {
     (void)window;
-    /* Update the confirm step with the currently selected disk */
     if (_confirmStep && step == (id<GSAssistantStepProtocol>)_confirmStep) {
         NSDebugLLog(@"gwcomp", @"InstallationDelegate: updating confirm step with disk %@", _selectedDisk.devicePath);
-        [_confirmStep updateWithDisk:_selectedDisk];
+        [_confirmStep updateWithDisk:_selectedDisk fromISOFile:_useISO];
     }
 }
 
@@ -96,7 +98,8 @@
     if (_progressStep && step == (id<GSAssistantStepProtocol>)_progressStep) {
         NSDebugLLog(@"gwcomp", @"InstallationDelegate: progress step appeared, starting installation to %@",
               _selectedDisk.devicePath);
-        [_progressStep startInstallationToDisk:_selectedDisk source:_imageSourcePath];
+        [_progressStep startInstallationToDisk:_selectedDisk
+                                    fileSystem:[_diskStep selectedFileSystem]];
     }
 }
 
@@ -107,11 +110,21 @@
     NSDebugLLog(@"gwcomp", @"InstallationDelegate: disk selected: %@", _selectedDisk.devicePath);
 }
 
-- (void)installTypeStep:(id)step didSelectImageSource:(NSString *)imageSourcePath {
+- (void)welcomeStep:(id)step didChooseISO:(BOOL)useISO {
     (void)step;
-    [_imageSourcePath release];
-    _imageSourcePath = [imageSourcePath copy];
-    NSDebugLLog(@"gwcomp", @"InstallationDelegate: image source path set to %@", _imageSourcePath ?: @"(none)");
+    _useISO = useISO;
+
+    // A disk picked for the other route may not be offered by this one
+    [_selectedDisk release];
+    _selectedDisk = nil;
+    [_diskStep setISOFileSystems:useISO ? [_isoRoute fileSystems] : nil];
+
+    _progressStep.stepDescription = useISO
+        ? NSLocalizedString(@"Copying the live system to the selected disk", @"")
+        : NSLocalizedString(@"Installing the system to the selected disk", @"");
+    _completionStep.completionMessage = useISO
+        ? NSLocalizedString(@"The disk is ready.\nStarting the computer from it runs the live system.", @"")
+        : NSLocalizedString(@"The operating system has been installed successfully.\nPlease restart your computer to boot from the new disk.", @"");
 }
 
 - (void)installProgressDidFinish:(BOOL)success {
@@ -156,22 +169,8 @@ int main(int argc, const char *argv[]) {
 
         InstallationDelegate *delegate = [[InstallationDelegate alloc] init];
         
-        /* Normally we would check for an image-based installation source here and
-         * offer a page to choose between clone and image mode, but it is
-         * temporarily disabled.  The code is left commented out for future use. */
-        /*
-        NSString *imageSource = IACheckImageSourceAvailable();
-        BOOL imageAvailable = (imageSource != nil && [imageSource length] > 0);
-        NSDebugLLog(@"gwcomp", @"Image source available: %@ (%@)", imageAvailable ? @"YES" : @"NO",
-              imageSource ?: @"none");
-        IAInstallTypeStep *installTypeStep = nil;
-        if (imageAvailable) {
-            installTypeStep = [[IAInstallTypeStep alloc] init];
-            [installTypeStep setDelegate:delegate];
-            [installTypeStep setImageSource:imageSource];
-        }
-        */
-        IAWelcomeStep *welcomeStep = [[IAWelcomeStep alloc] init];
+        IAISORoute *isoRoute = IACheckISORoute();
+        IAWelcomeStep *welcomeStep = [[IAWelcomeStep alloc] initWithRoute:isoRoute];
         IALicenseStep *licenseStep = nil;
         if ([GSLocalizedContentManager hasLicenseContent]) {
             licenseStep = [[IALicenseStep alloc] init];
@@ -194,7 +193,11 @@ int main(int argc, const char *argv[]) {
         /* Create log window controller */
         IALogWindowController *logWC = [[IALogWindowController alloc] init];
 
+        [welcomeStep setDelegate:delegate];
         [diskStep setDelegate:delegate];
+        delegate->_isoRoute = [isoRoute retain];
+        delegate->_diskStep = diskStep;
+        delegate->_completionStep = completionStep;
         [progressStep setDelegate:delegate];
         [progressStep setLogWindowController:logWC];
         delegate->_progressStep = progressStep;
@@ -213,11 +216,6 @@ int main(int argc, const char *argv[]) {
         if (licenseStep) {
             [builder addStep:licenseStep];
         }
-        /*
-        if (installTypeStep) {
-            [builder addStep:installTypeStep];
-        }
-        */
         [builder addStep:diskStep];
         [builder addStep:confirmStep];
         [builder addStep:progressStep];

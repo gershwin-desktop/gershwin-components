@@ -50,6 +50,7 @@ AppImageUpdate/Tests build=AppImageUpdate/Helper
 Assistants/AssistantFramework/Tests/Unit x
 Assistants/BackupAssistant/Tests/Unit
 Assistants/CreateLiveMediaAssistant/Tests/Unit
+Assistants/InstallationAssistant/Tests/Unit
 Assistants/InstallDevuanRuntime/Tests/Unit
 Assistants/SetupAssistant/Tests/Unit
 Bluetooth/Tests

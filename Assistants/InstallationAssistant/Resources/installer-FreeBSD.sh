@@ -14,17 +14,12 @@ set -e
 NONINTERACTIVE=0
 ARG_DISK=""
 LIST_DISKS=0
-ARG_SOURCE=""
-
-CHECK_IMAGE_SOURCE=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --noninteractive) NONINTERACTIVE=1; shift ;;
         --disk) ARG_DISK="$2"; shift 2 ;;
-        --source) ARG_SOURCE="$2"; shift 2 ;;
         --list-disks) LIST_DISKS=1; shift ;;
-        --check-image-source) CHECK_IMAGE_SOURCE=1; shift ;;
         --debug) DEBUG=1; shift ;;
         *) ARG_DISK="$1"; shift ;;
     esac
@@ -205,56 +200,19 @@ if [ "$LIST_DISKS" = "1" ]; then
     exit 0
 fi
 
-# ---- --check-image-source mode: detect and report image source, then exit ----
-if [ "$CHECK_IMAGE_SOURCE" = "1" ]; then
-    MP=$(mount | while read -r line; do
-        case "$line" in
-            /dev/da0*)
-                echo "$line" | sed 's/^[^ ]* on \(.*\) (.*/\1/'
-                exit 0
-                ;;
-        esac
-    done)
-    if [ -n "$MP" ]; then
-        echo "IMAGE_SOURCE:$MP"
-    else
-        echo "IMAGE_SOURCE:"
-    fi
-    exit 0
-fi
-
-# Determine if /dev/da0 is mounted and offer image-based installation only if it is
-IMAGE_MODE=0
-if [ -n "$ARG_SOURCE" ]; then
-    SRC="$ARG_SOURCE"
+# A live system leaves the medium's files on /dev/da0; copy from there.
+MP=$(mount | while read -r line; do
+    case "$line" in
+        /dev/da0*)
+            echo "$line" | sed 's/^[^ ]* on \(.*\) (.*)/\1/'
+            exit 0
+            ;;
+    esac
+done)
+if [ -n "$MP" ]; then
+    SRC="$MP"
 else
-    MP=$(mount | while read -r line; do
-        case "$line" in
-            /dev/da0*)
-                echo "$line" | sed 's/^[^ ]* on \(.*\) (.*)/\1/'
-                exit 0
-                ;;
-        esac
-    done)
-    if [ -n "$MP" ]; then
-        if [ "$NONINTERACTIVE" = "1" ]; then
-            echo "Image-based install: copying from $MP"
-            SRC="$MP"
-        else
-            printf "Perform image-based installation (like Live system)? [y/N]: "
-            read -r image_ans
-            case "$image_ans" in
-                [Yy]*)
-                    echo "Image-based install: copying from $MP"
-                    SRC="$MP"
-                    IMAGE_MODE=1
-                    ;;
-                *) SRC="/" ;;
-            esac
-        fi
-    else
-        SRC="/"
-    fi
+    SRC="/"
 fi
 
 MNT="/mnt"
@@ -478,13 +436,12 @@ echo "Copying system from $SRC to $MNT..."
 # Exclude runtime dirs
 EXCLUDES="dev proc sys tmp mnt media efi run var/run var/tmp var/cache compat"
 
-# For non-image installations, also exclude /Local (it will be initialized with dscli init
-# because DirectoryServices requires specific permissions and ownership that are hard to preserve during copying)
-if [ "$IMAGE_MODE" = "0" ]; then
-    EXCLUDES="$EXCLUDES Local"
-    if [ -n "$MP" ]; then
-        EXCLUDES="$EXCLUDES boot"
-    fi
+# Also exclude /Local: it is initialized with dscli init below, because
+# DirectoryServices requires specific permissions and ownership that are hard
+# to preserve during copying.
+EXCLUDES="$EXCLUDES Local"
+if [ -n "$MP" ]; then
+    EXCLUDES="$EXCLUDES boot"
 fi
 
 EXCLUDE_ARGS=""
@@ -569,8 +526,8 @@ find "$MNT" -type l ! -type d 2>/dev/null | while read -r link; do
     esac
 done
 
-# For non-image installations, copy /boot from the ISO
-if [ "$IMAGE_MODE" = "0" ] && [ -n "$MP" ]; then
+# Copy /boot from the ISO
+if [ -n "$MP" ]; then
     if [ -d "$MP/boot" ]; then
         report_progress "Copying" 82 "Copying boot files from ISO..."
         echo "Copying /boot from ISO location $MP..."
@@ -579,17 +536,15 @@ if [ "$IMAGE_MODE" = "0" ] && [ -n "$MP" ]; then
     fi
 fi
 
-# For non-image installations, initialize /Local with dscli init in chroot
-# This creates the default user "admin" with password "admin" and sets up DirectoryServices properly
-if [ "$IMAGE_MODE" = "0" ]; then
-    report_progress "Finalizing" 84 "Initializing system with dscli init..."
-    if [ -d "$MNT/Local" ]; then
-        echo "Wiping existing /Local in chroot before dscli init..."
-        rm -rf "$MNT/Local"
-    fi
-    echo "Running dscli init in chroot..."
-    chroot "$MNT" /bin/sh -c '. /System/Library/Makefiles/GNUstep.sh && /System/Library/Tools/dscli init' || true
+# Initialize /Local with dscli init in chroot. This creates the default user
+# "admin" with password "admin" and sets up DirectoryServices properly.
+report_progress "Finalizing" 84 "Initializing system with dscli init..."
+if [ -d "$MNT/Local" ]; then
+    echo "Wiping existing /Local in chroot before dscli init..."
+    rm -rf "$MNT/Local"
 fi
+echo "Running dscli init in chroot..."
+chroot "$MNT" /bin/sh -c '. /System/Library/Makefiles/GNUstep.sh && /System/Library/Tools/dscli init' || true
 
 # Install bootloader
 report_progress "Bootloader" 82 "Installing bootloader..."

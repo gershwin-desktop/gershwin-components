@@ -14,17 +14,12 @@ set -e
 NONINTERACTIVE=0
 ARG_DISK=""
 LIST_DISKS=0
-ARG_SOURCE=""
-
-CHECK_IMAGE_SOURCE=0
 
 while [ $# -gt 0 ]; do
     case "$1" in
         --noninteractive) NONINTERACTIVE=1; shift ;;
         --disk) ARG_DISK="$2"; shift 2 ;;
-        --source) ARG_SOURCE="$2"; shift 2 ;;
         --list-disks) LIST_DISKS=1; shift ;;
-        --check-image-source) CHECK_IMAGE_SOURCE=1; shift ;;
         --debug) DEBUG=1; shift ;;
         *) ARG_DISK="$1"; shift ;;
     esac
@@ -37,20 +32,6 @@ report_progress() {
     # Usage: report_progress "Phase" percent "Message"
     echo "PROGRESS:$1:$2:$3"
 }
-
-# ---- --check-image-source mode: detect and report image source, then exit ----
-if [ "$CHECK_IMAGE_SOURCE" = "1" ]; then
-    ISO_MP=""
-    if mount | grep -q "type iso9660"; then
-        ISO_MP=$(mount | awk '$5 == "iso9660" {print $3; exit}')
-    fi
-    if [ -n "$ISO_MP" ]; then
-        echo "IMAGE_SOURCE:$ISO_MP"
-    else
-        echo "IMAGE_SOURCE:"
-    fi
-    exit 0
-fi
 
 # Checks
 if [ "$(uname -s)" != "Linux" ]; then
@@ -152,31 +133,12 @@ if [ "$LIST_DISKS" = "1" ]; then
     exit 0
 fi
 
-# Source detection: if ISO9660 filesystem is mounted, offer to use that
-# Otherwise default to / (cloning the running system)
-if [ -n "$ARG_SOURCE" ]; then
-    SRC="$ARG_SOURCE"
-else
-    SRC="/"
-    if mount | grep -q "type iso9660"; then
-        # Find out where it is mounted
-        ISO_MP=$(mount | awk '$5 == "iso9660" {print $3; exit}')
-        echo "Detected ISO9660 filesystem mounted at $ISO_MP."
-        if [ "$NONINTERACTIVE" = "1" ]; then
-            echo "Image-based install: copying from $ISO_MP"
-            SRC="$ISO_MP"
-        else
-            printf "Perform image-based installation (like Live system)? [y/N]: "
-            read -r image_ans
-            case "$image_ans" in
-                [Yy]*)
-                    echo "Image-based install: copying from $ISO_MP"
-                    SRC="$ISO_MP"
-                    ;;
-                *) SRC="/" ;;
-            esac
-        fi
-    fi
+# A live system has its ISO 9660 medium mounted; copy from there, else clone
+# the running system.
+SRC="/"
+if mount | grep -q "type iso9660"; then
+    SRC=$(mount | awk '$5 == "iso9660" {print $3; exit}')
+    echo "Detected ISO9660 filesystem mounted at $SRC."
 fi
 
 MNT="/mnt/target"
