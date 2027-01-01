@@ -50,12 +50,16 @@ GWSourcesError(NSString *message)
     {
       return NO;
     }
+  /* Makefiles fetch submodules while they build, and only a repository can.
+     A catalog clone is shallow, so it stays small. */
+  BOOL keepsRepository = [fm fileExistsAtPath:
+    [root stringByAppendingPathComponent: @".gitmodules"]];
   NSDirectoryEnumerator *walk = [fm enumeratorAtPath: root];
   NSString *item;
   while ((item = [walk nextObject]) != nil)
     {
       /* History is not source and can dwarf it. */
-      if ([[item lastPathComponent] isEqualToString: @".git"])
+      if (!keepsRepository && [[item lastPathComponent] isEqualToString: @".git"])
         {
           [walk skipDescendents];
           continue;

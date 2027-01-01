@@ -376,8 +376,7 @@
 /* Alert: build running */
 "The application is already being built." = "Das Programm wird bereits gebaut.";
 /* Alert title: build missing program */
-"%@ must be built for this computer." = "%@ muss für diesen Rechner gebaut werden.";
 /* Alert: build missing program */
-"It is compiled from the sources it carries. Only build applications you trust." = "Es wird aus den enthaltenen Quelltexten gebaut. Bauen Sie nur Programme, denen Sie vertrauen.";
 /* Button: show the application */
 "Show" = "Zeigen";
+"%ld%%" = "%ld %%";

@@ -165,12 +165,12 @@ to the SYSTEM domain unless noted.
   `Build/Resources/launcher.sh` as `App.app/App` (no patches in GNUstep:
   the launcher sets `GNUSTEP_TARGET_DIR`), and its sources in
   `Resources/Sources` with `GWBuild.plist` (`GWBundleSources`). When no
-  platform fits, the launcher runs `Build -buildBundle App.app`, which asks
-  and compiles from those sources. Options `BuildCopiesSources` (default
+  platform fits, the launcher runs `Build -buildBundle App.app`, which compiles
+  them without asking in a temporary copy (makefiles fill `./Name.app`, so no
+  `GNUSTEP_BUILD_DIR`); the sources keep `.git` where there are submodules.
+  Options `BuildCopiesSources` (default
   YES) and `BuildSourcesOnly` (no program until first opened); whoever needs
-  a runnable program passes `-BuildSourcesOnly NO`. `make clean` must never
-  run with a `GNUSTEP_BUILD_DIR` that does not exist: it removes `*.app`
-  where it stands.
+  a runnable program passes `-BuildSourcesOnly NO`.
 - A placeholder whose program is compiled from source has a `build`
   dictionary in its `Install.plist` with the keys of a catalog entry
   (`Name` = the placeholder's name, `GitURL`, `MakefilePath`, ...).
@@ -614,6 +614,9 @@ to the SYSTEM domain unless noted.
   `dev`), so to check an entry before pushing copy the plist there and run
   `Build.app/Build -catalogBuildName <Name> -noGui`. `Build/Tests`:
   `t_PreflightHeaders` and `t_CatalogLibraries` (`gmake`, then `./obj/t_*`).
+  Builds run `gmake clean` and then `gmake -jN all` (`GWBuildEnvironment`;
+  also `JOBS` for build scripts). The bar counts "Compiling file" lines and
+  follows the `[ 42%]` lines of CMake parts (`GWBuildOutput`).
 - New files: if the project is non-GPL, header
   `Copyright (c) 2026 Simon Peter / SPDX-License-Identifier: BSD-2-Clause`.
   Property lists get no header and no comments; what must be said there is a

@@ -10,8 +10,44 @@
 
 + (NSDictionary *)processEnvironment
 {
-    return [self environment:[[NSProcessInfo processInfo] environment]
-          withLibrariesBelow:@"/"];
+    NSMutableDictionary *result = [NSMutableDictionary dictionaryWithDictionary:
+        [self environment:[[NSProcessInfo processInfo] environment]
+       withLibrariesBelow:@"/"]];
+    /* For build scripts a makefile runs, which do not see make's -j. */
+    NSString *jobs = [NSString stringWithFormat:@"%lu", (unsigned long)[self jobs]];
+    for (NSString *variable in @[ @"JOBS", @"CMAKE_BUILD_PARALLEL_LEVEL" ]) {
+        if ([result objectForKey:variable] == nil) {
+            [result setObject:jobs forKey:variable];
+        }
+    }
+    return result;
+}
+
++ (NSUInteger)jobsForProcessors:(NSUInteger)processors
+                         memory:(unsigned long long)bytes
+{
+    NSUInteger jobs = processors > 1 ? processors - 1 : 1;
+    NSUInteger fit = (NSUInteger)(bytes / (2ULL * 1024 * 1024 * 1024));
+    return MAX((NSUInteger)1, MIN(jobs, fit));
+}
+
++ (NSUInteger)jobs
+{
+    NSProcessInfo *info = [NSProcessInfo processInfo];
+    return [self jobsForProcessors:[info activeProcessorCount]
+                            memory:[info physicalMemory]];
+}
+
++ (NSArray *)shellArgumentsForCleanBuildWithMake:(NSString *)make
+                                       arguments:(NSArray *)arguments
+                                            jobs:(NSUInteger)jobs
+{
+    /* -j comes first, so a -j among the arguments replaces it; exec, so that
+       canceling reaches make itself. */
+    NSString *script = [NSString stringWithFormat:
+        @"\"$0\" \"$@\" clean || exit; exec \"$0\" -j%lu \"$@\" all", (unsigned long)jobs];
+    return [[NSArray arrayWithObjects:@"-c", script, make, nil]
+        arrayByAddingObjectsFromArray:arguments];
 }
 
 /* Variables rather than make arguments: an argument would replace what a

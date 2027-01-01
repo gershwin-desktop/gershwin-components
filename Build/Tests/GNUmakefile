@@ -4,7 +4,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 # Unit tests for GWBuildPreflight's header resolution and the catalog.
 TEST_TOOL_NAME = t_PreflightHeaders t_CatalogLibraries t_BuildFailure \
 	t_ProgressEstimate t_ProgressRow t_ProjectLabel t_BuildEnvironment \
-	t_BundleSources t_Launcher
+	t_BundleSources t_Launcher t_BuildOutput
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra -Wno-nullability-completeness
@@ -30,6 +30,9 @@ t_BundleSources_OBJC_FILES = t_BundleSources.m
 
 # The launcher that stands where the program was.
 t_Launcher_OBJC_FILES = t_Launcher.m
+
+# What the output of a build tells (GWBuildOutput.m is included).
+t_BuildOutput_OBJC_FILES = t_BuildOutput.m
 
 # Where builds look for libraries (GWBuildEnvironment.m is included).
 t_BuildEnvironment_OBJC_FILES = t_BuildEnvironment.m

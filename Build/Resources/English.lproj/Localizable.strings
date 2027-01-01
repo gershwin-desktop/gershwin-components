@@ -364,8 +364,7 @@
 /* Alert: build running */
 "The application is already being built." = "The application is already being built.";
 /* Alert title: build missing program */
-"%@ must be built for this computer." = "%@ must be built for this computer.";
 /* Alert: build missing program */
-"It is compiled from the sources it carries. Only build applications you trust." = "It is compiled from the sources it carries. Only build applications you trust.";
 /* Button: show the application */
 "Show" = "Show";
+"%ld%%" = "%ld%%";

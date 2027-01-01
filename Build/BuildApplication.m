@@ -126,50 +126,25 @@
         exit(1);
     }
 
-    /* The sources bring their own makefiles, so running them is the user's
-       decision. */
-    NSAlert *question = [[[NSAlert alloc] init] autorelease];
-    [question setMessageText:[NSString stringWithFormat:NSLocalizedString(@"%@ must be built for this computer.", @"Alert title: build missing program"), name]];
-    [question setInformativeText:NSLocalizedString(@"It is compiled from the sources it carries. Only build applications you trust.", @"Alert: build missing program")];
-    [question addButtonWithTitle:NSLocalizedString(@"Build", @"Build button")];
-    [question addButtonWithTitle:NSLocalizedString(@"Cancel", @"Cancel button")];
-    if ([question runModal] != NSAlertFirstButtonReturn) {
-        exit(1);
-    }
-
     char template[] = "/tmp/Build-bundle-XXXXXXXX";
     if (!mkdtemp(template)) {
         exit(1);
     }
     NSString *work = [NSString stringWithUTF8String:template];
-    NSString *root = sources.directory;
-    NSString *makefile = sources.makefilePath;
-    /* A tree that cannot be written to is compiled from a copy. */
-    if (access([root fileSystemRepresentation], W_OK) != 0) {
-        NSString *copy = [work stringByAppendingPathComponent:@"Sources"];
-        if (![[NSFileManager defaultManager] copyItemAtPath:root toPath:copy error:NULL]) {
-            exit(1);
-        }
-        makefile = [copy stringByAppendingString:[makefile substringFromIndex:[root length]]];
-        root = copy;
-    }
-
-    /* "make clean" enters this folder before removing *.app; were it missing,
-       the removal would happen among the sources. */
-    NSString *output = [work stringByAppendingPathComponent:@"build"];
-    if (![[NSFileManager defaultManager] createDirectoryAtPath:output
-                                   withIntermediateDirectories:NO
-                                                    attributes:nil
-                                                         error:NULL]) {
+    /* Compiled like a fresh clone: many makefiles fill "./Name.app" after
+       linking, so the tree must be writable and be built in itself. */
+    NSString *root = [work stringByAppendingPathComponent:@"Sources"];
+    if (![[NSFileManager defaultManager] copyItemAtPath:sources.directory toPath:root error:NULL]) {
         exit(1);
     }
+    NSString *makefile = [root stringByAppendingString:
+        [sources.makefilePath substringFromIndex:[sources.directory length]]];
 
     BuildController *controller = [[BuildController alloc] init];
     [controller setMakefilePath:makefile];
     [controller setBundlePath:path];
     [controller setSourceRoot:root];
-    [controller setExtraArgs:[(sources.makeArgs ?: @[]) arrayByAddingObject:
-        [@"GNUSTEP_BUILD_DIR=" stringByAppendingString:output]]];
+    [controller setExtraArgs:sources.makeArgs ?: @[]];
     self.currentController = controller;
     [controller showProgressWindow];
     [controller startBuild];

@@ -19,8 +19,8 @@
 @property (readonly) NSString *makefilePath;
 @property (readonly) NSArray *makeArgs;
 
-/* Copies root without version control data to destination and writes the
-   recipe there.  makefilePath must lie inside root. */
+/* Copies root to destination, without version control data unless it has
+   submodules, and writes the recipe there.  makefilePath must lie inside root. */
 + (BOOL)copyTreeAt:(NSString *)root
       makefilePath:(NSString *)makefilePath
           makeArgs:(NSArray *)makeArgs

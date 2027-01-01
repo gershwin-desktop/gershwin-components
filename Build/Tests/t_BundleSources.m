@@ -54,6 +54,20 @@ main(void)
                                  to: [tmp stringByAppendingPathComponent: @"other"]
                               error: &error], "a makefile outside the tree is refused");
 
+  /* A build that fetches submodules needs the repository to do so. */
+  NSString *parts = [tmp stringByAppendingPathComponent: @"parts"];
+  NSString *partsCopy = [tmp stringByAppendingPathComponent: @"partsCopy"];
+  putFile([parts stringByAppendingPathComponent: @"GNUmakefile"], @"APP_NAME = App\n");
+  putFile([parts stringByAppendingPathComponent: @".gitmodules"], @"[submodule \"x\"]\n");
+  putFile([parts stringByAppendingPathComponent: @".git/HEAD"], @"ref: refs/heads/dev\n");
+  PASS([GWBundleSources copyTreeAt: parts
+                      makefilePath: [parts stringByAppendingPathComponent: @"GNUmakefile"]
+                          makeArgs: nil
+                                to: partsCopy
+                             error: &error], "a tree with submodules is copied");
+  PASS([fm fileExistsAtPath: [partsCopy stringByAppendingPathComponent: @".git/HEAD"]],
+       "with its repository, so the submodules can still be fetched");
+
   [fm removeItemAtPath: tmp error: NULL];
   [pool release];
   return 0;

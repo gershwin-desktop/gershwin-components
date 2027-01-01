@@ -14,6 +14,7 @@
 #import "BWProgressEstimate.h"
 #import "BWProgressPanel.h"
 #import "BWToolPath.h"
+#import "GWBuildOutput.h"
 #import <PackageManager/GWHeaderDatabase.h>
 #import <PackageManager/GWPackageManager.h>
 #include <errno.h>
@@ -447,8 +448,11 @@ static void onMain(dispatch_block_t block)
 
         NSTask *libTask = [[NSTask alloc] init];
         [libTask setCurrentDirectoryPath:libDir];
-        [libTask setLaunchPath:makePath];
-        [libTask setArguments:@[@"-f", fullLibPath, @"clean", @"all"]];
+        [libTask setLaunchPath:@"/bin/sh"];
+        [libTask setArguments:[GWBuildEnvironment
+            shellArgumentsForCleanBuildWithMake:makePath
+                                      arguments:@[@"-f", fullLibPath]
+                                           jobs:[GWBuildEnvironment jobs]]];
         [libTask setEnvironment:[GWBuildEnvironment processEnvironment]];
 
         NSPipe *libPipe = [[NSPipe alloc] init];
@@ -767,13 +771,11 @@ static void onMain(dispatch_block_t block)
 
     buildTask = [[NSTask alloc] init];
     [buildTask setCurrentDirectoryPath:directory];
-    [buildTask setLaunchPath:makePath];
-    NSMutableArray *taskArgs = [NSMutableArray arrayWithObjects:@"-f", makefilePath, @"clean", nil];
+    [buildTask setLaunchPath:@"/bin/sh"];
+    NSMutableArray *taskArgs = [NSMutableArray arrayWithObjects:@"-f", makefilePath, nil];
     if (self.extraArgs) {
         [taskArgs addObjectsFromArray:self.extraArgs];
     }
-    [taskArgs addObject:@"all"];
-    [buildTask setArguments:taskArgs];
 
     // Add dependency include/lib paths to build command (reliable approach)
     NSString *depDir = [directory stringByAppendingPathComponent:@"GNUstepDependencies"];
@@ -828,32 +830,22 @@ static void onMain(dispatch_block_t block)
                 if ([ldFlags length] > 0) [ldFlags appendString:@" "];
                 [ldFlags appendFormat:@"-Wl,-rpath,'$$ORIGIN/Resources'"];
             }
-            // Insert before "all" target
-            NSUInteger insertPos = [taskArgs count];
-            for (NSUInteger i = 0; i < [taskArgs count]; i++) {
-                if ([[taskArgs objectAtIndex:i] isEqualToString:@"all"]) {
-                    insertPos = i;
-                    break;
-                }
-            }
             if ([cppFlags length] > 0) {
-                [taskArgs insertObject:[NSString stringWithFormat:@"CPPFLAGS=%@", cppFlags]
-                               atIndex:insertPos++];
+                [taskArgs addObject:[NSString stringWithFormat:@"CPPFLAGS=%@", cppFlags]];
             }
             if ([ldFlags length] > 0) {
-                [taskArgs insertObject:[NSString stringWithFormat:@"ADDITIONAL_LDFLAGS=%@", ldFlags]
-                               atIndex:insertPos++];
+                [taskArgs addObject:[NSString stringWithFormat:@"ADDITIONAL_LDFLAGS=%@", ldFlags]];
             }
             if ([guiLibs length] > 0) {
-                [taskArgs insertObject:[NSString stringWithFormat:@"ADDITIONAL_GUI_LIBS=%@", guiLibs]
-                               atIndex:insertPos];
+                [taskArgs addObject:[NSString stringWithFormat:@"ADDITIONAL_GUI_LIBS=%@", guiLibs]];
             }
         }
-        [buildTask setArguments:taskArgs];
-        [buildTask setEnvironment:[GWBuildEnvironment processEnvironment]];
-    } else {
-        [buildTask setEnvironment:[GWBuildEnvironment processEnvironment]];
     }
+    [buildTask setArguments:[GWBuildEnvironment
+        shellArgumentsForCleanBuildWithMake:makePath
+                                  arguments:taskArgs
+                                       jobs:[GWBuildEnvironment jobs]]];
+    [buildTask setEnvironment:[GWBuildEnvironment processEnvironment]];
 
     outputPipe = [[NSPipe alloc] init];
     [buildTask setStandardOutput:outputPipe];
@@ -935,6 +927,13 @@ static void onMain(dispatch_block_t block)
             [_logController appendLog:output];
         });
 
+        NSInteger percent = [GWBuildOutput percentInOutput:output];
+        if (percent >= 0) {
+            dispatch_async(dispatch_get_main_queue(), ^{
+                [self showPartProgress:percent];
+            });
+        }
+
         if ([_projectFileCounts count] > 0) {
             // Count "Compiling file" lines for progress
             NSUInteger compiled = 0;
@@ -959,6 +958,17 @@ static void onMain(dispatch_block_t block)
     } else {
         [self noteOutputEnded];
     }
+}
+
+/* A part built by another tool counts itself; the files counted ahead say
+   nothing about it. */
+- (void)showPartProgress:(NSInteger)percent
+{
+    [_row setIndeterminate:NO];
+    [_row setMaxValue:100];
+    [_row setDoubleValue:percent];
+    [_row setStatus:[NSString stringWithFormat:
+        NSLocalizedString(@"%ld%%", @"Status: how far one part of the build is"), (long)percent]];
 }
 
 - (void)taskDidTerminate:(NSNotification *)notification
@@ -1335,13 +1345,8 @@ static void onMain(dispatch_block_t block)
 - (void)finishBundleBuildWithStatus:(int)status
 {
     NSString *leaf = [self.bundlePath lastPathComponent];
-    NSString *buildRoot = nil;
-    for (NSString *argument in self.extraArgs) {
-        if ([argument hasPrefix:@"GNUSTEP_BUILD_DIR="]) {
-            buildRoot = [argument substringFromIndex:[@"GNUSTEP_BUILD_DIR=" length]];
-        }
-    }
-    /* Aggregate projects put the application below the build directory. */
+    NSString *buildRoot = self.sourceRoot;
+    /* Aggregate projects put the application in a subproject. */
     NSString *built = nil;
     NSDirectoryEnumerator *walk = [[NSFileManager defaultManager] enumeratorAtPath:buildRoot];
     NSString *item;
@@ -1355,7 +1360,7 @@ static void onMain(dispatch_block_t block)
     BOOL ok = status == 0 && built
         && [self runPlatformScript:@[@"--adopt", self.bundlePath, built]
                             asRoot:(access([self.bundlePath fileSystemRepresentation], W_OK) != 0)];
-    [[NSFileManager defaultManager] removeItemAtPath:buildRoot error:NULL];
+    [[NSFileManager defaultManager] removeItemAtPath:[buildRoot stringByDeletingLastPathComponent] error:NULL];
     [self cleanupTempDir];
     if (ok) {
         exit(0);

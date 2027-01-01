@@ -131,7 +131,7 @@ int main(int argc, const char *argv[])
         BOOL hasDisplay = (getenv("DISPLAY") != NULL) && !noGui;
 
         if (buildBundlePath && !hasDisplay) {
-            fprintf(stderr, "Error: -buildBundle asks before it builds and needs a display.\n");
+            fprintf(stderr, "Error: -buildBundle shows its progress and needs a display.\n");
             exit(1);
         }
 

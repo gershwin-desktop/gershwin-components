@@ -21,7 +21,8 @@ Build_OBJC_FILES = \
 	GWBuildPreflight.m \
 	GWBuildFailure.m GWBundleSources.m \
 	GWProjectLabel.m \
-	GWBuildEnvironment.m
+	GWBuildEnvironment.m \
+	GWBuildOutput.m
 
 Build_HEADERS = \
 	BuildController.h \
@@ -31,7 +32,8 @@ Build_HEADERS = \
 	GWBuildPreflight.h \
 	GWBuildFailure.h \
 	GWProjectLabel.h \
-	GWBuildEnvironment.h
+	GWBuildEnvironment.h \
+	GWBuildOutput.h
 
 ADDITIONAL_GUI_LIBS += -ldispatch
 
