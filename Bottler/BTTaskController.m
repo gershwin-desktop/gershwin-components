@@ -578,10 +578,10 @@ static NSArray *allModes(void)
     return pending;
 }
 
-- (BOOL)task:(BTTask *)task mayPrepareComputerInstallingRuntime:(BOOL)installingRuntime
+- (BOOL)taskMayPrepareComputer:(BTTask *)task
 {
     (void)task;
-    BTQuestion *question = [BTQuestion preparationQuestionInstallingRuntime:installingRuntime];
+    BTQuestion *question = [BTQuestion preparationQuestion];
     return [[self pendingAnswerTo:question] answer] == BTAnswerDefault;
 }
 

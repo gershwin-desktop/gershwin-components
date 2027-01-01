@@ -23,6 +23,7 @@ BottlerLauncher_OBJC_FILES = \
 	BTMenuWindow.m \
 	BTWindowProcess.m \
 	BTLayeredPrefix.m \
+	BTLinuxLayer.m \
 	BTLayerFiles.m \
 	BTLayeredStore.m \
 	BTPrefix.m \
@@ -34,5 +35,9 @@ BottlerLauncher_OBJC_FILES = \
 	BWToolPath.m
 BottlerLauncher_C_FILES = registry.c
 BottlerLauncher_TOOL_LIBS += -lcrypto -lm -lX11
+# Where NextBSD keeps X11.
+ifneq ($(wildcard /usr/X11/lib),)
+ ADDITIONAL_LIB_DIRS += -L/usr/X11/lib
+endif
 
 include $(GNUSTEP_MAKEFILES)/tool.make

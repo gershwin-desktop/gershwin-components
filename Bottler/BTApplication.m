@@ -5,6 +5,7 @@
  */
 
 #import "BTApplication.h"
+#import "BTLinuxLayer.h"
 #import "BTDownloadMark.h"
 #import "BTInstallation.h"
 #import "BTProgramEnd.h"
@@ -205,6 +206,17 @@ static void addItem(NSMenu *menu, NSString *title, SEL action, NSString *key)
 
 - (void)startTask:(BTTask *)task launch:(BOOL)launch installsMissing:(BOOL)installsMissing
 {
+    /* Only the system can set that up, so nothing is tried without it. */
+    NSString *problem = BTLinuxLayerProblem();
+    if (problem != nil) {
+        NSAlert *alert = [[[NSAlert alloc] init] autorelease];
+        [alert setAlertStyle:NSCriticalAlertStyle];
+        [alert setMessageText:NSLocalizedString(@"Windows programs cannot be used now.", @"Error")];
+        [alert setInformativeText:problem];
+        [alert runModal];
+        [self quitWhenIdle];
+        return;
+    }
     BTTaskController *controller = [[[BTTaskController alloc] initWithTask:task] autorelease];
     [controller setDelegate:self];
     [controller setLaunchesWhenReady:launch];

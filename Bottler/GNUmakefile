@@ -79,6 +79,10 @@ ADDITIONAL_INCLUDE_DIRS += -ILauncher -ILayers/Registry -I../Libraries/CatalogTa
 ADDITIONAL_LDFLAGS += -L../Libraries/CatalogTaskUI/obj
 ADDITIONAL_GUI_LIBS += -lCatalogTaskUI -lcrypto -lz -lsqlite3 -lX11
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
+# Where NextBSD keeps X11.
+ifneq ($(wildcard /usr/X11/lib),)
+ ADDITIONAL_LIB_DIRS += -L/usr/X11/lib
+endif
 
 Bottler_APPLICATION_ICON = Bottler.png
 

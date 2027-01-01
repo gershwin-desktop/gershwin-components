@@ -244,12 +244,11 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
 
 - (BOOL)prepareComputerWithError:(NSError **)error
 {
-    BOOL installsRuntime = NO;
-    NSArray *commands = BTLinuxLayerPreparation(&installsRuntime);
+    NSArray *commands = BTLinuxLayerPreparation();
     if ([commands count] == 0) {
         return YES;
     }
-    if (![_delegate task:self mayPrepareComputerInstallingRuntime:installsRuntime]) {
+    if (![_delegate taskMayPrepareComputer:self]) {
         *error = cancellation();
         return NO;
     }

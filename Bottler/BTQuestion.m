@@ -71,18 +71,12 @@ static long long megabytes(long long bytes)
 
 #pragma mark - The questions
 
-+ (instancetype)preparationQuestionInstallingRuntime:(BOOL)installingRuntime
++ (instancetype)preparationQuestion
 {
-    NSString *text = NSLocalizedString(
-        @"A setting of the system has to be changed, which needs administrator rights. It stays after a restart.",
-        @"Below the question whether to prepare the computer");
-    if (installingRuntime) {
-        text = [text stringByAppendingFormat:@"\n\n%@", NSLocalizedString(
-            @"A Linux runtime is also installed, which downloads several hundred MB and takes a while.",
-            @"Below the question whether to prepare the computer")];
-    }
     return [[[self alloc] initWithTitle:NSLocalizedString(@"Prepare this computer for Windows programs?", @"Question")
-                                   text:text
+                                   text:NSLocalizedString(
+        @"A setting of the system has to be changed, which needs administrator rights. It stays after a restart.",
+        @"Below the question whether to prepare the computer")
                           defaultButton:NSLocalizedString(@"Prepare", @"Button")
                            cancelButton:cancelText()
                             otherButton:nil

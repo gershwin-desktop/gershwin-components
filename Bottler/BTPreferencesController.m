@@ -100,6 +100,7 @@ static const CGFloat titleInset = 20;
 - (void)showSettings
 {
     [_layersButton setState:[BTSettings usesLayers] ? NSOnState : NSOffState];
+    [_layersButton setEnabled:[BTSettings canTurnLayersOff]];
     [_allUsersButton setState:[BTSettings installsForAllUsers] ? NSOnState : NSOffState];
     [_allUsersButton setEnabled:[BTSettings usesLayers]];
 }

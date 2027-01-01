@@ -170,8 +170,8 @@
 /* Errors: the installation */
 "Canceled." = "Abgebrochen.";
 "Windows programs cannot be used on this kind of computer yet." = "Windows-Programme können auf dieser Art von Computer noch nicht verwendet werden.";
-"Windows programs need the Linux compatibility of this computer, which is not turned on. Install a Linux runtime with Install Devuan Runtime, then try again." = "Windows-Programme brauchen die Linux-Kompatibilität dieses Computers, die nicht eingeschaltet ist. Installieren Sie eine Linux-Laufzeitumgebung mit „Install Devuan Runtime“ und versuchen Sie es dann erneut.";
-"The Linux runtime in %@ lacks what Windows programs need: %@. Install a Linux runtime with Install Devuan Runtime, or add these libraries to it, then try again." = "Der Linux-Laufzeitumgebung in %@ fehlt, was Windows-Programme brauchen: %@. Installieren Sie eine Linux-Laufzeitumgebung mit „Install Devuan Runtime“ oder fügen Sie ihr diese Bibliotheken hinzu und versuchen Sie es dann erneut.";
+"Windows programs cannot run because %@ is not mounted." = "Windows-Programme können nicht laufen, weil %@ nicht eingehängt ist.";
+"Windows programs need the Linux compatibility of this computer, which is not turned on." = "Windows-Programme benötigen die Linux-Kompatibilität dieses Computers, die nicht eingeschaltet ist.";
 "There is no program \"%@\" in the list." = "Es gibt kein Programm „%@“ in der Liste.";
 "Did you mean one of these: %@?" = "Meinten Sie eines von diesen: %@?";
 "%@ comes in a form that cannot be installed here." = "%@ liegt in einer Form vor, die hier nicht installiert werden kann.";
@@ -284,8 +284,8 @@
 "This computer could not be prepared for Windows programs: %@" = "Dieser Computer konnte nicht für Windows-Programme vorbereitet werden: %@";
 "Preparing this computer for Windows programs..." = "Dieser Computer wird für Windows-Programme vorbereitet...";
 "A setting of the system has to be changed, which needs administrator rights. It stays after a restart." = "Eine Einstellung des Systems muss geändert werden, wofür Administratorrechte nötig sind. Sie bleibt nach einem Neustart erhalten.";
-"A Linux runtime is also installed, which downloads several hundred MB and takes a while." = "Außerdem wird eine Linux-Laufzeitumgebung installiert. Dafür werden mehrere hundert MB geladen, und es dauert eine Weile.";
 "Prepare this computer for Windows programs?" = "Diesen Computer für Windows-Programme vorbereiten?";
 "Prepare" = "Vorbereiten";
 "Prepare it now? (y)es, (n)o:" = "Jetzt vorbereiten? (j) Ja, (n) Nein:";
 "This is a 32-bit program. Only 64-bit Windows programs can be used on this computer." = "Dies ist ein 32-Bit-Programm. Auf diesem Computer können nur 64-Bit-Windows-Programme benutzt werden.";
+"Windows programs cannot be used now." = "Windows-Programme können jetzt nicht verwendet werden.";

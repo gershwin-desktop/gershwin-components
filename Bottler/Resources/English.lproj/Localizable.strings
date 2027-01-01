@@ -170,8 +170,8 @@
 /* Errors: the installation */
 "Canceled." = "Canceled.";
 "Windows programs cannot be used on this kind of computer yet." = "Windows programs cannot be used on this kind of computer yet.";
-"Windows programs need the Linux compatibility of this computer, which is not turned on. Install a Linux runtime with Install Devuan Runtime, then try again." = "Windows programs need the Linux compatibility of this computer, which is not turned on. Install a Linux runtime with Install Devuan Runtime, then try again.";
-"The Linux runtime in %@ lacks what Windows programs need: %@. Install a Linux runtime with Install Devuan Runtime, or add these libraries to it, then try again." = "The Linux runtime in %@ lacks what Windows programs need: %@. Install a Linux runtime with Install Devuan Runtime, or add these libraries to it, then try again.";
+"Windows programs cannot run because %@ is not mounted." = "Windows programs cannot run because %@ is not mounted.";
+"Windows programs need the Linux compatibility of this computer, which is not turned on." = "Windows programs need the Linux compatibility of this computer, which is not turned on.";
 "There is no program \"%@\" in the list." = "There is no program \"%@\" in the list.";
 "Did you mean one of these: %@?" = "Did you mean one of these: %@?";
 "%@ comes in a form that cannot be installed here." = "%@ comes in a form that cannot be installed here.";
@@ -284,8 +284,8 @@
 "This computer could not be prepared for Windows programs: %@" = "This computer could not be prepared for Windows programs: %@";
 "Preparing this computer for Windows programs..." = "Preparing this computer for Windows programs...";
 "A setting of the system has to be changed, which needs administrator rights. It stays after a restart." = "A setting of the system has to be changed, which needs administrator rights. It stays after a restart.";
-"A Linux runtime is also installed, which downloads several hundred MB and takes a while." = "A Linux runtime is also installed, which downloads several hundred MB and takes a while.";
 "Prepare this computer for Windows programs?" = "Prepare this computer for Windows programs?";
 "Prepare" = "Prepare";
 "Prepare it now? (y)es, (n)o:" = "Prepare it now? (y)es, (n)o:";
 "This is a 32-bit program. Only 64-bit Windows programs can be used on this computer." = "This is a 32-bit program. Only 64-bit Windows programs can be used on this computer.";
+"Windows programs cannot be used now." = "Windows programs cannot be used now.";

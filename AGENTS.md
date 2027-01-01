@@ -97,16 +97,17 @@ to the SYSTEM domain unless noted.
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
   Its Wine is a Linux build: FreeBSD and NextBSD on amd64 run it through
-  the Linuxulator with the Linux root at `compat.linux.emul_path`
-  (`BTLinuxLayer` checks for it and the libraries Wine needs there).
-  On NextBSD a task first asks to prepare the computer (`sudo -A`): install
-  the Linux root when there is none, and raise `kern.elf64.pie_base`, which
-  Wine cannot start with otherwise (nextbsd-kernel#535). 32-bit programs are
-  refused there (#534), and `FlushFileBuffers` fails in Windows programs
-  (#533).
-  Unless switched off in the preferences (`BTSettings`), applications are made in layers
-  (`BTLayeredStore`, `BTLayeredPrefix`, an experiment): files of a program are
-  then in several folders, so ask `BTPrefix` for `writableDirectory`,
+  the Linuxulator, always in layers (below), which bring every library from
+  Debian packages: never require anything to be installed below
+  `compat.linux.emul_path`. The system has to have Linux's `/proc` mounted
+  there; `BTLinuxLayer` only checks it and Bottler says so in an alert,
+  it never mounts anything or loads the module. On NextBSD a task first asks
+  to raise `kern.elf64.pie_base` (`sudo -A`, nextbsd-kernel#535). 32-bit
+  programs are refused there (#534), and `FlushFileBuffers` fails in Windows
+  programs (#533).
+  On Linux, unless switched off in the preferences (`BTSettings`), applications
+  are made in layers (`BTLayeredStore`, `BTLayeredPrefix`): files of a program
+  are then in several folders, so ask `BTPrefix` for `writableDirectory`,
   `driveFolders` and `userName`, never build paths from `directory`.
   `Layers/README.md` says how to try it.
 - `AppGarden/Windows/` is all of AppGarden that deals with Windows programs

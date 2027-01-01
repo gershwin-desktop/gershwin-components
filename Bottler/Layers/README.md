@@ -74,6 +74,13 @@ New applications are made in layers (`BTLayeredStore`); applications made
 before work as they did. Preferences > Install programs in layers switches back
 to ordinary ones.
 
+On FreeBSD and NextBSD (amd64) applications are always made in layers, since
+Wine's libraries come from the layers only: nothing has to be installed below
+`/compat`. The system has to have the Linux compatibility loaded and Linux's
+`/proc` mounted below it; Bottler only checks that. Applications made there
+without layers still use the libraries below `/compat` until made again.
+Not yet tried on a real FreeBSD or NextBSD computer.
+
 What is where, below `Bottler` in Application Support:
 
 - `Layers/WINE-LIBRARIES`: the loader, Wine and its libraries, downloaded once.

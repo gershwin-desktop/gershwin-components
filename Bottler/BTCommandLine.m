@@ -198,10 +198,10 @@ static void say(NSString *text)
 }
 
 /* Unlike a download, this changes the system, so silence is no yes. */
-- (BOOL)task:(BTTask *)task mayPrepareComputerInstallingRuntime:(BOOL)installingRuntime
+- (BOOL)taskMayPrepareComputer:(BTTask *)task
 {
     (void)task;
-    BTQuestion *question = [BTQuestion preparationQuestionInstallingRuntime:installingRuntime];
+    BTQuestion *question = [BTQuestion preparationQuestion];
     say([question title]);
     say([question text]);
     printf("%s ", [NSLocalizedString(@"Prepare it now? (y)es, (n)o:", @"Question") UTF8String]);

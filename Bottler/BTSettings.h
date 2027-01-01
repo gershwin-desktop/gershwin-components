@@ -9,6 +9,8 @@
 /** What the person can choose in the preferences; both are on until switched off. */
 @interface BTSettings : NSObject
 
+/** Only on Linux has the computer the libraries Wine needs without layers. */
++ (BOOL)canTurnLayersOff;
 /** New applications are made in layers that share one Windows. */
 + (BOOL)usesLayers;
 + (void)setUsesLayers:(BOOL)usesLayers;

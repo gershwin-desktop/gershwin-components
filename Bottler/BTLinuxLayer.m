@@ -35,39 +35,25 @@ BOOL BTLinuxLayerRuns32BitPrograms(void)
     return !hostIsNextBSD();
 }
 
-NSArray *BTLinuxLayerPreparation(BOOL *installsRuntime)
+BOOL BTLinuxLayerHasProc(NSString *root)
 {
-    *installsRuntime = NO;
+    return [[NSFileManager defaultManager] fileExistsAtPath:[root stringByAppendingPathComponent:@"proc/self/fd"]];
+}
+
+NSArray *BTLinuxLayerPreparation(void)
+{
     NSMutableArray *commands = [NSMutableArray array];
-    if (!hostIsNextBSD()) {
-        return commands;
-    }
-    NSFileManager *files = [NSFileManager defaultManager];
-    NSString *bootstrap = @"/usr/sbin/nextbsd-linux-bootstrap";
-    NSString *root = BTLinuxLayerRoot();
-    /* Only a root that is not there: the tool can erase what it finds. */
-    if (root != nil && [files isExecutableFileAtPath:bootstrap]
-        && ![files fileExistsAtPath:[root stringByAppendingPathComponent:@"lib64/ld-linux-x86-64.so.2"]]) {
-        *installsRuntime = YES;
-        [commands addObject:@[bootstrap]];
-    }
-#if defined(__FreeBSD__)
+#if defined(__FreeBSD__) && defined(__x86_64__)
     unsigned long base = 0;
     size_t size = sizeof(base);
-    if (sysctlbyname("kern.elf64.pie_base", &base, &size, NULL, 0) == 0 && BTLinuxLayerPIEBaseCollides(base)) {
+    if (hostIsNextBSD() && sysctlbyname("kern.elf64.pie_base", &base, &size, NULL, 0) == 0
+        && BTLinuxLayerPIEBaseCollides(base)) {
         /* The second line keeps the setting after a restart. */
         [commands addObject:@[@"/bin/sh", @"-c",
             @"setting=kern.elf64.pie_base=0x555555554000; /sbin/sysctl $setting && echo $setting >> /etc/sysctl.conf"]];
     }
 #endif
     return commands;
-}
-
-NSArray *BTLinuxLayerLibraries(void)
-{
-    /* The loader and C library, the X11 of winex11.so, and FreeType, without
-     * which Wine draws no text. */
-    return @[@"ld-linux-x86-64.so.2", @"libc.so.6", @"libX11.so.6", @"libXext.so.6", @"libfreetype.so.6"];
 }
 
 NSString *BTLinuxLayerRoot(void)
@@ -86,30 +72,6 @@ NSString *BTLinuxLayerRoot(void)
 #endif
 }
 
-NSArray *BTLinuxLayerMissingLibraries(NSString *root)
-{
-    /* Where Debian and Devuan, and the Red Hat roots of the FreeBSD ports,
-     * keep them. */
-    NSArray *folders = @[@"lib64", @"usr/lib64", @"lib/x86_64-linux-gnu", @"usr/lib/x86_64-linux-gnu"];
-    NSFileManager *files = [NSFileManager defaultManager];
-    NSMutableArray *missing = [NSMutableArray array];
-    for (NSString *library in BTLinuxLayerLibraries()) {
-        BOOL found = NO;
-        for (NSString *folder in folders) {
-            NSString *path = [[root stringByAppendingPathComponent:folder] stringByAppendingPathComponent:library];
-            /* A link that leads nowhere does not count. */
-            if ([files fileExistsAtPath:path]) {
-                found = YES;
-                break;
-            }
-        }
-        if (!found) {
-            [missing addObject:library];
-        }
-    }
-    return missing;
-}
-
 NSString *BTLinuxLayerProblem(void)
 {
 #if defined(__linux__) && defined(__x86_64__)
@@ -117,12 +79,11 @@ NSString *BTLinuxLayerProblem(void)
 #elif defined(__FreeBSD__) && defined(__x86_64__)
     NSString *root = BTLinuxLayerRoot();
     if (root == nil) {
-        return NSLocalizedString(@"Windows programs need the Linux compatibility of this computer, which is not turned on. Install a Linux runtime with Install Devuan Runtime, then try again.", @"Error");
+        return NSLocalizedString(@"Windows programs need the Linux compatibility of this computer, which is not turned on.", @"Error");
     }
-    NSArray *missing = BTLinuxLayerMissingLibraries(root);
-    if ([missing count] > 0) {
-        return [NSString stringWithFormat:NSLocalizedString(@"The Linux runtime in %@ lacks what Windows programs need: %@. Install a Linux runtime with Install Devuan Runtime, or add these libraries to it, then try again.", @"Error"),
-            root, [missing componentsJoinedByString:@", "]];
+    if (!BTLinuxLayerHasProc(root)) {
+        return [NSString stringWithFormat:NSLocalizedString(@"Windows programs cannot run because %@ is not mounted.", @"Error with a folder"),
+            [root stringByAppendingPathComponent:@"proc"]];
     }
     return nil;
 #else

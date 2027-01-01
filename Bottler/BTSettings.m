@@ -23,9 +23,18 @@ static void set(NSString *key, BOOL value)
 
 @implementation BTSettings
 
++ (BOOL)canTurnLayersOff
+{
+#ifdef __linux__
+    return YES;
+#else
+    return NO;
+#endif
+}
+
 + (BOOL)usesLayers
 {
-    return isOn(layersKey);
+    return ![self canTurnLayersOff] || isOn(layersKey);
 }
 
 + (void)setUsesLayers:(BOOL)usesLayers

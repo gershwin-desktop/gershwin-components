@@ -12,6 +12,7 @@
 #import "BTBundleKeys.h"
 #import "BTDesktopRequests.h"
 #import "BTLaunchArguments.h"
+#import "BTLinuxLayer.h"
 #import "BTMenuBridge.h"
 #import "BTMenuKeys.h"
 #import "BTPrefix.h"
@@ -287,18 +288,19 @@ static int run(BTDesktopRequests *requests)
         return fail(NSLocalizedString(@"This application is damaged.", @"Error"));
     }
     /* A program that replaces a system file could have changed the one all
-       applications share. */
-    if (![store isReady]) {
+       applications share.  Bottler also says in a window why the computer
+       cannot run Windows programs. */
+    if (![store isReady] || BTLinuxLayerProblem() != nil) {
         NSString *bottler = bottlerPath();
         if (bottler == nil) {
-            return fail(NSLocalizedString(@"The software needed for Windows programs is missing or damaged. "
+            return fail(BTLinuxLayerProblem() ?: NSLocalizedString(@"The software needed for Windows programs is missing or damaged. "
                                           @"Install Bottler, then open this application again.", @"Error"));
         }
         [[NSTask launchedTaskWithLaunchPath:bottler
                                   arguments:@[@"-restoreLayers", [bundle bundlePath]]] waitUntilExit];
         store = [BTWineStore storeForApplicationInfo:info];
         /* Bottler has said why. */
-        if (![store isReady]) {
+        if (![store isReady] || BTLinuxLayerProblem() != nil) {
             return 1;
         }
     }
