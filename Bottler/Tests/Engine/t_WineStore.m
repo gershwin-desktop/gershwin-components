@@ -75,8 +75,7 @@ int main(void)
     PASS(![store installParts:(@[[parts objectAtIndex:0], wrong]) progress:nil error:&error]
          && [error code] == BTDownloadErrorChecksum, "a file with the wrong checksum is refused");
     PASS(![store isInstalled] && [[[fm contentsOfDirectoryAtPath:directory error:NULL]
-            sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@".lock", @"Wine"])]
-         && [[fm contentsOfDirectoryAtPath:[directory stringByAppendingPathComponent:@"Wine"] error:NULL] count] == 0,
+            sortedArrayUsingSelector:@selector(compare:)] isEqual:(@[@".lock"])],
          "and leaves nothing behind");
 
     NSMutableDictionary *missing = [NSMutableDictionary dictionaryWithDictionary:[parts objectAtIndex:0]];

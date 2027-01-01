@@ -5,7 +5,10 @@
  */
 
 #import "BTWineStore.h"
+#import "BTBundleKeys.h"
 #import "BTFolderLock.h"
+#import "BTLayeredStore.h"
+#import "BTPrefix.h"
 #import "BWToolPath.h"
 
 #include <errno.h>
@@ -37,12 +40,22 @@ static long long nanosecondsOfChange(const struct stat *info)
 @implementation BTWineStore
 
 @synthesize version = _version;
+@synthesize sourceFolders = _sourceFolders;
+
+static NSString *directoryInDomain(NSSearchPathDomainMask domain)
+{
+    return [[NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, domain, YES) objectAtIndex:0]
+        stringByAppendingPathComponent:@"Bottler"];
+}
 
 + (NSString *)defaultDirectory
 {
-    NSString *support = [NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory,
-                                                             NSUserDomainMask, YES) objectAtIndex:0];
-    return [support stringByAppendingPathComponent:@"Bottler"];
+    return directoryInDomain(NSUserDomainMask);
+}
+
++ (NSString *)systemDirectory
+{
+    return directoryInDomain(NSLocalDomainMask);
 }
 
 - (id)initWithDirectory:(NSString *)directory version:(NSString *)version
@@ -59,6 +72,7 @@ static long long nanosecondsOfChange(const struct stat *info)
 {
     [_directory release];
     [_version release];
+    [_sourceFolders release];
     [super dealloc];
 }
 
@@ -67,9 +81,24 @@ static long long nanosecondsOfChange(const struct stat *info)
     return [[_directory stringByAppendingPathComponent:@"Wine"] stringByAppendingPathComponent:_version];
 }
 
+- (NSString *)installedFolder
+{
+    return [self wineDirectory];
+}
+
+- (NSString *)recordedFolder
+{
+    return [self wineDirectory];
+}
+
+- (NSString *)wineFolderInFolder:(NSString *)folder
+{
+    return folder;
+}
+
 - (NSString *)recordPath
 {
-    return [[self wineDirectory] stringByAppendingPathExtension:@"files"];
+    return [[self recordedFolder] stringByAppendingPathExtension:@"files"];
 }
 
 - (BOOL)isInstalled
@@ -77,14 +106,87 @@ static long long nanosecondsOfChange(const struct stat *info)
     return [[NSFileManager defaultManager] fileExistsAtPath:[self recordPath]];
 }
 
+- (BOOL)isReady
+{
+    return [self isInstalled] && [[self changedFiles] count] == 0;
+}
+
+- (BOOL)isOutdated
+{
+    return NO;
+}
+
+- (BOOL)isSystemwide
+{
+    return NO;
+}
+
+- (void)installWithAdministrator:(BTAdministrator *)administrator
+{
+    (void)administrator;
+}
+
+#pragma mark - Sources
+
+- (NSString *)sourceNamed:(NSString *)name version:(NSString *)version
+{
+    for (NSString *folder in _sourceFolders) {
+        NSString *path = [folder stringByAppendingPathComponent:name];
+        if ([[[NSDictionary dictionaryWithContentsOfFile:path] objectForKey:@"Version"] isEqual:version]) {
+            return path;
+        }
+    }
+    return nil;
+}
+
+- (NSArray *)partsFromSourceNamed:(NSString *)name version:(NSString *)version key:(NSString *)key
+                            error:(NSError **)error
+{
+    NSArray *parts = [[NSDictionary dictionaryWithContentsOfFile:[self sourceNamed:name version:version]] objectForKey:key];
+    if (parts == nil) {
+        fail(error, BTWineStoreErrorUnknownVersion, [NSString stringWithFormat:NSLocalizedString(
+            @"Version %@ of the software needed for Windows programs is not installed, and nothing says where to get it.",
+            @"Error with a version"), version]);
+    }
+    return parts;
+}
+
+- (NSArray *)partsWithError:(NSError **)error
+{
+    return [self partsFromSourceNamed:@"Wine.plist" version:_version key:@"Parts" error:error];
+}
+
+- (NSArray *)sources
+{
+    NSString *wine = [self sourceNamed:@"Wine.plist" version:_version];
+    return wine == nil ? @[] : @[wine];
+}
+
+- (BOOL)copySourcesIntoFolder:(NSString *)folder error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    for (NSString *source in [self sources]) {
+        if (![fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:error]
+            || ![fm copyItemAtPath:source toPath:[folder stringByAppendingPathComponent:[source lastPathComponent]]
+                             error:error]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
 #pragma mark - Record
 
 - (BOOL)writeRecordWithError:(NSError **)error
 {
-    NSString *root = [self wineDirectory];
+    return [self recordFolder:[self recordedFolder] inFile:[self recordPath] error:error];
+}
+
+- (BOOL)recordFolder:(NSString *)root inFile:(NSString *)path error:(NSError **)error
+{
     char *roots[] = { (char *)[root fileSystemRepresentation], NULL };
     size_t rootLength = strlen(roots[0]);
-    NSString *partial = [[self recordPath] stringByAppendingPathExtension:@"new"];
+    NSString *partial = [path stringByAppendingPathExtension:@"new"];
     FILE *file = fopen([partial fileSystemRepresentation], "w");
     FTS *walk = file == NULL ? NULL : fts_open(roots, FTS_PHYSICAL | FTS_NOCHDIR, NULL);
     BOOL ok = walk != NULL;
@@ -111,7 +213,7 @@ static long long nanosecondsOfChange(const struct stat *info)
         code = errno;
         ok = NO;
     }
-    if (ok && rename([partial fileSystemRepresentation], [[self recordPath] fileSystemRepresentation]) != 0) {
+    if (ok && rename([partial fileSystemRepresentation], [path fileSystemRepresentation]) != 0) {
         code = errno;
         ok = NO;
     }
@@ -131,7 +233,7 @@ static long long nanosecondsOfChange(const struct stat *info)
         return nil;
     }
     NSMutableArray *changed = [NSMutableArray array];
-    NSString *root = [self wineDirectory];
+    NSString *root = [self recordedFolder];
     char *line = NULL;
     size_t capacity = 0;
     ssize_t length;
@@ -159,9 +261,43 @@ static long long nanosecondsOfChange(const struct stat *info)
     return changed;
 }
 
+#pragma mark - Applications
+
+- (BTPrefix *)freshPrefixInDirectory:(NSString *)directory error:(NSError **)error
+{
+    BTPrefix *prefix = [[[BTPrefix alloc] initWithDirectory:directory wineDirectory:[self wineDirectory]] autorelease];
+    return [prefix createWithError:error] ? prefix : nil;
+}
+
+- (NSDictionary *)infoForNewApplication
+{
+    return @{ BTWineVersionKey: _version };
+}
+
++ (BTWineStore *)storeForApplicationInfo:(NSDictionary *)info
+{
+    NSString *version = [info objectForKey:BTWineVersionKey];
+    NSString *libraries = [info objectForKey:BTLibrariesVersionKey];
+    if (version == nil) {
+        return nil;
+    }
+    return libraries != nil
+        ? [[[BTLayeredStore alloc] initWithDirectory:[self defaultDirectory] systemDirectory:[self systemDirectory]
+                                             version:version libraries:libraries] autorelease]
+        : [[[BTWineStore alloc] initWithDirectory:[self defaultDirectory] version:version] autorelease];
+}
+
+- (BTPrefix *)prefixInResources:(NSString *)resources info:(NSDictionary *)info error:(NSError **)error
+{
+    (void)info;
+    (void)error;
+    return [[[BTPrefix alloc] initWithDirectory:[resources stringByAppendingPathComponent:BTWindowsFolderName]
+                                  wineDirectory:[self wineDirectory]] autorelease];
+}
+
 #pragma mark - Installation
 
-- (BOOL)unpackArchive:(NSString *)archive intoFolder:(NSString *)folder error:(NSError **)error
+- (BOOL)unpackArchive:(NSString *)archive files:(NSArray *)names intoFolder:(NSString *)folder error:(NSError **)error
 {
     if (![[NSFileManager defaultManager] createDirectoryAtPath:folder
                                    withIntermediateDirectories:YES
@@ -176,7 +312,17 @@ static long long nanosecondsOfChange(const struct stat *info)
     }
     NSTask *task = [[[NSTask alloc] init] autorelease];
     [task setLaunchPath:tar];
-    [task setArguments:@[@"-xJf", archive, @"-C", folder]];
+    NSArray *arguments = @[@"-xJf", archive, @"-C", folder];
+    if (names != nil) {
+        /* More names than fit on a command line. */
+        NSString *list = [archive stringByAppendingPathExtension:@"list"];
+        if (![[names componentsJoinedByString:@"\n"] writeToFile:list atomically:NO
+                                                        encoding:NSUTF8StringEncoding error:error]) {
+            return NO;
+        }
+        arguments = [arguments arrayByAddingObjectsFromArray:@[@"-T", list]];
+    }
+    [task setArguments:arguments];
     [task launch];
     [task waitUntilExit];
     if ([task terminationStatus] != 0) {
@@ -187,12 +333,13 @@ static long long nanosecondsOfChange(const struct stat *info)
     return YES;
 }
 
-- (BOOL)unpackPart:(NSDictionary *)part archive:(NSString *)archive below:(NSString *)work error:(NSError **)error
+- (BOOL)addPart:(NSDictionary *)part archive:(NSString *)archive toFolder:(NSString *)installed
+      workFolder:(NSString *)work error:(NSError **)error
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     NSString *unpacked = [work stringByAppendingPathComponent:@"unpacked"];
     NSString *folder = [part objectForKey:@"Folder"];
-    NSString *root = [work stringByAppendingPathComponent:@"wine"];
+    NSString *root = [self wineFolderInFolder:installed];
     if (![[archive pathExtension] isEqual:@"xz"]) {
         NSString *file = [root stringByAppendingPathComponent:folder];
         return [fm createDirectoryAtPath:[file stringByDeletingLastPathComponent]
@@ -202,9 +349,9 @@ static long long nanosecondsOfChange(const struct stat *info)
             && [fm moveItemAtPath:archive toPath:file error:error];
     }
     if ([folder length] > 0) {
-        return [self unpackArchive:archive intoFolder:[root stringByAppendingPathComponent:folder] error:error];
+        return [self unpackArchive:archive files:nil intoFolder:[root stringByAppendingPathComponent:folder] error:error];
     }
-    if (![self unpackArchive:archive intoFolder:unpacked error:error]) {
+    if (![self unpackArchive:archive files:nil intoFolder:unpacked error:error]) {
         return NO;
     }
     /* The archive of Wine holds one folder named after the build. */
@@ -214,9 +361,38 @@ static long long nanosecondsOfChange(const struct stat *info)
             NSLocalizedString(@"The archive \"%@\" does not hold what was expected.", @"Error with a file name"),
             [archive lastPathComponent]]);
     }
-    return [fm moveItemAtPath:[unpacked stringByAppendingPathComponent:[contents objectAtIndex:0]]
+    return [fm createDirectoryAtPath:[root stringByDeletingLastPathComponent]
+         withIntermediateDirectories:YES
+                          attributes:nil
+                               error:error]
+        && [fm moveItemAtPath:[unpacked stringByAppendingPathComponent:[contents objectAtIndex:0]]
                        toPath:root
                         error:error];
+}
+
+- (BOOL)completeFolder:(NSString *)folder error:(NSError **)error
+{
+    (void)folder;
+    (void)error;
+    return YES;
+}
+
+- (BOOL)placeFolder:(NSString *)folder error:(NSError **)error
+{
+    NSFileManager *fm = [NSFileManager defaultManager];
+    /* An old folder without a record is what an interrupted repair left. */
+    [fm removeItemAtPath:[self recordPath] error:NULL];
+    [fm removeItemAtPath:[self installedFolder] error:NULL];
+    return [fm createDirectoryAtPath:[[self installedFolder] stringByDeletingLastPathComponent]
+         withIntermediateDirectories:YES attributes:nil error:error]
+        && [fm moveItemAtPath:folder toPath:[self installedFolder] error:error]
+        && [self writeRecordWithError:error];
+}
+
+- (BOOL)prepareWithError:(NSError **)error
+{
+    (void)error;
+    return YES;
 }
 
 - (BOOL)installParts:(NSArray *)parts progress:(BTDownloadProgress)progress error:(NSError **)error
@@ -239,9 +415,8 @@ static long long nanosecondsOfChange(const struct stat *info)
     }
     NSString *work = [_directory stringByAppendingPathComponent:
         [NSString stringWithFormat:@".installing-%d", getpid()]];
-    NSString *wineParent = [[self wineDirectory] stringByDeletingLastPathComponent];
-    BOOL ok = [fm createDirectoryAtPath:work withIntermediateDirectories:YES attributes:nil error:error]
-        && [fm createDirectoryAtPath:wineParent withIntermediateDirectories:YES attributes:nil error:error];
+    NSString *folder = [work stringByAppendingPathComponent:@"complete"];
+    BOOL ok = [fm createDirectoryAtPath:work withIntermediateDirectories:YES attributes:nil error:error];
     long long before = 0;
     for (NSDictionary *part in parts) {
         if (!ok) {
@@ -258,18 +433,10 @@ static long long nanosecondsOfChange(const struct stat *info)
                 (void)ofPart;
                 return progress == nil || progress(before + done, total);
             } error:error]
-            && [self unpackPart:part archive:archive below:work error:error];
+            && [self addPart:part archive:archive toFolder:folder workFolder:work error:error];
         before += size;
     }
-    if (ok) {
-        /* An old folder without a record is what an interrupted repair left. */
-        [fm removeItemAtPath:[self recordPath] error:NULL];
-        [fm removeItemAtPath:[self wineDirectory] error:NULL];
-        ok = [fm moveItemAtPath:[work stringByAppendingPathComponent:@"wine"]
-                         toPath:[self wineDirectory]
-                          error:error]
-            && [self writeRecordWithError:error];
-    }
+    ok = ok && [self completeFolder:folder error:error] && [self placeFolder:folder error:error];
     NSError *problem = (!ok && error != NULL) ? *error : nil;
     [fm removeItemAtPath:work error:NULL];
     [lock unlock];

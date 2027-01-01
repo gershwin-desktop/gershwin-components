@@ -5,11 +5,15 @@
  */
 
 #import "BTTask.h"
-#import "BWToolPath.h"
+#import "BTAdministrator.h"
 #import "BTLinuxLayer.h"
+#import "BTSettings.h"
+#import "BWToolPath.h"
+#import "BTBundleKeys.h"
 #import "BTBundleWriter.h"
 #import "BTCatalogStore.h"
 #import "BTFontRules.h"
+#import "BTLayeredStore.h"
 #import "BTProgramNeighbors.h"
 #import "BTTestedPrograms.h"
 
@@ -36,6 +40,7 @@ static const long long largeDownload = 100000000;
 @synthesize keepsUnfinished = _keepsUnfinished;
 @synthesize path = _path;
 @synthesize catalogIdentifier = _catalogIdentifier;
+@synthesize applicationPath = _applicationPath;
 @synthesize missingFiles = _missingFiles;
 
 + (BOOL)isCancellation:(NSError *)error
@@ -65,8 +70,19 @@ static const long long largeDownload = 100000000;
     return self;
 }
 
+- (id)initWithApplicationPath:(NSString *)path
+{
+    self = [super init];
+    if (self != nil) {
+        _applicationPath = [path copy];
+        _name = [[[path lastPathComponent] stringByDeletingPathExtension] copy];
+    }
+    return self;
+}
+
 - (void)dealloc
 {
+    [_applicationPath release];
     [_path release];
     [_catalogIdentifier release];
     [_wantedProgram release];
@@ -127,22 +143,30 @@ static const long long largeDownload = 100000000;
 
 #pragma mark - Steps
 
-static NSDictionary *wine(void)
+static NSString *versionOfList(NSString *name)
 {
-    return [NSDictionary dictionaryWithContentsOfFile:[[NSBundle mainBundle] pathForResource:@"Wine" ofType:@"plist"]];
+    return [[NSDictionary dictionaryWithContentsOfFile:
+        [[NSBundle mainBundle] pathForResource:name ofType:@"plist"]] objectForKey:@"Version"];
 }
 
+/* The one new applications are made with. */
 static BTWineStore *wineStore(void)
 {
-    return [[[BTWineStore alloc] initWithDirectory:[BTWineStore defaultDirectory]
-                                           version:[wine() objectForKey:@"Version"]] autorelease];
+    NSString *directory = [BTWineStore defaultDirectory];
+    NSString *version = versionOfList(@"Wine");
+    BTWineStore *store = [BTSettings usesLayers]
+        ? [[BTLayeredStore alloc] initWithDirectory:directory systemDirectory:[BTWineStore systemDirectory]
+                                            version:version libraries:versionOfList(@"Libraries")]
+        : [[BTWineStore alloc] initWithDirectory:directory version:version];
+    [store setSourceFolders:@[[[NSBundle mainBundle] resourcePath]]];
+    return [store autorelease];
 }
 
-/* What all Windows programs share, as far as it is not here. */
-static long long supportSize(void)
+/* As far as it is not here. */
+static long long missingSize(BTWineStore *store)
 {
     long long size = 0;
-    for (NSDictionary *part in [wineStore() isInstalled] ? nil : [wine() objectForKey:@"Parts"]) {
+    for (NSDictionary *part in [store isInstalled] ? nil : [store partsWithError:NULL]) {
         size += [[part objectForKey:@"Size"] longLongValue];
     }
     return size;
@@ -172,7 +196,7 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     long long parts = [BTPartInstaller downloadSizeOfParts:[testedPrograms(NULL) partsForIdentifier:[manifest identifier]]
                                                   packages:[installer packageDependencies] cacheDirectory:partsFolder()];
     BTDownloadSize *size = [[[BTDownloadSize alloc] initWithProgram:program > 0 ? program : -1
-                                                            support:supportSize() parts:parts] autorelease];
+                                                            support:missingSize(wineStore()) parts:parts] autorelease];
     [size setChangeDate:changed];
     return size;
 }
@@ -253,20 +277,90 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     return YES;
 }
 
+/* Asks for the password when all users are to share it.  NO when the person
+   canceled. */
+- (BOOL)chooseUsersOfStore:(BTWineStore *)store administrator:(BTAdministrator **)administrator
+                 mayShare:(BOOL)mayShare
+{
+    BOOL isUsable = [store isReady];
+    if (!([store isInstalled] ? [store isSystemwide] : mayShare && [BTSettings installsForAllUsers])) {
+        return YES;
+    }
+    if (mayShare) {
+        [_delegate task:self didBegin:NSLocalizedString(@"Waiting for an administrator's password...", @"Status")];
+        *administrator = [[[BTAdministrator alloc] initWithSudo:BWToolPath(@"sudo")] autorelease];
+    }
+    /* Programs run with what is there, only without the newest improvements. */
+    if (*administrator == nil && !isUsable && mayShare
+        && ([self isCanceled] || ![_delegate taskMayInstallForThisUserOnly:self])) {
+        return NO;
+    }
+    if (*administrator != nil || !isUsable) {
+        [store installWithAdministrator:*administrator];
+    }
+    return YES;
+}
+
+/* mayShare is NO for software from an address that only an application names:
+   that must not reach other users. */
+- (BOOL)completeStore:(BTWineStore *)store mayShare:(BOOL)mayShare error:(NSError **)error
+{
+    if ([store isReady] && ![store isOutdated]) {
+        return YES;
+    }
+    NSArray *parts = [store isInstalled] && [[store changedFiles] count] == 0 ? @[] : [store partsWithError:error];
+    BTAdministrator *administrator = nil;
+    if (parts == nil) {
+        return NO;
+    }
+    /* A damaged one was agreed to before. */
+    if ((![store isInstalled]
+         && ![_delegate task:self mayDownloadSupportOfSize:missingSize(store) withProgram:_downloadSize])
+        || ![self chooseUsersOfStore:store administrator:&administrator mayShare:mayShare]) {
+        *error = cancellation();
+        return NO;
+    }
+    if ([store isReady] && administrator == nil && [store isSystemwide]) {
+        return YES;
+    }
+    BOOL ok = YES;
+    if (![store isInstalled] || [[store changedFiles] count] > 0) {
+        [_delegate task:self didBegin:
+            NSLocalizedString(@"Downloading the software needed for Windows programs...", @"Status")];
+        ok = [store installParts:[store partsWithError:error] progress:[self progress] error:error];
+    }
+    if (ok) {
+        [_delegate task:self didBegin:NSLocalizedString(@"Preparing Windows...", @"Status")];
+        ok = [store prepareWithError:error];
+    }
+    [administrator end];
+    return ok;
+}
+
 - (BTWineStore *)storeWithError:(NSError **)error
 {
     BTWineStore *store = wineStore();
-    if ([store isInstalled] && [[store changedFiles] count] == 0) {
-        return store;
-    }
-    /* A damaged one was agreed to before. */
-    if (![store isInstalled] && ![_delegate task:self mayDownloadSupportOfSize:supportSize() withProgram:_downloadSize]) {
-        *error = cancellation();
+    return [self completeStore:store mayShare:YES error:error] ? store : nil;
+}
+
+- (NSString *)completeApplicationWithError:(NSError **)error
+{
+    NSString *resources = [_applicationPath stringByAppendingPathComponent:@"Resources"];
+    BTWineStore *store = [BTWineStore storeForApplicationInfo:[NSDictionary dictionaryWithContentsOfFile:
+        [resources stringByAppendingPathComponent:@"Info.plist"]]];
+    if (store == nil) {
+        *error = errorWithText(NSLocalizedString(@"This application is damaged.", @"Error"));
         return nil;
     }
-    [_delegate task:self didBegin:
-        NSLocalizedString(@"Downloading the software needed for Windows programs...", @"Status")];
-    return [store installParts:[wine() objectForKey:@"Parts"] progress:[self progress] error:error] ? store : nil;
+    NSArray *folders = @[[[NSBundle mainBundle] resourcePath]];
+    [store setSourceFolders:folders];
+    BOOL isKnown = [store partsWithError:NULL] != nil;
+    if (!isKnown) {
+        [store setSourceFolders:[folders arrayByAddingObject:
+            [resources stringByAppendingPathComponent:BTSourcesFolderName]]];
+    }
+    return [self checkComputerWithError:error] && [self completeStore:store mayShare:isKnown error:error]
+        ? _applicationPath : nil;
 }
 
 - (BTCatalogEntry *)entryInCatalog:(BTCatalog *)catalog error:(NSError **)error
@@ -503,7 +597,8 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
         NSString *folder = [NSTemporaryDirectory() stringByAppendingPathComponent:
             [NSString stringWithFormat:@"Bottler-%@", [[NSProcessInfo processInfo] globallyUniqueString]]];
         if ([fm createDirectoryAtPath:folder withIntermediateDirectories:YES attributes:nil error:&problem]) {
-            path = [self makeApplicationInFolder:folder error:&problem];
+            path = _applicationPath != nil ? [self completeApplicationWithError:&problem]
+                : [self makeApplicationInFolder:folder error:&problem];
             [fm removeItemAtPath:folder error:NULL];
         }
     }

@@ -104,6 +104,11 @@ to the SYSTEM domain unless noted.
   Wine cannot start with otherwise (nextbsd-kernel#535). 32-bit programs are
   refused there (#534), and `FlushFileBuffers` fails in Windows programs
   (#533).
+  Unless switched off in the preferences (`BTSettings`), applications are made in layers
+  (`BTLayeredStore`, `BTLayeredPrefix`, an experiment): files of a program are
+  then in several folders, so ask `BTPrefix` for `writableDirectory`,
+  `driveFolders` and `userName`, never build paths from `directory`.
+  `Layers/README.md` says how to try it.
 - `AppGarden/Windows/` is all of AppGarden that deals with Windows programs
   (Bottler's list, which Bottler installs). `gmake windows_programs=no`
   builds AppGarden without it (default yes, no on OpenBSD; `gmake clean`
@@ -368,8 +373,11 @@ to the SYSTEM domain unless noted.
   same order, and none is unused, so a new text needs all three) and
   `Bottler/Tests/Engine/` (shared Wine,
   Windows folder, shortcuts, document types and icons, a whole installation
-  with a script in the place of Wine; `t_ProgramNeighbors`: when a program is
-  offered together with its folder): `gmake`, then run `./obj/t_*`,
+  with a script in the place of Wine, layers as one folder and back for the
+  parts that winetricks installs, which processes `Bottler -endAll` ends;
+  `t_ProgramEnd` skips that part while Windows programs of the same user
+  run; `t_ProgramNeighbors`: when a program is offered together with its
+  folder): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
 - `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
   programs AppGarden shows and in what order, search, what Bottler is asked
