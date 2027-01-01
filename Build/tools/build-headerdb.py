@@ -3,11 +3,13 @@
 """
 Generate a compact cross-distro header -> package database.
 
-The database contains only headers which have a provider in ALL THREE:
+The database contains the headers that Debian, Arch Linux and FreeBSD all
+provide, plus every header NextBSD provides.  A header is looked up only in
+the rows of the running OS, so a header missing on one OS fails the build
+there and nowhere else.
 
-    Debian
-    Arch Linux
-    FreeBSD
+    Debian, Arch Linux, FreeBSD: in all three (the common set)
+    NextBSD: all of its headers
 
 Debian:
     Only packages whose names end in "-dev" are considered.
@@ -42,11 +44,12 @@ Example:
 Query:
 
     sqlite3 headers.db \
-        "SELECT d.name, p.name, d.include_prefix || h.include_name
+        "SELECT d.name, p.name, dp.include_prefix || h.include_name
          FROM header h
          JOIN provider pr ON pr.header_id = h.id
          JOIN package p ON p.id = pr.package_id
          JOIN distro d ON d.id = p.distro_id
+         JOIN distro_prefix dp ON dp.distro_id = d.id
          WHERE h.include_name='gphoto2/gphoto2.h';"
 """
 
@@ -55,6 +58,7 @@ from __future__ import annotations
 import argparse
 import gzip
 import io
+import json
 import os
 import sqlite3
 import subprocess
@@ -179,10 +183,13 @@ def is_public_header(path: str) -> bool:
     prefixes = (
         "usr/include/",
         "usr/local/include/",
+        "usr/X11/include/",
         "include/",
     )
 
-    return lower.startswith(prefixes)
+    return lower.startswith(
+        tuple(prefix.lower() for prefix in prefixes)
+    )
 
 
 def include_name_from_path(path: str) -> str:
@@ -196,6 +203,10 @@ def include_name_from_path(path: str) -> str:
         usr/local/include/foo/bar.h
         ->
         foo/bar.h
+
+        usr/X11/include/X11/Xatom.h
+        ->
+        X11/Xatom.h
     """
 
     path = normalize_path(path)
@@ -203,6 +214,7 @@ def include_name_from_path(path: str) -> str:
     prefixes = (
         "usr/include/",
         "usr/local/include/",
+        "usr/X11/include/",
         "include/",
     )
 
@@ -771,40 +783,125 @@ def load_freebsd(
 
 
 # ---------------------------------------------------------------------------
-# Intersection
+# NextBSD
 # ---------------------------------------------------------------------------
 
-def common_headers(
-    debian,
-    arch,
-    freebsd,
-):
-    """
-    Keep only include names present in all three databases.
-    """
+NEXTBSD_REPOSITORY = (
+    "https://github.com/nextbsd/nextbsd-pkg/"
+    "releases/download/continuous-amd64"
+)
 
-    common = (
-        set(debian)
-        & set(arch)
-        & set(freebsd)
+
+def _zstd_tar(data: bytes) -> tarfile.TarFile:
+    reader = zstandard.ZstdDecompressor().stream_reader(
+        io.BytesIO(data)
     )
+
+    return tarfile.open(
+        fileobj=reader,
+        mode="r|",
+    )
+
+
+def load_nextbsd() -> dict[str, set[tuple[str, str]]]:
+    """
+    Return:
+
+        include_name -> {(package, path), ...}
+
+    The repository index lists packages but no file lists, so every
+    package is downloaded and its headers are read from the archive.
+    """
 
     print()
-    print("=== Intersection ===")
-    print(
-        f"Debian headers:   {len(debian):,}"
-    )
-    print(
-        f"Arch headers:     {len(arch):,}"
-    )
-    print(
-        f"FreeBSD headers:  {len(freebsd):,}"
-    )
-    print(
-        f"COMMON headers:   {len(common):,}"
+    print("=== NextBSD ===")
+    print(f"  repository: {NEXTBSD_REPOSITORY}")
+
+    index_data = download(f"{NEXTBSD_REPOSITORY}/packagesite.pkg")
+
+    packages = []
+
+    with _zstd_tar(index_data) as tf:
+        for member in tf:
+            if member.name.endswith("packagesite.yaml"):
+                text = tf.extractfile(member).read().decode("utf-8")
+
+                for line in text.splitlines():
+                    if line.strip():
+                        entry = json.loads(line)
+                        packages.append(
+                            (entry["name"], entry["repopath"])
+                        )
+
+    if not packages:
+        raise RuntimeError(
+            "NextBSD index lists no packages"
+        )
+
+    print(f"  packages: {len(packages):,}")
+
+    result = defaultdict(set)
+
+    count = 0
+
+    for package, repopath in packages:
+        data = download(f"{NEXTBSD_REPOSITORY}/{repopath}")
+
+        with _zstd_tar(data) as tf:
+            for member in tf:
+                if not member.isfile():
+                    continue
+
+                path = normalize_path(member.name)
+
+                if not is_public_header(path):
+                    continue
+
+                result[include_name_from_path(path)].add(
+                    (package, path)
+                )
+
+                count += 1
+
+    print(f"  header/package entries: {count:,}")
+    print(f"  unique NextBSD headers: {len(result):,}")
+
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Union
+# ---------------------------------------------------------------------------
+
+def select_headers(
+    sources: dict[str, dict],
+) -> set[str]:
+    """
+    Keep the headers Debian, Arch and FreeBSD all provide, and every
+    NextBSD header.  NextBSD is added on top of the three-way set
+    instead of joining it: the union of all four would add tens of
+    thousands of headers that only one distribution ships.
+    """
+
+    print()
+    print("=== Selection ===")
+
+    for name, headers in sources.items():
+        print(f"{name + ':':<10}{len(headers):>10,}")
+
+    common = (
+        set(sources["debian"])
+        & set(sources["arch"])
+        & set(sources["freebsd"])
     )
 
-    return common
+    print(f"{'3-way:':<10}{len(common):>10,}")
+
+    selected = common | set(sources["nextbsd"])
+
+    print(f"{'SELECTED:':<10}{len(selected):>10,}")
+
+    return selected
 
 
 # ---------------------------------------------------------------------------
@@ -817,8 +914,20 @@ PRAGMA foreign_keys = ON;
 
 CREATE TABLE distro (
     id INTEGER PRIMARY KEY,
-    name TEXT NOT NULL UNIQUE,
-    include_prefix TEXT NOT NULL
+    name TEXT NOT NULL UNIQUE
+);
+
+-- Every directory an installed header of the distro can live under.
+-- NextBSD has base headers under usr/include/ and X11 under
+-- usr/X11/include/, so one prefix per distro is not enough.
+CREATE TABLE distro_prefix (
+    distro_id INTEGER NOT NULL,
+    include_prefix TEXT NOT NULL,
+
+    PRIMARY KEY(distro_id, include_prefix),
+
+    FOREIGN KEY(distro_id)
+        REFERENCES distro(id)
 );
 
 CREATE TABLE header (
@@ -838,10 +947,10 @@ CREATE TABLE package (
         REFERENCES distro(id)
 );
 
--- An installed path is always include_prefix || include_name,
--- where include_prefix is fixed per distro
--- (usr/include/ on Debian and Arch, usr/local/include/ on
--- FreeBSD).  Storing the path per provider row would repeat
+-- An installed path is include_name under one of the distro's
+-- prefixes in distro_prefix (usr/include/ on Debian and Arch,
+-- usr/local/include/ on FreeBSD, usr/include/ and usr/X11/include/
+-- on NextBSD).  Storing the path per provider row would repeat
 -- it hundreds of thousands of times, so we drop it and
 -- reconstruct on query.
 CREATE TABLE provider (
@@ -857,9 +966,6 @@ CREATE TABLE provider (
         REFERENCES package(id)
 );
 
-CREATE INDEX idx_header_include_name
-    ON header(include_name);
-
 CREATE INDEX idx_header_basename
     ON header(basename);
 
@@ -868,12 +974,18 @@ CREATE INDEX idx_provider_package
 """
 
 
+DISTRO_PREFIXES = {
+    "debian": ("usr/include/",),
+    "arch": ("usr/include/",),
+    "freebsd": ("usr/local/include/",),
+    "nextbsd": ("usr/include/", "usr/X11/include/"),
+}
+
+
 def create_database(
     filename: str,
     common,
-    debian,
-    arch,
-    freebsd,
+    sources: dict[str, dict],
 ):
     if os.path.exists(filename):
         os.unlink(filename)
@@ -884,30 +996,23 @@ def create_database(
 
     distro_ids = {}
 
-    distro_prefixes = {
-        "debian": "usr/include/",
-        "arch": "usr/include/",
-        "freebsd": "usr/local/include/",
-    }
-
-    for name in (
-        "debian",
-        "arch",
-        "freebsd",
-    ):
-
+    for name, prefixes in DISTRO_PREFIXES.items():
         cursor = db.execute(
-            """
-            INSERT INTO distro(name, include_prefix)
-            VALUES (?, ?)
-            """,
-            (
-                name,
-                distro_prefixes[name],
-            ),
+            "INSERT INTO distro(name) VALUES (?)",
+            (name,),
         )
 
         distro_ids[name] = cursor.lastrowid
+
+        for prefix in prefixes:
+            db.execute(
+                """
+                INSERT INTO distro_prefix
+                    (distro_id, include_prefix)
+                VALUES (?, ?)
+                """,
+                (cursor.lastrowid, prefix),
+            )
 
     package_ids = {}
 
@@ -916,24 +1021,18 @@ def create_database(
         package: str,
     ) -> int:
 
-        key = (
-            distro,
-            package,
-        )
+        key = (distro, package)
 
         if key in package_ids:
             return package_ids[key]
 
-        cursor = db.execute(
+        db.execute(
             """
             INSERT OR IGNORE INTO package
                 (distro_id, name)
             VALUES (?, ?)
             """,
-            (
-                distro_ids[distro],
-                package,
-            ),
+            (distro_ids[distro], package),
         )
 
         row = db.execute(
@@ -960,11 +1059,7 @@ def create_database(
     header_ids = {}
 
     for include_name in sorted(common):
-
-        basename = include_name.rsplit(
-            "/",
-            1,
-        )[-1]
+        basename = include_name.rsplit("/", 1)[-1]
 
         cursor = db.execute(
             """
@@ -972,77 +1067,25 @@ def create_database(
                 (include_name, basename)
             VALUES (?, ?)
             """,
-            (
-                include_name,
-                basename,
-            ),
+            (include_name, basename),
         )
 
-        header_id = cursor.lastrowid
+        header_ids[include_name] = cursor.lastrowid
 
-        header_ids[include_name] = header_id
-
-    def add_provider(
-        include_name: str,
-        distro: str,
-        package: str,
-    ):
-
-        package_id = get_package(
-            distro,
-            package,
-        )
-
-        db.execute(
-            """
-            INSERT OR IGNORE INTO provider
-                (header_id, package_id)
-            VALUES (?, ?)
-            """,
-            (
-                header_ids[include_name],
-                package_id,
-            ),
-        )
-
-    # Debian
-    for include_name in common:
-
-        for package, path in debian[
-            include_name
-        ]:
-
-            add_provider(
-                include_name,
-                "debian",
-                package,
-            )
-
-    # Arch
-    for include_name in common:
-
-        for package, path in arch[
-            include_name
-        ]:
-
-            add_provider(
-                include_name,
-                "arch",
-                package,
-            )
-
-    # FreeBSD
-    for include_name in common:
-
-        for package, path in freebsd[
-            include_name
-        ]:
-
-            add_provider(
-                include_name,
-                "freebsd",
-                package,
-            )
+    for distro, headers in sources.items():
+        for include_name in common:
+            for package, _path in headers.get(include_name, ()):
+                db.execute(
+                    """
+                    INSERT OR IGNORE INTO provider
+                        (header_id, package_id)
+                    VALUES (?, ?)
+                    """,
+                    (
+                        header_ids[include_name],
+                        get_package(distro, package),
+                    ),
+                )
 
     db.commit()
 
@@ -1082,13 +1125,13 @@ def show_statistics(filename: str):
     print("=== Sample: gphoto2/gphoto2.h ===")
 
     # The installed path is not stored; it is reconstructed
-    # as include_prefix || include_name.
+    # as distro_prefix.include_prefix || include_name.
     rows = db.execute(
         """
         SELECT
             d.name,
             p.name,
-            d.include_prefix || h.include_name
+            dp.include_prefix || h.include_name
         FROM header h
         JOIN provider pr
             ON pr.header_id = h.id
@@ -1096,6 +1139,8 @@ def show_statistics(filename: str):
             ON p.id = pr.package_id
         JOIN distro d
             ON d.id = p.distro_id
+        JOIN distro_prefix dp
+            ON dp.distro_id = d.id
         WHERE h.include_name = ?
         ORDER BY d.name, p.name
         """,
@@ -1146,9 +1191,9 @@ def main() -> int:
 
     parser = argparse.ArgumentParser(
         description=(
-            "Generate a compact database of C/C++ "
-            "headers common to Debian, Arch Linux "
-            "and FreeBSD."
+            "Generate a database of the C/C++ "
+            "headers of Debian, Arch Linux, "
+            "FreeBSD and NextBSD."
         )
     )
 
@@ -1240,16 +1285,21 @@ def main() -> int:
         abi=args.freebsd_abi,
     )
 
-    common = common_headers(
-        debian,
-        arch,
-        freebsd,
-    )
+    nextbsd = load_nextbsd()
+
+    sources = {
+        "debian": debian,
+        "arch": arch,
+        "freebsd": freebsd,
+        "nextbsd": nextbsd,
+    }
+
+    common = select_headers(sources)
 
     if not common:
         print()
         print(
-            "ERROR: no common headers found.",
+            "ERROR: no headers found.",
             file=sys.stderr,
         )
         return 1
@@ -1257,15 +1307,13 @@ def main() -> int:
     print()
     print(
         f"Writing {len(common):,} "
-        f"common headers..."
+        f"headers..."
     )
 
     create_database(
         filename=args.output,
         common=common,
-        debian=debian,
-        arch=arch,
-        freebsd=freebsd,
+        sources=sources,
     )
 
     show_statistics(args.output)

@@ -8,16 +8,21 @@
  *
  * The database schema (see Build/tools/build-headerdb.py):
  *
- *   distro(id, name, include_prefix)      include_prefix is "usr/include/"
- *                                         (Debian, Arch) or "usr/local/include/"
- *                                         (FreeBSD)
+ *   distro(id, name)
+ *   distro_prefix(distro_id, include_prefix)
+ *                                         every directory a distro installs
+ *                                         headers under: "usr/include/"
+ *                                         (Debian, Arch), "usr/local/include/"
+ *                                         (FreeBSD), "usr/include/" and
+ *                                         "usr/X11/include/" (NextBSD)
  *   header(id, include_name, basename)    include_name is the #include form,
  *                                         e.g. "gphoto2/gphoto2.h"
  *   package(id, distro_id, name)
  *   provider(header_id, package_id)
  *
- * An installed path is always include_prefix || include_name, so a header is
- * "installed" when that file exists on disk; no per-provider path is stored.
+ * An installed path is include_prefix || include_name for one of the distro's
+ * prefixes, so a header is "installed" when one of those files exists on disk;
+ * no per-provider path is stored.
  */
 
 #import "GWHeaderDatabase.h"
@@ -117,6 +122,11 @@
 
 - (nullable NSString *)databaseDistroForCurrentOS
 {
+  // NextBSD reports the FreeBSD package family, but its packages place X11
+  // under usr/X11/include, so it has rows of its own.
+  if ([[GWOSDetector currentOSIdentifier] isEqualToString:@"nextbsd"])
+    return @"nextbsd";
+
   NSString *family = [GWOSDetector packageManagerFamily];
   if ([family isEqualToString:@"debian"])
     return @"debian";
@@ -247,17 +257,22 @@
   if (!_db || !includeName || !distro)
     return NO;
 
-  NSString *prefix = [self _includePrefixForDistro:distro];
-  if (!prefix)
+  NSArray<NSString *> *prefixes = [self _includePrefixesForDistro:distro];
+  if ([prefixes count] == 0)
     return NO;
 
   NSString *installedPath = [@"/" stringByAppendingString:
-      [prefix stringByAppendingString:includeName]];
-  if ([[NSFileManager defaultManager] fileExistsAtPath:installedPath])
+      [[prefixes firstObject] stringByAppendingString:includeName]];
+  for (NSString *prefix in prefixes)
     {
-      NSLog(@"GWHeaderDatabase <- isHeaderInstalled: %@ / %@ -> YES (%@)",
-            includeName, distro, installedPath);
-      return YES;
+      NSString *candidate = [@"/" stringByAppendingString:
+          [prefix stringByAppendingString:includeName]];
+      if ([[NSFileManager defaultManager] fileExistsAtPath:candidate])
+        {
+          NSLog(@"GWHeaderDatabase <- isHeaderInstalled: %@ / %@ -> YES (%@)",
+                includeName, distro, candidate);
+          return YES;
+        }
     }
 
   // FreeBSD's pkg prefix is usr/local/include/, but base system headers
@@ -302,10 +317,12 @@
 
 #pragma mark - Internal Helpers
 
-- (nullable NSString *)_includePrefixForDistro:(NSString *)distro
+- (nullable NSArray<NSString *> *)_includePrefixesForDistro:(NSString *)distro
 {
   static const char *sql =
-    "SELECT include_prefix FROM distro WHERE name = ?;";
+    "SELECT dp.include_prefix FROM distro_prefix dp "
+    "JOIN distro d ON d.id = dp.distro_id "
+    "WHERE d.name = ? ORDER BY dp.include_prefix;";
 
   sqlite3_stmt *stmt = NULL;
   if (sqlite3_prepare_v2(_db, sql, -1, &stmt, NULL) != SQLITE_OK)
@@ -313,16 +330,16 @@
 
   sqlite3_bind_text(stmt, 1, [distro UTF8String], -1, SQLITE_TRANSIENT);
 
-  NSString *prefix = nil;
-  if (sqlite3_step(stmt) == SQLITE_ROW)
+  NSMutableArray<NSString *> *prefixes = [NSMutableArray array];
+  while (sqlite3_step(stmt) == SQLITE_ROW)
     {
       const unsigned char *text = sqlite3_column_text(stmt, 0);
       if (text)
-        prefix = [NSString stringWithUTF8String:(const char *)text];
+        [prefixes addObject:[NSString stringWithUTF8String:(const char *)text]];
     }
 
   sqlite3_finalize(stmt);
-  return prefix;
+  return prefixes;
 }
 
 // Distinct packages whose (unprefixed) header basename matches.  Used as a
@@ -379,9 +396,8 @@
   if (cached)
     return cached;
 
-  NSString *prefix = [self _includePrefixForDistro:distro];
   NSMutableSet *basenames = [NSMutableSet set];
-  if (prefix)
+  for (NSString *prefix in [self _includePrefixesForDistro:distro])
     {
       NSString *root = [@"/" stringByAppendingString:prefix];
       [self _collectHeaderPathEndingsAtPath:root relative:@"" into:basenames];
