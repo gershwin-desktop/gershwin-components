@@ -82,8 +82,8 @@ static NSString *runGPG(NSString *gpg, NSString *home, NSArray *arguments)
     if (gpg == nil) {
         if (error != NULL) {
             *error = cannotCheck(NSLocalizedString(
-                @"This application is signed, but the program gpg is not installed. "
-                @"Install gpg and try again.", @""));
+                @"This application is signed, but the program gpg is missing. "
+                @"Add gpg and try again.", @""));
         }
         return nil;
     }

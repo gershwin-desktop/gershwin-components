@@ -62,7 +62,7 @@
 - (void)sayStage:(NSString *)stage
 {
     if ([stage isEqualToString:@"reading"]) {
-        [self say:NSLocalizedString(@"Looking for parts to reuse...", @"")];
+        [self say:NSLocalizedString(@"Identifying reusable parts...", @"")];
     } else if ([stage isEqualToString:@"downloading"]) {
         [self say:NSLocalizedString(@"Downloading...", @"")];
     } else if ([stage isEqualToString:@"verifying"]) {
@@ -240,7 +240,7 @@
     }
 
     if (staging != nil) {
-        [self say:NSLocalizedString(@"Installing...", @"")];
+        [self say:NSLocalizedString(@"Replacing...", @"")];
         BOOL installed = [_installer installFile:result error:&error];
         [fm removeItemAtPath:staging error:NULL];
         if (!installed) {

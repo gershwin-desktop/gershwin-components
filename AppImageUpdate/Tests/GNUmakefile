@@ -3,7 +3,7 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 
 # t_Updater and t_Installer run Helper/obj/zsync2-update and range_server.py, so build the
 # application first.
-TEST_TOOL_NAME = t_SeedScan t_ZsyncHeader t_AppImage t_UpdateSource t_Request t_Signature t_Updater t_Installer
+TEST_TOOL_NAME = t_SeedScan t_ZsyncHeader t_AppImage t_UpdateSource t_Request t_Signature t_Updater t_Installer t_BootChoice
 
 ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 # ObjectTesting needs manual retain/release, the sources tested ARC.
@@ -35,6 +35,7 @@ t_Request_OBJC_FILES = t_Request.m $(CORE) AURequest.m
 t_Signature_OBJC_FILES = t_Signature.m $(CORE) AUHelper.m AUSignature.m BWToolPath.m
 t_Updater_OBJC_FILES = t_Updater.m $(CORE) AURequest.m AUUpdateSource.m AUHelper.m \
 	AUSignature.m AUInstaller.m AUUpdater.m BWToolPath.m
+t_BootChoice_OBJC_FILES = t_BootChoice.m AUError.m AUBootChoice.m
 t_Installer_OBJC_FILES = t_Installer.m $(CORE) AURequest.m AUUpdateSource.m AUHelper.m \
 	AUSignature.m AUInstaller.m AUUpdater.m BWToolPath.m
 
