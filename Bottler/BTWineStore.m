@@ -42,10 +42,27 @@ static long long nanosecondsOfChange(const struct stat *info)
 @synthesize version = _version;
 @synthesize sourceFolders = _sourceFolders;
 
+/* As the system names it, without links. Wine finds its own files that way,
+ * and the loader of the layers would take them for others of the computer.
+ * The part that does not exist yet is kept as it is. */
+static NSString *withoutLinks(NSString *path)
+{
+    char *real = realpath([path fileSystemRepresentation], NULL);
+    if (real != NULL) {
+        NSString *result = [[NSFileManager defaultManager] stringWithFileSystemRepresentation:real
+                                                                                       length:strlen(real)];
+        free(real);
+        return result;
+    }
+    NSString *parent = [path stringByDeletingLastPathComponent];
+    return [parent isEqualToString:path] ? path
+        : [withoutLinks(parent) stringByAppendingPathComponent:[path lastPathComponent]];
+}
+
 static NSString *directoryInDomain(NSSearchPathDomainMask domain)
 {
-    return [[NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, domain, YES) objectAtIndex:0]
-        stringByAppendingPathComponent:@"Bottler"];
+    return withoutLinks([[NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, domain, YES)
+        objectAtIndex:0] stringByAppendingPathComponent:@"Bottler"]);
 }
 
 + (NSString *)defaultDirectory

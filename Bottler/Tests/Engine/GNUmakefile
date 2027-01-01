@@ -15,6 +15,10 @@ TEST_TOOL_NAME = t_WineLinks t_WineStore t_RegistryText t_Prefix t_BundleWriter 
 # As a system folder, because its header compares signed with unsigned numbers.
 ADDITIONAL_CPPFLAGS += -isystem $(GNUSTEP_MAKEFILES)/TestFramework
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
+# Where NextBSD keeps X11.
+ifneq ($(wildcard /usr/X11/lib),)
+ ADDITIONAL_LIB_DIRS += -L/usr/X11/lib
+endif
 
 # Sources are named without their directory and found through vpath: with a
 # "../../" path each object would be written outside obj/, where "make clean"

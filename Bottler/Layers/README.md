@@ -79,7 +79,8 @@ Wine's libraries come from the layers only: nothing has to be installed below
 `/compat`. The system has to have the Linux compatibility loaded and Linux's
 `/proc` mounted below it; Bottler only checks that. Applications made there
 without layers still use the libraries below `/compat` until made again.
-Not yet tried on a real FreeBSD or NextBSD computer.
+Tried on a NextBSD live system in an emulator: 7-Zip was installed and
+opened. Not yet tried on FreeBSD.
 
 What is where, below `Bottler` in Application Support:
 
