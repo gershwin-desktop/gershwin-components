@@ -42,6 +42,11 @@ typedef NS_ENUM(NSInteger, BTFolderAnswer) {
 /** The name of the program became known. */
 - (void)taskDidLearnName:(BTTask *)task;
 /**
+ * Before a setting of the system is changed as administrator so that Windows
+ * programs can run, with installingRuntime also a Linux runtime installed.
+ */
+- (BOOL)task:(BTTask *)task mayPrepareComputerInstallingRuntime:(BOOL)installingRuntime;
+/**
  * Before anything of this size is downloaded that all Windows programs share;
  * with what the program of the list needs besides, or nil for a file.
  */

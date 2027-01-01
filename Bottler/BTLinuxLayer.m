@@ -12,6 +12,57 @@
 #include <sys/sysctl.h>
 #endif
 
+static BOOL hostIsNextBSD(void)
+{
+#if defined(__FreeBSD__)
+    /* NextBSD reports itself as FreeBSD, so the kernel's name tells them apart. */
+    char name[64];
+    size_t size = sizeof(name);
+    return sysctlbyname("kern.ostype", name, &size, NULL, 0) == 0 && strcmp(name, "NextBSD") == 0;
+#else
+    return NO;
+#endif
+}
+
+BOOL BTLinuxLayerPIEBaseCollides(unsigned long long base)
+{
+    /* Where the reservation of wine-preloader ends. */
+    return base < 0x67ef0000ULL;
+}
+
+BOOL BTLinuxLayerRuns32BitPrograms(void)
+{
+    return !hostIsNextBSD();
+}
+
+NSArray *BTLinuxLayerPreparation(BOOL *installsRuntime)
+{
+    *installsRuntime = NO;
+    NSMutableArray *commands = [NSMutableArray array];
+    if (!hostIsNextBSD()) {
+        return commands;
+    }
+    NSFileManager *files = [NSFileManager defaultManager];
+    NSString *bootstrap = @"/usr/sbin/nextbsd-linux-bootstrap";
+    NSString *root = BTLinuxLayerRoot();
+    /* Only a root that is not there: the tool can erase what it finds. */
+    if (root != nil && [files isExecutableFileAtPath:bootstrap]
+        && ![files fileExistsAtPath:[root stringByAppendingPathComponent:@"lib64/ld-linux-x86-64.so.2"]]) {
+        *installsRuntime = YES;
+        [commands addObject:@[bootstrap]];
+    }
+#if defined(__FreeBSD__)
+    unsigned long base = 0;
+    size_t size = sizeof(base);
+    if (sysctlbyname("kern.elf64.pie_base", &base, &size, NULL, 0) == 0 && BTLinuxLayerPIEBaseCollides(base)) {
+        /* The second line keeps the setting after a restart. */
+        [commands addObject:@[@"/bin/sh", @"-c",
+            @"setting=kern.elf64.pie_base=0x555555554000; /sbin/sysctl $setting && echo $setting >> /etc/sysctl.conf"]];
+    }
+#endif
+    return commands;
+}
+
 NSArray *BTLinuxLayerLibraries(void)
 {
     /* The loader and C library, the X11 of winex11.so, and FreeType, without

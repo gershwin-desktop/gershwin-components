@@ -12,6 +12,7 @@
 #import "BTDotNetRuntime.h"
 #import "BTIconFile.h"
 #import "BTInstallerRun.h"
+#import "BTLinuxLayer.h"
 #import "BTPrefix.h"
 #import "BTProgramFile.h"
 #import "BTProgramFolder.h"
@@ -162,6 +163,16 @@ static void tellDesktop(void)
     @synchronized (self) {
         return !_isCanceled || fail(error, BTInstallationErrorCanceled, NSLocalizedString(@"Canceled.", @"Error"));
     }
+}
+
+static BOOL runsHere(BTProgramFile *file, NSError **error)
+{
+    if ([file architecture] == BTArchitectureX86 && !BTLinuxLayerRuns32BitPrograms()) {
+        return fail(error, BTInstallationErrorInstaller,
+                    NSLocalizedString(@"This is a 32-bit program. Only 64-bit Windows programs can be used on this computer.",
+                                      @"Error"));
+    }
+    return YES;
 }
 
 static BOOL isFolder(NSString *path)
@@ -404,6 +415,10 @@ static BOOL hasNewProgram(BTPrefix *prefix, NSSet *files, NSDictionary *entries)
                error:(NSError **)error
 {
     BTInstallerRun *run = nil;
+    /* An .msi package is no program file and answers nil. */
+    if (!runsHere([BTProgramFile programFileWithPath:path error:NULL], error)) {
+        return NO;
+    }
     if (_silentArguments != nil) {
         run = [self runInstaller:path options:_silentArguments longestQuiet:_longestQuiet inPrefix:prefix error:error];
         if (run == nil || [run isEndRequested] || [run succeededWithCodes:_successCodes]) {
@@ -538,7 +553,7 @@ static NSString *nameOfProgram(BTProgramFile *file)
 {
     NSFileManager *fm = [NSFileManager defaultManager];
     BTProgramFile *file = [BTProgramFile programFileWithPath:_path error:error];
-    if (file == nil) {
+    if (file == nil || !runsHere(file, error)) {
         return nil;
     }
     NSString *name = [_name length] > 0 ? _name : nameOfProgram(file);
@@ -567,7 +582,7 @@ static NSString *nameOfProgram(BTProgramFile *file)
     }
     BTProgramFile *file = choice == nil ? nil
         : [BTProgramFile programFileWithPath:[source stringByAppendingPathComponent:[choice program]] error:error];
-    if (file == nil) {
+    if (file == nil || !runsHere(file, error)) {
         return nil;
     }
     NSString *name = [_name length] > 0 ? _name : nameOfProgram(file);

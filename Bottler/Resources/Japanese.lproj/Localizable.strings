@@ -257,3 +257,11 @@
 "XML services 3" = "XML\U30B5\U30FC\U30D3\U30B93";
 "XML services 4" = "XML\U30B5\U30FC\U30D3\U30B94";
 "XML services 6" = "XML\U30B5\U30FC\U30D3\U30B96";
+"This computer could not be prepared for Windows programs: %@" = "このコンピュータを Windows プログラム用に準備できませんでした: %@";
+"Preparing this computer for Windows programs..." = "このコンピュータを Windows プログラム用に準備しています...";
+"A setting of the system has to be changed, which needs administrator rights. It stays after a restart." = "システムの設定を変更する必要があり、管理者権限が必要です。変更は再起動後も保たれます。";
+"A Linux runtime is also installed, which downloads several hundred MB and takes a while." = "Linux ランタイムもインストールします。数百 MB をダウンロードするため、時間がかかります。";
+"Prepare this computer for Windows programs?" = "このコンピュータを Windows プログラム用に準備しますか?";
+"Prepare" = "準備する";
+"Prepare it now? (y)es, (n)o:" = "今すぐ準備しますか? (y)es, (n)o:";
+"This is a 32-bit program. Only 64-bit Windows programs can be used on this computer." = "これは 32 ビットのプログラムです。このコンピュータでは 64 ビットの Windows プログラムのみ使えます。";

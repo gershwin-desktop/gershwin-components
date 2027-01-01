@@ -57,10 +57,18 @@ int main(void)
         [files removeItemAtPath:root error:NULL];
     END_SET("the libraries of a Linux root")
 
+    START_SET("where programs are loaded")
+        PASS(BTLinuxLayerPIEBaseCollides(0x1021000ULL), "the kernel's default base hits Wine's reservation");
+        PASS(!BTLinuxLayerPIEBaseCollides(0x555555554000ULL), "the base Linux uses is clear of it");
+    END_SET("where programs are loaded")
+
 #if defined(__linux__) && defined(__x86_64__)
     START_SET("Linux x86_64")
         PASS(BTLinuxLayerProblem() == nil, "runs Wine as it is, without a Linux root");
         PASS(BTLinuxLayerRoot() == nil, "and has no Linux compatibility to ask");
+        BOOL installs = YES;
+        PASS([BTLinuxLayerPreparation(&installs) count] == 0 && !installs, "nothing is to be prepared");
+        PASS(BTLinuxLayerRuns32BitPrograms(), "32-bit programs run");
     END_SET("Linux x86_64")
 #endif
 

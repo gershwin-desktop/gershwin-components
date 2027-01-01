@@ -57,7 +57,7 @@ t_InstallerRun_OBJC_FILES = t_InstallerRun.m BTInstallerRun.m BTHangWatch.m BTWi
 	BTPrefix.m BTRegistryText.m BTShortcut.m
 t_InstallerRun_TOOL_LIBS += -lX11
 
-INSTALLATION_FILES = BTInstallation.m BTProgramNeighbors.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
+INSTALLATION_FILES = BTInstallation.m BTLinuxLayer.m BTProgramNeighbors.m BTZipFile.m BTInstallerRun.m BTHangWatch.m BTWindowProcess.m BTDotNetRuntime.m BTProcessList.m BTInstalledPrograms.m BTShortcut.m \
 	BTDocumentTypes.m BTDocumentIcons.m BTIconFile.m BTProgramFile.m BTProgramFolder.m BTBundleWriter.m \
 	BTPrefix.m BTRegistryText.m BTWineLinks.m BTWineStore.m BTFolderLock.m BTDownload.m BWToolPath.m \
 	BTPartInstaller.m BTPartMatcher.m BTPartScript.m BTCatalogStore.m BTCatalog.m BTManifest.m \
@@ -71,7 +71,7 @@ t_ProgramNeighbors_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 t_PartInstaller_OBJC_FILES = t_PartInstaller.m TestHTTPServer.m $(INSTALLATION_FILES)
 t_PartInstaller_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
-t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTQuestion.m BTTask.m BTLinuxLayer.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
+t_CommandLine_OBJC_FILES = t_CommandLine.m BTCommandLine.m BTQuestion.m BTTask.m BTDownloadSize.m BTFontRules.m BTTestedPrograms.m $(INSTALLATION_FILES)
 t_CommandLine_TOOL_LIBS += -lX11 -lcrypto -lz -lsqlite3
 
 t_ZipFile_OBJC_FILES = t_ZipFile.m BTZipFile.m

@@ -5,6 +5,7 @@
  */
 
 #import "BTTask.h"
+#import "BWToolPath.h"
 #import "BTLinuxLayer.h"
 #import "BTBundleWriter.h"
 #import "BTCatalogStore.h"
@@ -188,8 +189,61 @@ static BTDownloadSize *downloadSize(BTManifest *manifest, BTInstaller *installer
     return installer == nil ? nil : downloadSize(manifest, installer);
 }
 
+- (BOOL)runAsAdministrator:(NSArray *)command error:(NSError **)error
+{
+    NSString *sudo = BWToolPath(@"sudo");
+    NSString *output = @"";
+    int status = -1;
+    if (sudo != nil) {
+        NSTask *task = [[[NSTask alloc] init] autorelease];
+        NSPipe *pipe = [NSPipe pipe];
+        [task setLaunchPath:sudo];
+        [task setArguments:[@[@"-A"] arrayByAddingObjectsFromArray:command]];
+        [task setStandardInput:[NSFileHandle fileHandleWithNullDevice]];
+        [task setStandardOutput:pipe];
+        [task setStandardError:pipe];
+        [task launch];
+        NSData *data = [[pipe fileHandleForReading] readDataToEndOfFile];
+        [task waitUntilExit];
+        status = [task terminationStatus];
+        output = [[[NSString alloc] initWithData:data encoding:NSUTF8StringEncoding] autorelease] ?: @"";
+    }
+    if (status == 0) {
+        return YES;
+    }
+    NSString *last = [[[output stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]]
+        componentsSeparatedByString:@"\n"] lastObject];
+    *error = errorWithText([NSString stringWithFormat:
+        NSLocalizedString(@"This computer could not be prepared for Windows programs: %@", @"Error"), last]);
+    return NO;
+}
+
+- (BOOL)prepareComputerWithError:(NSError **)error
+{
+    BOOL installsRuntime = NO;
+    NSArray *commands = BTLinuxLayerPreparation(&installsRuntime);
+    if ([commands count] == 0) {
+        return YES;
+    }
+    if (![_delegate task:self mayPrepareComputerInstallingRuntime:installsRuntime]) {
+        *error = cancellation();
+        return NO;
+    }
+    [_delegate task:self didBegin:
+        NSLocalizedString(@"Preparing this computer for Windows programs...", @"Status")];
+    for (NSArray *command in commands) {
+        if (![self runAsAdministrator:command error:error]) {
+            return NO;
+        }
+    }
+    return YES;
+}
+
 - (BOOL)checkComputerWithError:(NSError **)error
 {
+    if (![self prepareComputerWithError:error]) {
+        return NO;
+    }
     /* Before 200 MB of programs this computer cannot run. */
     NSString *problem = BTLinuxLayerProblem();
     if (problem != nil) {

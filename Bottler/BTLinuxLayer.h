@@ -25,5 +25,17 @@ extern NSString *BTLinuxLayerRoot(void);
  * order; empty when Wine can run with it. */
 extern NSArray *BTLinuxLayerMissingLibraries(NSString *root);
 
+/* Whether position independent programs loaded at base lie in the addresses
+ * Wine's loader reserves for the Windows program, which ends every start. */
+extern BOOL BTLinuxLayerPIEBaseCollides(unsigned long long base);
+
+/* What an administrator has to run before Wine works here, each an array of a
+ * tool and its arguments; empty when nothing is to be done. installsRuntime
+ * is set when one of them installs the Linux root. */
+extern NSArray *BTLinuxLayerPreparation(BOOL *installsRuntime);
+
+/* NextBSD's kernel cannot switch a Linux program to 32-bit code. */
+extern BOOL BTLinuxLayerRuns32BitPrograms(void);
+
 /* Nil when Wine can run on this computer, else what the person is told. */
 extern NSString *BTLinuxLayerProblem(void);

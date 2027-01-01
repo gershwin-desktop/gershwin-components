@@ -257,3 +257,11 @@
 "XML services 3" = "XML-Unterstützung 3";
 "XML services 4" = "XML-Unterstützung 4";
 "XML services 6" = "XML-Unterstützung 6";
+"This computer could not be prepared for Windows programs: %@" = "Dieser Computer konnte nicht für Windows-Programme vorbereitet werden: %@";
+"Preparing this computer for Windows programs..." = "Dieser Computer wird für Windows-Programme vorbereitet...";
+"A setting of the system has to be changed, which needs administrator rights. It stays after a restart." = "Eine Einstellung des Systems muss geändert werden, wofür Administratorrechte nötig sind. Sie bleibt nach einem Neustart erhalten.";
+"A Linux runtime is also installed, which downloads several hundred MB and takes a while." = "Außerdem wird eine Linux-Laufzeitumgebung installiert. Dafür werden mehrere hundert MB geladen, und es dauert eine Weile.";
+"Prepare this computer for Windows programs?" = "Diesen Computer für Windows-Programme vorbereiten?";
+"Prepare" = "Vorbereiten";
+"Prepare it now? (y)es, (n)o:" = "Jetzt vorbereiten? (j) Ja, (n) Nein:";
+"This is a 32-bit program. Only 64-bit Windows programs can be used on this computer." = "Dies ist ein 32-Bit-Programm. Auf diesem Computer können nur 64-Bit-Windows-Programme benutzt werden.";

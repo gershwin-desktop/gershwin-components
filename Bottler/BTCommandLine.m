@@ -184,6 +184,19 @@ static void say(NSString *text)
     (void)task;
 }
 
+/* Unlike a download, this changes the system, so silence is no yes. */
+- (BOOL)task:(BTTask *)task mayPrepareComputerInstallingRuntime:(BOOL)installingRuntime
+{
+    (void)task;
+    BTQuestion *question = [BTQuestion preparationQuestionInstallingRuntime:installingRuntime];
+    say([question title]);
+    say([question text]);
+    printf("%s ", [NSLocalizedString(@"Prepare it now? (y)es, (n)o:", @"Question") UTF8String]);
+    fflush(stdout);
+    char line[32];
+    return fgets(line, sizeof(line), stdin) != NULL && line[0] != '\0' && strchr("yYjJ", line[0]) != NULL;
+}
+
 - (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size withProgram:(BTDownloadSize *)all
 {
     (void)task;

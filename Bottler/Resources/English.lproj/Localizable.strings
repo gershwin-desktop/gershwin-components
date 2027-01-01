@@ -257,3 +257,11 @@
 "XML services 3" = "XML services 3";
 "XML services 4" = "XML services 4";
 "XML services 6" = "XML services 6";
+"This computer could not be prepared for Windows programs: %@" = "This computer could not be prepared for Windows programs: %@";
+"Preparing this computer for Windows programs..." = "Preparing this computer for Windows programs...";
+"A setting of the system has to be changed, which needs administrator rights. It stays after a restart." = "A setting of the system has to be changed, which needs administrator rights. It stays after a restart.";
+"A Linux runtime is also installed, which downloads several hundred MB and takes a while." = "A Linux runtime is also installed, which downloads several hundred MB and takes a while.";
+"Prepare this computer for Windows programs?" = "Prepare this computer for Windows programs?";
+"Prepare" = "Prepare";
+"Prepare it now? (y)es, (n)o:" = "Prepare it now? (y)es, (n)o:";
+"This is a 32-bit program. Only 64-bit Windows programs can be used on this computer." = "This is a 32-bit program. Only 64-bit Windows programs can be used on this computer.";

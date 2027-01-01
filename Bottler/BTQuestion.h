@@ -44,6 +44,7 @@ typedef NS_ENUM(NSInteger, BTAnswer) {
 - (NSString *)buttonForAnswer:(BTAnswer)answer;
 
 /** Before the download of the size that all Windows programs share; all: with the program, or nil. */
++ (instancetype)preparationQuestionInstallingRuntime:(BOOL)installingRuntime;
 + (instancetype)supportQuestionWithSize:(long long)size withProgram:(BTDownloadSize *)all;
 /** Before the download of an installer that was changed after the list. */
 + (instancetype)changedInstallerQuestionForName:(NSString *)name size:(long long)size date:(NSDate *)date;

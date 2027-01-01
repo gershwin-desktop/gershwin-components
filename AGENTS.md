@@ -99,6 +99,11 @@ to the SYSTEM domain unless noted.
   Its Wine is a Linux build: FreeBSD and NextBSD on amd64 run it through
   the Linuxulator with the Linux root at `compat.linux.emul_path`
   (`BTLinuxLayer` checks for it and the libraries Wine needs there).
+  On NextBSD a task first asks to prepare the computer (`sudo -A`): install
+  the Linux root when there is none, and raise `kern.elf64.pie_base`, which
+  Wine cannot start with otherwise (nextbsd-kernel#535). 32-bit programs are
+  refused there (#534), and `FlushFileBuffers` fails in Windows programs
+  (#533).
 - `AppGarden/Windows/` is all of AppGarden that deals with Windows programs
   (Bottler's list, which Bottler installs). `gmake windows_programs=no`
   builds AppGarden without it (default yes, no on OpenBSD; `gmake clean`

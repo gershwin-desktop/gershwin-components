@@ -570,6 +570,13 @@ static NSArray *allModes(void)
     return pending;
 }
 
+- (BOOL)task:(BTTask *)task mayPrepareComputerInstallingRuntime:(BOOL)installingRuntime
+{
+    (void)task;
+    BTQuestion *question = [BTQuestion preparationQuestionInstallingRuntime:installingRuntime];
+    return [[self pendingAnswerTo:question] answer] == BTAnswerDefault;
+}
+
 - (BOOL)task:(BTTask *)task mayDownloadSupportOfSize:(long long)size withProgram:(BTDownloadSize *)all
 {
     (void)task;
