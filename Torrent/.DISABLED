@@ -1,0 +1,2 @@
+Torrent links a libtransmission of its own, made by build-libtransmission.sh,
+which the top-level build does not run. Build it in this folder.

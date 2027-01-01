@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>ApplicationDescription</key>
+    <string>Download and share files with BitTorrent</string>
+    <key>CFBundleName</key>
+    <string>Torrent</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.gershwin-desktop.Torrent</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>NSTypes</key>
+    <array>
+        <dict>
+            <key>NSName</key>
+            <string>BitTorrent file</string>
+            <key>NSRole</key>
+            <string>Viewer</string>
+            <key>NSMIMETypes</key>
+            <array>
+                <string>application/x-bittorrent</string>
+            </array>
+            <key>NSUnixExtensions</key>
+            <array>
+                <string>torrent</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>
