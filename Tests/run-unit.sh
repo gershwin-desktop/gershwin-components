@@ -64,6 +64,8 @@ BootEnvironments/Tests
 Bottler/Tests/Engine
 Bottler/Tests/List x
 Bottler/Tests/Menus
+Bottler/Tests/Panels
+Bottler/Tests/Registry
 Bottler/Tests/TaskWindows x
 Bottler/Tests/Unit
 Build/Tests x

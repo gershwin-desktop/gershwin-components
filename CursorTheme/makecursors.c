@@ -30,9 +30,13 @@ static const double PI = 3.14159265358979323846;
 typedef struct { double x, y; } Point;
 typedef struct { double r, g, b, a; } Color;   /* premultiplied */
 
-static const Color black = { 0.0, 0.0, 0.0, 1.0 };
-static const Color white = { 1.0, 1.0, 1.0, 1.0 };
-static const Color green = { 0.18, 0.66, 0.16, 1.0 };
+/* Initializer lists as well as variables: a static initializer must not read
+ * another variable, which older compilers enforce. */
+#define BLACK { 0.0, 0.0, 0.0, 1.0 }
+#define WHITE { 1.0, 1.0, 1.0, 1.0 }
+#define GREEN { 0.18, 0.66, 0.16, 1.0 }
+static const Color black = BLACK;
+static const Color white = WHITE;
 
 typedef enum { POLYGON, CAPSULE, RING } Kind;
 
@@ -272,9 +276,9 @@ drawImage(XcursorImage *image, const CursorDesign *design, double phase)
 #define LINE(ax, ay, bx, by, r) { CAPSULE, 0, NULL, { ax, ay }, { bx, by }, r, 0 }
 #define CIRCLE(x, y, r, w) { RING, 0, NULL, { x, y }, { 0, 0 }, r, w }
 /* Dark shapes are edged white, light ones black. */
-#define DARK(s) { s, COUNT(s), black, white, 1.1, 0, 0 }
-#define LIGHT(s) { s, COUNT(s), white, black, 0.8, 0, 0 }
-#define TURNED(s, angle) { s, COUNT(s), black, white, 1.1, angle, 0 }
+#define DARK(s) { s, COUNT(s), BLACK, WHITE, 1.1, 0, 0 }
+#define LIGHT(s) { s, COUNT(s), WHITE, BLACK, 0.8, 0, 0 }
+#define TURNED(s, angle) { s, COUNT(s), BLACK, WHITE, 1.1, angle, 0 }
 
 static const Point arrowPoints[] = {
   { 4, 2 }, { 4, 17.6 }, { 7.6, 14.2 }, { 10.2, 20.2 }, { 13.2, 18.9 },
@@ -357,18 +361,18 @@ static const Shape question[] = {
   LINE(18.1, 21.2, 18.1, 21.2, 1.05)
 };
 
-#define BADGE_PLUS { plusDisc, COUNT(plusDisc), green, white, 0.8, 0, 0 }, \
-  { plusSign, COUNT(plusSign), white, white, 0, 0, 0 }
+#define BADGE_PLUS { plusDisc, COUNT(plusDisc), GREEN, WHITE, 0.8, 0, 0 }, \
+  { plusSign, COUNT(plusSign), WHITE, WHITE, 0, 0, 0 }
 
 static const Layer arrowLayers[] = { DARK(arrow) };
 static const Layer mirroredArrowLayers[] = {
-  { arrow, COUNT(arrow), black, white, 1.1, 0, 1 }
+  { arrow, COUNT(arrow), BLACK, WHITE, 1.1, 0, 1 }
 };
-static const Layer ibeamLayers[] = { { ibeam, COUNT(ibeam), black, white, 0.7, 0, 0 } };
+static const Layer ibeamLayers[] = { { ibeam, COUNT(ibeam), BLACK, WHITE, 0.7, 0, 0 } };
 static const Layer pointingLayers[] = { LIGHT(pointingHand) };
 static const Layer openLayers[] = { LIGHT(openHand) };
 static const Layer closedLayers[] = { LIGHT(closedHand) };
-static const Layer crosshairLayers[] = { { crosshair, COUNT(crosshair), black, white, 0.7, 0, 0 } };
+static const Layer crosshairLayers[] = { { crosshair, COUNT(crosshair), BLACK, WHITE, 0.7, 0, 0 } };
 static const Layer forbiddenLayers[] = { DARK(forbidden) };
 static const Layer fourLayers[] = { DARK(fourArrows) };
 static const Layer copyLayers[] = { DARK(arrow), BADGE_PLUS };

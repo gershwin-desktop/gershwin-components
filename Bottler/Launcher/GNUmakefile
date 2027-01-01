@@ -6,11 +6,13 @@ GNUSTEP_INSTALLATION_DOMAIN = SYSTEM
 TOOL_NAME = BottlerLauncher
 
 vpath %.m .. ../../Libraries/CatalogTaskUI
-ADDITIONAL_INCLUDE_DIRS += -I.. -I../../Libraries/CatalogTaskUI
+vpath %.c ../Layers/Registry
+ADDITIONAL_INCLUDE_DIRS += -I.. -I../Layers/Registry -I../../Libraries/CatalogTaskUI
 ADDITIONAL_OBJCFLAGS += -Wall -Wextra
 
 BottlerLauncher_OBJC_FILES = \
 	main.m \
+	BTAdministrator.m \
 	BTDesktopRequests.m \
 	BTLaunchArguments.m \
 	BTMenuAnswer.m \
@@ -20,6 +22,10 @@ BottlerLauncher_OBJC_FILES = \
 	BTMenuTitle.m \
 	BTMenuWindow.m \
 	BTWindowProcess.m \
+	BTLayeredPrefix.m \
+	BTLinuxLayer.m \
+	BTLayerFiles.m \
+	BTLayeredStore.m \
 	BTPrefix.m \
 	BTRegistryText.m \
 	BTWineLinks.m \
@@ -27,6 +33,11 @@ BottlerLauncher_OBJC_FILES = \
 	BTDownload.m \
 	BTFolderLock.m \
 	BWToolPath.m
+BottlerLauncher_C_FILES = registry.c
 BottlerLauncher_TOOL_LIBS += -lcrypto -lm -lX11
+# Where NextBSD keeps X11.
+ifneq ($(wildcard /usr/X11/lib),)
+ ADDITIONAL_LIB_DIRS += -L/usr/X11/lib
+endif
 
 include $(GNUSTEP_MAKEFILES)/tool.make

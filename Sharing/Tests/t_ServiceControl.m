@@ -294,6 +294,39 @@ int main(void)
         [files removeItemAtPath:root error:NULL];
     END_SET("FreeBSD, OpenBSD and NextBSD")
 
+    START_SET("NetBSD")
+        NSString *root = Root();
+        const char *r = [root fileSystemRepresentation];
+        Recorder none = { .count = 0 };
+        PASS(service_set(SERVICE_INIT_NETBSDRC, r, &ssh, 1, Record, &none) == -1,
+             "without its rc.d script it cannot start");
+        Make(root, @"etc/rc.d/sshd", @"");
+        Make(root, @"etc/rc.conf", @"hostname=gershwin\nsshd=NO\nsshd_flags=\"\"\n");
+        NSString *conf = [root stringByAppendingPathComponent:@"etc/rc.conf"];
+        Recorder start = { .count = 0 };
+        PASS(service_set(SERVICE_INIT_NETBSDRC, r, &ssh, 1, Record, &start) == 0,
+             "started, also when service says it already runs");
+        PASS_EQUAL(Log(&start), @"service sshd start", "with service");
+        PASS_EQUAL([NSString stringWithContentsOfFile:conf encoding:NSUTF8StringEncoding error:NULL],
+                   @"hostname=gershwin\nsshd=YES\nsshd_flags=\"\"\n",
+                   "its rc.conf setting replaced where it was, the others kept");
+        Recorder stop = { .count = 0 };
+        PASS(service_set(SERVICE_INIT_NETBSDRC, r, &ssh, 0, Record, &stop) == 0, "stopped");
+        PASS_EQUAL(Log(&stop), @"service sshd stop", "with service");
+        PASS_EQUAL([NSString stringWithContentsOfFile:conf encoding:NSUTF8StringEncoding error:NULL],
+                   @"hostname=gershwin\nsshd=NO\nsshd_flags=\"\"\n", "and off at boot");
+        [files removeItemAtPath:conf error:NULL];
+        Recorder fresh = { .count = 0 };
+        PASS(service_set(SERVICE_INIT_NETBSDRC, r, &ssh, 1, Record, &fresh) == 0
+             && [[NSString stringWithContentsOfFile:conf encoding:NSUTF8StringEncoding error:NULL]
+                    isEqualToString:@"sshd=YES\n"],
+             "a missing rc.conf is made with the setting");
+        Recorder status = { .succeed = { "service sshd onestatus" } };
+        PASS(service_running(SERVICE_INIT_NETBSDRC, r, &ssh, Record, &status) == 1,
+             "onestatus, which also sees a daemon started by hand");
+        [files removeItemAtPath:root error:NULL];
+    END_SET("NetBSD")
+
     START_SET("running a program")
         char out[64] = "";
         char *const echo[] = { "sh", "-c", "echo running; exit 3", NULL };

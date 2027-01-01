@@ -18,12 +18,14 @@ typedef NS_ENUM(int, BTExitStatus) {
 {
     NSString *_openPath;
     NSString *_catalogName;
+    NSString *_applicationPath;
     NSString *_program;
     BOOL _isSilent;
     BOOL _startsProgram;
     BOOL _installsMissing;
     BOOL _keepsUnfinished;
     BOOL _wantsHelp;
+    BOOL _endsPrograms;
     BOOL _isOpenedWithFile;
     BTTask *_task;
     int _shownPercent;

@@ -67,7 +67,7 @@ int main(void)
 {
     @autoreleasepool {
         START_SET("boot choice")
-        PASS_EQUAL([AUBootChoice bootFilePath], @"/boot/isoboot.last", "the boot file");
+        PASS_EQUAL([AUBootChoice bootFilePath], @"/boot/isoboot.default", "the boot file");
         PASS([AUBootChoice fileSize] == 512, "the boot file keeps 512 bytes");
 
         PASS([AUBootChoice pathFromTopOfVolumeForPath:@"/nonexistent/folder/image.iso"] == nil,

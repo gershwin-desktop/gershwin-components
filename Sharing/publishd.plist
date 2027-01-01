@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Copyright (c) 2026 Simon Peter
+
+  SPDX-License-Identifier: BSD-2-Clause
+
+  Keeps the service files mDNSResponder announces in step with the Sharing
+  services that run.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>io.github.gershwin-desktop.publishd</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>@TOOLDIR@/publishd</string>
+        <string>-f</string>
+        <string>-h</string>
+        <string>@TOOLDIR@/sharing-helper</string>
+    </array>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <true/>
+</dict>
+</plist>

@@ -96,6 +96,20 @@ to the SYSTEM domain unless noted.
   Never put a file named like `c:` into an application: Foundation drops
   the name as a drive, and removing the folder then never ends
   (`-[BTPrefix prepareDrivesWithError:]`). Not built on OpenBSD.
+  Its Wine is a Linux build: FreeBSD and NextBSD on amd64 run it through
+  the Linuxulator, always in layers (below), which bring every library from
+  Debian packages: never require anything to be installed below
+  `compat.linux.emul_path`. The system has to have Linux's `/proc` mounted
+  there; `BTLinuxLayer` only checks it and Bottler says so in an alert,
+  it never mounts anything or loads the module. On NextBSD a task first asks
+  to raise `kern.elf64.pie_base` (`sudo -A`, nextbsd-kernel#535). 32-bit
+  programs are refused there (#534), and `FlushFileBuffers` fails in Windows
+  programs (#533).
+  On Linux, unless switched off in the preferences (`BTSettings`), applications
+  are made in layers (`BTLayeredStore`, `BTLayeredPrefix`): files of a program
+  are then in several folders, so ask `BTPrefix` for `writableDirectory`,
+  `driveFolders` and `userName`, never build paths from `directory`.
+  `Layers/README.md` says how to try it.
 - `AppGarden/Windows/` is all of AppGarden that deals with Windows programs
   (Bottler's list, which Bottler installs). `gmake windows_programs=no`
   builds AppGarden without it (default yes, no on OpenBSD; `gmake clean`
@@ -254,6 +268,13 @@ to the SYSTEM domain unless noted.
 - `UIBridge/` is a DO-based UI-driving server (separate from the DriveUI
   uitest tooling, which moved to gershwin-developer). Do not conflate them.
 
+- `Torrent/` is a BitTorrent client with the UI of Transmission-Qt on
+  libtransmission. It brings a pinned libtransmission of its own
+  (`./build-libtransmission.sh`, into `ThirdParty/`, ignored by git), so the
+  top-level build skips it (`.DISABLED`). One client class
+  (`TorrentRpcSession`) talks RPC to the engine in the program or to a
+  daemon. Tests: `Torrent/README.md`.
+
 ## Target file pitfalls
 
 - Cross-platform blocks fall back on `UNAME_S` (Linux/FreeBSD/NextBSD/OpenBSD).
@@ -353,8 +374,11 @@ to the SYSTEM domain unless noted.
   same order, and none is unused, so a new text needs all three) and
   `Bottler/Tests/Engine/` (shared Wine,
   Windows folder, shortcuts, document types and icons, a whole installation
-  with a script in the place of Wine; `t_ProgramNeighbors`: when a program is
-  offered together with its folder): `gmake`, then run `./obj/t_*`,
+  with a script in the place of Wine, layers as one folder and back for the
+  parts that winetricks installs, which processes `Bottler -endAll` ends;
+  `t_ProgramEnd` skips that part while Windows programs of the same user
+  run; `t_ProgramNeighbors`: when a program is offered together with its
+  folder): `gmake`, then run `./obj/t_*`,
   headless, no Wine and no network.
 - `AppGarden/Windows/Tests/Unit/`: `t_AGWindowsCatalog` (which Windows
   programs AppGarden shows and in what order, search, what Bottler is asked
@@ -397,6 +421,16 @@ to the SYSTEM domain unless noted.
   headless. After a change in `Bottler/WindowsMenus` run
   `gmake windows-helpers` there on a machine with mingw-w64 and commit
   `Built` and `Checksums` with it; no build machine needs mingw.
+- `Bottler/WindowsPanels/` (prototype, not yet part of Bottler's build or of
+  the applications it makes) turns the open, save and folder dialogs of
+  Windows programs into the desktop's panels: `PanelInside.c` (classic
+  dialogs) and `PanelItemDialog.c` (`IFileDialog`) stand in for
+  `comdlg32.dll` (Wine's own beside it as `winecomdlg32.dll`) and start
+  `BottlerPanel` (path in `BOTTLER_PANEL_PROGRAM`), which asks the file panel
+  server. Dialogs with parts of the program's own stay Wine's. Build the
+  library with `gmake windows-library` (mingw-w64). `Bottler/Tests/Panels/`:
+  `t_PanelExchange` (what the two say to each other): `gmake`, then run it,
+  headless, no Wine.
 - `Bottler/Tests/TaskWindows/`: what is shown during one installation:
   `t_Question` (every text, sizes, telling programs of one name apart) and
   `t_TaskProgress` (which reports of a download reach the progress row),

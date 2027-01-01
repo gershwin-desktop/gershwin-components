@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>ApplicationDescription</key>
+    <string>Download and share files with BitTorrent</string>
+    <key>Authors</key>
+    <array>
+        <string>Simon Peter</string>
+        <string>Engine: libtransmission by the Transmission authors</string>
+        <string>Icons: Hugo van Heuven (madebysofa),</string>
+        <string>Dean Ostetto (turtle), Rick Patrick (images),</string>
+        <string>Jonas Rask (globe) and the Transmission authors</string>
+    </array>
+    <key>Copyright</key>
+    <string>Copyright 2026 Simon Peter. libtransmission and icons Copyright 2005-2026 Transmission authors.</string>
+    <key>CopyrightDescription</key>
+    <string>Distributed under the GNU General Public License, version 2.
+libtransmission under the GNU General Public License, version 2 or 3.
+Icons from Transmission under the MIT license.</string>
+    <key>CFBundleName</key>
+    <string>Torrent</string>
+    <key>CFBundleIdentifier</key>
+    <string>io.github.gershwin-desktop.Torrent</string>
+    <key>CFBundleShortVersionString</key>
+    <string>1.0</string>
+    <key>NSTypes</key>
+    <array>
+        <dict>
+            <key>NSName</key>
+            <string>BitTorrent file</string>
+            <key>NSRole</key>
+            <string>Viewer</string>
+            <key>NSMIMETypes</key>
+            <array>
+                <string>application/x-bittorrent</string>
+            </array>
+            <key>NSIcon</key>
+            <string>TorrentDocument.png</string>
+            <key>NSUnixExtensions</key>
+            <array>
+                <string>torrent</string>
+            </array>
+        </dict>
+    </array>
+</dict>
+</plist>

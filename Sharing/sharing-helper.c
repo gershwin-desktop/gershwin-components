@@ -153,66 +153,34 @@ static int run_program(const char *path, char *const argv[])
 
 /* sshd on NextBSD advertises _ssh._tcp itself (sshd-mdns-register), but not
  * SFTP, so that one is ours. */
-#define NEXTBSD_SFTP_SERVICE "io.github.gershwin-desktop.sharing.sftp.plist"
-#define NEXTBSD_SFTP_SERVICE_FILE NEXTBSD_SERVICES_DIR "/" NEXTBSD_SFTP_SERVICE
-
-static int make_dir(const char *path)
+static int nextbsd_write_sftp(void)
 {
-    if (mkdir(path, 0755) != 0 && errno != EEXIST) {
-        perror(path);
-        return -1;
-    }
-    return 0;
+    char name[MAX_HOSTNAME_LEN];
+
+    nextbsd_computer_name(name, sizeof(name));
+    return nextbsd_publish(NEXTBSD_SERVICES_DIR, "sftp", name, "_sftp-ssh._tcp", 22);
 }
 
-/* Written beside the target and renamed over it, because mDNSResponder watches
- * the directory and must never read half a file; it skips names starting with
- * a dot, so the temporary file is never advertised. */
-static int nextbsd_write_service(const char *filename, const char *type, int port)
+/* The service files store the computer name, and earlier versions left it
+ * out, so those there are get written again. */
+static int nextbsd_refresh_services(void)
 {
-    char plist[2048];
-    char path[512];
-    char tmp[512];
-    FILE *f;
+    size_t count;
+    const struct pd_service *services = pd_services(&count);
+    char name[MAX_HOSTNAME_LEN];
+    int rc = 0;
 
-    if (nextbsd_service_plist(type, port, plist, sizeof(plist)) != 0) {
-        fprintf(stderr, "Cannot advertise %s on port %d\n", type, port);
-        return -1;
+    nextbsd_computer_name(name, sizeof(name));
+    for (size_t i = 0; i < count; i++) {
+        if (nextbsd_is_published(NEXTBSD_SERVICES_DIR, services[i].name)
+            && nextbsd_publish(NEXTBSD_SERVICES_DIR, services[i].name, name,
+                               services[i].type, services[i].port) != 0) {
+            syslog(LOG_ERR, "sharing-helper: Could not rewrite the %s advertisement",
+                   services[i].name);
+            rc = -1;
+        }
     }
-    if (make_dir(NEXTBSD_MDNS_PREFS_DIR) != 0 || make_dir(NEXTBSD_SERVICES_DIR) != 0) {
-        return -1;
-    }
-    snprintf(path, sizeof(path), "%s/%s", NEXTBSD_SERVICES_DIR, filename);
-    snprintf(tmp, sizeof(tmp), "%s/.%s.tmp", NEXTBSD_SERVICES_DIR, filename);
-    f = fopen(tmp, "w");
-    if (f == NULL) {
-        perror(tmp);
-        return -1;
-    }
-    if (fputs(plist, f) == EOF || fflush(f) != 0 || fsync(fileno(f)) != 0) {
-        perror(tmp);
-        fclose(f);
-        unlink(tmp);
-        return -1;
-    }
-    if (fclose(f) != 0 || chmod(tmp, 0644) != 0 || rename(tmp, path) != 0) {
-        perror(path);
-        unlink(tmp);
-        return -1;
-    }
-    return 0;
-}
-
-static int nextbsd_remove_service(const char *filename)
-{
-    char path[512];
-
-    snprintf(path, sizeof(path), "%s/%s", NEXTBSD_SERVICES_DIR, filename);
-    if (unlink(path) != 0 && errno != ENOENT) {
-        perror(path);
-        return -1;
-    }
-    return 0;
+    return rc;
 }
 
 /* scutil saves the name in the configd preferences, which hostnamed reads at
@@ -227,11 +195,7 @@ static void set_computer_name_scutil(const char *hostname)
         syslog(LOG_ERR, "sharing-helper: scutil --set ComputerName %s failed", hostname);
         exit(1);
     }
-    /* Advertisement files written by earlier versions store a name, which
-     * this replaces. */
-    if (access(NEXTBSD_SFTP_SERVICE_FILE, F_OK) == 0
-        && nextbsd_write_service(NEXTBSD_SFTP_SERVICE, "_sftp-ssh._tcp", 22) != 0) {
-        syslog(LOG_ERR, "sharing-helper: Could not rewrite the SFTP advertisement");
+    if (nextbsd_refresh_services() != 0) {
         exit(1);
     }
     syslog(LOG_INFO, "sharing-helper: ComputerName set to: %s", hostname);
@@ -422,10 +386,10 @@ static int sftp_subsystem_configured(void)
     return 0;
 }
 
+#ifdef PLATFORM_LINUX
 /* Check if a service is running */
 static int check_service_running(const char *service)
 {
-#ifdef PLATFORM_LINUX
     char cmd[256];
     
     /* Try systemctl first (systemd) */
@@ -443,23 +407,8 @@ static int check_service_running(const char *service)
     /* Check if init script exists and try it directly */
     snprintf(cmd, sizeof(cmd), "/etc/init.d/%s status >/dev/null 2>&1", service);
     return (system(cmd) == 0);
-    
-#elif defined(PLATFORM_FREEBSD) || defined(PLATFORM_NETBSD)
-    char cmd[256];
-    /* Use full path to avoid PATH issues in GUI context. onestatus, because
-     * status refuses to run (exit 1) unless the service is enabled in
-     * rc.conf, so a daemon started by hand would be reported as stopped. */
-    snprintf(cmd, sizeof(cmd), "/usr/sbin/service %s onestatus >/dev/null 2>&1", service);
-    return (system(cmd) == 0);
-
-#elif defined(PLATFORM_OPENBSD)
-    char cmd[256];
-    /* Use full path to avoid PATH issues in GUI context */
-    snprintf(cmd, sizeof(cmd), "/usr/sbin/rcctl check %s >/dev/null 2>&1", service);
-    return (system(cmd) == 0);
-#endif
-    return 0;
 }
+#endif
 
 /* The init system of the computer, asked once. */
 static ServiceInit init_system(void)
@@ -541,7 +490,7 @@ static void cmd_ssh_stop(void)
         exit(1);
     }
     /* SFTP is served by sshd, so its advertisement goes with it. */
-    if (running_on_nextbsd() && nextbsd_remove_service(NEXTBSD_SFTP_SERVICE) != 0) {
+    if (running_on_nextbsd() && nextbsd_unpublish(NEXTBSD_SERVICES_DIR, "sftp") != 0) {
         exit(1);
     }
     exit(0);
@@ -888,7 +837,7 @@ static void cmd_sftp_status(void)
         exit(0);
     }
 
-    if (running_on_nextbsd() && access(NEXTBSD_SFTP_SERVICE_FILE, F_OK) != 0) {
+    if (running_on_nextbsd() && !nextbsd_is_published(NEXTBSD_SERVICES_DIR, "sftp")) {
         printf("stopped\n");
         exit(0);
     }
@@ -930,7 +879,7 @@ static int sftp_enable(void)
         return 1;
     }
     if (running_on_nextbsd()) {
-        return nextbsd_write_service(NEXTBSD_SFTP_SERVICE, "_sftp-ssh._tcp", 22) == 0 ? 0 : 1;
+        return nextbsd_write_sftp() == 0 ? 0 : 1;
     }
     return 0;
 }
@@ -948,9 +897,14 @@ static void cmd_sftp_start(void)
 /* File Sharing (SFTP) is on by default: sshd runs at boot, and its SFTP
  * subsystem advertises itself through publishd. Only the first install
  * applies this; afterwards the Sharing pane is the only switch. A system
- * without sshd keeps SSH and SFTP off and tries again at the next install. */
+ * without sshd, or one where it cannot be turned on now (an image built in
+ * a chroot), keeps SSH and SFTP off and tries again at the next install;
+ * the install itself goes on either way. */
 static void cmd_apply_defaults(void)
 {
+    if (running_on_nextbsd() && nextbsd_refresh_services() != 0) {
+        exit(1);
+    }
     if (access(APPLIED_DEFAULTS_MARKER, F_OK) == 0) {
         exit(0);
     }
@@ -987,7 +941,7 @@ static void cmd_sftp_stop(void)
     syslog(LOG_INFO, "sharing-helper: SFTP service stop requested (SSH remains running)");
 
     if (running_on_nextbsd()) {
-        exit(nextbsd_remove_service(NEXTBSD_SFTP_SERVICE) == 0 ? 0 : 1);
+        exit(nextbsd_unpublish(NEXTBSD_SERVICES_DIR, "sftp") == 0 ? 0 : 1);
     }
     /* SFTP uses SSH daemon - we don't stop SSH when SFTP is disabled */
     /* The service is controlled at the SSH level */
@@ -1217,6 +1171,12 @@ static void usage(const char *progname)
     exit(1);
 }
 
+/* Quiet when publishd is not running, as while an image is built. */
+static void kick_publishd(void)
+{
+    pd_pidfile_signal(PUBLISHD_PIDFILE, SIGHUP);
+}
+
 int main(int argc, char *argv[])
 {
     openlog("sharing-helper", LOG_PID | LOG_CONS, LOG_USER);
@@ -1226,6 +1186,14 @@ int main(int argc, char *argv[])
     }
     
     const char *cmd = argv[1];
+
+    /* Whatever changes the name or a service is announced at once, not at
+     * publishd's next round.  The commands end by exit(). */
+    const char *dash = strrchr(cmd, '-');
+    if (strcmp(cmd, "set-hostname") == 0
+        || (dash != NULL && (strcmp(dash, "-start") == 0 || strcmp(dash, "-stop") == 0))) {
+        atexit(kick_publishd);
+    }
     
     /* Commands that don't require root */
     if (strcmp(cmd, "get-hostname") == 0) {

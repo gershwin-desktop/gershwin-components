@@ -27,7 +27,7 @@ static ProcessInfo *proc(int pid, NSString *user, NSString *command,
     [info setCpuTicks: ticks];
     [info setUsesCPUTicks: YES];
     [info setStartToken: 1000 + pid];
-    [info setResidentMemory: rssKB];
+    [info setUsedMemory: rssKB];
     return info;
 }
 

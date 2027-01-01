@@ -71,6 +71,18 @@ static long long megabytes(long long bytes)
 
 #pragma mark - The questions
 
++ (instancetype)preparationQuestion
+{
+    return [[[self alloc] initWithTitle:NSLocalizedString(@"Prepare this computer for Windows programs?", @"Question")
+                                   text:NSLocalizedString(
+        @"A setting of the system has to be changed, which needs administrator rights. It stays after a restart.",
+        @"Below the question whether to prepare the computer")
+                          defaultButton:NSLocalizedString(@"Prepare", @"Button")
+                           cancelButton:cancelText()
+                            otherButton:nil
+                                choices:nil] autorelease];
+}
+
 + (instancetype)supportQuestionWithSize:(long long)size withProgram:(BTDownloadSize *)all
 {
     NSString *text = [NSString stringWithFormat:NSLocalizedString(
@@ -125,6 +137,18 @@ static long long megabytes(long long bytes)
         @"The downloaded file is not the one the list describes. The maker has probably changed it since the list "
         @"was last updated, but it could also be damaged or tampered with. If you are not sure, cancel and get "
         @"the program from the website of its maker.", @"Below the question whether to install a file anyway")];
+}
+
++ (instancetype)administratorQuestion
+{
+    return [[[self alloc] initWithTitle:NSLocalizedString(@"Install it only for you?", @"Question")
+                                   text:NSLocalizedString(
+        @"The software needed for Windows programs cannot be installed for all users without an administrator's "
+        @"password. It can be kept in your home folder instead.", @"Below the question whether to install only for you")
+                          defaultButton:NSLocalizedString(@"Only for Me", @"Button")
+                           cancelButton:cancelText()
+                            otherButton:nil
+                                choices:nil] autorelease];
 }
 
 + (instancetype)failedProgramQuestionForName:(NSString *)name
@@ -226,8 +250,19 @@ static NSString *totalOfParts(NSArray *parts)
 
 + (instancetype)failureMessageForName:(NSString *)name error:(NSError *)error
 {
-    return [[[self alloc] initWithTitle:[NSString stringWithFormat:
-                                            NSLocalizedString(@"%@ could not be installed.", @"Error with a program name"), name]
+    return [self failureWithTitle:[NSString stringWithFormat:
+        NSLocalizedString(@"%@ could not be installed.", @"Error with a program name"), name] error:error];
+}
+
++ (instancetype)openingFailureMessageForName:(NSString *)name error:(NSError *)error
+{
+    return [self failureWithTitle:[NSString stringWithFormat:
+        NSLocalizedString(@"\"%@\" could not be opened.", @"Error with an application"), name] error:error];
+}
+
++ (instancetype)failureWithTitle:(NSString *)title error:(NSError *)error
+{
+    return [[[self alloc] initWithTitle:title
                                    text:[error localizedDescription]
                           defaultButton:NSLocalizedString(@"OK", @"Button")
                            cancelButton:nil
