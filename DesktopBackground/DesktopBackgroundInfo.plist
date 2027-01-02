@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="0.9">
+<dict>
+	<key>CFBundleName</key>
+	<string>DesktopBackground</string>
+	<key>CFBundleDisplayName</key>
+	<string>Desktop Background</string>
+	<key>ApplicationName</key>
+	<string>Desktop Background</string>
+	<key>ApplicationDescription</key>
+	<string>Choose the desktop color and picture</string>
+	<key>CFBundleIdentifier</key>
+	<string>io.github.gershwin-desktop.desktopbackgroundprefs</string>
+	<key>CFBundleExecutable</key>
+	<string>DesktopBackground</string>
+	<key>CFBundleVersion</key>
+	<string>1.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>NSPrincipalClass</key>
+	<string>DesktopBackgroundPreferences</string>
+	<key>NSPrefPaneIconFile</key>
+	<string>DesktopBackground.tiff</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Personal</string>
+	<key>NSPrefPaneIconLabel</key>
+	<string>Desktop Background</string>
+	<key>URL</key>
+	<string>https://github.com/gershwin-desktop/gershwin-components</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright (c) 2026 Simon Peter</string>
+	<key>CopyrightDescription</key>
+	<string>Released under the BSD 2-Clause License or the GPL 3.0 or later</string>
+	<key>Authors</key>
+	<array>
+		<string>Simon Peter</string>
+	</array>
+</dict>
+</plist>

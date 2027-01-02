@@ -65,3 +65,5 @@ core.[0-9]*
 # gnustep-tests writes it on each run
 SoundLibrary/Tests/GNUmakefile
 PictureLibrary/Tests/GNUmakefile
+# Framework headers the application copies to build against the tree
+SystemPreferences/Application/derived/

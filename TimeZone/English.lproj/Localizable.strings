@@ -1,0 +1,15 @@
+/* Localized text */
+"Zone:" = "Zone:";
+"Country code:" = "Country code:";
+"Comment:" = "Comment:";
+"Set Location" = "Set Location";
+"Hardware clock is in UTC" = "Hardware clock is in UTC";
+"This system does not support changing it here." = "This system does not support changing it here.";
+"The time zone could not be set." = "The time zone could not be set.";
+"The hardware clock setting could not be changed." = "The hardware clock setting could not be changed.";
+"%@ is not a time zone of the system's zone table." = "%@ is not a time zone of the system's zone table.";
+"The zone file %@ is missing." = "The zone file %@ is missing.";
+"The sudo program was not found." = "The sudo program was not found.";
+"The zone table %@ cannot be read." = "The zone table %@ cannot be read.";
+"The change takes effect after a restart." = "The change takes effect after a restart.";
+"Date and Time needs the system's time zone database." = "Date and Time needs the system's time zone database.";

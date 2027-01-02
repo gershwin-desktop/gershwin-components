@@ -1,0 +1,15 @@
+/* Localized text */
+"Zone:" = "時間帯:";
+"Country code:" = "国コード:";
+"Comment:" = "備考:";
+"Set Location" = "場所を設定";
+"Hardware clock is in UTC" = "ハードウェア時計は UTC";
+"This system does not support changing it here." = "このシステムではここで変更できません。";
+"The time zone could not be set." = "時間帯を設定できませんでした。";
+"The hardware clock setting could not be changed." = "ハードウェア時計の設定を変更できませんでした。";
+"%@ is not a time zone of the system's zone table." = "%@ はシステムの時間帯表にありません。";
+"The zone file %@ is missing." = "時間帯ファイル %@ がありません。";
+"The sudo program was not found." = "sudo プログラムが見つかりません。";
+"The zone table %@ cannot be read." = "時間帯表 %@ を読み込めません。";
+"The change takes effect after a restart." = "変更は再起動後に有効になります。";
+"Date and Time needs the system's time zone database." = "日付と時刻にはシステムの時間帯データベースが必要です。";

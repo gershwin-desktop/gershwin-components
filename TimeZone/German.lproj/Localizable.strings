@@ -1,0 +1,15 @@
+/* Localized text */
+"Zone:" = "Zeitzone:";
+"Country code:" = "Ländercode:";
+"Comment:" = "Anmerkung:";
+"Set Location" = "Ort setzen";
+"Hardware clock is in UTC" = "Hardwareuhr läuft in UTC";
+"This system does not support changing it here." = "Auf diesem System lässt sich das hier nicht ändern.";
+"The time zone could not be set." = "Die Zeitzone konnte nicht gesetzt werden.";
+"The hardware clock setting could not be changed." = "Die Einstellung der Hardwareuhr konnte nicht geändert werden.";
+"%@ is not a time zone of the system's zone table." = "%@ steht nicht in der Zeitzonentabelle des Systems.";
+"The zone file %@ is missing." = "Die Zeitzonendatei %@ fehlt.";
+"The sudo program was not found." = "Das Programm sudo wurde nicht gefunden.";
+"The zone table %@ cannot be read." = "Die Zeitzonentabelle %@ kann nicht gelesen werden.";
+"The change takes effect after a restart." = "Die Änderung wirkt nach einem Neustart.";
+"Date and Time needs the system's time zone database." = "Datum und Uhrzeit benötigt die Zeitzonendatenbank des Systems.";

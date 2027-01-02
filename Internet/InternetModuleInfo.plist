@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="0.9">
+<dict>
+	<key>CFBundleName</key>
+	<string>InternetModule</string>
+	<key>CFBundleDisplayName</key>
+	<string>Internet</string>
+	<key>ApplicationName</key>
+	<string>Internet</string>
+	<key>ApplicationDescription</key>
+	<string>Choose the default web browser</string>
+	<key>CFBundleIdentifier</key>
+	<string>org.gnustep.internetmodule</string>
+	<key>CFBundleExecutable</key>
+	<string>InternetModule</string>
+	<key>CFBundleVersion</key>
+	<string>1.0</string>
+	<key>CFBundleShortVersionString</key>
+	<string>1.0</string>
+	<key>CFBundlePackageType</key>
+	<string>BNDL</string>
+	<key>NSPrincipalClass</key>
+	<string>InternetModule</string>
+	<key>NSPrefPaneIconFile</key>
+	<string>InternetModule.tiff</string>
+	<key>NSPrefPaneCategory</key>
+	<string>Network</string>
+	<key>NSPrefPaneIconLabel</key>
+	<string>Internet</string>
+	<key>URL</key>
+	<string>https://github.com/gershwin-desktop/gershwin-components</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright (c) 2026 Simon Peter</string>
+	<key>CopyrightDescription</key>
+	<string>Released under the BSD 2-Clause License</string>
+	<key>Authors</key>
+	<array>
+		<string>Simon Peter</string>
+	</array>
+</dict>
+</plist>

@@ -20,7 +20,9 @@ static NSBezierPath *SALandPath(void)
         return land;
     }
     land = [NSBezierPath bezierPath];
-    NSString *path = [[NSBundle mainBundle] pathForResource:@"WorldLand" ofType:@"txt"];
+    /* The bundle this code is in: the Date and Time pane shows the map too. */
+    NSString *path = [[NSBundle bundleForClass:[SAWorldMapView class]]
+        pathForResource:@"WorldLand" ofType:@"txt"];
     NSString *text = path ? [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:NULL] : nil;
     for (NSString *line in [text componentsSeparatedByString:@"\n"]) {
         if ([line length] == 0 || [line hasPrefix:@"#"]) {
