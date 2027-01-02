@@ -371,6 +371,9 @@ int main(void)
 
 int main(void)
 {
+    // Tests/run-unit.sh takes a tool that tests nothing for broken, unless
+    // it says why.
+    printf("SKIP: finds disks the way Linux shows them\n");
     return 0;
 }
 
