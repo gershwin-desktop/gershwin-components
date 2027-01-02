@@ -121,8 +121,11 @@ finish() {
 	exit $rc
 }
 # The pool on $DATA, if this imported it.
-POOL=
+POOL= TO=
+LEAVE=		# one that was imported, but not mounted
 detach_pool() {
+	[ -z "$LEAVE" ] || zfs unmount "$LEAVE" || return 1
+	LEAVE=
 	[ -n "$POOL" ] || return 0
 	zpool export "$POOL" && POOL=
 }
@@ -160,9 +163,14 @@ attach_pool() {
 		    die "can't import the pool $name"
 		POOL=$name
 	fi
-	MNT=$(zfs get -Ho value mountpoint "$name")
-	[ "$(zfs get -Ho value mounted "$name")" = yes ] ||
-	    die "$name isn't mounted"
+	# Not always where its mountpoint says: /Local if it was started from.
+	where() { mount | sed -n "s,^$name on \(.*\) (zfs.*,\1,p" | head -1; }
+	MNT=$(where)
+	if [ -z "$MNT" ]; then
+		zfs mount "$name" || die "can't mount the pool $name"
+		MNT=$(where)
+		[ -n "$POOL" ] || LEAVE=$name
+	fi
 }
 
 # Look before anything is written.
@@ -176,9 +184,9 @@ attach "$ESP" "$ESP_TYPE" "$TMP/esp" -r
 [ -f "$MNT/EFI/BOOT/BOOTX64.EFI" ] || die "$OTHER"
 umount "$TMP/esp" 2>/dev/null || true
 
-# These scripts themselves, in their newest version, go to this folder: on the
-# disk, and on the system this runs on if that has a /System/Library.
-SCRIPT_DIR=/System/Library/Scripts
+# These scripts themselves, in their newest version, go to Library/Scripts on
+# the disk, and to /System/Library/Scripts on the system this runs on if that
+# has a /System/Library.
 SCRIPT_NAMES="make-iso-disk.sh update-iso-disk.sh"
 
 # Get them into $TMP/scripts.  The loader is what matters: without them it
@@ -195,19 +203,20 @@ get_scripts() {
 	done
 }
 
-# put_scripts ROOT [NAME]: replace them there.  By renaming: one may be running.
+# put_scripts FOLDER [NAME]: replace them there.  By renaming: one may be
+# running.
 put_scripts() {
 	ls "$TMP/scripts/"*.sh >/dev/null 2>&1 || return 0
-	say "putting these scripts into $SCRIPT_DIR on ${2:-this system}"
+	say "putting these scripts into ${1#"$TO"} on ${2:-this system}"
 	for s in $SCRIPT_NAMES; do
 		[ -f "$TMP/scripts/$s" ] || continue
-		mkdir -p "$1$SCRIPT_DIR" 2>/dev/null &&
-		    cp "$TMP/scripts/$s" "$1$SCRIPT_DIR/$s.new" 2>/dev/null &&
-		    { chmod 755 "$1$SCRIPT_DIR/$s.new" 2>/dev/null || true; } &&
-		    cmp "$TMP/scripts/$s" "$1$SCRIPT_DIR/$s.new" &&
-		    mv -f "$1$SCRIPT_DIR/$s.new" "$1$SCRIPT_DIR/$s" || {
-			rm -f "$1$SCRIPT_DIR/$s.new" 2>/dev/null || true
-			say "can't write $1$SCRIPT_DIR/$s"
+		mkdir -p "$1" 2>/dev/null &&
+		    cp "$TMP/scripts/$s" "$1/$s.new" 2>/dev/null &&
+		    { chmod 755 "$1/$s.new" 2>/dev/null || true; } &&
+		    cmp "$TMP/scripts/$s" "$1/$s.new" &&
+		    mv -f "$1/$s.new" "$1/$s" || {
+			rm -f "$1/$s.new" 2>/dev/null || true
+			say "can't write $1/$s"
 		}
 	done
 }
@@ -272,7 +281,7 @@ if [ ! -f "$H" ] || ! tr -d '\r' < "$H" | grep -qx boot; then
 	    echo >> "$H"
 	echo boot >> "$H"
 fi
-put_scripts "$TO" "$DATA"
+put_scripts "$TO/Library/Scripts" "$DATA"
 
 say "updating the boot program on $ESP"
 attach "$ESP" "$ESP_TYPE" "$TMP/esp" -w
@@ -283,5 +292,5 @@ cmp "$TMP/files/boot/loader.efi" "$MNT/EFI/BOOT/BOOTX64.NEW"
 mv -f "$MNT/EFI/BOOT/BOOTX64.NEW" "$MNT/EFI/BOOT/BOOTX64.EFI"
 sync
 detach_pool || die "can't export $POOL"
-[ ! -d /System/Library ] || put_scripts ""
+[ ! -d /System/Library ] || put_scripts /System/Library/Scripts
 say "done. The images on $DISK and the choice among them are as before."

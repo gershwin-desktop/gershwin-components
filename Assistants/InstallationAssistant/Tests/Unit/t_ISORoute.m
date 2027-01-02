@@ -76,7 +76,7 @@ int main(void)
     }
   [@"x" writeToFile: [dir stringByAppendingPathComponent: @"boot/loader.efi"]
     atomically: NO encoding: NSUTF8StringEncoding error: NULL];
-  [@"file = '/boot/isoboot.default'" writeToFile:
+  [@"'/boot/isoboot.default' file:match(\"^/Library/\")" writeToFile:
     [dir stringByAppendingPathComponent: @"boot/lua/iso.lua"]
     atomically: NO encoding: NSUTF8StringEncoding error: NULL];
   [@"" writeToFile: [dir stringByAppendingPathComponent: @"nextbsd-version"]
@@ -92,7 +92,7 @@ int main(void)
 
   START_SET("when the route is offered")
   PASS_EQUAL(Run([live stringByAppendingString: @"route_state"], &status),
-    @"available", "live NextBSD with the new loader");
+    @"available", "live NextBSD");
   PASS_EQUAL(Run([live stringByAppendingString:
     @"glabel() { :; }; route_state"], &status), @"not-live",
     "no live medium");
@@ -105,12 +105,33 @@ int main(void)
     @"uname() { echo arm64; }; route_state"], &status), @"unsupported",
     "only x86_64 for now");
   PASS_EQUAL(Run([live stringByAppendingString:
-    @"echo 'old loader' > \"$BOOT_DIR/lua/iso.lua\"; route_state"], &status),
-    @"unsupported", "a loader without isoboot is not offered");
+    @"BOOT_DIR=/nonexistent; route_state"], &status), @"available",
+    "the system's own loader need not start ISO files");
   PASS_EQUAL(Run([live stringByAppendingString:
     @"NEXTBSD_VERSION=/nonexistent; route_state"], &status), @"unsupported",
     "not NextBSD");
   END_SET("when the route is offered")
+
+  START_SET("where the loader comes from")
+  NSString *loader = [NSString stringWithFormat:
+    @"cd '%@'; mkdir -p dl1 dl2 old/lua;"
+    @"LOADER_DIRS=\"$PWD/old $PWD/boot\"; get() { get_loader \"$PWD/$1\";"
+    @" echo \"${LOADER_FROM#$PWD/}\"; };", dir];
+
+  PASS_EQUAL(Run([loader stringByAppendingString:
+    @"tar -czf new.tgz boot; fetch() { cp new.tgz dl1/loader.tgz; }; get dl1"],
+    &status), @"dl1/boot", "the newest one, downloaded");
+  PASS_EQUAL(Run([loader stringByAppendingString:
+    @"fetch() { return 1; }; get dl2"], &status), @"boot",
+    "without a network, the first of this computer that starts ISO files");
+  PASS_EQUAL(Run([loader stringByAppendingString:
+    @"fetch() { echo garbage > dl2/loader.tgz; };"
+    @"tar() { command tar \"$@\" 2>/dev/null; }; get dl2"], &status), @"boot",
+    "a download that is not an archive is not used");
+  Run([loader stringByAppendingString:
+    @"fetch() { return 1; }; LOADER_DIRS=$PWD/old; get dl2"], &status);
+  PASS(status != 0, "none at all: fails");
+  END_SET("where the loader comes from")
 
   START_SET("the image on the live medium")
   /* 64 KiB like the start of an ISO: the size of its volume at sector 16,
@@ -151,6 +172,28 @@ int main(void)
   Run(@"OS_RELEASE=/nonexistent; image_name", &status);
   PASS(status != 0, "no version: fails");
   END_SET("the image on the live medium")
+
+  START_SET("the disks a user is shown")
+  PASS_EQUAL(Run(@"sysctl() { case $2 in kern.disks) echo 'cd0 da0 da1 da2';;"
+    @" *) printf '0 DISK da2 9000000000 512 hd 255 sc 63\\n"
+    @"0 DISK da1 1000000 512 hd 255 sc 63\\n"
+    @"0 DISK da0 8000000000 512 hd 255 sc 63\\n"
+    @"1 LABEL iso9660/GERSHWIN 900000000 2048 i 0 o 0\\n';; esac; };"
+    @"glabel() { echo 'iso9660/GERSHWIN  N/A  da0'; }; mount() { :; };"
+    @"swapinfo() { :; }; zpool() { :; };"
+    @"diskinfo() { return 1; }; geom() { echo '   descr: Stick'; };"
+    @"list_disks", &status),
+    @"[{\"devicePath\":\"/dev/da2\",\"name\":\"da2\","
+    @"\"description\":\"Stick\",\"sizeBytes\":9000000000,"
+    @"\"formattedSize\":\"\"}]",
+    "not the medium or one too small, and without opening any");
+  PASS_EQUAL(Run(@"sysctl() { case $2 in kern.geom.nbiso.disk) echo da2;;"
+    @" *) echo '0 DISK da2 9000000000 512 hd 255 sc 63';; esac; };"
+    @"glabel() { echo 'iso9660/GERSHWIN  N/A  nbiso'; }; mount() { :; };"
+    @"swapinfo() { :; }; zpool() { :; }; disk_refusal da2", &status),
+    @"the running system's image is on da2",
+    "the disk with the ISO file this system runs from is refused");
+  END_SET("the disks a user is shown")
 
   START_SET("file systems")
   Run(@"check_file_system fat32 4294967295 'ufs fat32'", &status);

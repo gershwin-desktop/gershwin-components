@@ -148,7 +148,7 @@ IAISORoute *IACheckISORoute(void);
 }
 @property (copy, nonatomic) NSString *stepTitle;
 @property (copy, nonatomic) NSString *stepDescription;
-- (void)updateWithDisk:(IADiskInfo *)disk fromISOFile:(BOOL)fromISOFile;
+- (void)updateWithDisk:(IADiskInfo *)disk ISOFileSystem:(NSString *)fileSystemOrNil;
 @end
 
 // ============================================================================

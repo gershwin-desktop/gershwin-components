@@ -74,6 +74,7 @@
 "The boot loader cannot remember which ISO file was chosen." = "Der Bootloader kann sich nicht merken, welche ISO-Datei gewählt wurde.";
 "Every system can write to it. Files must be smaller than 4 GB." = "Jedes System kann darauf schreiben. Dateien müssen kleiner als 4 GB sein.";
 "The disk will start the live system. Changes made there are not kept." = "Die Festplatte startet das Live-System. Dort gemachte Änderungen werden nicht behalten.";
+"The disk will start the live system. Users and their files are kept." = "Die Festplatte startet das Live-System. Benutzer und ihre Dateien werden behalten.";
 "Copying the live system to the selected disk" = "Das Live-System wird auf die ausgewählte Festplatte kopiert";
 "The disk is ready.\nStarting the computer from it runs the live system." = "Die Festplatte ist bereit.\nWird der Computer von ihr gestartet, läuft das Live-System.";
 "Select the disk that is to start the live system." = "Wählen Sie die Festplatte, die das Live-System starten soll.";

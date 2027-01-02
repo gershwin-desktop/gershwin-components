@@ -87,7 +87,7 @@
     (void)window;
     if (_confirmStep && step == (id<GSAssistantStepProtocol>)_confirmStep) {
         NSDebugLLog(@"gwcomp", @"InstallationDelegate: updating confirm step with disk %@", _selectedDisk.devicePath);
-        [_confirmStep updateWithDisk:_selectedDisk fromISOFile:_useISO];
+        [_confirmStep updateWithDisk:_selectedDisk ISOFileSystem:[_diskStep selectedFileSystem]];
     }
 }
 

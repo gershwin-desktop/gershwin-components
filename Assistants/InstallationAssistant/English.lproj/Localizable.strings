@@ -74,6 +74,7 @@
 "The boot loader cannot remember which ISO file was chosen." = "The boot loader cannot remember which ISO file was chosen.";
 "Every system can write to it. Files must be smaller than 4 GB." = "Every system can write to it. Files must be smaller than 4 GB.";
 "The disk will start the live system. Changes made there are not kept." = "The disk will start the live system. Changes made there are not kept.";
+"The disk will start the live system. Users and their files are kept." = "The disk will start the live system. Users and their files are kept.";
 "Copying the live system to the selected disk" = "Copying the live system to the selected disk";
 "The disk is ready.\nStarting the computer from it runs the live system." = "The disk is ready.\nStarting the computer from it runs the live system.";
 "Select the disk that is to start the live system." = "Select the disk that is to start the live system.";

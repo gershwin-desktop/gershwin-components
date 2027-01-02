@@ -884,14 +884,13 @@ static const CGFloat IAPageWidth = 378.0;
 {
     /* The warning, the disk it is about, then the checkbox that accepts it,
      * a control group further down. */
-    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 130)];
+    _stepView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, IAPageWidth, 138)];
 
-    _isoNoteLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 98, IAPageWidth, 32)];
+    _isoNoteLabel = [[NSTextField alloc] initWithFrame:NSMakeRect(0, 98, IAPageWidth, 40)];
     [_isoNoteLabel setBezeled:NO];
     [_isoNoteLabel setDrawsBackground:NO];
     [_isoNoteLabel setEditable:NO];
     [_isoNoteLabel setSelectable:NO];
-    [_isoNoteLabel setStringValue:NSLocalizedString(@"The disk will start the live system. Changes made there are not kept.", @"")];
     [[_isoNoteLabel cell] setWraps:YES];
     [_isoNoteLabel setHidden:YES];
     [_stepView addSubview:_isoNoteLabel];
@@ -933,9 +932,14 @@ static const CGFloat IAPageWidth = 378.0;
     }
 }
 
-- (void)updateWithDisk:(IADiskInfo *)disk fromISOFile:(BOOL)fromISOFile
+- (void)updateWithDisk:(IADiskInfo *)disk ISOFileSystem:(NSString *)fileSystemOrNil
 {
-    [_isoNoteLabel setHidden:!fromISOFile];
+    [_isoNoteLabel setHidden:(fileSystemOrNil == nil)];
+    /* The live system keeps /Local on the disk, but FAT does not store who
+     * owns a file. */
+    [_isoNoteLabel setStringValue:[fileSystemOrNil isEqualToString:@"fat32"]
+        ? NSLocalizedString(@"The disk will start the live system. Changes made there are not kept.", @"")
+        : NSLocalizedString(@"The disk will start the live system. Users and their files are kept.", @"")];
     if (disk) {
         [_diskInfoLabel setStringValue:disk.displayName];
     } else {

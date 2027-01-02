@@ -24,8 +24,14 @@ OS_RELEASE=/etc/os-release
 NEXTBSD_VERSION=/bin/nextbsd-version
 MEDIA_LABEL=iso9660/GERSHWIN
 
-IMAGES=/Local/Library/Boot/Images
-SCRIPT_DIR=/System/Library/Scripts
+# The newest loader that starts ISO files, as in make-iso-disk.sh.  Without a
+# network it comes from this system or the disk this system was started from.
+LOADER=${LOADER:-https://github.com/probonopd/nextbsd-freebsd-compat/releases/download/isoboot-test/nextbsd-loader-amd64.tar.gz}
+LOADER_DIRS="$BOOT_DIR /Local/boot"
+
+# The system started from the disk mounts its partition on /Local.
+IMAGES=/Library/Boot/Images
+SCRIPT_DIR=/Library/Scripts
 SCRIPT_NAMES="make-iso-disk.sh update-iso-disk.sh"
 # Not 64: there newfs_msdos -c 1 makes the FAT two entries too short.
 ESP_MB=100
@@ -56,18 +62,33 @@ running_live() {
 	    source_provider >/dev/null
 }
 
-# The new disk takes its loader from this system, so this system's has to be
-# one that starts ISO files.
+# Whether the folder $1 has a loader that starts ISO files, and finds them
+# where they are on the new disk.
 has_iso_loader() {
-	[ -f "$BOOT_DIR/loader.efi" ] && [ -d "$BOOT_DIR/defaults" ] &&
-	    [ -d "$BOOT_DIR/fonts" ] && [ -d "$BOOT_DIR/images" ] &&
-	    grep -q 'isoboot\.default' "$BOOT_DIR/lua/iso.lua" 2>/dev/null
+	[ -f "$1/loader.efi" ] && [ -d "$1/defaults" ] &&
+	    [ -d "$1/fonts" ] && [ -d "$1/images" ] &&
+	    grep -q 'isoboot\.default' "$1/lua/iso.lua" 2>/dev/null &&
+	    grep -qF '"^/Library/"' "$1/lua/iso.lua"
+}
+
+# Set LOADER_FROM to a folder with such a loader; $1 is for what is downloaded.
+get_loader() {
+	LOADER_FROM=$1/boot
+	if fetch -q -T 30 -o "$1/loader.tgz" "$LOADER" &&
+	    tar -C "$1" -xzf "$1/loader.tgz" boot &&
+	    has_iso_loader "$LOADER_FROM"; then
+		return 0
+	fi
+	for LOADER_FROM in $LOADER_DIRS; do
+		! has_iso_loader "$LOADER_FROM" || return 0
+	done
+	die "cannot get the boot loader that starts ISO files: connect to the Internet and try again. The disk was not changed"
 }
 
 route_state() {
 	if [ ! -x "$NEXTBSD_VERSION" ] && [ ! -f "$NEXTBSD_VERSION" ]; then
 		echo unsupported
-	elif [ "$(uname -m)" != amd64 ] || ! has_iso_loader; then
+	elif [ "$(uname -m)" != amd64 ]; then
 		echo unsupported
 	elif ! running_live; then
 		echo not-live
@@ -151,6 +172,11 @@ mounted() {
 
 # Why the disk $1 must not be erased; nothing if it may be.
 disk_refusal() {
+	# The disk with the ISO file that the loader started.
+	if [ "$(sysctl -n kern.geom.nbiso.disk 2>/dev/null)" = "$1" ]; then
+		echo "the running system's image is on $1"
+		return
+	fi
 	src=$(source_provider) || src=
 	for p in $(providers "$1"); do
 		case $p in
@@ -184,6 +210,13 @@ whole_disks() {
 	    grep -vE '^cd[0-9]|boot|rpmb' | sort
 }
 
+# The size of the disk $1, from the kernel: the window lists the disks as the
+# user, who must not open them.
+disk_bytes() {
+	sysctl -n kern.geom.conftxt | awk -v disk="$1" '
+	    $1 == 0 && $2 == "DISK" && $3 == disk { print $4; exit }'
+}
+
 json_escape() {
 	printf '%s' "$1" | tr -d '\000-\037' | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'
 }
@@ -193,7 +226,7 @@ list_disks() {
 	sep=
 	for d in $(whole_disks); do
 		[ -z "$(disk_refusal "$d")" ] || continue
-		size=$(diskinfo "/dev/$d" 2>/dev/null | awk '{ print $3 }')
+		size=$(disk_bytes "$d")
 		# Nothing smaller holds an ISO file of this system.
 		[ -n "$size" ] && [ "$size" -ge "$MIN_DISK" ] || continue
 		desc=$(geom disk list "$d" 2>/dev/null |
@@ -261,7 +294,7 @@ partition() {
 
 format_data() {
 	case $FS in
-	ufs) newfs -U -L ISOS "/dev/$DATA" >/dev/null ;;
+	ufs) newfs -j -L ISOS "/dev/$DATA" >/dev/null ;;
 	fat32) newfs_msdos -F 32 -L ISOS "/dev/$DATA" >/dev/null ;;
 	zfs)
 		# Pools need different names to be used at the same time.
@@ -269,7 +302,7 @@ format_data() {
 		# The loader needs the images uncompressed, in few pieces.
 		zpool create -f -o ashift=12 -O compression=off \
 		    -O recordsize=1M -O atime=off -m "/Volumes/$name" \
-		    -R "$TMP/data" "$name" "/dev/$DATA"
+		    -O canmount=noauto -R "$TMP/data" "$name" "/dev/$DATA"
 		POOL=$name
 		;;
 	esac
@@ -305,9 +338,9 @@ copy_image() {
 install_loader() {
 	mkdir -p "$1/boot"
 	# FAT has no links and no owners.
-	cp "$BOOT_DIR/loader.efi" "$1/boot/"
-	cp -RL "$BOOT_DIR/lua" "$BOOT_DIR/defaults" "$BOOT_DIR/fonts" \
-	    "$BOOT_DIR/images" "$1/boot/"
+	cp "$LOADER_FROM/loader.efi" "$1/boot/"
+	cp -RL "$LOADER_FROM/lua" "$LOADER_FROM/defaults" \
+	    "$LOADER_FROM/fonts" "$LOADER_FROM/images" "$1/boot/"
 	# There is no system on the disk, only images, so the loader starts
 	# one of them.  It keeps the choice in this file, whose size it cannot
 	# change.
@@ -335,6 +368,7 @@ finish() {
 	umount "$TMP/esp" 2>/dev/null || true
 	[ -z "$POOL" ] || zpool export "$POOL" || true
 	umount "$TMP/data" 2>/dev/null || true
+	rm -rf "$TMP/loader"
 	rmdir "$TMP/data/Volumes/"* "$TMP/data/Volumes" "$TMP/esp" \
 	    "$TMP/data" "$TMP" 2>/dev/null || true
 	exit $rc
@@ -366,9 +400,12 @@ make_disk() {
 
 	# Everything that is removed again is below $TMP.
 	TMP=$(mktemp -d /tmp/iso-disk.XXXXXX)
-	mkdir "$TMP/esp" "$TMP/data"
+	mkdir "$TMP/esp" "$TMP/data" "$TMP/loader"
 	trap finish EXIT
 	trap 'exit 1' INT TERM HUP
+
+	report_progress Preparing 3 "Getting the boot loader..."
+	get_loader "$TMP/loader"
 
 	report_progress Partitioning 5 "Partitioning the disk..."
 	release

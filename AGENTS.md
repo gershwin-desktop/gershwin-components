@@ -404,10 +404,12 @@ to the SYSTEM domain unless noted.
   network. `./obj/show_list` opens the window with the real list.
 - `Assistants/InstallationAssistant/`: installs the system, or, with "Start
   from ISO file" (`Resources/installer-ISO.sh`, NextBSD x86_64 live only),
-  makes a disk that starts the running live ISO from its file. The disk takes
-  its loader from the running system, so the checkbox is only offered where
-  `/boot` has the isoboot loader. `make-iso-disk.sh` and `update-iso-disk.sh`
-  are verbatim copies from probonopd/nextbsd-freebsd-compat, put on the new
+  makes a disk that starts the running live ISO from its file. The live ISO's
+  own loader cannot do that, so the disk gets the newest isoboot loader from the
+  release `make-iso-disk.sh` uses too; without a network from `/boot` or
+  `/Local/boot`, if one is there. The disk's partition is laid out to be mounted
+  on `/Local` by the system started from it. `make-iso-disk.sh` and
+  `update-iso-disk.sh` are verbatim copies from probonopd/nextbsd-freebsd-compat, put on the new
   disk; do not edit them here. `Tests/Unit/t_ISORoute` runs the engine's
   decisions with stubbed system commands: `gnustep-tests --sequential .`,
   headless.

@@ -12,9 +12,11 @@
 # anything.
 #
 # The disk gets an EFI partition with the boot loader that has isoboot
-# (patches/README.md, 0031), and a partition with the loader's own files and
-# the image in /Local/Library/Boot/Images.  The script asks for the file system
-# of that one, unless it is given with -f:
+# (patches/README.md, 0031), and a partition with the loader's own files in
+# boot/ and the image in Library/Boot/Images.  A gershwin-on-nextbsd image that
+# is started from it mounts that partition on /Local, and keeps its users and
+# their files there, if it is UFS or ZFS.  The script asks for its file system,
+# unless it is given with -f:
 #
 #   ufs     made on NextBSD, where it is the default
 #   zfs     made on NextBSD.  A pool of its own; see ZFS-ISO-BOOT.md
@@ -33,7 +35,7 @@ set -eu
 LOADER=${LOADER:-https://github.com/probonopd/nextbsd-freebsd-compat/releases/download/isoboot-test/nextbsd-loader-amd64.tar.gz}
 SCRIPTS=${SCRIPTS:-https://github.com/probonopd/nextbsd-freebsd-compat/releases/download/isoboot-test}
 RELEASE=https://api.github.com/repos/gershwin-desktop/gershwin-desktop/releases/tags/nextbsd-dev
-IMAGES=/Local/Library/Boot/Images
+IMAGES=/Library/Boot/Images
 # Not 64: there newfs_msdos -c 1 makes the FAT two entries too short.
 ESP_MB=100
 # FAT32 needs 65525 clusters, which have at least 4096 bytes on some disks.
@@ -123,7 +125,7 @@ NextBSD|FreeBSD)
 	}
 	format_data() {
 		case $FS in
-		ufs) newfs -U -L ISOS "/dev/$DATA" >/dev/null ;;
+		ufs) newfs -j -L ISOS "/dev/$DATA" >/dev/null ;;
 		fat32) newfs_msdos -F 32 -L ISOS "/dev/$DATA" >/dev/null ;;
 		zfs)
 			# Pools need different names to be used at the same time.
@@ -131,8 +133,10 @@ NextBSD|FreeBSD)
 			# The loader needs the images uncompressed, in few pieces.
 			zpool create -f -o ashift=12 -O compression=off \
 			    -O recordsize=1M -O atime=off -m "/Volumes/$n" \
-			    -R "$TMP/data" "$n" "/dev/$DATA"
+			    -O canmount=noauto -R "$TMP/data" "$n" "/dev/$DATA"
 			POOL=$n
+			# That has mounted it, but an import never will: a
+			# system that is started from it mounts it on /Local.
 			;;
 		esac
 	}
@@ -298,8 +302,8 @@ attach() {
 # What a person should know about a file system.
 about() {
 	case $1 in
-	ufs) echo "UFS    the one that is tested most" ;;
-	zfs) echo "ZFS    the loader can't save which image was chosen" ;;
+	ufs) echo "UFS    keeps the files of a system started from it; tested most" ;;
+	zfs) echo "ZFS    keeps them too; the loader can't save which image was chosen" ;;
 	fat32) echo "FAT32  every system can write to it; files smaller than 4 GB" ;;
 	exfat) echo "exFAT  the loader can't save which image was chosen" ;;
 	esac
@@ -343,7 +347,7 @@ usage() {
 for c in $NEEDS; do
 	command -v "$c" >/dev/null || die "$c is missing$HINT"
 done
-YES= FS= POOL=
+YES= FS= POOL= TO=
 while getopts yf: o; do
 	case $o in
 	y) YES=1 ;;
@@ -414,9 +418,9 @@ finish() {
 trap finish EXIT
 trap 'exit 1' INT TERM HUP
 
-# These scripts themselves, in their newest version, go to this folder: on the
-# disk, and on the system this runs on if that has a /System/Library.
-SCRIPT_DIR=/System/Library/Scripts
+# These scripts themselves, in their newest version, go to Library/Scripts on
+# the disk, and to /System/Library/Scripts on the system this runs on if that
+# has a /System/Library.
 SCRIPT_NAMES="make-iso-disk.sh update-iso-disk.sh"
 
 # Get them into $TMP/scripts.  The loader is what matters: without them it
@@ -433,19 +437,20 @@ get_scripts() {
 	done
 }
 
-# put_scripts ROOT [NAME]: replace them there.  By renaming: one may be running.
+# put_scripts FOLDER [NAME]: replace them there.  By renaming: one may be
+# running.
 put_scripts() {
 	ls "$TMP/scripts/"*.sh >/dev/null 2>&1 || return 0
-	say "putting these scripts into $SCRIPT_DIR on ${2:-this system}"
+	say "putting these scripts into ${1#"$TO"} on ${2:-this system}"
 	for s in $SCRIPT_NAMES; do
 		[ -f "$TMP/scripts/$s" ] || continue
-		mkdir -p "$1$SCRIPT_DIR" 2>/dev/null &&
-		    cp "$TMP/scripts/$s" "$1$SCRIPT_DIR/$s.new" 2>/dev/null &&
-		    { chmod 755 "$1$SCRIPT_DIR/$s.new" 2>/dev/null || true; } &&
-		    cmp "$TMP/scripts/$s" "$1$SCRIPT_DIR/$s.new" &&
-		    mv -f "$1$SCRIPT_DIR/$s.new" "$1$SCRIPT_DIR/$s" || {
-			rm -f "$1$SCRIPT_DIR/$s.new" 2>/dev/null || true
-			say "can't write $1$SCRIPT_DIR/$s"
+		mkdir -p "$1" 2>/dev/null &&
+		    cp "$TMP/scripts/$s" "$1/$s.new" 2>/dev/null &&
+		    { chmod 755 "$1/$s.new" 2>/dev/null || true; } &&
+		    cmp "$TMP/scripts/$s" "$1/$s.new" &&
+		    mv -f "$1/$s.new" "$1/$s" || {
+			rm -f "$1/$s.new" 2>/dev/null || true
+			say "can't write $1/$s"
 		}
 	done
 }
@@ -554,7 +559,7 @@ if [ ! -f "$H" ] || ! tr -d '\r' < "$H" | grep -qx boot; then
 	    echo >> "$H"
 	echo boot >> "$H"
 fi
-put_scripts "$TO" "$DATA"
+put_scripts "$TO/Library/Scripts" "$DATA"
 attach "$ESP" "$ESP_TYPE" "$TMP/esp"
 mkdir -p "$MNT/EFI/BOOT"
 cp "$TO/boot/loader.efi" "$MNT/EFI/BOOT/BOOTX64.EFI"
@@ -573,14 +578,14 @@ sync
 say "checking $DATA"
 check_data || die "$DATA has errors"
 release
-[ ! -d /System/Library ] || put_scripts ""
+[ ! -d /System/Library ] || put_scripts /System/Library/Scripts
 say "done. Start the computer from $DISK (UEFI): the image starts by itself."
 case $FS in
 zfs|exfat)
-	echo "    With more images in $IMAGES it asks which one."
+	echo "    With more images in its $IMAGES it asks which one."
 	;;
 *)
-	echo "    With more images in $IMAGES it asks which one, and"
+	echo "    With more images in its $IMAGES it asks which one, and"
 	echo "    remembers it.  Press a key during its countdown to choose again."
 	;;
 esac
