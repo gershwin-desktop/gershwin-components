@@ -255,7 +255,7 @@ static NSError *canceledError(void)
                 AUErrorDownload,
                 NSLocalizedString(@"The update could not be completed.", @""),
                 [NSString stringWithFormat:NSLocalizedString(
-                     @"Your current version was not changed. Try again later.\n\n%@", @""),
+                     @"The old file was not changed. Try again later.\n\n%@", @""),
                                            lastMessage]);
         }
         return nil;

@@ -161,7 +161,7 @@
 {
     NSString *previous = [_updater previousPath];
     return previous != nil
-        ? [NSString stringWithFormat:NSLocalizedString(@"The previous version was kept as “%@”.", @""),
+        ? [NSString stringWithFormat:NSLocalizedString(@"The old file was kept as “%@”.", @""),
                                      [previous lastPathComponent]]
         : @"";
 }
@@ -188,19 +188,19 @@
     }
     if (outcome == AUOutcomeUpdatedUnsigned || outcome == AUOutcomeUpdatedOtherKey) {
         NSString *why = outcome == AUOutcomeUpdatedUnsigned
-            ? NSLocalizedString(@"Your current version is signed by its publisher, but the new one "
-                                @"is not. It may not be from the same publisher.", @"")
-            : NSLocalizedString(@"The new version is signed by someone else than your current one. "
-                                @"It may not be from the same publisher.", @"");
+            ? NSLocalizedString(@"The old file is signed by its publisher, but the new file is "
+                                @"not. The new file may not be from the same publisher.", @"")
+            : NSLocalizedString(@"The new file is signed by someone else than the old file. It "
+                                @"may not be from the same publisher.", @"");
         NSInteger choice =
             AURunAlert([NSString stringWithFormat:NSLocalizedString(
-                           @"Keep the new version of “%@”?", @""), name],
+                           @"Use the new file for “%@”?", @""), name],
                        why, [_updater resultPath],
-                       @[ NSLocalizedString(@"Keep Current Version", @""),
-                          NSLocalizedString(@"Use New Version", @"") ]);
+                       @[ NSLocalizedString(@"Keep Old File", @""),
+                          NSLocalizedString(@"Use New File", @"") ]);
         if (choice == NSAlertFirstButtonReturn) {
             if (![_updater revert]) {
-                AURunAlert(NSLocalizedString(@"The previous version could not be restored.", @""),
+                AURunAlert(NSLocalizedString(@"The old file could not be restored.", @""),
                            [NSString stringWithFormat:NSLocalizedString(
                                @"It is still in the folder, as “%@”.", @""),
                                [[_updater previousPath] lastPathComponent]],
@@ -224,7 +224,7 @@
     NSInteger choice =
         AURunAlert([NSString stringWithFormat:NSLocalizedString(@"“%@” has been updated.", @""), name],
                    [NSString stringWithFormat:@"%@\n%@",
-                       [NSString stringWithFormat:NSLocalizedString(@"The new version is “%@”.", @""),
+                       [NSString stringWithFormat:NSLocalizedString(@"The new file is “%@”.", @""),
                            [self resultName]],
                        [self keptInformation]],
                    result, buttons);

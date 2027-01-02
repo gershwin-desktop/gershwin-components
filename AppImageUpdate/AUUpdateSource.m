@@ -15,15 +15,15 @@ static NSError *unsupported(void)
     return AUMakeError(AUErrorUnsupportedUpdateInformation,
                        NSLocalizedString(@"This application cannot be updated.", @""),
                        NSLocalizedString(@"It names a way of updating that is not supported. "
-                                         @"Download the new version from its publisher.", @""));
+                                         @"Download the new file from its publisher.", @""));
 }
 
 static NSError *noRelease(void)
 {
     return AUMakeError(AUErrorServer,
                        NSLocalizedString(@"No update was found.", @""),
-                       NSLocalizedString(@"The publisher's page has no matching download. "
-                                         @"Look for a new version there.", @""));
+                       NSLocalizedString(@"The publisher's page has no matching download. Look "
+                                         @"for a new file there.", @""));
 }
 
 static BOOL matches(NSString *pattern, NSString *name)

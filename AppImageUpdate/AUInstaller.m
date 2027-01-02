@@ -288,7 +288,7 @@ static const int AUCancelInterval = 200;
 {
     return [self failWithTitle:NSLocalizedString(@"The update could not be completed.", @"")
                    explanation:[NSString stringWithFormat:NSLocalizedString(
-                       @"Your current version was not changed. Try again later.\n\n%@", @""),
+                       @"The old file was not changed. Try again later.\n\n%@", @""),
                                                           _lastMessage]
                          error:error];
 }

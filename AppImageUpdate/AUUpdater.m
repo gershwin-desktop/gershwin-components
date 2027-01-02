@@ -162,7 +162,7 @@
             NSLocalizedString(@"The publisher doesn’t specify where to download the update "
                               @"from.", @""),
             NSLocalizedString(@"It only names a file next to itself on the publisher's server. "
-                              @"Download the new version from there.", @""))];
+                              @"Download the new file from there.", @""))];
     }
 
     NSString *target = [directory stringByAppendingPathComponent:[header filename]];
@@ -272,7 +272,7 @@
         return [self failWith:error];
     }
 
-    [self say:NSLocalizedString(@"Replacing...", @"")];
+    [self say:NSLocalizedString(@"Saving the new file...", @"")];
     if (_installer != nil) {
         if (![_installer install:&error]) {
             _installer = nil;
@@ -298,7 +298,7 @@
                 AUErrorDownload,
                 NSLocalizedString(@"The update could not be completed.", @""),
                 [NSString stringWithFormat:NSLocalizedString(
-                     @"Your current version was not changed. Try again later.\n\n%@", @""),
+                     @"The old file was not changed. Try again later.\n\n%@", @""),
                                            [NSString stringWithUTF8String:strerror(reason)]])];
         }
     }
@@ -328,7 +328,7 @@
         AUErrorNoSpace,
         NSLocalizedString(@"There is not enough free space.", @""),
         [NSString stringWithFormat:NSLocalizedString(
-             @"The new version needs %lld MB. Make room on the disk and try again.", @""),
+             @"The new file needs %lld MB. Make room on the disk and try again.", @""),
                                    (length + 999999) / 1000000])];
     return NO;
 }
@@ -372,9 +372,9 @@
     [self revert];
     return [self failWith:AUMakeError(
         AUErrorSignature,
-        NSLocalizedString(@"The new version has a bad signature.", @""),
-        NSLocalizedString(@"The download may have been tampered with. It was removed and your "
-                          @"current version was kept.", @""))];
+        NSLocalizedString(@"The new file has a bad signature.", @""),
+        NSLocalizedString(@"The download may have been tampered with. The new file was removed "
+                          @"and the old file was kept.", @""))];
 }
 
 - (BOOL)revert

@@ -81,8 +81,8 @@ static AUZsyncHeader *headerOfFile(NSString *path)
     if ([extension isEqualToString:@"zs-old"] || [extension isEqualToString:@"part"]) {
         fail(error, AUErrorNotUpdatable,
              [NSString stringWithFormat:NSLocalizedString(@"“%@” cannot be updated.", @""), name],
-             NSLocalizedString(@"It is a copy an earlier update left behind. "
-                               @"Choose the application itself.", @""));
+             NSLocalizedString(@"It is an old file that an earlier update kept. Choose the new "
+                               @"file instead.", @""));
         return nil;
     }
     if (isFolder) {

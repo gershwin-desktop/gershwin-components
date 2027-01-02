@@ -124,6 +124,9 @@ int main(void)
         PASS(reading != NSNotFound && loading != NSNotFound && verifying != NSNotFound
                  && reading < loading && loading < verifying,
              "each stage is said in turn: %s", [[said description] UTF8String]);
+        PASS([said indexOfObject:@"Saving the new file..."] != NSNotFound
+                 && [[said componentsJoinedByString:@" "] rangeOfString:@"eplac"].location == NSNotFound,
+             "the old file is kept, so nothing is said to be replaced");
         PASS_EQUAL([u resultPath], updated, "under the new name");
         PASS_EQUAL([NSData dataWithContentsOfFile:updated], new, "with the new contents");
         PASS((modeOf(updated) & 0111) != 0, "and can be run");
