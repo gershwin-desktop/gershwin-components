@@ -20,6 +20,7 @@
 #import "DUErrors.h"
 #import "DUFATFormat.h"
 #import "DULinuxDeviceDiscovery.h"
+#import "DULinuxEjectedDisks.h"
 #import "DULinuxFilesystemTool.h"
 #import "DULinuxImageTool.h"
 #import "DULinuxPartitionTool.h"
@@ -265,8 +266,11 @@
     if (verifiable.count == 0 && skipped.count == 0) {
         completion(DUErrorMake(
             DUErrorUnsupportedOperation,
-            NSLocalizedString(@"This disk has no partitions to verify.",
-                              nil)));
+            [DULinuxEjectedDisks isEmpty:device.backendPath]
+                ? NSLocalizedString(@"This disk is empty. Erase it to use "
+                                    @"it.", nil)
+                : NSLocalizedString(@"This disk has no partitions to verify.",
+                                    nil)));
         return;
     }
 
@@ -426,7 +430,11 @@
         if (volume == nil) {
             completion(DUErrorMake(
                 DUErrorUnsupportedOperation,
-                NSLocalizedString(@"Only a volume can be repaired.", nil)));
+                [DULinuxEjectedDisks isEmpty:object.backendPath]
+                    ? NSLocalizedString(@"This disk is empty. Erase it to use "
+                                        @"it.", nil)
+                    : NSLocalizedString(@"Only a volume can be repaired.",
+                                        nil)));
             return;
         }
         // fsck on a mounted filesystem corrupts it.
@@ -787,10 +795,14 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
         root = root.parent;
     }
     if (![root isKindOfClass:[DUStorageDevice class]] ||
-        !((DUStorageDevice *)root).mediumEjected) {
+        (!((DUStorageDevice *)root).mediumEjected &&
+         !((DUStorageDevice *)root).mediumUnchecked)) {
         return YES;
     }
     DUStorageDevice *device = (DUStorageDevice *)root;
+    if (!device.removable) {
+        return [self startFixedDisk:device error:error];
+    }
     NSString *devicePath = device.backendPath;
     NSString *failure = NSLocalizedString(
         @"The disk could not be started again. Unplug it and plug it in "
@@ -827,8 +839,100 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
         return NO;
     }
 
-    // udev creates the partition nodes shortly after the kernel lists the
-    // partitions; mounting has to wait for both.
+    if (![self waitForPartitionsOfDevice:device]) {
+        if (error != NULL) {
+            *error = DUErrorMake(DUErrorDeviceNotFound, failure);
+        }
+        return NO;
+    }
+    return YES;
+}
+
+// Whether the disk itself answers; the kernel has its size from before and
+// shows that in any case.
+- (BOOL)canReadDisk:(NSString *)devicePath error:(NSError **)error
+{
+    DUProcessResult *result = [[DUAuthorizationManager sharedManager]
+        runPrivileged:[DUProcessRunner executablePathForName:@"dd"]
+                 args:@[ [@"if=" stringByAppendingString:devicePath],
+                         @"of=/dev/null", @"bs=4096", @"count=1",
+                         @"iflag=direct" ]
+              timeout:60.0
+                error:error];
+    return [result exitedWithStatus:0];
+}
+
+// A disk in an enclosure. Once it was stopped the kernel refuses to read it,
+// even when it runs again, since it only watches the medium of removable
+// disks. So the kernel is made to find the disk anew, as if it was plugged in.
+- (BOOL)startFixedDisk:(DUStorageDevice *)device error:(NSError **)error
+{
+    NSString *devicePath = device.backendPath;
+    NSString *failure = NSLocalizedString(
+        @"The disk could not be started again. Unplug it and plug it in "
+        @"again.", nil);
+    NSError *problem = nil;
+    if ([self canReadDisk:devicePath error:&problem]) {
+        [DULinuxEjectedDisks noteStarted:devicePath];
+        [DULinuxEjectedDisks noteEmpty:devicePath];
+        return YES;
+    }
+    if (problem == nil) {
+        DUProcessResult *result = [[DUAuthorizationManager sharedManager]
+            runPrivileged:[DUProcessRunner executablePathForName:@"eject"]
+                     args:@[ @"-t", devicePath ]
+                  timeout:60.0
+                    error:&problem];
+        problem = DUToolError(result, problem, DUErrorDeviceNotFound, failure);
+    }
+    // .../host1/target1:0:0/1:0:0:0: host, channel, target and unit.
+    NSString *place = [[NSString stringWithFormat:@"/sys/block/%@/device",
+        devicePath.lastPathComponent] stringByResolvingSymlinksInPath];
+    NSArray<NSString *> *address =
+        [place.lastPathComponent componentsSeparatedByString:@":"];
+    if (problem == nil && address.count != 4) {
+        problem = DUErrorMake(DUErrorDeviceNotFound, failure);
+    }
+    if (problem == nil) {
+        NSString *scan = [NSString stringWithFormat:
+            @"/sys/class/scsi_host/host%@/scan", address[0]];
+        NSString *unit = [[address subarrayWithRange:NSMakeRange(1, 3)]
+            componentsJoinedByString:@" "];
+        DUProcessResult *result = [[DUAuthorizationManager sharedManager]
+            runPrivileged:@"/bin/sh"
+                     args:@[ @"-c",
+                             @"echo 1 > \"$1/delete\" && echo \"$2\" > \"$3\"",
+                             @"sh", place, unit, scan ]
+                  timeout:60.0
+                    error:&problem];
+        problem = DUToolError(result, problem, DUErrorDeviceNotFound, failure);
+    }
+    NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:15.0];
+    BOOL readable = NO;
+    while (problem == nil && !readable && [deadline timeIntervalSinceNow] > 0) {
+        readable = [[NSFileManager defaultManager]
+                       fileExistsAtPath:devicePath] &&
+            [self canReadDisk:devicePath error:&problem];
+        if (!readable) {
+            [NSThread sleepForTimeInterval:0.5];
+        }
+    }
+    if (readable) {
+        [DULinuxEjectedDisks noteStarted:devicePath];
+        // Right until the partitions show, and for good when there are none.
+        [DULinuxEjectedDisks noteEmpty:devicePath];
+        readable = [self waitForPartitionsOfDevice:device];
+    }
+    if (!readable && error != NULL) {
+        *error = problem ?: DUErrorMake(DUErrorDeviceNotFound, failure);
+    }
+    return readable;
+}
+
+// udev creates the partition nodes shortly after the kernel lists the
+// partitions; mounting has to wait for both.
+- (BOOL)waitForPartitionsOfDevice:(DUStorageDevice *)device
+{
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:15.0];
     while ([deadline timeIntervalSinceNow] > 0) {
         DUStorageObject *fresh = nil;
@@ -859,9 +963,6 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
             return YES;
         }
         [NSThread sleepForTimeInterval:0.5];
-    }
-    if (error != NULL) {
-        *error = DUErrorMake(DUErrorDeviceNotFound, failure);
     }
     return NO;
 }
@@ -895,6 +996,11 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
             if (error == nil && firstMountPoint == nil) {
                 firstMountPoint = mountPoint;
             }
+        }
+        if ([DULinuxEjectedDisks isEmpty:object.backendPath]) {
+            firstError = DUErrorMake(DUErrorUnsupportedOperation,
+                NSLocalizedString(@"This disk is empty. Erase it to use it.",
+                                  nil));
         }
         completion(firstError, firstMountPoint);
     });
@@ -946,8 +1052,14 @@ static NSError *DUToolError(DUProcessResult *result, NSError *runError,
                         timeout:300.0
                           error:&runError]
             : nil;
-        completion(DUToolError(result, runError, DUErrorUnknown,
-                               NSLocalizedString(@"The media could not be ejected.", nil)));
+        NSError *error = DUToolError(result, runError, DUErrorUnknown,
+            NSLocalizedString(@"The media could not be ejected.", nil));
+        // A stick says so itself, by its size.
+        if (error == nil && [root isKindOfClass:[DUStorageDevice class]] &&
+            !((DUStorageDevice *)root).removable) {
+            [DULinuxEjectedDisks noteEjected:devicePath];
+        }
+        completion(error);
     });
 }
 

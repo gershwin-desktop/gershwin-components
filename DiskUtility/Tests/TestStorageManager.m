@@ -14,6 +14,9 @@
 #import "DUStorageManager.h"
 #import "DUStorageDevice.h"
 #import "DUStorageObject.h"
+#import "DUZFSAction.h"
+#import "DUZFSPool.h"
+#import "DUZFSVolume.h"
 #import "TestControllableBackend.h"
 
 static int gPassed = 0;
@@ -86,6 +89,90 @@ static void PumpRunLoop(NSTimeInterval seconds)
     [[NSRunLoop currentRunLoop] runMode:NSDefaultRunLoopMode
                               beforeDate:[NSDate dateWithTimeIntervalSinceNow:
                                             seconds]];
+}
+
+// Refreshes and reports whether the manager announced a topology change.
+static BOOL RefreshAnnounces(DUStorageManager *manager)
+{
+    __block NSUInteger count = 0;
+    id observer = [[NSNotificationCenter defaultCenter]
+        addObserverForName:DUStorageTopologyDidChangeNotification
+                    object:manager
+                     queue:nil
+                usingBlock:^(NSNotification *note) {
+        (void)note;
+        count++;
+    }];
+    [manager refreshWithError:NULL];
+    PumpRunLoop(0.05);
+    [[NSNotificationCenter defaultCenter] removeObserver:observer];
+    return count > 0;
+}
+
+// A pool with one mirrored pair, every call a new tree.
+static DUZFSPool *PoolWithDisks(void);
+
+// A verify that only ends when it is told to stop.
+@interface DUStoppableBackend : DUControllableBackend
+@property (atomic, copy) BOOL (^check)(void);
+@end
+
+@implementation DUStoppableBackend
+- (BOOL)supportsOperation:(NSString *)op forObject:(DUStorageObject *)object
+{
+    (void)op;
+    (void)object;
+    return YES;
+}
+
+- (void)setVerifyCancelCheck:(BOOL (^)(void))check
+{
+    self.check = check;
+}
+
+- (void)verifyObject:(DUStorageObject *)object
+            progress:(void (^)(double, NSString *))progress
+          completion:(void (^)(NSError *))completion
+{
+    (void)object;
+    (void)progress;
+    BOOL (^probe)(void) = self.check;
+    for (int i = 0; i < 100 && (probe == nil || !probe()); i++) {
+        [NSThread sleepForTimeInterval:0.02];
+    }
+    completion(probe != nil && probe()
+                   ? DUErrorMake(DUErrorCancelled, @"stopped") : nil);
+}
+@end
+
+static DUZFSPool *PoolWithDisks(void)
+{
+    DUZFSPool *pool = [[DUZFSPool alloc] initWithIdentifier:@"zfs-pool-tank"];
+    pool.poolName = @"tank";
+    pool.imported = YES;
+    pool.health = DUZFSHealthOnline;
+    DUZFSDisk *disk = [[DUZFSDisk alloc] init];
+    disk.token = @"/dev/sda1";
+    disk.kind = @"disk";
+    disk.health = DUZFSHealthOnline;
+    pool.disks = @[ disk ];
+    DUZFSScan *scan = [[DUZFSScan alloc] init];
+    pool.scan = scan;
+    DUZFSVolume *volume =
+        [[DUZFSVolume alloc] initWithIdentifier:@"zfs-tank/Photos"];
+    volume.datasetName = @"tank/Photos";
+    [pool addChild:volume];
+    return pool;
+}
+
+static DUZFSPool *FirstPool(NSArray *roots)
+{
+    for (DUStorageObject *root in roots) {
+        if ([root isKindOfClass:[DUZFSPool class]]) {
+            return (DUZFSPool *)root;
+        }
+    }
+    return nil;
 }
 
 int main(void)
@@ -285,6 +372,145 @@ int main(void)
             PASS(delivered == awake && onMain,
                  "the main-thread form delivers the fresh disk on the main "
                  "thread");
+        }
+
+        // --- only a real change is announced ---
+        {
+            DUControllableBackend *backend =
+                [[DUControllableBackend alloc] init];
+            DUStorageManager *manager = ManagerFor(backend);
+            backend.nextDiscovery = backend.rootObjects;
+            [manager refreshWithError:NULL];
+            PumpRunLoop(0.05);
+            [backend restoreHierarchy];
+            backend.nextDiscovery = backend.rootObjects;
+            PASS(!RefreshAnnounces(manager),
+                 "an identical new tree is no change");
+            [backend restoreHierarchy];
+            NSArray *reordered =
+                [[backend.rootObjects reverseObjectEnumerator] allObjects];
+            backend.nextDiscovery = reordered;
+            PASS(RefreshAnnounces(manager), "a new order of the disks is one");
+            [backend restoreHierarchy];
+            NSArray *same =
+                [[backend.rootObjects reverseObjectEnumerator] allObjects];
+            ((DUStorageObject *)same.firstObject).capabilities.canEject ^= YES;
+            backend.nextDiscovery = same;
+            PASS(RefreshAnnounces(manager), "a changed capability is one");
+
+            DUStorageDevice *disk =
+                [[DUStorageDevice alloc] initWithIdentifier:@"disk-x"];
+            backend.nextDiscovery = @[ disk ];
+            RefreshAnnounces(manager);
+            DUStorageDevice *ejected =
+                [[DUStorageDevice alloc] initWithIdentifier:@"disk-x"];
+            ejected.mediumEjected = YES;
+            backend.nextDiscovery = @[ ejected ];
+            PASS(RefreshAnnounces(manager), "an ejected medium is one");
+            DUStorageDevice *readOnly =
+                [[DUStorageDevice alloc] initWithIdentifier:@"disk-x"];
+            readOnly.mediumEjected = YES;
+            readOnly.readOnly = YES;
+            backend.nextDiscovery = @[ readOnly ];
+            PASS(RefreshAnnounces(manager), "a write-protected disk is one");
+        }
+
+        // --- what can change in a pool is announced ---
+        {
+            DUControllableBackend *backend =
+                [[DUControllableBackend alloc] init];
+            DUStorageManager *manager = ManagerFor(backend);
+            backend.nextDiscovery = @[ PoolWithDisks() ];
+            RefreshAnnounces(manager);
+            backend.nextDiscovery = @[ PoolWithDisks() ];
+            PASS(!RefreshAnnounces(manager), "the same pool is no change");
+
+            DUZFSPool *scanning = PoolWithDisks();
+            scanning.scan.running = YES;
+            scanning.scan.fraction = 0.5;
+            backend.nextDiscovery = @[ scanning ];
+            PASS(RefreshAnnounces(manager), "a running check is one");
+
+            DUZFSPool *errors = PoolWithDisks();
+            errors.disks.firstObject.checksumErrors = 3;
+            backend.nextDiscovery = @[ errors ];
+            PASS(RefreshAnnounces(manager), "a disk error count is one");
+
+            DUZFSPool *locked = PoolWithDisks();
+            ((DUZFSVolume *)locked.children.firstObject).locked = YES;
+            backend.nextDiscovery = @[ locked ];
+            PASS(RefreshAnnounces(manager), "a locked volume is one");
+        }
+
+        // --- Stop reaches a running verify ---
+        {
+            DUStoppableBackend *backend = [[DUStoppableBackend alloc] init];
+            DUStorageManager *manager = ManagerFor(backend);
+            backend.nextDiscovery = @[ PoolWithDisks() ];
+            [manager refreshWithError:NULL];
+            __block NSError *ended = nil;
+            [manager verifyObject:manager.currentObjects.firstObject
+                       onProgress:nil
+                     onCompletion:^(NSError *e) {
+                ended = e;
+            }
+                            error:NULL];
+            PumpRunLoop(0.1);
+            [manager.operationManager cancelAllOperations];
+            for (int i = 0; i < 100 && ended == nil; i++) {
+                PumpRunLoop(0.05);
+            }
+            PASS(ended.code == DUErrorCancelled, "the verify is stopped");
+            PASS(backend.check == nil, "and the probe taken back");
+        }
+
+        // --- ZFS commands ---
+        {
+            DUMockStorageBackend *plain = [[DUMockStorageBackend alloc] init];
+            DUStorageManager *without = ManagerFor((id)plain);
+            PASS([without zfs] == nil, "no pools, no ZFS");
+
+            DUMockStorageBackend *backend =
+                [[DUMockStorageBackend alloc] init];
+            backend.offersPools = YES;
+            DUStorageManager *manager = ManagerFor((id)backend);
+            PASS([manager zfs] != nil, "a backend with pools manages ZFS");
+            [manager refreshWithError:NULL];
+            DUZFSPool *pool = FirstPool(manager.currentObjects);
+            PASS(pool != nil, "the mock has a pool");
+
+            DUZFSAction *add = [DUZFSAction addVolumeNamed:@"Fresh" to:pool
+                                                     quota:0 reserve:0
+                                                compressed:YES
+                                                  password:nil];
+            __block BOOL done = NO;
+            __block BOOL onMain = NO;
+            __block BOOL fresh = NO;
+            NSError *error = nil;
+            DUOperation *operation = [manager performZFSAction:add
+                                                    onProgress:nil
+                                                  onCompletion:^(NSError *e) {
+                done = YES;
+                onMain = [NSThread isMainThread];
+                for (DUStorageObject *object in
+                        [FirstPool(manager.currentObjects) flattenObjects]) {
+                    if (e == nil &&
+                        [object.displayName isEqualToString:@"Fresh"]) {
+                        fresh = YES;
+                    }
+                }
+            }
+                                                         error:&error];
+            PASS(operation != nil, "the command starts");
+            PASS([manager isBusyIdentifier:pool.identifier],
+                 "its pool is locked meanwhile");
+            for (int i = 0; i < 100 && !done; i++) {
+                PumpRunLoop(0.05);
+            }
+            PASS(done && onMain, "completion arrives on the main thread");
+            PASS(fresh, "with the snapshot already refreshed");
+            PASS(![manager isBusyIdentifier:pool.identifier],
+                 "and the pool free again");
         }
 
         // --- the monitor starts and stops without wedging ---

@@ -10,38 +10,55 @@
 #import "DUFirstAidViewController.h"
 #import "DUOperationLogView.h"
 #import "DUPartitionViewController.h"
+#import "DURAIDViewController.h"
 #import "DURestoreViewController.h"
+#import "DUSnapshotsViewController.h"
+#import "DUVolumesViewController.h"
 #import "AppearanceMetrics.h"
 #import "DUStorageCapabilities.h"
 #import "DUStorageManager.h"
 #import "DUStorageObject.h"
+#import "DUZFSPool.h"
+#import "DUZFSVolume.h"
 
-static NSString * const kTabIdentifierFirstAid = @"firstaid";
-static NSString * const kTabIdentifierErase = @"erase";
-static NSString * const kTabIdentifierPartition = @"partition";
-static NSString * const kTabIdentifierRAID = @"raid";
-static NSString * const kTabIdentifierRestore = @"restore";
+NSString *const DUTabFirstAid = @"firstaid";
+NSString *const DUTabErase = @"erase";
+NSString *const DUTabPartition = @"partition";
+NSString *const DUTabVolumes = @"volumes";
+NSString *const DUTabSnapshots = @"snapshots";
+NSString *const DUTabRAID = @"raid";
+NSString *const DUTabRestore = @"restore";
 
 @interface DUOperationController () <NSTabViewDelegate>
 @property (nonatomic, strong, readwrite) NSTabView *tabView;
 @property (nonatomic, strong, readwrite) DUOperationLogView *logView;
 @property (nonatomic, strong) DUStorageManager *storageManager;
-@property (nonatomic, strong) NSView *raidPane;
 @property (nonatomic, strong) DUFirstAidViewController *firstAidPane_;
 @property (nonatomic, strong) DUEraseViewController *erasePane_;
 @property (nonatomic, strong) DUPartitionViewController *partitionPane_;
 @property (nonatomic, strong) DURestoreViewController *restorePane_;
+@property (nonatomic, strong) DURAIDViewController *raidPane_;
+@property (nonatomic, strong) DUVolumesViewController *volumesPane_;
+@property (nonatomic, strong) DUSnapshotsViewController *snapshotsPane_;
 @end
 
-// GNUstep's NSTabViewItem has no enabled state, so the Eau theme adds one
-// (defaulting to YES).  We drive it here: an operation unavailable for the
-// current selection disables its tab instead of showing a placeholder.
+// GNUstep's NSTabViewItem has no enabled state; the Eau theme adds one so
+// that the tab is drawn gray.
 @interface NSTabViewItem (EauEnabled)
 - (void)setEnabled:(BOOL)flag;
-- (BOOL)isEnabled;
 @end
 
-@implementation DUOperationController
+@implementation DUOperationController {
+    // Every tab item ever made, whether it is in the tab view or not.
+    NSMutableDictionary<NSString *, NSTabViewItem *> *_items;
+    NSMutableSet<NSString *> *_disabledTabs;
+    // Set while the shown tab has to change although none is usable.
+    BOOL _forcingSelection;
+    BOOL _controlsEnabled;
+    // The RAID tab's view for good. The tab view keeps unretained pointers to
+    // the views of its items, so a view it has seen must not be replaced.
+    NSView *_raidContainer;
+}
 
 - (instancetype)initWithStorageManager:(DUStorageManager *)manager
 {
@@ -51,6 +68,9 @@ static NSString * const kTabIdentifierRestore = @"restore";
         return nil;
     }
     _storageManager = manager;
+    _items = [NSMutableDictionary dictionary];
+    _disabledTabs = [NSMutableSet set];
+    _controlsEnabled = YES;
 
     _logView = [[DUOperationLogView alloc] init];
 
@@ -73,31 +93,41 @@ static NSString * const kTabIdentifierRestore = @"restore";
         [[DURestoreViewController alloc]
             initWithStorageManager:manager logView:_logView];
 
-    [self addTabWithIdentifier:kTabIdentifierFirstAid
-                         label:NSLocalizedString(@"First Aid", nil)
-                          view:_firstAidPane_.view];
-    [self addTabWithIdentifier:kTabIdentifierErase
-                         label:NSLocalizedString(@"Erase", nil)
-                          view:_erasePane_.view];
-    [self addTabWithIdentifier:kTabIdentifierPartition
-                         label:NSLocalizedString(@"Partition", nil)
-                          view:_partitionPane_.view];
-    [self addTabWithIdentifier:kTabIdentifierRAID
-                         label:NSLocalizedString(@"RAID", nil)
-                          view:self.raidPaneView];
-    [self addTabWithIdentifier:kTabIdentifierRestore
-                         label:NSLocalizedString(@"Restore", nil)
-                          view:_restorePane_.view];
+    [self addItem:DUTabFirstAid
+            label:NSLocalizedString(@"First Aid", nil)
+             view:_firstAidPane_.view];
+    [self addItem:DUTabErase
+            label:NSLocalizedString(@"Erase", nil)
+             view:_erasePane_.view];
+    [self addItem:DUTabPartition
+            label:NSLocalizedString(@"Partition", nil)
+             view:_partitionPane_.view];
+    // Stays an empty, unusable tab where there is no ZFS.
+    _raidContainer = [[NSView alloc] init];
+    [self addItem:DUTabRAID
+            label:NSLocalizedString(@"RAID", nil)
+             view:_raidContainer];
+    [self addItem:DUTabRestore
+            label:NSLocalizedString(@"Restore", nil)
+             view:_restorePane_.view];
+    for (NSString *identifier in [self tabIdentifiersForObject:nil]) {
+        [_tabView addTabViewItem:_items[identifier]];
+    }
     return self;
 }
 
-- (void)addTabWithIdentifier:(NSString *)identifier
-                        label:(NSString *)label
-                         view:(NSView *)view
+- (void)addItem:(NSString *)identifier
+          label:(NSString *)label
+           view:(NSView *)view
 {
     NSTabViewItem *item = [[NSTabViewItem alloc] initWithIdentifier:identifier];
     item.label = label;
+    [self installView:view inItem:item];
+    _items[identifier] = item;
+}
 
+- (void)installView:(NSView *)view inItem:(NSTabViewItem *)item
+{
     // Tab-content sizing trap: panes are built against placeholder frames;
     // sizing them to the real content rect BEFORE installation lets their
     // top-down row math land correctly, and DUPaneView keeps them correct
@@ -106,95 +136,190 @@ static NSString * const kTabIdentifierRestore = @"restore";
     view.frame = NSMakeRect(0, 0, contentRect.size.width,
                             contentRect.size.height);
     view.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
-
     item.view = view;
-    [_tabView addTabViewItem:item];
 }
 
-- (NSTabViewItem *)itemForIdentifier:(NSString *)identifier
+// The ZFS panes are made when ZFS first shows up: the tools may be missing at
+// launch and installed later.
+- (void)makeZFSPanes
 {
-    NSInteger index = [self.tabView indexOfTabViewItemWithIdentifier:identifier];
-    return index != NSNotFound && index >= 0
-        ? [self.tabView tabViewItemAtIndex:index]
-        : nil;
+    if (_raidPane_ != nil || [self.storageManager zfs] == nil) {
+        return;
+    }
+    _raidPane_ = [[DURAIDViewController alloc]
+        initWithStorageManager:self.storageManager logView:_logView];
+    _volumesPane_ = [[DUVolumesViewController alloc]
+        initWithStorageManager:self.storageManager logView:_logView];
+    _snapshotsPane_ = [[DUSnapshotsViewController alloc]
+        initWithStorageManager:self.storageManager logView:_logView];
+    _raidPane_.view.frame = _raidContainer.bounds;
+    _raidPane_.view.autoresizingMask =
+        NSViewWidthSizable | NSViewHeightSizable;
+    [_raidContainer addSubview:_raidPane_.view];
+    [self addItem:DUTabVolumes
+            label:NSLocalizedString(@"Volumes", nil)
+             view:_volumesPane_.view];
+    [self addItem:DUTabSnapshots
+            label:NSLocalizedString(@"Snapshots", nil)
+             view:_snapshotsPane_.view];
+    [_raidPane_ setControlsEnabled:_controlsEnabled];
+    [_volumesPane_ setControlsEnabled:_controlsEnabled];
+    [_snapshotsPane_ setControlsEnabled:_controlsEnabled];
+}
+
+// Every list keeps the order of the master list in -masterOrder, which is what
+// lets the tabs be inserted and removed one by one.
+- (NSArray<NSString *> *)tabIdentifiersForObject:(DUStorageObject *)object
+{
+    if (_raidPane_ != nil && [object isKindOfClass:[DUZFSPool class]]) {
+        return @[ DUTabFirstAid, DUTabVolumes, DUTabRAID, DUTabRestore ];
+    }
+    if (_raidPane_ != nil && [object isKindOfClass:[DUZFSVolume class]]) {
+        return @[ DUTabFirstAid, DUTabErase, DUTabVolumes, DUTabSnapshots,
+                  DUTabRestore ];
+    }
+    return @[ DUTabFirstAid, DUTabErase, DUTabPartition, DUTabRAID,
+              DUTabRestore ];
+}
+
+- (NSArray<NSString *> *)masterOrder
+{
+    return @[ DUTabFirstAid, DUTabErase, DUTabPartition, DUTabVolumes,
+              DUTabSnapshots, DUTabRAID, DUTabRestore ];
+}
+
+- (void)showTabs:(NSArray<NSString *> *)wanted
+{
+    NSArray<NSString *> *order = [self masterOrder];
+    NSString *selected = self.tabView.selectedTabViewItem.identifier;
+    for (NSString *identifier in wanted) {
+        if ([self.tabView indexOfTabViewItemWithIdentifier:identifier]
+                != NSNotFound) {
+            continue;
+        }
+        NSInteger index = 0;
+        for (NSTabViewItem *item in self.tabView.tabViewItems) {
+            if ([order indexOfObject:item.identifier] <
+                    [order indexOfObject:identifier]) {
+                index++;
+            }
+        }
+        [self.tabView insertTabViewItem:_items[identifier] atIndex:index];
+    }
+
+    NSString *target = nil;
+    if ([wanted containsObject:selected] &&
+        ![_disabledTabs containsObject:selected]) {
+        target = selected;
+    }
+    for (NSString *identifier in wanted) {
+        if (target == nil && ![_disabledTabs containsObject:identifier]) {
+            target = identifier;
+        }
+    }
+    if (target == nil) {
+        target = [wanted containsObject:selected] ? selected : wanted.firstObject;
+    }
+    if (![target isEqualToString:
+            self.tabView.selectedTabViewItem.identifier]) {
+        _forcingSelection = YES;
+        [self.tabView selectTabViewItem:_items[target]];
+        _forcingSelection = NO;
+    }
+
+    for (NSTabViewItem *item in [self.tabView.tabViewItems copy]) {
+        if (![wanted containsObject:item.identifier]) {
+            [self.tabView removeTabViewItem:item];
+        }
+    }
+    [self.tabView setNeedsDisplay:YES];
+}
+
+- (void)setTab:(NSString *)identifier usable:(BOOL)usable
+{
+    if (usable) {
+        [_disabledTabs removeObject:identifier];
+    } else {
+        [_disabledTabs addObject:identifier];
+    }
+    NSTabViewItem *item = _items[identifier];
+    if ([item respondsToSelector:@selector(setEnabled:)]) {
+        [item setEnabled:usable];
+    }
 }
 
 - (void)refreshForObject:(DUStorageObject *)object
               capabilities:(DUStorageCapabilities *)capabilities
 {
-    // Availability follows SPEC section 30: an operation unsupported for the
-    // current selection disables its tab (Eau theme grays it and the tab
-    // can no longer be selected) rather than showing a placeholder inside an
-    // otherwise empty tab.  The pane view itself is always installed, so a
-    // disabled tab simply can't be reached.
-    void (^set)(NSString *, BOOL, NSView *) =
-        ^(NSString *tabIdentifier, BOOL available, NSView *realView) {
-            NSInteger index =
-                [self.tabView indexOfTabViewItemWithIdentifier:tabIdentifier];
-            if (index == NSNotFound || index < 0) {
-                return;
-            }
-            NSTabViewItem *item = [self.tabView tabViewItemAtIndex:index];
-            // The view stays the real pane; only its enabled flag changes.
-            if (item.view != realView) {
-                item.view = realView;
-            }
-            [item setEnabled:(available && object != nil)];
-        };
-
-    set(kTabIdentifierFirstAid,
-        capabilities.canVerify || capabilities.canRepair ||
-            capabilities.canRepairPermissions,
-        _firstAidPane_.view);
-    set(kTabIdentifierErase, capabilities.canErase, _erasePane_.view);
-    set(kTabIdentifierRestore, capabilities.canRestore,
-        _restorePane_.view);
-    set(kTabIdentifierRAID, capabilities.canCreateRAID && _raidPane != nil,
-        self.raidPaneView);
+    [self makeZFSPanes];
+    DUZFSPool *pool = [object isKindOfClass:[DUZFSPool class]]
+        ? (DUZFSPool *)object : nil;
+    DUZFSVolume *volume = [object isKindOfClass:[DUZFSVolume class]]
+        ? (DUZFSVolume *)object : nil;
+    BOOL zfs = _raidPane_ != nil;
 
     /* Partitioning always targets a whole device. When the selection is one
      * of its volumes or partitions, walk up to the owning device so its
      * Partition tab shows the parent disk's map (the apply path warns that
      * the whole disk is rewritten). Devices themselves pass through; RAID
      * sets have no device ancestor and stay disabled. */
-    DUStorageObject *partitionTarget = object;
+    DUStorageObject *partitionTarget = volume == nil && pool == nil
+        ? object : nil;
     while (partitionTarget != nil &&
            partitionTarget.type != DUStorageObjectTypeDevice) {
         partitionTarget = partitionTarget.parent;
     }
-    BOOL canPartitionTarget =
-        partitionTarget != nil && partitionTarget.capabilities.canPartition;
-    set(kTabIdentifierPartition, canPartitionTarget, _partitionPane_.view);
+    BOOL canPartition = partitionTarget.capabilities.canPartition;
+
+    [self setTab:DUTabFirstAid
+          usable:capabilities.canVerify || capabilities.canRepair ||
+                 capabilities.canRepairPermissions];
+    [self setTab:DUTabErase usable:capabilities.canErase];
+    [self setTab:DUTabPartition usable:canPartition];
+    [self setTab:DUTabRAID
+          usable:zfs && (pool != nil || capabilities.canCreateRAID)];
+    // A pool can receive a copy of a volume.
+    [self setTab:DUTabRestore
+          usable:capabilities.canRestore || pool.imported];
+    [self setTab:DUTabVolumes
+          usable:volume != nil || pool.imported];
+    [self setTab:DUTabSnapshots usable:volume != nil && !volume.virtualDisk];
 
     [_firstAidPane_ refreshForObject:object capabilities:capabilities];
     [_erasePane_ refreshForObject:object capabilities:capabilities];
-    if (canPartitionTarget) {
-        [_partitionPane_ refreshForObject:(DUStorageObject *)partitionTarget
-                             capabilities:partitionTarget.capabilities];
-    } else {
-        // Clears the pane so a stale disk never lingers behind the tab.
-        [_partitionPane_ refreshForObject:nil capabilities:nil];
-    }
+    // nil clears a pane so a stale disk never lingers behind the tab.
+    [_partitionPane_ refreshForObject:canPartition ? partitionTarget : nil
+                         capabilities:canPartition
+                             ? partitionTarget.capabilities : nil];
     [_restorePane_ refreshForObject:object capabilities:capabilities];
+    [_raidPane_ refreshForObject:object capabilities:capabilities];
+    [_volumesPane_ refreshForObject:pool != nil || volume != nil
+                                        ? object : nil
+                       capabilities:capabilities];
+    [_snapshotsPane_ refreshForObject:volume
+                         capabilities:volume != nil ? capabilities : nil];
 
-    // If the currently selected tab just became unavailable, move to the
-    // first enabled one so the user is never left staring at a dead tab.
-    if (![self.tabView.selectedTabViewItem isEnabled]) {
-        for (NSTabViewItem *item in [self.tabView tabViewItems]) {
-            if ([item isEnabled]) {
-                [self.tabView selectTabViewItem:item];
-                break;
-            }
-        }
-    }
+    [self showTabs:[self tabIdentifiersForObject:object]];
 }
 
 - (void)setControlsEnabled:(BOOL)enabled
 {
+    _controlsEnabled = enabled;
     [_firstAidPane_ setControlsEnabled:enabled];
     [_erasePane_ setControlsEnabled:enabled];
     [_partitionPane_ setControlsEnabled:enabled];
     [_restorePane_ setControlsEnabled:enabled];
+    [_raidPane_ setControlsEnabled:enabled];
+    [_volumesPane_ setControlsEnabled:enabled];
+    [_snapshotsPane_ setControlsEnabled:enabled];
+}
+
+- (void)selectTabWithIdentifier:(NSString *)identifier
+{
+    if ([self.tabView indexOfTabViewItemWithIdentifier:identifier]
+            != NSNotFound) {
+        [self.tabView selectTabViewItemWithIdentifier:identifier];
+    }
 }
 
 - (id)firstAidPane
@@ -212,19 +337,15 @@ static NSString * const kTabIdentifierRestore = @"restore";
     return _restorePane_;
 }
 
-- (void)showRestorePaneWithSource:(DUStorageObject *)object
+- (id)snapshotsPane
 {
-    if ([_restorePane_ respondsToSelector:@selector(setSourceObject:)]) {
-        [_restorePane_ setSourceObject:object];
-    }
-    [self.tabView selectTabViewItemWithIdentifier:kTabIdentifierRestore];
+    return _snapshotsPane_;
 }
 
-// Current pane view; the RAID pane is registered in a later build wave, so
-// before that it is simply absent and its tab stays disabled.
-- (NSView *)raidPaneView
+- (void)showRestorePaneWithSource:(DUStorageObject *)object
 {
-    return _raidPane ?: [[NSView alloc] init];
+    [_restorePane_ setSourceObject:object];
+    [self selectTabWithIdentifier:DUTabRestore];
 }
 
 #pragma mark - NSTabViewDelegate
@@ -234,7 +355,8 @@ static NSString * const kTabIdentifierRestore = @"restore";
 - (BOOL)tabView:(NSTabView *)tabView
     shouldSelectTabViewItem:(NSTabViewItem *)item
 {
-    return [item isEnabled];
+    (void)tabView;
+    return _forcingSelection || ![_disabledTabs containsObject:item.identifier];
 }
 
 // Tab swaps leave 1px-stale text in regions the backend does not damage

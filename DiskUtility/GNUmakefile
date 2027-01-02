@@ -36,6 +36,7 @@ ADDITIONAL_INCLUDE_DIRS = \
 	-ISources/Backend/FreeBSD \
 	-ISources/Backend/OpenBSD \
 	-ISources/Backend/NetBSD \
+	-ISources/Backend/ZFS \
 	-ISources/Utilities \
 	-I.
 
@@ -94,9 +95,16 @@ DiskUtility_OBJC_FILES = \
 	Sources/Controllers/DUNewImageController.m \
 	Sources/Controllers/DUImagePanelController.m \
 	Sources/Controllers/DUPartitionViewController.m \
-		Sources/Controllers/DURestoreViewController.m \
+	Sources/Controllers/DURestoreViewController.m \
+	Sources/Controllers/DUVolumesViewController.m \
+	Sources/Controllers/DUSnapshotsViewController.m \
+	Sources/Controllers/DURAIDViewController.m \
+	Sources/Controllers/DUPasswordPanel.m \
+	Sources/Views/DUDeviceCell.m \
 	Sources/Views/DUDeviceOutlineView.m \
 	Sources/Views/DUDiskMapView.m \
+	Sources/Views/DUPoolMapView.m \
+	Sources/Views/DUSplitView.m \
 	Sources/Views/DUOperationLogView.m \
 	Sources/Views/DUIcons.m \
 	Sources/Views/DUPaneView.m \
@@ -107,6 +115,8 @@ DiskUtility_OBJC_FILES = \
 	Sources/Models/DUOpticalMedia.m \
 	Sources/Models/DUDiskImage.m \
 	Sources/Models/DURAIDSet.m \
+	Sources/Models/DUZFSPool.m \
+	Sources/Models/DUZFSVolume.m \
 	Sources/Models/DUStorageCapabilities.m \
 	Sources/Models/DUPartitionLayout.m \
 	Sources/Models/DUPartitionPlan.m \
@@ -132,6 +142,7 @@ DiskUtility_OBJC_FILES = \
 	Sources/Operations/DUBlankDiscOperation.m \
 	Sources/Operations/DUVerifyDiscOperation.m \
 	Sources/Operations/DUImageOperation.m \
+	Sources/Operations/DUZFSOperation.m \
 	Sources/Utilities/DUErrors.m \
 	Sources/Utilities/DUProcessRunner.m \
 	Sources/Utilities/DUParsing.m \
@@ -156,6 +167,7 @@ DiskUtility_OBJC_FILES = \
 	Sources/Backend/Parsers/DUPartitionTypeNames.m \
 	Sources/Backend/Linux/DULinuxStorageBackend.m \
 	Sources/Backend/Linux/DULinuxDeviceDiscovery.m \
+	Sources/Backend/Linux/DULinuxEjectedDisks.m \
 	Sources/Backend/Linux/DULinuxUserMount.m \
 	Sources/Backend/Linux/DULinuxPartitionTool.m \
 	Sources/Backend/Linux/DULinuxFilesystemTool.m \
@@ -166,7 +178,13 @@ DiskUtility_OBJC_FILES = \
 	Sources/Backend/OpenBSD/DUOpenBSDStorageBackend.m \
 	Sources/Backend/OpenBSD/DUOpenBSDDeviceDiscovery.m \
 	Sources/Backend/NetBSD/DUNetBSDStorageBackend.m \
-	Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m
+	Sources/Backend/NetBSD/DUNetBSDDeviceDiscovery.m \
+	Sources/Backend/ZFS/DUZFSAction.m \
+	Sources/Backend/ZFS/DUZFSParser.m \
+	Sources/Backend/ZFS/DUZFSStorageBackend.m \
+	Sources/Backend/ZFS/DUZFSStorageBackend+Actions.m \
+	Sources/Backend/ZFS/DUZFSStorageBackend+Pools.m \
+	Sources/Backend/ZFS/DUZFSStorageBackend+Volumes.m
 
 # The icons and the .lproj folders live in Resources/, so that is the
 # resource search root: gnustep-make reads <root>/<lang>.lproj/<file> for

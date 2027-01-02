@@ -47,11 +47,24 @@
         return;
     }
 
-    [_backend verifyObject:_object
+    // Stop has to reach the tool that is reading the disk.
+    __weak typeof(self) weakSelf = self;
+    id<DUStorageBackend> backend = _backend;
+    BOOL cancelable =
+        [backend respondsToSelector:@selector(setVerifyCancelCheck:)];
+    if (cancelable) {
+        [backend setVerifyCancelCheck:^BOOL(void) {
+            return weakSelf.cancelRequested;
+        }];
+    }
+    [backend verifyObject:_object
                    progress:^(double progress, NSString *message) {
                        [self setProgress:progress message:message];
-                 }
+                   }
                  completion:^(NSError *error) {
+                     if (cancelable) {
+                         [backend setVerifyCancelCheck:nil];
+                     }
                      [self finishWithError:error];
                  }];
 }

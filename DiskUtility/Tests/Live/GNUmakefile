@@ -1,5 +1,9 @@
 include $(GNUSTEP_MAKEFILES)/common.make
 
+# The tools share their sources, and so the dependency files written beside
+# them: two compilers at once damage these.
+.NOTPARALLEL:
+
 # Live backend exercise (DESTRUCTIVE). Built on demand only:
 #
 #     cd Tests/Live && gmake && sudo ./obj/t_LiveBackend /dev/da1
@@ -11,9 +15,9 @@ include $(GNUSTEP_MAKEFILES)/common.make
 # t_LiveBackend drives the BSD backends (its RAID probe is FreeBSD only and
 # does not compile on Linux); t_LiveMount drives the Linux one.
 ifeq ($(findstring linux,$(GNUSTEP_TARGET_OS)),linux)
-TEST_TOOL_NAME = t_LiveMount
+TEST_TOOL_NAME = t_LiveMount t_LiveZFS
 else
-TEST_TOOL_NAME = t_LiveBackend
+TEST_TOOL_NAME = t_LiveBackend t_LiveZFS
 endif
 
 SOURCES = ../../Sources
@@ -33,6 +37,14 @@ t_LiveMount_OBJC_FILES = \
 
 BACKEND_SOURCES = \
     $(SOURCES)/Backend/DUBackendFactory.m \
+    $(SOURCES)/Models/DUZFSPool.m \
+    $(SOURCES)/Models/DUZFSVolume.m \
+    $(SOURCES)/Backend/ZFS/DUZFSAction.m \
+    $(SOURCES)/Backend/ZFS/DUZFSParser.m \
+    $(SOURCES)/Backend/ZFS/DUZFSStorageBackend.m \
+    $(SOURCES)/Backend/ZFS/DUZFSStorageBackend+Pools.m \
+    $(SOURCES)/Backend/ZFS/DUZFSStorageBackend+Volumes.m \
+    $(SOURCES)/Backend/ZFS/DUZFSStorageBackend+Actions.m \
     $(SOURCES)/Backend/DUStorageBackend.m \
     $(SOURCES)/Backend/DUFATFormat.m \
     $(SOURCES)/Backend/DUMountTable.m \
@@ -51,6 +63,7 @@ BACKEND_SOURCES = \
     $(SOURCES)/Backend/Parsers/DUPartitionTypeNames.m \
     $(SOURCES)/Backend/Linux/DULinuxStorageBackend.m \
     $(SOURCES)/Backend/Linux/DULinuxDeviceDiscovery.m \
+    $(SOURCES)/Backend/Linux/DULinuxEjectedDisks.m \
     $(SOURCES)/Backend/Linux/DULinuxUserMount.m \
     $(SOURCES)/Services/DUWorkspaceNotifier.m \
     $(SOURCES)/Backend/Linux/DULinuxPartitionTool.m \
@@ -79,6 +92,7 @@ BACKEND_SOURCES = \
     $(SOURCES)/Operations/DUCreateImageOperation.m \
     $(SOURCES)/Operations/DUEraseOperation.m \
     $(SOURCES)/Operations/DUImageOperation.m \
+    $(SOURCES)/Operations/DUZFSOperation.m \
     $(SOURCES)/Operations/DUOperation.m \
     $(SOURCES)/Operations/DUPartitionOperation.m \
     $(SOURCES)/Operations/DURAIDOperation.m \
@@ -147,8 +161,25 @@ ADDITIONAL_INCLUDE_DIRS += \
     -I$(SOURCES)/Operations \
     -I$(SOURCES)/Utilities \
     -I$(SOURCES)/Backend \
+    -I$(SOURCES)/Backend/ZFS \
     -I$(SOURCES)/Backend/Libraries \
     -I$(SOURCES)/Backend/Parsers \
-    -I$(SOURCES)/Backend/Linux
+    -I$(SOURCES)/Backend/Linux \
+    -I$(SOURCES)/Backend/FreeBSD
+
+# t_LiveZFS makes pools named dutest* on disks of files (loop devices on
+# Linux, md on FreeBSD) that it creates and removes itself. As an ordinary user
+# who may use sudo:
+#
+#     cd Tests/Live && gmake && ./obj/t_LiveZFS
+t_LiveZFS_OBJC_FILES = \
+    ../TestLiveZFS.m \
+    $(BACKEND_SOURCES)
+t_LiveZFS_TOOL_LIBS = -lgnustep-base
+# The ObjectTesting macros send retain and release: no ARC for the test, ARC
+# for what it tests.
+t_LiveZFS_OBJCFLAGS = $(filter-out -fobjc-arc -fobjc-arc-exceptions,$(LIVE_FLAGS)) -Wno-unused-parameter
+$(foreach f,$(BACKEND_SOURCES),$(eval $(f)_FILE_FLAGS += -fobjc-arc -fobjc-arc-exceptions))
+ADDITIONAL_CPPFLAGS += -I$(GNUSTEP_MAKEFILES)/TestFramework
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

@@ -23,14 +23,24 @@ DUWave1TestSupport_OBJC_FILES = \
     ../Sources/Utilities/DUErrors.m \
     ../Sources/Utilities/DUParsing.m \
     ../Sources/Utilities/DUProcessRunner.m \
+    ../Sources/Services/DUAuthorizationManager.m \
     ../Sources/Models/DUDiskImage.m \
     ../Sources/Models/DUOpticalMedia.m \
     ../Sources/Models/DURAIDSet.m \
     ../Sources/Backend/DUMockStorageBackend.m \
     ../Sources/Backend/DUBackendFactory.m \
+    ../Sources/Models/DUZFSPool.m \
+    ../Sources/Models/DUZFSVolume.m \
+    ../Sources/Backend/ZFS/DUZFSAction.m \
+    ../Sources/Backend/ZFS/DUZFSParser.m \
+    ../Sources/Backend/ZFS/DUZFSStorageBackend.m \
+    ../Sources/Backend/ZFS/DUZFSStorageBackend+Pools.m \
+    ../Sources/Backend/ZFS/DUZFSStorageBackend+Volumes.m \
+    ../Sources/Backend/ZFS/DUZFSStorageBackend+Actions.m \
     ../Sources/Backend/DUStorageBackend.m \
     ../Sources/Backend/DUFATFormat.m \
     ../Sources/Backend/Linux/DULinuxDeviceDiscovery.m \
+    ../Sources/Backend/Linux/DULinuxEjectedDisks.m \
     ../Sources/Backend/Linux/DULinuxUserMount.m \
     ../Sources/Services/DUWorkspaceNotifier.m \
     ../Sources/Backend/DUMountTable.m \
@@ -51,7 +61,7 @@ DUWave1TestSupport_OBJCFLAGS = \
     -fobjc-arc -fobjc-arc-exceptions -fobjc-runtime=gnustep-2.0 -fblocks \
     -Wall -Wextra
 
-TEST_TOOL_NAME = t_Parsing t_PartitionLayout t_Models t_MockBackend t_SHA256 t_Libraries t_FATFormat t_LinuxDiscovery t_PartitionTypeNames t_MountTable
+TEST_TOOL_NAME = t_Parsing t_PartitionLayout t_Models t_MockBackend t_SHA256 t_Libraries t_FATFormat t_LinuxDiscovery t_PartitionTypeNames t_MountTable t_ZFS
 
 t_Parsing_OBJC_FILES = TestParsing.m
 t_PartitionLayout_OBJC_FILES = TestPartitionLayout.m
@@ -63,6 +73,7 @@ t_FATFormat_OBJC_FILES = TestFATFormat.m
 t_LinuxDiscovery_OBJC_FILES = TestLinuxDiscovery.m
 t_PartitionTypeNames_OBJC_FILES = TestPartitionTypeNames.m
 t_MountTable_OBJC_FILES = TestMountTable.m
+t_ZFS_OBJC_FILES = TestZFS.m
 
 t_Parsing_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
 t_PartitionLayout_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
@@ -74,6 +85,7 @@ t_FATFormat_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
 t_LinuxDiscovery_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
 t_PartitionTypeNames_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra
 t_MountTable_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra -Wno-unused-parameter
+t_ZFS_OBJCFLAGS = -fobjc-runtime=gnustep-2.0 -fblocks -Wall -Wextra -Wno-unused-parameter
 
 # Static archive by explicit path would be hermetic, but see above; the
 # rpath keeps freshly linked binaries from picking up any installed copy.
@@ -94,6 +106,8 @@ t_FATFormat_TOOL_LIBS = \
 t_LinuxDiscovery_TOOL_LIBS = \
     -L$(CURDIR)/obj -lDUWave1TestSupport -lgnustep-base
 t_PartitionTypeNames_TOOL_LIBS = \
+    -L$(CURDIR)/obj -lDUWave1TestSupport -lgnustep-base
+t_ZFS_TOOL_LIBS = \
     -L$(CURDIR)/obj -lDUWave1TestSupport -lgnustep-base
 
 # Mirror the main GNUmakefile's library detection so the wrappers compile
@@ -138,6 +152,7 @@ ADDITIONAL_INCLUDE_DIRS += \
     -I../Sources/Operations \
     -I../Sources/Utilities \
     -I../Sources/Backend \
+    -I../Sources/Backend/ZFS \
     -I../Sources/Backend/Libraries \
     -I../Sources/Backend/Linux \
     -I../Sources/Backend/Parsers

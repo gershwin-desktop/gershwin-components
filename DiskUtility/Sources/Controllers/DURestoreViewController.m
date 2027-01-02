@@ -22,6 +22,8 @@
 #import "DUStorageDevice.h"
 #import "DUStorageManager.h"
 #import "DUStorageObject.h"
+#import "DUZFSPool.h"
+#import "DUZFSVolume.h"
 
 static NSString * const kDefaultsConfirmDestructive =
     @"DUConfirmDestructiveOperations";
@@ -294,13 +296,21 @@ static NSString * const kDefaultsConfirmDestructive =
             capabilities:(DUStorageCapabilities *)capabilities
 {
     self.currentObject = object;
+    // A pool can only take a copy of a ZFS volume.
+    BOOL offerable = [self canOffer:object asDestination:YES];
     // Preselect the current selection as a convenience while the user has
     // not picked a destination explicitly; both roles remain
     // user-changeable afterwards.
-    if (object != nil && object.capabilities.canErase &&
-        !self.destinationChosenByUser) {
+    if (object != nil && offerable && !self.destinationChosenByUser &&
+        (object.capabilities.canErase ||
+         [object isKindOfClass:[DUZFSPool class]])) {
         self.resolvedDestination = object;
         _destinationField.stringValue = object.displayName ?: @"";
+    } else if (!self.destinationChosenByUser) {
+        // A destination left over from an earlier selection would be
+        // overwritten although the user is looking at something else.
+        self.resolvedDestination = nil;
+        _destinationField.stringValue = @"";
     }
     [self updateEnabledStates:capabilities];
 }
@@ -337,6 +347,79 @@ static NSString * const kDefaultsConfirmDestructive =
         self.resolvedSource.capabilities.canRestore;
     _restoreButton.enabled = !self.operationRunning && hasBoth && distinct &&
         restorable;
+    [self updateRestoreTitle];
+}
+
+// A pool is not overwritten, so the button says what happens instead.
+- (void)updateRestoreTitle
+{
+    NSString *title =
+        [self.resolvedDestination isKindOfClass:[DUZFSPool class]]
+            ? NSLocalizedString(@"Restore as New Volume", nil)
+            : NSLocalizedString(@"Restore", nil);
+    if ([title isEqualToString:_restoreButton.title]) {
+        return;
+    }
+    _restoreButton.title = title;
+    [_restoreButton sizeToFit];
+    NSRect frame = _restoreButton.frame;
+    frame.size.width = MAX(METRICS_BUTTON_MIN_WIDTH, NSWidth(frame));
+    frame.size.height = METRICS_BUTTON_HEIGHT;
+    _restoreButton.frame = frame;
+    [self relayout];
+    [self.view setNeedsDisplay:YES];
+}
+
+// Ejected pools and locked volumes cannot be read or written; a pool is only
+// a destination, and only for a ZFS volume.
+- (BOOL)canOffer:(DUStorageObject *)object asDestination:(BOOL)forDestination
+{
+    if ([object isKindOfClass:[DUZFSPool class]]) {
+        return forDestination && ((DUZFSPool *)object).imported &&
+            [self.resolvedSource isKindOfClass:[DUZFSVolume class]];
+    }
+    if ([object isKindOfClass:[DUZFSVolume class]]) {
+        return !((DUZFSVolume *)object).locked;
+    }
+    if ([object isKindOfClass:[DUDiskImage class]] ||
+        [object isKindOfClass:[DUStorageVolume class]]) {
+        return YES;
+    }
+    if ([object isKindOfClass:[DUStorageDevice class]]) {
+        DUStorageDevice *device = (DUStorageDevice *)object;
+        return !device.optical && device.capacityBytes > 0;
+    }
+    return forDestination && [object isKindOfClass:[DUPartition class]];
+}
+
+// ZFS copies volumes with their snapshots, which only another pool can take.
+- (NSString *)problemWithSource:(DUStorageObject *)source
+                    destination:(DUStorageObject *)destination
+{
+    BOOL fromZFS = [source isKindOfClass:[DUZFSVolume class]];
+    BOOL toZFS = [destination isKindOfClass:[DUZFSVolume class]] ||
+        [destination isKindOfClass:[DUZFSPool class]];
+    if (fromZFS && !toZFS) {
+        return NSLocalizedString(@"A ZFS volume can only be restored to a "
+                                 @"ZFS volume or a pool.", nil);
+    }
+    if (!fromZFS && toZFS) {
+        return NSLocalizedString(@"Only a ZFS volume can be restored to a "
+                                 @"ZFS volume or a pool.", nil);
+    }
+    return nil;
+}
+
+// The object as the latest rescan knows it. A saved one may by now stand for
+// another disk at the same device node, so what has gone is not used; a
+// transient image file is not in the model at all.
+- (DUStorageObject *)currentVersionOf:(DUStorageObject *)object
+{
+    if ([object isKindOfClass:[DUDiskImage class]] &&
+        [object.identifier isEqualToString:object.backendPath]) {
+        return object;
+    }
+    return [self.storageManager objectForIdentifier:object.identifier];
 }
 
 - (void)relayout
@@ -354,18 +437,8 @@ static NSString * const kDefaultsConfirmDestructive =
     NSMutableArray<DUStorageObject *> *candidates = [NSMutableArray array];
     for (DUStorageObject *root in self.storageManager.currentObjects) {
         for (DUStorageObject *object in [root flattenObjects]) {
-            if ([object isKindOfClass:[DUDiskImage class]] ||
-                [object isKindOfClass:[DUStorageVolume class]]) {
+            if ([self canOffer:object asDestination:forDestination]) {
                 [candidates addObject:object];
-            } else if ([object isKindOfClass:[DUStorageDevice class]]) {
-                DUStorageDevice *device = (DUStorageDevice *)object;
-                if (!device.optical && device.capacityBytes > 0) {
-                    [candidates addObject:device];
-                }
-            } else if ([object isKindOfClass:[DUPartition class]]) {
-                if (forDestination) {
-                    [candidates addObject:object];
-                }
             }
         }
     }
@@ -373,9 +446,14 @@ static NSString * const kDefaultsConfirmDestructive =
     NSPopUpButton *picker =
         [[NSPopUpButton alloc] initWithFrame:NSMakeRect(20, 50, 360, 26)];
     for (DUStorageObject *candidate in candidates) {
-        NSString *title = [NSString stringWithFormat:@"%@ (%@)",
-                             candidate.displayName ?: @"",
-                             candidate.backendPath ?: @""];
+        NSString *title = candidate.displayName ?: @"";
+        if ([candidate isKindOfClass:[DUZFSPool class]]) {
+            title = [NSString stringWithFormat:
+                NSLocalizedString(@"New volume in \"%@\"", nil), title];
+        } else if (candidate.backendPath.length > 0) {
+            title = [NSString stringWithFormat:@"%@ (%@)", title,
+                                               candidate.backendPath];
+        }
         NSMenuItem *item = [[NSMenuItem alloc] initWithTitle:title
                                                       action:nil
                                                keyEquivalent:@""];
@@ -415,7 +493,8 @@ static NSString * const kDefaultsConfirmDestructive =
     selectButton.keyEquivalent = @"\r";
     [content addSubview:selectButton];
     NSButton *cancelButton = [[NSButton alloc]
-        initWithFrame:NSMakeRect(400 - METRICS_CONTENT_SIDE_MARGIN - 100 -
+        initWithFrame:NSMakeRect(panelWidth - METRICS_CONTENT_SIDE_MARGIN -
+                                     100 -
                                      METRICS_BUTTON_HORIZ_INTERSPACE -
                                      100,
                                  METRICS_CONTENT_BOTTOM_MARGIN, 100,
@@ -604,9 +683,32 @@ typedef struct {
 - (void)restoreClicked:(id)sender
 {
     (void)sender;
-    DUStorageObject *source = self.resolvedSource;
-    DUStorageObject *destination = self.resolvedDestination;
-    if (source == nil || destination == nil || self.operationRunning) {
+    if (self.resolvedSource == nil || self.resolvedDestination == nil ||
+        self.operationRunning) {
+        return;
+    }
+    DUStorageObject *source = [self currentVersionOf:self.resolvedSource];
+    DUStorageObject *destination =
+        [self currentVersionOf:self.resolvedDestination];
+    if (source == nil || destination == nil) {
+        NSRunAlertPanel(NSLocalizedString(@"Restore", nil), @"%@",
+                        NSLocalizedString(@"OK", nil), nil, nil,
+                        NSLocalizedString(@"The source or destination is no "
+                                          @"longer there. Choose it again.",
+                                          nil));
+        return;
+    }
+    self.resolvedSource = source;
+    self.resolvedDestination = destination;
+    NSString *problem =
+        [self problemWithSource:source destination:destination];
+    if (problem == nil && ![self canOffer:destination asDestination:YES]) {
+        problem = NSLocalizedString(@"The destination cannot be written to "
+                                    @"now.", nil);
+    }
+    if (problem != nil) {
+        NSRunAlertPanel(NSLocalizedString(@"Restore", nil), @"%@",
+                        NSLocalizedString(@"OK", nil), nil, nil, problem);
         return;
     }
     // An ejected disk on either side is started first, one at a time, so
@@ -638,12 +740,19 @@ typedef struct {
                 @"Restoring will overwrite all data on \"%@\". Continue?",
                 nil),
             destination.displayName ?: @""];
+        if ([destination isKindOfClass:[DUZFSPool class]]) {
+            message = [NSString stringWithFormat:
+                NSLocalizedString(@"A new volume with the contents of \"%@\" "
+                                  @"will be made in the pool \"%@\". "
+                                  @"Continue?", nil),
+                source.displayName ?: @"", destination.displayName ?: @""];
+        }
         NSInteger choice = NSRunAlertPanel(
             NSLocalizedString(@"Restore", nil),
-            message,
+            @"%@",
             NSLocalizedString(@"Cancel", nil),
             NSLocalizedString(@"Restore", nil),
-            nil);
+            nil, message);
         if (choice != NSAlertAlternateReturn) {
             return;
         }
@@ -686,7 +795,9 @@ typedef struct {
     }
     DURestoreOperation *restoreOperation =
         (DURestoreOperation *)operation;
-    if (restoreOperation.source == self.resolvedSource) {
+    // By identifier: a rescan during the restore replaces the instance.
+    if ([restoreOperation.source.identifier
+            isEqualToString:self.resolvedSource.identifier]) {
         [self operationFinished:note.userInfo[kDUUserInfoErrorKey]];
     }
 }
@@ -705,6 +816,11 @@ typedef struct {
     } else {
         [strongSelf.logView appendLine:NSLocalizedString(
                                             @"Restore failed.", nil)];
+        [strongSelf.logView appendLine:error.localizedDescription ?: @""];
+        NSString *detail = DUErrorBackendDetail(error);
+        if (detail.length > 0) {
+            [strongSelf.logView appendLine:detail];
+        }
     }
 }
 

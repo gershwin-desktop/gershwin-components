@@ -1,0 +1,8 @@
+  pool: dutestone
+    id: 13751096189471842618
+ state: ONLINE
+action: The pool can be imported using its name or numeric identifier.
+config:
+
+	dutestone   ONLINE
+	  loop0     ONLINE

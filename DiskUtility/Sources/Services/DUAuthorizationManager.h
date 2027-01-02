@@ -44,6 +44,14 @@
                            timeout:(NSTimeInterval)timeout
                              error:(NSError **)error;
 
+// The same with text for the tool's standard input. For secrets: neither the
+// argument list nor the environment shows it to other users.
+- (DUProcessResult *)runPrivileged:(NSString *)path
+                              args:(NSArray<NSString *> *)args
+                     standardInput:(NSString *)standardInput
+                           timeout:(NSTimeInterval)timeout
+                             error:(NSError **)error;
+
 // Streaming counterpart of runPrivileged:args:timeout:error: for long
 // filesystem work whose progress comes line-by-line. The child's stderr is
 // merged into stdout, so handlers receive both streams' lines (dd, mkfs and

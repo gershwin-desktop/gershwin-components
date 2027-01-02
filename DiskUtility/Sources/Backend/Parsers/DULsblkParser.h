@@ -46,6 +46,7 @@
 //   kLsblkKeyPartType    Partition type from PARTTYPE (NSString): "0xc"
 //                        for MBR, a GUID for GPT.
 //   kLsblkKeyPartLabel   Partition name from PARTLABEL (NSString), GPT only.
+//   kLsblkKeyTransport   How the disk is connected, from TRAN (NSString).
 // Stable dictionary keys emitted by parsePairsOutput: (see mapping table
 // above); exported so backend code can consume rows without re-declaring.
 extern NSString * const kLsblkKeyName;
@@ -66,6 +67,7 @@ extern NSString * const kLsblkKeyMajorMinor;
 extern NSString * const kLsblkKeyPartTableType;
 extern NSString * const kLsblkKeyPartType;
 extern NSString * const kLsblkKeyPartLabel;
+extern NSString * const kLsblkKeyTransport;
 
 @interface DULsblkParser : NSObject
 

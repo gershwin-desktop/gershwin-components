@@ -10,6 +10,7 @@
 @class DUStorageManager;
 @class DUStorageObject;
 @class DUStorageCapabilities;
+@class DUZFSScan;
 
 // First Aid pane (SPEC sections 9-13): instructions, Show details toggle,
 // shared operation log and the verify/repair action groups.
@@ -25,5 +26,12 @@
             capabilities:(DUStorageCapabilities *)capabilities;
 
 - (void)setControlsEnabled:(BOOL)enabled;
+
+// The button actions, also what the context menu runs.
+- (void)verifyDisk:(id)sender;
+- (void)repairDisk:(id)sender;
+
+// When the scan ended, in the user's date format.
++ (NSString *)dateTextOfScan:(DUZFSScan *)scan;
 
 @end

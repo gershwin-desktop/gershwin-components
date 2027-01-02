@@ -251,6 +251,17 @@
     newFolder.keyEquivalentModifierMask = NSShiftKeyMask;
     newFolder.target = target;
 
+    NSMenuItem *newPool = (NSMenuItem *)[newSubmenu
+        addItemWithTitle:NSLocalizedString(@"Pool…", nil)
+                  action:@selector(commandNewPool:)
+           keyEquivalent:@""];
+    newPool.target = target;
+    NSMenuItem *newVolume = (NSMenuItem *)[newSubmenu
+        addItemWithTitle:NSLocalizedString(@"Volume…", nil)
+                  action:@selector(commandNewVolume:)
+           keyEquivalent:@""];
+    newVolume.target = target;
+
     // --- File menu ---
     NSMenuItem *fileItem =
         [[NSMenuItem alloc] initWithTitle:NSLocalizedString(@"File", nil)
@@ -284,6 +295,16 @@
              selector:@selector(commandEject:)
              keyMask:NSCommandKeyMask
                   key:@"e"];
+    [self addCommand:fileMenu
+               title:NSLocalizedString(@"Unlock…", nil)
+             selector:@selector(commandUnlock:)
+             keyMask:0
+                  key:@""];
+    [self addCommand:fileMenu
+               title:NSLocalizedString(@"Lock", nil)
+             selector:@selector(commandLock:)
+             keyMask:0
+                  key:@""];
     [fileMenu addItem:[NSMenuItem separatorItem]];
     [self addCommand:fileMenu
                title:NSLocalizedString(@"Get Info", nil)

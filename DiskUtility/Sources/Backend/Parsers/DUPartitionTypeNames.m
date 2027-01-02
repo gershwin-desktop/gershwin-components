@@ -144,7 +144,7 @@ static NSString *Trimmed(NSString *s)
         name = GPTTypeNames()[[trimmed lowercaseString]];
     }
     return name != nil
-        ? [NSString stringWithFormat:@"%@, %@", shown, name] : shown;
+        ? [NSString stringWithFormat:@"%@ (%@)", name, shown] : shown;
 }
 
 + (NSString *)typeCodeFromLsblkPartType:(NSString *)raw

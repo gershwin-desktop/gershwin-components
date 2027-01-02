@@ -25,6 +25,11 @@
 #import "DUPartition.h"
 #import "DUStorageVolume.h"
 #import "DUStorageDevice.h"
+#import "DUPartitionTableParser.h"
+#import "DUPasswordPanel.h"
+#import "DUZFSAction.h"
+#import "DUZFSPool.h"
+#import "DUZFSVolume.h"
 
 static NSString * const kDefaultsConfirmDestructive =
     @"DUConfirmDestructiveOperations";
@@ -49,6 +54,8 @@ static NSString * const kDefaultsConfirmDestructive =
 // The name this pane filled in itself; anything else in the field was typed
 // by the user and must survive a refresh.
 @property (nonatomic, copy) NSString *prefilledName;
+// The label the selection has now, before the chosen format has its say.
+@property (nonatomic, copy) NSString *currentLabel;
 @property (nonatomic, copy) NSString *selectedSecurityMethod;
 @property (nonatomic, assign) BOOL operationRunning;
 @property (nonatomic, strong) NSArray<NSButton *> *pendingSecurityRadios;
@@ -155,12 +162,20 @@ static NSString * const kDefaultsConfirmDestructive =
     [[NSNotificationCenter defaultCenter] removeObserver:self];
 }
 
-- (void)operationDidUpdate:(NSNotification *)note
+// First Aid and the others work on the same object, and their end must not be
+// reported as an erase.
+- (BOOL)isOwnOperation:(NSNotification *)note
 {
     DUStorageObject *target = note.userInfo[kDUUserInfoObjectKey];
     // By identifier: a rescan during the erase replaces the instance.
-    if (target != nil &&
-        [target.identifier isEqualToString:self.currentIdentifier]) {
+    return [note.userInfo[kDUUserInfoOperationKey]
+               isKindOfClass:[DUEraseOperation class]] && target != nil &&
+        [target.identifier isEqualToString:self.currentIdentifier];
+}
+
+- (void)operationDidUpdate:(NSNotification *)note
+{
+    if ([self isOwnOperation:note]) {
         NSString *message = [note.userInfo[kDUUserInfoOperationKey] message];
         [self.logView appendLine:message ?: @""];
     }
@@ -168,10 +183,7 @@ static NSString * const kDefaultsConfirmDestructive =
 
 - (void)operationDidFinish:(NSNotification *)note
 {
-    DUStorageObject *target = note.userInfo[kDUUserInfoObjectKey];
-    // By identifier: a rescan during the erase replaces the instance.
-    if (target != nil &&
-        [target.identifier isEqualToString:self.currentIdentifier]) {
+    if ([self isOwnOperation:note]) {
         [self operationFinished:note.userInfo[kDUUserInfoErrorKey]];
     }
 }
@@ -263,6 +275,9 @@ static NSString * const kDefaultsConfirmDestructive =
             // filesystem whose tool is missing.
             item.enabled = [format[kDUFormatCanFormatKey] boolValue] &&
                 [DUFATFormat descriptor:format allowsBytes:targetBytes];
+            // As items the popup makes itself: without this the check mark is
+            // drawn over the start of the title.
+            item.onStateImage = nil;
             [_formatPopup.menu addItem:item];
             if ([item isEnabled] && firstEnabled < 0) {
                 firstEnabled = (NSInteger)_formatPopup.itemArray.count - 1;
@@ -272,6 +287,11 @@ static NSString * const kDefaultsConfirmDestructive =
         // because the tool for that filesystem disappeared.
         // A choice made as "vfat" before FAT32 and FAT16 were told apart.
         chosenFormat = [DUFATFormat canonicalIdentifier:chosenFormat];
+        // Erasing an encrypted volume must not silently give up encryption.
+        if (chosenFormat == nil && [object isKindOfClass:[DUZFSVolume class]] &&
+            ((DUZFSVolume *)object).encrypted) {
+            chosenFormat = kDUZFSEncryptedFormat;
+        }
         NSInteger chosen = chosenFormat != nil
             ? [_formatPopup indexOfItemWithRepresentedObject:chosenFormat]
             : -1;
@@ -281,16 +301,12 @@ static NSString * const kDefaultsConfirmDestructive =
             [_formatPopup selectItemAtIndex:firstEnabled];
         }
 
-        // Prefill with the volume's current name; users usually keep it.
-        // A whole disk's name describes the hardware, not a volume.
+        self.currentLabel = [self labelOfObject:object];
         if (!nameEdited) {
-            self.prefilledName =
-                object.type == DUStorageObjectTypeDevice
-                    ? NSLocalizedString(@"Untitled", nil)
-                    : (object.displayName ?: @"");
-            _nameField.stringValue = self.prefilledName;
+            [self fillInName];
         }
     } else {
+        self.currentLabel = @"";
         self.prefilledName = @"";
         _nameField.stringValue = @"";
     }
@@ -299,6 +315,74 @@ static NSString * const kDefaultsConfirmDestructive =
         self.storageManager.eraseSecurityOptions.count > 0 &&
         object != nil;
     [self updateEnabledStates:capabilities];
+}
+
+// Prefill with the volume's current name; users usually keep it. The rows
+// of disks and partitions carry their size in the name, which is no part of
+// it, and a whole disk's name describes the hardware, not a volume.
+- (NSString *)labelOfObject:(DUStorageObject *)object
+{
+    NSString *untitled = NSLocalizedString(@"Untitled", nil);
+    if (object.type == DUStorageObjectTypeDevice) {
+        return untitled;
+    }
+    if (object.pool != nil) {
+        return object.pool.poolName;
+    }
+    NSString *name = object.displayName ?: @"";
+    if ([object isKindOfClass:[DUZFSVolume class]]) {
+        return name;
+    }
+    unsigned long long bytes = 0;
+    NSString *unlabeled = nil;
+    if ([object isKindOfClass:[DUPartition class]]) {
+        bytes = ((DUPartition *)object).sizeBytes;
+        unlabeled = NSLocalizedString(@"Partition", @"partition without label");
+    } else if ([object isKindOfClass:[DUStorageVolume class]]) {
+        DUStorageVolume *volume = (DUStorageVolume *)object;
+        bytes = volume.capacityBytes;
+        NSString *type = volume.filesystemVariant ?: volume.filesystemType;
+        unlabeled = type.length > 0
+            ? [DUPartitionTableParser filesystemDisplayName:type] : nil;
+    }
+    NSString *size = [DUParsing humanReadableSizeFromBytes:bytes];
+    NSString *suffix = [NSString stringWithFormat:@" (%@)", size];
+    if (![name hasSuffix:suffix]) {
+        return name;
+    }
+    NSString *bare =
+        [name substringToIndex:name.length - suffix.length];
+    NSString *unlabeledRow = [NSString stringWithFormat:
+        NSLocalizedString(@"Partition (%@)", @"partition, size"), size];
+    if ([name isEqualToString:unlabeledRow] ||
+        [bare isEqualToString:unlabeled]) {
+        return untitled;
+    }
+    return bare;
+}
+
+- (BOOL)isZFSFormatChosen
+{
+    NSString *format = _formatPopup.selectedItem.representedObject;
+    return [format isEqualToString:kDUZFSFormat] ||
+        [format isEqualToString:kDUZFSEncryptedFormat];
+}
+
+// A new pool is named like its volume, so its rules are the stricter ones.
+- (NSString *)problemWithZFSName:(NSString *)name
+{
+    return [DUZFSAction problemWithName:name
+        forPool:![self.currentObject isKindOfClass:[DUZFSVolume class]]];
+}
+
+- (void)fillInName
+{
+    NSString *name = self.currentLabel ?: @"";
+    if ([self isZFSFormatChosen] && [self problemWithZFSName:name] != nil) {
+        name = NSLocalizedString(@"Untitled", nil);
+    }
+    self.prefilledName = name;
+    _nameField.stringValue = name;
 }
 
 - (void)setControlsEnabled:(BOOL)enabled
@@ -311,7 +395,11 @@ static NSString * const kDefaultsConfirmDestructive =
 {
     BOOL hasFormat = _formatPopup.selectedItem != nil &&
         _formatPopup.selectedItem.representedObject != nil;
-    BOOL erasable = capabilities != nil ? capabilities.canErase : YES;
+    // A format change or the end of an operation passes none: the selection's
+    // own still count, or the button would come alive for an object that
+    // cannot be erased.
+    BOOL erasable = capabilities != nil
+        ? capabilities.canErase : self.currentObject.capabilities.canErase;
     _eraseButton.enabled = self.currentObject != nil && !self.operationRunning &&
         hasFormat && erasable;
 }
@@ -321,6 +409,10 @@ static NSString * const kDefaultsConfirmDestructive =
 - (void)formatChanged:(id)sender
 {
     (void)sender;
+    if (self.currentObject != nil &&
+        [_nameField.stringValue isEqualToString:self.prefilledName ?: @""]) {
+        [self fillInName];
+    }
     [self updateEnabledStates:nil];
 }
 
@@ -434,6 +526,8 @@ static NSString * const kDefaultsConfirmDestructive =
     // Started before the confirmation, so it names the disk as it really is.
     if ([self.storageManager objectNeedsWake:object]) {
         [self.logView appendLine:NSLocalizedString(@"Starting the disk...", nil)];
+        BOOL wasUnchecked = [object isKindOfClass:[DUStorageDevice class]] &&
+            ((DUStorageDevice *)object).mediumUnchecked;
         [self.storageManager wakeObject:object
                              completion:^(DUStorageObject *fresh,
                                           NSError *error) {
@@ -442,9 +536,28 @@ static NSString * const kDefaultsConfirmDestructive =
                 return;
             }
             self.currentObject = fresh;
+            // It looked empty when the user chose to erase it.
+            if (wasUnchecked && fresh.children.count > 0) {
+                NSRunAlertPanel(
+                    NSLocalizedString(@"Erase", nil), @"%@",
+                    NSLocalizedString(@"OK", nil), nil, nil,
+                    NSLocalizedString(@"This disk is not empty, it was only "
+                                      @"ejected. Its contents are shown now. "
+                                      @"Nothing was erased.", nil));
+                return;
+            }
             [self eraseClicked:sender];
         }];
         return;
+    }
+
+    if ([self isZFSFormatChosen]) {
+        NSString *problem = [self problemWithZFSName:_nameField.stringValue];
+        if (problem != nil) {
+            NSRunAlertPanel(NSLocalizedString(@"Erase", nil), @"%@",
+                            NSLocalizedString(@"OK", nil), nil, nil, problem);
+            return;
+        }
     }
 
     // Destructive confirmation identifying exactly what will be destroyed
@@ -459,12 +572,18 @@ static NSString * const kDefaultsConfirmDestructive =
             object.displayName ?: @"",
             _nameField.stringValue,
             _formatPopup.titleOfSelectedItem];
+        if ([object isKindOfClass:[DUZFSVolume class]]) {
+            message = [NSString stringWithFormat:NSLocalizedString(
+                @"Erasing \"%@\" destroys all its data, including the volumes "
+                @"inside it and all of its snapshots. Continue?", nil),
+                object.displayName ?: @""];
+        }
         NSInteger choice = NSRunAlertPanel(
             NSLocalizedString(@"Erase", nil),
-            message,
+            @"%@",
             NSLocalizedString(@"Cancel", nil),
             NSLocalizedString(@"Erase", nil),
-            nil);
+            nil, message);
         if (choice != NSAlertAlternateReturn) {
             return;
         }
@@ -475,6 +594,14 @@ static NSString * const kDefaultsConfirmDestructive =
     options[kDUFormatIdentifierKey] = formatIdentifier;
     if (self.selectedSecurityMethod.length > 0) {
         options[kDUEraseSecurityMethodKey] = self.selectedSecurityMethod;
+    }
+    if ([formatIdentifier isEqualToString:kDUZFSEncryptedFormat]) {
+        NSString *password =
+            [DUPasswordPanel newPasswordForVolumeNamed:_nameField.stringValue];
+        if (password == nil) {
+            return;
+        }
+        options[kDUZFSPasswordKey] = password;
     }
 
     NSError *error = nil;

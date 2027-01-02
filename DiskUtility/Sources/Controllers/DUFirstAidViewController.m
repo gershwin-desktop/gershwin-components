@@ -14,6 +14,7 @@
 #import "DUStorageCapabilities.h"
 #import "DUStorageManager.h"
 #import "DUStorageObject.h"
+#import "DUZFSPool.h"
 
 // Defaults keys per ARCHITECTURE.md section 67.
 static NSString * const kDefaultsShowDetails = @"DUShowDetails";
@@ -26,6 +27,10 @@ static NSString * const kDefaultsConfirmDestructive =
 @property (nonatomic, strong, readwrite) NSView *view;
 
 @property (nonatomic, strong) NSTextField *instructions;
+// Takes the place of the instructions for a pool and its volumes, whose text
+// can be long and must never be cut off.
+@property (nonatomic, strong) NSScrollView *adviceScroll;
+@property (nonatomic, strong) NSTextView *adviceText;
 @property (nonatomic, strong) NSButton *showDetailsCheck;
 @property (nonatomic, strong) NSButton *clearHistoryButton;
 @property (nonatomic, strong) NSButton *verifyPermissionsButton;
@@ -75,6 +80,22 @@ static NSString * const kDefaultsConfirmDestructive =
         nil);
     _instructions.font = METRICS_FONT_SYSTEM_REGULAR_13;
 
+    _adviceText = [[NSTextView alloc]
+        initWithFrame:NSMakeRect(0, 0, width, 100)];
+    _adviceText.editable = NO;
+    _adviceText.drawsBackground = NO;
+    _adviceText.font = METRICS_FONT_SYSTEM_REGULAR_13;
+    // Sized by the layout: autoresizing from the empty scroll view would add
+    // its width to the placeholder's.
+    _adviceText.horizontallyResizable = NO;
+    _adviceScroll = [[NSScrollView alloc] initWithFrame:NSZeroRect];
+    _adviceScroll.documentView = _adviceText;
+    _adviceScroll.hasVerticalScroller = YES;
+    _adviceScroll.autohidesScrollers = YES;
+    _adviceScroll.drawsBackground = NO;
+    _adviceScroll.borderType = NSNoBorder;
+    _adviceScroll.hidden = YES;
+
     _showDetailsCheck = [[NSButton alloc] initWithFrame:NSZeroRect];
     _showDetailsCheck.buttonType = NSSwitchButton;
     _showDetailsCheck.title = NSLocalizedString(@"Show details", nil);
@@ -100,6 +121,7 @@ static NSString * const kDefaultsConfirmDestructive =
                        action:@selector(repairDisk:)];
 
     for (NSView *subview in @[ _instructions,
+                               _adviceScroll,
                                _showDetailsCheck,
                                _clearHistoryButton,
                                _logView.scrollView,
@@ -180,6 +202,11 @@ static NSString * const kDefaultsConfirmDestructive =
     // details row and buttons stay anchored at the bottom. GNUstep's
     // sizeToFit measures a wrapping cell as one line, so the paragraph is
     // measured at the width it wraps to, less the cell's text inset.
+    if (![_adviceScroll isHidden]) {
+        [self layoutAdviceAtX:x width:contentWidth height:height
+                    logBottom:logBottom];
+        return;
+    }
     CGFloat textInset = 2.0;
     NSDictionary *instructionAttributes =
         @{ NSFontAttributeName : _instructions.font };
@@ -236,6 +263,62 @@ static NSString * const kDefaultsConfirmDestructive =
             ? logBottom + availableHeight + METRICS_SPACE_8
             : MIN(logBottom + METRICS_SPACE_8,
                   instructionsY - METRICS_RADIO_BUTTON_LINE_SPACING);
+    [self placeDetailsRowAtY:detailsY width:width];
+}
+
+- (CGFloat)adviceHeightForWidth:(CGFloat)width
+{
+    NSRect bounds = [_adviceText.string
+        boundingRectWithSize:NSMakeSize(width, CGFLOAT_MAX)
+                     options:NSStringDrawingUsesLineFragmentOrigin
+                  attributes:@{ NSFontAttributeName : _adviceText.font }];
+    return ceil(NSHeight(bounds)) +
+        2 * _adviceText.textContainerInset.height + 2.0;
+}
+
+// The advice gets the height it needs and scrolls where that is too much; with
+// the details shown, half of the space stays for the log.
+- (void)layoutAdviceAtX:(CGFloat)x
+                  width:(CGFloat)contentWidth
+                 height:(CGFloat)height
+              logBottom:(CGFloat)logBottom
+{
+    CGFloat detailsAndGaps =
+        METRICS_RADIO_BUTTON_LINE_SPACING + 2 * METRICS_SPACE_8;
+    CGFloat top = height - METRICS_CONTENT_TOP_MARGIN;
+    CGFloat room = MAX(0.0, top - logBottom - detailsAndGaps);
+    CGFloat padding = _adviceText.textContainer.lineFragmentPadding;
+    CGFloat needed = [self adviceHeightForWidth:contentWidth - 2 * padding];
+    BOOL showDetails = self.showDetailsCheck.state == NSOnState;
+    CGFloat textHeight =
+        MIN(needed, showDetails ? floor(room / 2) : room + METRICS_SPACE_8);
+    _adviceScroll.frame =
+        NSMakeRect(x, top - textHeight, contentWidth, textHeight);
+    CGFloat textWidth = contentWidth;
+    if (needed > textHeight) {
+        // The scroller appears only once the text is taller than its view,
+        // too late to ask the scroll view for the width that remains.
+        textWidth -= [NSScroller scrollerWidth];
+        needed = [self adviceHeightForWidth:textWidth - 2 * padding];
+    }
+    [_adviceText setFrameSize:NSMakeSize(textWidth, MAX(needed, textHeight))];
+
+    CGFloat logHeight = room - textHeight;
+    BOOL logVisible = showDetails && logHeight >= 48.0;
+    _logView.scrollView.hidden = !logVisible;
+    _logView.scrollView.frame = NSMakeRect(x, logBottom, contentWidth,
+                                           logVisible ? logHeight : 0.0);
+    CGFloat detailsY = logVisible
+        ? logBottom + logHeight + METRICS_SPACE_8
+        : MIN(logBottom, top - textHeight - METRICS_RADIO_BUTTON_LINE_SPACING);
+    [self placeDetailsRowAtY:detailsY
+                       width:contentWidth + 2 * x];
+}
+
+- (void)placeDetailsRowAtY:(CGFloat)detailsY width:(CGFloat)width
+{
+    CGFloat side = METRICS_CONTENT_SIDE_MARGIN;
+    CGFloat x = side;
     [_showDetailsCheck sizeToFit];
     [_showDetailsCheck setFrameOrigin:NSMakePoint(x, detailsY)];
     [_clearHistoryButton setFrameOrigin:
@@ -305,7 +388,9 @@ static NSString * const kDefaultsConfirmDestructive =
 {
     (void)sender;
     [self runStarter:@selector(verifyObject:onProgress:onCompletion:error:)
-             started:NSLocalizedString(@"Verifying volume...", nil)
+             started:[self currentPool] != nil
+                         ? NSLocalizedString(@"Checking the pool...", nil)
+                         : NSLocalizedString(@"Verifying volume...", nil)
               failed:NSLocalizedString(@"Verification completed with errors.", nil)];
 }
 
@@ -316,21 +401,29 @@ static NSString * const kDefaultsConfirmDestructive =
     // (SPEC section 32).
     if ([[NSUserDefaults standardUserDefaults]
             boolForKey:kDefaultsConfirmDestructive]) {
+        // A pool is repaired while it stays in use.
+        NSString *question = [self currentPool] != nil
+            ? NSLocalizedString(
+                  @"Failed disks get another chance and damaged data is "
+                  @"rewritten from good copies. The pool stays in use. This "
+                  @"can take hours and may be stopped. Continue?", nil)
+            : NSLocalizedString(
+                  @"The volume will be unmounted and repaired, which may "
+                  @"change its contents. Continue?", nil);
         NSInteger choice = NSRunAlertPanel(
             NSLocalizedString(@"Repair Disk", nil),
-            NSLocalizedString(
-                @"The volume will be unmounted and repaired, which may "
-                @"change its contents. Continue?",
-                nil),
+            @"%@",
             NSLocalizedString(@"Cancel", nil),
             NSLocalizedString(@"Repair", nil),
-            nil);
+            nil, question);
         if (choice != NSAlertAlternateReturn) {
             return;
         }
     }
     [self runStarter:@selector(repairObject:onProgress:onCompletion:error:)
-             started:NSLocalizedString(@"Repairing volume...", nil)
+             started:[self currentPool] != nil
+                         ? NSLocalizedString(@"Repairing the pool...", nil)
+                         : NSLocalizedString(@"Repairing volume...", nil)
               failed:NSLocalizedString(@"Repair failed.", nil)];
 }
 
@@ -419,8 +512,11 @@ static NSString * const kDefaultsConfirmDestructive =
     } else {
         [strongSelf.logView appendLine:
                               NSLocalizedString(@"Operation failed.", nil)];
-        [strongSelf.logView appendLine:NSLocalizedString(
-                                            @"See the operation details for more information.", nil)];
+        [strongSelf.logView appendLine:error.localizedDescription ?: @""];
+        NSString *detail = DUErrorBackendDetail(error);
+        if (detail.length > 0) {
+            [strongSelf.logView appendLine:detail];
+        }
     }
 }
 
@@ -437,7 +533,113 @@ static NSString * const kDefaultsConfirmDestructive =
 {
     self.currentObject = object;
     self.currentCapabilities = capabilities;
+    [self updateAdvice];
     [self updateEnabledStates];
+}
+
+#pragma mark - Pools
+
+- (DUZFSPool *)currentPool
+{
+    return [DUZFSPool poolBehindObject:self.currentObject];
+}
+
+// Rewritten only when the words change, so a refresh neither flickers nor
+// moves what the user is reading.
+- (void)updateAdvice
+{
+    DUZFSPool *pool = [self currentPool];
+    NSString *text = nil;
+    if (pool.imported) {
+        text = [self adviceTextForPool:pool atDate:[NSDate date]];
+    } else if (pool != nil) {
+        text = [NSString stringWithFormat:NSLocalizedString(
+            @"The pool \"%@\" is ejected. To use its files, click Mount. Verify "
+            @"Disk and Repair Disk open it for the check and eject it again "
+            @"afterwards.", nil), pool.poolName];
+    }
+    BOOL wasShown = ![_adviceScroll isHidden];
+    if (wasShown == (text != nil) &&
+        (text == nil || [text isEqualToString:_adviceText.string])) {
+        return;
+    }
+    if (text != nil) {
+        _adviceText.string = text;
+    }
+    _adviceScroll.hidden = text == nil;
+    _instructions.hidden = text != nil;
+    [self relayout];
+    [self.view setNeedsDisplay:YES];
+}
+
+- (NSString *)adviceTextForPool:(DUZFSPool *)pool atDate:(NSDate *)now
+{
+    NSMutableArray<NSString *> *lines = [NSMutableArray array];
+    NSArray<NSString *> *advice = [pool adviceAtDate:now];
+    DUZFSScan *scan = pool.scan;
+    // The advice says so itself where a pool was never checked.
+    BOOL everChecked = scan.running || scan.canceled ||
+        [[self class] dateTextOfScan:scan] != nil;
+    if (everChecked || advice.count == 0) {
+        [lines addObject:[self checkLineForScan:scan]];
+    }
+    if (advice.count > 0) {
+        [lines addObjectsFromArray:advice];
+    } else {
+        // What to do comes first where there is advice; this only explains.
+        [lines addObject:NSLocalizedString(@"This pool is healthy.", nil)];
+        [lines addObject:NSLocalizedString(
+            @"Verify Disk reads all data and compares checksums while the "
+            @"pool stays in use; this can take hours and may be stopped. "
+            @"Repair Disk also gives failed disks another chance and rewrites "
+            @"damaged data from good copies.", nil)];
+    }
+    return [lines componentsJoinedByString:@"\n\n"];
+}
+
+- (NSString *)checkLineForScan:(DUZFSScan *)scan
+{
+    if (scan.running) {
+        int percent = (int)(scan.fraction * 100.0);
+        NSString *line = scan.rebuilding
+            ? [NSString stringWithFormat:NSLocalizedString(
+                  @"Being rebuilt now: %d %%", nil), percent]
+            : [NSString stringWithFormat:NSLocalizedString(
+                  @"Being checked now: %d %%", nil), percent];
+        return scan.timeLeft.length > 0
+            ? [NSString stringWithFormat:@"%@, %@", line, scan.timeLeft]
+            : line;
+    }
+    if (scan.canceled) {
+        return NSLocalizedString(@"The last check was stopped.", nil);
+    }
+    NSString *date = [[self class] dateTextOfScan:scan];
+    if (date == nil) {
+        return NSLocalizedString(@"Never checked", nil);
+    }
+    // A finished rebuild is not a check of all the data.
+    if (scan.rebuilding) {
+        return [NSString stringWithFormat:
+            NSLocalizedString(@"Last rebuilt: %@", nil), date];
+    }
+    if (scan.errors == 0) {
+        return [NSString stringWithFormat:
+            NSLocalizedString(@"Last checked: %@, no errors found", nil),
+            date];
+    }
+    return [NSString stringWithFormat:
+        NSLocalizedString(@"Last checked: %@, %llu errors", nil),
+        date, scan.errors];
+}
+
++ (NSString *)dateTextOfScan:(DUZFSScan *)scan
+{
+    if (scan.finishedDate == nil) {
+        return scan.finished;
+    }
+    return [NSDateFormatter localizedStringFromDate:scan.finishedDate
+                                          dateStyle:NSDateFormatterMediumStyle
+                                          timeStyle:NSDateFormatterShortStyle];
 }
 
 - (void)updateEnabledStates
@@ -451,8 +653,9 @@ static NSString * const kDefaultsConfirmDestructive =
     // No Unix equivalent of the classic permissions check exists, so the
     // Verify Permissions button stays disabled on every platform.
     _verifyPermissionsButton.enabled = NO;
-    _repairPermissionsButton.enabled =
-        hasObject && !busy && caps.canRepairPermissions;
+    // Permissions are no part of checking a pool.
+    _repairPermissionsButton.enabled = hasObject && !busy &&
+        caps.canRepairPermissions && [self currentPool] == nil;
     _clearHistoryButton.enabled = !busy;
 }
 

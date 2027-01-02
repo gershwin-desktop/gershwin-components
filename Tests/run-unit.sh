@@ -74,6 +74,8 @@ Console/Tests/Unit
 CrashReporter/Tests
 DirectoryServices/Tests
 DirectoryServices/nss_gershwin check
+DiskUtility/Tests
+DiskUtility/Tests/Panes x
 Display/Tests/Unit
 Energy/Tests
 GlobalShortcuts/Tests

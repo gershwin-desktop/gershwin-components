@@ -271,6 +271,12 @@ to the SYSTEM domain unless noted.
 - `UIBridge/` is a DO-based UI-driving server (separate from the DriveUI
   uitest tooling, which moved to gershwin-developer). Do not conflate them.
 
+- `DiskUtility/` shows ZFS pools, volumes and snapshots as a user thinks of
+  them; `Documentation/ZFS.md` says which word stands for what (never say
+  dataset, vdev, scrub or export in the window) and holds the safety rules.
+  `DUZFSStorageBackend` wraps the backend of the platform, and every change
+  to a pool is a `DUZFSAction`. `DiskUtility --mock --mock-zfs` shows
+  invented disks and pools; nothing real is touched.
 - `Torrent/` is a BitTorrent client with the UI of Transmission-Qt on
   libtransmission. It brings a pinned libtransmission of its own, from the
   Retransmission fork (`./build-libtransmission.sh`, into `ThirdParty/`,
@@ -533,6 +539,11 @@ to the SYSTEM domain unless noted.
 - `Console/Tests/Unit/`: `t_SyslogParse` (reading syslog lines) and
   `t_LogQuery` (a query from the New System Log Query panel, and kept in the
   defaults): `gmake`, then run `./obj/t_*`, headless.
+- `DiskUtility/Tests/`: `sh run.sh` builds and runs all of it, headless;
+  with `DU_TEST_DISPLAY` set to a private Xvfb also the panes
+  (`Tests/Panes`: the sidebar, the tabs, the ZFS panes). `t_ZFS` runs the
+  ZFS backend against recorded output. `Tests/Live/t_LiveZFS` needs root and
+  ZFS and makes pools named `dutest...` on loop or md devices of its own.
 - `CrashReporter/Tests/`: `t_ReportText` (crash details text),
   `gnustep-tests --sequential .`, headless.
 - `Keyboard/Tests/Unit/`: `t_KeyboardFiles` (the login script, run

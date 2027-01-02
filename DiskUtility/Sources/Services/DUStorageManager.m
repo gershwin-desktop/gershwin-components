@@ -7,6 +7,11 @@
 #import "DUStorageManager.h"
 
 #import "DUErrors.h"
+#import "DUOpticalMedia.h"
+#import "DURAIDSet.h"
+#import "DUZFSOperation.h"
+#import "DUZFSPool.h"
+#import "DUZFSVolume.h"
 #import "DUNotifications.h"
 #import "DUCreateImageOperation.h"
 #import "DUConvertImageOperation.h"
@@ -134,7 +139,8 @@
         root = root.parent;
     }
     return [root isKindOfClass:[DUStorageDevice class]] &&
-        ((DUStorageDevice *)root).mediumEjected;
+        (((DUStorageDevice *)root).mediumEjected ||
+         ((DUStorageDevice *)root).mediumUnchecked);
 }
 
 - (DUStorageObject *)wakeObject:(DUStorageObject *)object
@@ -208,91 +214,138 @@
 
 // --- Refresh / reconcile -------------------------------------------------
 
-/* Structural comparison keyed by stable identifiers, over EVERY object in
- * the tree rather than the roots only. The old version looked at each root's
- * own type/name/path and its children.count, which never changes when a
- * partition is resized, deleted, added at a deeper level, or when a volume is
- * mounted or unmounted - so the sidebar and the Information panel froze on
- * the layout captured at launch. Worst case: swap one bridged drive for
- * another of the same model while the app runs (same identifier, name, path
- * and child count) and it kept presenting the previous disk's partitions to
- * a user who is about to erase. */
+/* One string over EVERY object in pre-order, with its parent, so that a
+ * change of order, depth or membership shows as well as a change of state.
+ * Comparing roots and child counts once froze the sidebar and let another
+ * bridged drive of the same model pass for the one about to be erased.
+ * Everything a pane shows or a button depends on has to be in here, otherwise
+ * the change goes unnoticed. */
 - (BOOL)differsFromSnapshot:(NSArray<DUStorageObject *> *)fresh
 {
-    NSArray<DUStorageObject *> *old = _currentObjects;
-    if (old.count != fresh.count) {
-        return YES;
-    }
-    NSMutableDictionary<NSString *, DUStorageObject *> *byId =
-        [NSMutableDictionary dictionary];
-    for (DUStorageObject *object in [self flattenObjects:fresh]) {
-        byId[object.identifier] = object;
-    }
-    NSMutableDictionary<NSString *, DUStorageObject *> *previousById =
-        [NSMutableDictionary dictionary];
-    for (DUStorageObject *object in [self flattenObjects:old]) {
-        previousById[object.identifier] = object;
-    }
-    if (byId.count != previousById.count) {
-        return YES;
-    }
-    for (NSString *identifier in previousById) {
-        DUStorageObject *previous = previousById[identifier];
-        DUStorageObject *next = byId[identifier];
-        if (next == nil) {
-            return YES;
-        }
-        if (previous.type != next.type ||
-            ![previous.displayName isEqualToString:next.displayName] ||
-            !(previous.backendPath == next.backendPath ||
-              [previous.backendPath isEqualToString:next.backendPath])) {
-            return YES;
-        }
-        if ([self mutableStateOfObject:previous] !=
-            [self mutableStateOfObject:next]) {
-            return YES;
-        }
-    }
-    return NO;
+    return ![[self signatureOfObjects:_currentObjects]
+        isEqualToString:[self signatureOfObjects:fresh]];
 }
 
-// The state that changes under a live disk without changing its identity or
-// name. Built as one comparable string per object so a single equality test
-// covers every field that moves.
-- (NSString *)mutableStateOfObject:(DUStorageObject *)object
+- (NSString *)signatureOfObjects:(NSArray<DUStorageObject *> *)roots
 {
-    NSMutableString *state = [NSMutableString string];
-    [state appendFormat:@"c=%lu", (unsigned long)object.children.count];
+    NSMutableString *signature = [NSMutableString string];
+    for (DUStorageObject *object in [self flattenObjects:roots]) {
+        [signature appendFormat:@"\n%@<%@|%ld|%@|%@|", object.identifier,
+                                object.parent.identifier ?: @"-",
+                                (long)object.type, object.displayName,
+                                object.backendPath];
+        [self appendStateOfObject:object to:signature];
+    }
+    return signature;
+}
+
+- (void)appendStateOfObject:(DUStorageObject *)object
+                         to:(NSMutableString *)state
+{
+    DUStorageCapabilities *caps = object.capabilities;
+    const BOOL flags[] = {
+        caps.canVerify, caps.canRepair, caps.canErase, caps.canPartition,
+        caps.canResize, caps.canMount, caps.canUnmount, caps.canEject,
+        caps.canBurn, caps.canBlankDisc, caps.canVerifyDisc,
+        caps.canCreateImage, caps.canRestore, caps.canCreateRAID,
+        caps.canRepairPermissions, caps.canConvertImage,
+        caps.canResizeImage, caps.canToggleJournaling,
+    };
+    for (size_t i = 0; i < sizeof(flags) / sizeof(flags[0]); i++) {
+        [state appendString:flags[i] ? @"1" : @"0"];
+    }
+
     if ([object isKindOfClass:[DUStorageDevice class]]) {
         DUStorageDevice *device = (DUStorageDevice *)object;
-        [state appendFormat:@"|cap=%llu|s=%@|sm=%ld|h=%@|u=%d",
-                             device.capacityBytes,
-                             device.partitionScheme ?: @"-",
-                             (long)device.smartStatus,
-                             device.healthStatus ?: @"-",
-                             device.partitionTableUnreadable];
+        [state appendFormat:@"|%llu|%@|%ld|%@|%@|%d%d%d%d%d%d%d%d%d",
+                            device.capacityBytes, device.partitionScheme,
+                            (long)device.smartStatus, device.healthStatus,
+                            device.connectionType,
+                            device.partitionTableUnreadable,
+                            device.mediumEjected, device.mediumUnchecked,
+                            device.mediaPresent,
+                            device.readOnly, device.removable,
+                            device.ejectable, device.optical,
+                            device.connectionIsInternal];
     } else if ([object isKindOfClass:[DUPartition class]]) {
         DUPartition *partition = (DUPartition *)object;
-        [state appendFormat:@"|i=%ld|o=%llu|z=%llu|t=%@|f=%@|n=%@",
-                             (long)partition.index, partition.offsetBytes,
-                             partition.sizeBytes,
-                             partition.partitionType ?: @"-",
-                             partition.filesystemType ?: @"-",
-                             partition.name ?: @"-"];
+        [state appendFormat:@"|%ld|%llu|%llu|%@|%@|%@|%@|%@|%d%d",
+                            (long)partition.index, partition.offsetBytes,
+                            partition.sizeBytes, partition.partitionType,
+                            partition.tableTypeCode, partition.partitionUUID,
+                            partition.filesystemType, partition.name,
+                            partition.readOnly, partition.bootable];
     } else if ([object isKindOfClass:[DUStorageVolume class]]) {
         DUStorageVolume *volume = (DUStorageVolume *)object;
-        [state appendFormat:@"|f=%@|cap=%llu|m=%@|mp=%@|av=%llu|us=%llu",
-                             volume.filesystemType ?: @"-",
-                             volume.capacityBytes,
-                             volume.mounted ? @"1" : @"0",
-                             volume.mountPoint ?: @"-",
-                             volume.availableBytes, volume.usedBytes];
+        [state appendFormat:@"|%@|%@|%llu|%llu|%llu|%@|%d%d%d%d|%lu|%lu",
+                            volume.filesystemType, volume.filesystemVariant,
+                            volume.capacityBytes, volume.availableBytes,
+                            volume.usedBytes, volume.mountPoint,
+                            volume.mounted, volume.readOnly,
+                            volume.ownersEnabled, volume.ownersEnabledKnown,
+                            (unsigned long)volume.fileCount,
+                            (unsigned long)volume.folderCount];
+        if ([object isKindOfClass:[DUZFSVolume class]]) {
+            [self appendZFSStateOfVolume:(DUZFSVolume *)object to:state];
+        }
     } else if ([object isKindOfClass:[DUDiskImage class]]) {
         DUDiskImage *image = (DUDiskImage *)object;
-        [state appendFormat:@"|p=%@|z=%llu", image.path ?: @"-",
-                             image.sizeBytes];
+        [state appendFormat:@"|%@|%@|%llu|%d%d%d%d|%@", image.path,
+                            image.format, image.sizeBytes, image.compressed,
+                            image.encrypted, image.readOnly, image.mounted,
+                            image.backingVolume.identifier];
+    } else if ([object isKindOfClass:[DUOpticalMedia class]]) {
+        DUOpticalMedia *media = (DUOpticalMedia *)object;
+        [state appendFormat:@"|%@|%@|%llu|%llu|%llu|%d%d", media.mediaType,
+                            media.filesystemType, media.capacityBytes,
+                            media.usedBytes, media.freeBytes, media.writable,
+                            media.ejectable];
+    } else if ([object isKindOfClass:[DURAIDSet class]]) {
+        DURAIDSet *set = (DURAIDSet *)object;
+        [state appendFormat:@"|%@|%llu|%@|%d", set.raidLevel,
+                            set.capacityBytes, set.status, set.degraded];
+        for (DUStorageDevice *member in set.members) {
+            [state appendFormat:@"|%@", member.identifier];
+        }
+    } else if ([object isKindOfClass:[DUZFSPool class]]) {
+        [self appendStateOfPool:(DUZFSPool *)object to:state];
     }
-    return state;
+}
+
+- (void)appendZFSStateOfVolume:(DUZFSVolume *)volume
+                            to:(NSMutableString *)state
+{
+    [state appendFormat:@"|%@|%@|%@|%@|%g|%llu|%llu|%llu|%llu|%d%d%d%d%d%d%d",
+                        volume.datasetName, volume.poolName,
+                        volume.encryptionRoot, volume.origin,
+                        volume.compressionRatio, volume.quotaBytes,
+                        volume.reserveBytes, volume.snapshotBytes,
+                        volume.ownBytes, volume.virtualDisk, volume.encrypted,
+                        volume.locked, volume.usesPassword, volume.compressed,
+                        volume.systemVolume, volume.bootEnvironment];
+}
+
+- (void)appendStateOfPool:(DUZFSPool *)pool to:(NSMutableString *)state
+{
+    [state appendFormat:@"|%@|%@|%d%d%d|%ld|%@|%llu|%llu|%llu|%@",
+                        pool.poolName, pool.guid, pool.imported,
+                        pool.readOnly, pool.holdsRunningSystem,
+                        (long)pool.health, pool.statusText,
+                        pool.capacityBytes, pool.availableBytes,
+                        pool.usedBytes,
+                        [pool.damagedFiles componentsJoinedByString:@","]];
+    for (DUZFSDisk *disk in [pool flattenedDisks]) {
+        [state appendFormat:@"|%@<%@:%@:%@:%ld:%@:%llu:%llu:%llu:%@",
+                            disk.token, disk.parent.token, disk.kind,
+                            disk.devicePath, (long)disk.health,
+                            disk.stateWord, disk.readErrors,
+                            disk.writeErrors, disk.checksumErrors, disk.note];
+    }
+    DUZFSScan *scan = pool.scan;
+    [state appendFormat:@"|%d%d%d%d|%g|%@|%@|%llu|%@", scan.running,
+                        scan.paused, scan.rebuilding, scan.canceled,
+                        scan.fraction, scan.timeLeft, scan.finished,
+                        scan.errors, scan.repaired];
 }
 
 // Pre-order flatten, iterative so it cannot retain-cycle under ARC.
@@ -540,10 +593,39 @@
 
     if (terminal) {
         [self releaseLock:resource];
-        if (callbacks.completion != nil) {
-            callbacks.completion(note.userInfo[kDUUserInfoErrorKey]);
+        NSError *error = note.userInfo[kDUUserInfoErrorKey];
+        // A pool's scan results and a changed layout only show after a new
+        // discovery, so the callback waits for it.
+        if ([operation isKindOfClass:[DUZFSOperation class]] ||
+            [DUZFSPool poolBehindObject:operation.primaryObject] != nil) {
+            [self refreshThenComplete:callbacks.completion error:error];
+        } else if (callbacks.completion != nil) {
+            callbacks.completion(error);
         }
     }
+}
+
+- (void)refreshThenComplete:(void (^)(NSError *))completion
+                      error:(NSError *)error
+{
+    NSThread *worker = [[NSThread alloc] initWithBlock:^{
+        @autoreleasepool {
+            NSError *refreshError = nil;
+            if (![self refreshWithError:&refreshError]) {
+                NSLog(@"DiskUtility: refresh failed: %@", refreshError);
+            }
+            if (completion != nil) {
+                void (^deliver)(void) = ^{
+                    completion(error);
+                };
+                [self performSelectorOnMainThread:@selector(runBlock:)
+                                       withObject:deliver
+                                    waitUntilDone:NO];
+            }
+        }
+    }];
+    worker.name = @"DU-Operation-Refresh";
+    [worker start];
 }
 
 // --- Convenience starter -----------------------------------------------------
@@ -565,30 +647,11 @@
 
     DURepairOperation *operation =
         [[DURepairOperation alloc] initWithBackend:_backend object:object];
-
-    [_lock lock];
-    _operationLocks[operation.identifier] = object.identifier;
-    if (progress != nil || completion != nil) {
-        DUCallbackPair *pair = [[DUCallbackPair alloc] init];
-        pair.progress = progress;
-        pair.completion = completion;
-        _operationCallbacks[operation.identifier] = pair;
-    }
-    [_lock unlock];
-
-    if (![_operationManager startOperation:operation error:&localError]) {
-        [_lock lock];
-        [_operationLocks removeObjectForKey:operation.identifier];
-        [_operationCallbacks removeObjectForKey:operation.identifier];
-        [_lock unlock];
-        [self releaseLock:object.identifier];
-        if (error != nil) {
-            *error = localError;
-        }
-        return nil;
-    }
-
-    return operation;
+    return [self startOperation:operation
+                   resourceIdentifier:object.identifier
+                           onProgress:progress
+                         onCompletion:completion
+                                error:error];
 }
 
 - (DUOperation *)verifyObject:(DUStorageObject *)object
@@ -608,32 +671,11 @@
 
     DUVerifyOperation *operation =
         [[DUVerifyOperation alloc] initWithBackend:_backend object:object];
-
-    [_lock lock];
-    _operationLocks[operation.identifier] = object.identifier;
-    if (progress != nil || completion != nil) {
-        DUCallbackPair *pair = [[DUCallbackPair alloc] init];
-        pair.progress = progress;
-        pair.completion = completion;
-        _operationCallbacks[operation.identifier] = pair;
-    }
-    [_lock unlock];
-
-    if (![_operationManager startOperation:operation error:&localError]) {
-        // Rejected before it ran; drop bookkeeping and free the device so a
-        // failed start can never leave a phantom busy state behind.
-        [_lock lock];
-        [_operationLocks removeObjectForKey:operation.identifier];
-        [_operationCallbacks removeObjectForKey:operation.identifier];
-        [_lock unlock];
-        [self releaseLock:object.identifier];
-        if (error != nil) {
-            *error = localError;
-        }
-        return nil;
-    }
-
-    return operation;
+    return [self startOperation:operation
+                   resourceIdentifier:object.identifier
+                           onProgress:progress
+                         onCompletion:completion
+                                error:error];
 }
 
 - (DUOperation *)createImageFromObject:(DUStorageObject *)object
@@ -667,35 +709,17 @@
                                                  object:object
                                                 options:options];
 
-    [_lock lock];
-    _operationLocks[operation.identifier] = object.identifier;
-    if (progress != nil || completion != nil) {
-        DUCallbackPair *pair = [[DUCallbackPair alloc] init];
-        pair.progress = progress;
-        pair.completion = completion;
-        _operationCallbacks[operation.identifier] = pair;
-    }
-    [_lock unlock];
-
-    if (![_operationManager startOperation:operation error:&localError]) {
-        [_lock lock];
-        [_operationLocks removeObjectForKey:operation.identifier];
-        [_operationCallbacks removeObjectForKey:operation.identifier];
-        [_lock unlock];
-        [self releaseLock:object.identifier];
-        if (error != nil) {
-            *error = localError;
-        }
-        return nil;
-    }
-
-    return operation;
+    return [self startOperation:operation
+                   resourceIdentifier:object.identifier
+                           onProgress:progress
+                         onCompletion:completion
+                                error:error];
 }
 
-// Shared tail of the image-operation starters: register bookkeeping, start
+// Shared tail of the starters: register bookkeeping, start
 // the operation, unwind on failure. The lock on resourceIdentifier must
 // already be held.
-- (DUOperation *)startImageOperation:(DUOperation *)operation
+- (DUOperation *)startOperation:(DUOperation *)operation
                     resourceIdentifier:(NSString *)resourceIdentifier
                              onProgress:(void (^)(double, NSString *))progress
                            onCompletion:(void (^)(NSError *))completion
@@ -768,7 +792,7 @@
         [[DUConvertImageOperation alloc] initWithBackend:_backend
                                                   object:image
                                                  options:options];
-    return [self startImageOperation:operation
+    return [self startOperation:operation
                    resourceIdentifier:image.identifier
                            onProgress:progress
                          onCompletion:completion
@@ -802,7 +826,7 @@
         [[DUResizeImageOperation alloc] initWithBackend:_backend
                                                  object:image
                                                 options:options];
-    return [self startImageOperation:operation
+    return [self startOperation:operation
                    resourceIdentifier:image.identifier
                            onProgress:progress
                          onCompletion:completion
@@ -840,7 +864,7 @@
         [[DUBurnOperation alloc] initWithBackend:_backend
                                             image:image
                                      opticalDrive:opticalDrive];
-    return [self startImageOperation:operation
+    return [self startOperation:operation
                    resourceIdentifier:opticalDrive.identifier
                            onProgress:progress
                          onCompletion:completion
@@ -877,7 +901,7 @@
         [[DUBlankDiscOperation alloc] initWithBackend:_backend
                                          opticalDrive:opticalDrive
                                               options:options];
-    return [self startImageOperation:operation
+    return [self startOperation:operation
                    resourceIdentifier:opticalDrive.identifier
                            onProgress:progress
                          onCompletion:completion
@@ -916,7 +940,7 @@
         [[DUVerifyDiscOperation alloc] initWithBackend:_backend
                                          opticalDrive:opticalDrive
                                                 image:image];
-    return [self startImageOperation:operation
+    return [self startOperation:operation
                    resourceIdentifier:opticalDrive.identifier
                            onProgress:progress
                          onCompletion:completion
@@ -932,6 +956,46 @@
 }
 
 // --- Backend passthrough --------------------------------------------------
+
+#pragma mark - ZFS
+
+- (id<DUZFSManaging>)zfs
+{
+    if (![_backend conformsToProtocol:@protocol(DUZFSManaging)]) {
+        return nil;
+    }
+    id<DUZFSManaging> zfs = (id<DUZFSManaging>)_backend;
+    return [zfs zfsAvailable] ? zfs : nil;
+}
+
+- (DUOperation *)performZFSAction:(DUZFSAction *)action
+                       onProgress:(void (^)(double, NSString *))progress
+                     onCompletion:(void (^)(NSError *))completion
+                            error:(NSError **)error
+{
+    NSParameterAssert(action != nil);
+
+    id<DUZFSManaging> zfs = [self zfs];
+    if (zfs == nil) {
+        if (error != NULL) {
+            *error = DUErrorMake(DUErrorUnsupportedOperation,
+                                 NSLocalizedString(@"ZFS is not available on "
+                                                   @"this system.", nil));
+        }
+        return nil;
+    }
+    DUStorageObject *resource = action.target ?: action.devices.firstObject;
+    if (![self acquireLock:resource.identifier error:error]) {
+        return nil;
+    }
+    DUZFSOperation *operation =
+        [[DUZFSOperation alloc] initWithBackend:zfs action:action];
+    return [self startOperation:operation
+             resourceIdentifier:resource.identifier
+                     onProgress:progress
+                   onCompletion:completion
+                          error:error];
+}
 
 - (NSArray<NSDictionary *> *)supportedFormatsForObject:(DUStorageObject *)object
 {

@@ -22,6 +22,10 @@
 - (IBAction)commandUnmount:(id)sender;
 - (IBAction)commandEject:(id)sender;
 - (IBAction)commandGetInfo:(id)sender;
+- (IBAction)commandNewPool:(id)sender;
+- (IBAction)commandNewVolume:(id)sender;
+- (IBAction)commandUnlock:(id)sender;
+- (IBAction)commandLock:(id)sender;
 - (IBAction)commandVerify:(id)sender;
 - (IBAction)commandConvert:(id)sender;
 - (IBAction)commandBurn:(id)sender;

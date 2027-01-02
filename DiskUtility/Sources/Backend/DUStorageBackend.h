@@ -98,6 +98,10 @@ extern NSString *const kDUDiscBlankAllKey;    // e.g. "all" (full blank)
 
 @optional
 
+// Probe that a running verify or repair polls so that Stop can reach it;
+// set before the call and cleared with nil after it.
+- (void)setVerifyCancelCheck:(BOOL (^)(void))check;
+
 // Starts the medium of a removable disk that was ejected but is still
 // attached (DUStorageDevice.mediumEjected on object's disk) and returns
 // once its partitions are usable; YES without doing anything otherwise.

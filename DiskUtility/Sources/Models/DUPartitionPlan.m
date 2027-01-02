@@ -115,6 +115,27 @@
     return YES;
 }
 
+- (DUPartitionPlan *)planWithFilesystem:(NSString *)type
+                           inPlaceOfAny:(NSArray<NSString *> *)replaced
+{
+    NSMutableArray<DUPartition *> *entries =
+        [NSMutableArray arrayWithCapacity:_entries.count];
+    for (DUPartition *entry in _entries) {
+        DUPartition *copy = [entry copy];
+        if ([replaced containsObject:copy.filesystemType]) {
+            copy.filesystemType = type;
+        }
+        [entries addObject:copy];
+    }
+    DUPartitionPlan *plan = [[[self class] alloc]
+        _initWithDiskIdentifier:_diskIdentifier
+                         scheme:_scheme
+                        entries:entries
+                    destructive:_destructive];
+    plan.cancelCheck = self.cancelCheck;
+    return plan;
+}
+
 - (NSError *)formatSizeError
 {
     for (DUPartition *entry in _entries) {

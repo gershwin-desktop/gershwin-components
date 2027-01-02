@@ -1,0 +1,20 @@
+  pool: dutestx
+ state: ONLINE
+  scan: resilvered 1.07M in 00:00:00 with 0 errors on Sat Jan  2 10:37:01 2027
+config:
+
+	NAME              STATE     READ WRITE CKSUM
+	dutestx           ONLINE       0     0     0
+	  mirror-0        ONLINE       0     0     0
+	    /dev/loop0    ONLINE       0     0     0
+	    spare-1       ONLINE       0     0     0
+	      /dev/loop1  ONLINE       0     0     0
+	      /dev/loop2  ONLINE       0     0     0
+	logs	
+	  /dev/loop3      ONLINE       0     0     0
+	cache
+	  /dev/loop4      ONLINE       0     0     0
+	spares
+	  /dev/loop2      INUSE     currently in use
+
+errors: No known data errors

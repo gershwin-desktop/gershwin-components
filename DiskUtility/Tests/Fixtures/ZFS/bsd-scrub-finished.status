@@ -1,0 +1,12 @@
+  pool: dutestmir
+ state: ONLINE
+  scan: scrub repaired 0B in 00:00:00 with 0 errors on Sat Jan  2 09:37:50 2027
+config:
+
+	NAME          STATE     READ WRITE CKSUM
+	dutestmir     ONLINE       0     0     0
+	  mirror-0    ONLINE       0     0     0
+	    /dev/md2  ONLINE       0     0     0
+	    /dev/md4  ONLINE       0     0     0
+
+errors: No known data errors

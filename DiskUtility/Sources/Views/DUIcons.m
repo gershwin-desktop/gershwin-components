@@ -13,6 +13,16 @@
     if (name.length == 0) {
         return nil;
     }
+    // The device list asks for its icons each time it draws a row.
+    static NSMutableDictionary<NSString *, NSImage *> *loaded = nil;
+    if (loaded == nil) {
+        loaded = [[NSMutableDictionary alloc] init];
+    }
+    NSImage *known = loaded[name];
+    if (known != nil) {
+        return known;
+    }
+
     NSBundle *bundle = [NSBundle mainBundle];
 
     // Installed layout: gnustep-make flattens Resources/Icons into the
@@ -36,6 +46,9 @@
 
     NSImage *image = [[NSImage alloc] initWithContentsOfFile:path];
     image.size = NSMakeSize(16.0, 16.0);
+    if (image != nil) {
+        loaded[name] = image;
+    }
     return image;
 }
 

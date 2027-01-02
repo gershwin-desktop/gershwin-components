@@ -18,6 +18,8 @@ Installs to /System/Library/Applications/Utilities.
 ## Headless flags
 
 - `--mock` - use the built-in mock backend (no real devices touched)
+- `--mock-zfs` - with `--mock`: also invented ZFS pools (see
+  Documentation/ZFS.md)
 - `--list` - print the discovered storage hierarchy and exit
 - `--test-refresh` - smoke mode: one refresh cycle, then exit 0
 

@@ -290,6 +290,9 @@
         objc_setAssociatedObject(item, "duFormatId",
                                  format[kDUFormatIdentifierKey],
                                  OBJC_ASSOCIATION_COPY);
+        // No check mark over the start of the title, as in items the popup
+        // makes itself.
+        item.onStateImage = nil;
         [_formatPopup.menu addItem:item];
     }
     if (_formatPopup.itemArray.count > 0) {

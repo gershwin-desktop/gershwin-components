@@ -1,0 +1,34 @@
+------------------------------------
+LABEL 0 
+------------------------------------
+    version: 5000
+    name: 'dutestone'
+    state: 0
+    txg: 4
+    pool_guid: 13751096189471842618
+    errata: 0
+    min_alloc: 4096
+    max_alloc: 4096
+    hostid: 770839095
+    hostname: 'ThinkPad'
+    top_guid: 14989953733309627695
+    guid: 14989953733309627695
+    vdev_children: 1
+    vdev_tree:
+        type: 'disk'
+        id: 0
+        guid: 14989953733309627695
+        path: '/dev/loop0'
+        whole_disk: 0
+        metaslab_array: 128
+        metaslab_shift: 24
+        ashift: 12
+        asize: 263716864
+        min_alloc: 4096
+        is_log: 0
+        create_txg: 4
+    features_for_read:
+        com.delphix:hole_birth
+        com.delphix:embedded_data
+        com.klarasystems:vdev_zaps_v2
+    labels = 0 1 2 3 

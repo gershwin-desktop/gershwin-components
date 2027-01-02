@@ -11,7 +11,7 @@ if [ -f /System/Library/Makefiles/GNUstep.sh ]; then
     . /System/Library/Makefiles/GNUstep.sh
 fi
 
-TOOLS="t_Parsing t_PartitionLayout t_Models t_MockBackend t_SHA256 t_Libraries t_FATFormat t_LinuxDiscovery t_PartitionTypeNames t_MountTable"
+TOOLS="t_Parsing t_PartitionLayout t_Models t_MockBackend t_SHA256 t_Libraries t_FATFormat t_LinuxDiscovery t_PartitionTypeNames t_MountTable t_ZFS"
 
 gmake || exit 2
 
@@ -30,7 +30,8 @@ for tool in $TOOLS; do
     crashed=$(printf '%s\n' "$output" | grep -c 'Uncaught exception')
     echo "$tool: $passed passed, $failed failed, $crashed uncaught"
     if [ "$failed" -ne 0 ] || [ "$crashed" -ne 0 ] || [ "$code" -ne 0 ]; then
-        printf '%s\n' "$output" | grep -E '^Failed test:|Uncaught exception'
+        printf '%s\n' "$output" | grep -E '^Failed test:|Uncaught exception|^FATAL'
+        [ "$code" -eq 0 ] || echo "$tool: exit status $code"
         status=1
     fi
 done
@@ -64,7 +65,7 @@ fi
 # private Xvfb explicitly, e.g. DU_TEST_DISPLAY=:98 sh run.sh
 if [ -n "$DU_TEST_DISPLAY" ] && [ -d Panes ]; then
     (cd Panes && gmake) || status=1
-    for tool in t_PaneChoices t_DeviceBrowser t_WakeFlows; do
+    for tool in t_PaneChoices t_DeviceBrowser t_WakeFlows t_ZFSPanes; do
         binary="./Panes/obj/$tool"
         if [ ! -x "$binary" ]; then
             echo "$tool: MISSING BINARY"
@@ -78,12 +79,13 @@ if [ -n "$DU_TEST_DISPLAY" ] && [ -d Panes ]; then
         crashed=$(printf '%s\n' "$output" | grep -c 'Uncaught exception')
         echo "$tool: $passed passed, $failed failed, $crashed uncaught"
         if [ "$failed" -ne 0 ] || [ "$crashed" -ne 0 ] || [ "$code" -ne 0 ]; then
-            printf '%s\n' "$output" | grep -E '^Failed test:|Uncaught exception'
+            printf '%s\n' "$output" | grep -E '^Failed test:|Uncaught exception|^FATAL'
+            [ "$code" -eq 0 ] || echo "$tool: exit status $code"
             status=1
         fi
     done
 else
-    echo "t_PaneChoices, t_DeviceBrowser, t_WakeFlows: skipped (set DU_TEST_DISPLAY to a private X display)"
+    echo "t_PaneChoices, t_DeviceBrowser, t_WakeFlows, t_ZFSPanes: skipped (set DU_TEST_DISPLAY to a private X display)"
 fi
 
 exit $status

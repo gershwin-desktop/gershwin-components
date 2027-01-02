@@ -25,6 +25,7 @@ NSString * const kLsblkKeyMajorMinor = @"majorMinor";
 NSString * const kLsblkKeyPartTableType = @"partTableType";
 NSString * const kLsblkKeyPartType = @"partType";
 NSString * const kLsblkKeyPartLabel = @"partLabel";
+NSString * const kLsblkKeyTransport = @"transport";
 
 // lsblk -P encodes characters that would break the pair format (spaces,
 // quotes, non-printables) as \xHH byte escapes, so values are reassembled at
@@ -125,6 +126,7 @@ static NSString *StringFromValueData(NSData *data)
             @"RO":        kLsblkKeyReadOnly,
             @"RM":        kLsblkKeyRemovable,
             @"HOTPLUG":   kLsblkKeyHotplug,
+            @"TRAN":      kLsblkKeyTransport,
             @"MAJ:MIN":   kLsblkKeyMajorMinor,
             @"PTTYPE":    kLsblkKeyPartTableType,
             @"PARTTYPE":  kLsblkKeyPartType,

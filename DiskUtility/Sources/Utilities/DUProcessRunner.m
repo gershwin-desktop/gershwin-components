@@ -200,6 +200,21 @@ static const NSTimeInterval kTerminateGraceSeconds = 5.0;
                            timeout:(NSTimeInterval)timeout
                              error:(NSError **)error
 {
+    return [self runExecutable:path
+                     arguments:arguments
+                   environment:overrides
+                 standardInput:nil
+                       timeout:timeout
+                         error:error];
+}
+
++ (DUProcessResult *)runExecutable:(NSString *)path
+                         arguments:(NSArray<NSString *> *)arguments
+                       environment:(NSDictionary<NSString *, NSString *> *)overrides
+                     standardInput:(NSString *)standardInput
+                           timeout:(NSTimeInterval)timeout
+                             error:(NSError **)error
+{
     NSTask *task = [[NSTask alloc] init];
     task.launchPath = path;
     task.arguments = arguments ?: @[];
@@ -209,6 +224,11 @@ static const NSTimeInterval kTerminateGraceSeconds = 5.0;
     task.standardError = stderrPipe;
     task.environment =
         [self launchEnvironmentWithOverrides:overrides ?: @{}];
+    NSPipe *stdinPipe = nil;
+    if (standardInput != nil) {
+        stdinPipe = [NSPipe pipe];
+        task.standardInput = stdinPipe;
+    }
 
     @try {
         [task launch];
@@ -235,6 +255,18 @@ static const NSTimeInterval kTerminateGraceSeconds = 5.0;
         }];
     [stdoutThread start];
     [stderrThread start];
+    // Written once the readers run, so a child that talks first cannot block
+    // both sides. A child that never reads must not kill us with SIGPIPE.
+    if (stdinPipe != nil) {
+        NSFileHandle *input = stdinPipe.fileHandleForWriting;
+        @try {
+            [input writeData:[standardInput
+                                 dataUsingEncoding:NSUTF8StringEncoding]];
+        } @catch (NSException __attribute__((unused)) *exception) {
+            // The exit status tells what went wrong.
+        }
+        [input closeFile];
+    }
 
     BOOL timedOut = NO;
     NSDate *deadline = [NSDate dateWithTimeIntervalSinceNow:timeout];

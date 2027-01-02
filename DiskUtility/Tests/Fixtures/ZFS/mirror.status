@@ -1,0 +1,11 @@
+  pool: dutestmir
+ state: ONLINE
+config:
+
+	NAME            STATE     READ WRITE CKSUM
+	dutestmir       ONLINE       0     0     0
+	  mirror-0      ONLINE       0     0     0
+	    /dev/loop0  ONLINE       0     0     0
+	    /dev/loop1  ONLINE       0     0     0
+
+errors: No known data errors

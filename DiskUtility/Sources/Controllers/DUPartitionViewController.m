@@ -28,6 +28,7 @@
 #import "DUStorageDevice.h"
 #import "DUStorageManager.h"
 #import "DUStorageObject.h"
+#import "DUZFSAction.h"
 
 // Floor for newly created partitions; mirrors the minimum enforced by
 // DUPartitionLayout (ARCHITECTURE.md section 44).
@@ -533,9 +534,9 @@ static NSString *const kDefaultsConfirmDestructive =
 
     // Keep the field out of the notification loop while reflecting model
     // state back into it.
-    _nameField.stringValue = selected.name.length > 0
-        ? selected.name
-        : (selected.displayName ?: @"");
+    // The row's display name carries the size, which typing in the field
+    // would make part of the label.
+    _nameField.stringValue = selected.name ?: @"";
 
     unsigned long long shownSize = selected.sizeBytes;
     if (_mapView.layout != nil && _mapView.selectedPartitionIndex ==
@@ -573,6 +574,11 @@ static NSString *const kDefaultsConfirmDestructive =
     NSInteger matchIndex = -1;
     NSInteger firstEnabled = -1;
     for (NSDictionary *format in formats) {
+        // No password is asked for on this pane; Erase offers encryption.
+        if ([format[kDUFormatIdentifierKey]
+                isEqualToString:kDUZFSEncryptedFormat]) {
+            continue;
+        }
         NSMenuItem *item = [[NSMenuItem alloc]
             initWithTitle:format[kDUFormatDisplayNameKey] ?: @""
                    action:nil
@@ -582,6 +588,9 @@ static NSString *const kDefaultsConfirmDestructive =
         // backend described the formats for.
         item.enabled = [format[kDUFormatCanFormatKey] boolValue] &&
             [DUFATFormat descriptor:format allowsBytes:sizeBytes];
+        // No check mark over the start of the title, as in items the popup
+        // makes itself.
+        item.onStateImage = nil;
         [_formatPopup.menu addItem:item];
         NSInteger position = (NSInteger)_formatPopup.itemArray.count - 1;
         if ([item isEnabled] && firstEnabled < 0) {
@@ -1132,6 +1141,34 @@ static NSString *const kDefaultsConfirmDestructive =
         return;
     }
 
+    // Partitions read from the old table carry no filesystem type, yet the
+    // Format popup shows its first entry for them; without this they were
+    // created blank while the user saw a format selected.
+    NSString *blankFormat = nil;
+    for (NSMenuItem *item in _formatPopup.itemArray) {
+        if ([item isEnabled]) {
+            blankFormat = item.representedObject;
+            break;
+        }
+    }
+
+    // A ZFS partition becomes a pool of the same name.
+    for (DUPartition *partition in _layout.partitions) {
+        NSString *format = partition.filesystemType.length > 0
+            ? partition.filesystemType : blankFormat;
+        if (![format isEqualToString:kDUZFSFormat]) {
+            continue;
+        }
+        NSString *problem =
+            [DUZFSAction problemWithName:partition.name ?: @"" forPool:YES];
+        if (problem != nil) {
+            [self showError:NSLocalizedString(
+                                @"The proposed layout is not valid.", nil)
+                    detail:problem];
+            return;
+        }
+    }
+
     // Destructive confirmation listing what will be written (SPEC
     // sections 19/32); Cancel stays the default button.
     if ([[NSUserDefaults standardUserDefaults]
@@ -1161,16 +1198,6 @@ static NSString *const kDefaultsConfirmDestructive =
         }
     }
 
-    // Partitions read from the old table carry no filesystem type, yet the
-    // Format popup shows its first entry for them; without this they were
-    // created blank while the user saw a format selected.
-    NSString *blankFormat = nil;
-    for (NSMenuItem *item in _formatPopup.itemArray) {
-        if ([item isEnabled]) {
-            blankFormat = item.representedObject;
-            break;
-        }
-    }
     for (DUPartition *partition in _layout.partitions) {
         if (partition.filesystemType.length == 0 && blankFormat.length > 0) {
             [_layout setFormat:blankFormat forPartition:partition];

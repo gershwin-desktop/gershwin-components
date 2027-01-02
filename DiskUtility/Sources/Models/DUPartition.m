@@ -44,6 +44,7 @@
     copy.bootable = _bootable;
     copy.readOnly = _readOnly;
     copy.volume = _volume;
+    copy.pool = self.pool;
     return copy;
 }
 

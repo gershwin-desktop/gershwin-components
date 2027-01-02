@@ -6,6 +6,8 @@
 
 #import "DUDeviceBrowserController.h"
 
+#import "AppearanceMetrics.h"
+#import "DUDeviceCell.h"
 #import "DUDeviceOutlineView.h"
 #import "DUDiskImage.h"
 #import "DUIcons.h"
@@ -16,8 +18,12 @@
 #import "DUStorageManager.h"
 #import "DUStorageObject.h"
 #import "DUStorageVolume.h"
+#import "DUZFSPool.h"
+#import "DUZFSVolume.h"
 
 static NSString * const kColumnIdentifier = @"devices";
+// What the toolkit leaves between a row's triangle and its content.
+static const CGFloat kTriangleGap = 5.0;
 
 @interface DUDeviceBrowserController ()
     <NSOutlineViewDataSource, NSOutlineViewDelegate>
@@ -26,17 +32,29 @@ static NSString * const kColumnIdentifier = @"devices";
 @property (nonatomic, strong) NSScrollView *scrollView;
 @property (nonatomic, strong) DUDeviceOutlineView *outlineView;
 
-// Flat mirror of the visible hierarchy; the outline queries this by row.
+// Every object the outline can show, in display order.
 @property (nonatomic, copy) NSArray<DUStorageObject *> *visibleObjects;
-// Row index -> depth so indentation survives without walking parents.
-@property (nonatomic, copy) NSArray<NSNumber *> *rowDepths;
+// The outline reads from this copy and not from the manager, whose snapshot
+// is replaced on a worker thread between two questions of the data source.
+@property (nonatomic, copy) NSArray<DUStorageObject *> *rootItems;
 @end
 
+// The protocol marks every method as required; those left out here would
+// replace the column's own cell.
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wprotocol"
 @implementation DUDeviceBrowserController {
+#pragma clang diagnostic pop
     // reloadData drops the selection for a moment; that transient "nothing
     // selected" must not reach the panes, or each one throws away its
     // pending edits on every device refresh.
     BOOL _reloading;
+    // Mode the current rows were built for: a flat list says nothing about
+    // which disks the user had expanded.
+    BOOL _flatRows;
+    NSMutableSet<NSString *> *_expandedIdentifiers;
+    // Pools already shown; each is opened only when it first appears.
+    NSMutableSet<NSString *> *_shownPools;
 }
 
 - (instancetype)initWithStorageManager:(DUStorageManager *)manager
@@ -48,7 +66,9 @@ static NSString * const kColumnIdentifier = @"devices";
     }
     _storageManager = manager;
     _visibleObjects = @[];
-    _rowDepths = @[];
+    _rootItems = @[];
+    _expandedIdentifiers = [NSMutableSet set];
+    _shownPools = [NSMutableSet set];
 
     _outlineView =
         [[DUDeviceOutlineView alloc] initWithFrame:NSMakeRect(0, 0, 190, 300)];
@@ -57,6 +77,11 @@ static NSString * const kColumnIdentifier = @"devices";
     column.title = @"";
     column.resizingMask = NSTableColumnAutoresizingMask;
     column.width = 186.0;
+    DUDeviceCell *cell = [[DUDeviceCell alloc] initTextCell:@""];
+    cell.editable = NO;
+    cell.font = METRICS_FONT_SYSTEM_REGULAR_11;
+    cell.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    column.dataCell = cell;
     [_outlineView addTableColumn:column];
     _outlineView.outlineTableColumn = column;
     _outlineView.indentationPerLevel = 12.0;
@@ -94,13 +119,18 @@ static NSString * const kColumnIdentifier = @"devices";
     // Preserve expansion + selection across topology refreshes. Every
     // level counts: a volume is only on screen while its partition is
     // expanded, and a rescan hands over new objects for all of them.
-    NSMutableSet<NSString *> *expanded = [NSMutableSet set];
-    for (DUStorageObject *object in self.visibleObjects) {
-        if ([self.outlineView isItemExpanded:object]) {
-            [expanded addObject:object.identifier];
+    if (!_flatRows) {
+        for (DUStorageObject *object in self.visibleObjects) {
+            if ([self.outlineView isItemExpanded:object]) {
+                [_expandedIdentifiers addObject:object.identifier];
+            } else {
+                [_expandedIdentifiers removeObject:object.identifier];
+            }
         }
     }
     NSString *selectedIdentifier = self.selectedObject.identifier;
+    NSClipView *clip = self.scrollView.contentView;
+    NSPoint scrolled = clip.bounds.origin;
 
     _reloading = YES;
     [self rebuildVisibleRows];
@@ -109,7 +139,14 @@ static NSString * const kColumnIdentifier = @"devices";
     // visibleObjects is in pre-order, so a parent is expanded before its
     // children are asked to.
     for (DUStorageObject *object in self.visibleObjects) {
-        if ([expanded containsObject:object.identifier]) {
+        BOOL expand = [_expandedIdentifiers containsObject:object.identifier];
+        if (object.type == DUStorageObjectTypePool &&
+            object.children.count > 0 && !_flatRows &&
+            ![_shownPools containsObject:object.identifier]) {
+            [_shownPools addObject:object.identifier];
+            expand = YES;
+        }
+        if (expand) {
             [self.outlineView expandItem:object];
         }
     }
@@ -126,13 +163,23 @@ static NSString * const kColumnIdentifier = @"devices";
     if (resolved != nil) {
         // A selection the user could not see would still be the target of
         // every toolbar command, so reveal it rather than drop it.
-        [self expandAncestorsOfObject:resolved];
+        if (!_flatRows) {
+            [self expandAncestorsOfObject:resolved];
+        }
         // -rowForItem: answers -1, not NSNotFound, for an item without a row.
         NSInteger row = [self.outlineView rowForItem:resolved];
         if (row >= 0) {
             [self.outlineView selectRowIndexes:
                                   [NSIndexSet indexSetWithIndex:row]
                              byExtendingSelection:NO];
+            // The list was empty for a moment, which scrolled it to the top;
+            // a refresh in the background must not move it under the mouse.
+            [clip scrollToPoint:[clip constrainScrollPoint:scrolled]];
+            [self.scrollView reflectScrolledClipView:clip];
+            if (preferredIdentifier != nil &&
+                ![preferredIdentifier isEqualToString:selectedIdentifier]) {
+                [self.outlineView scrollRowToVisible:row];
+            }
             return;
         }
     }
@@ -153,36 +200,34 @@ static NSString * const kColumnIdentifier = @"devices";
 
 - (void)rebuildVisibleRows
 {
-    NSMutableArray<DUStorageObject *> *rows = [NSMutableArray array];
-    NSMutableArray<NSNumber *> *depths = [NSMutableArray array];
-    // Iterative pre-order walk avoids the retain cycle a recursive block
-    // would create under ARC.
-    // Iterative pre-order walk avoids the retain cycle a recursive block
-    // would create under ARC. Entries are (object, depth) pairs.
-    NSMutableArray<NSArray<id> *> *work = [NSMutableArray array];
-    for (DUStorageObject *root in [[self.storageManager.currentObjects reverseObjectEnumerator] allObjects]) {
-        [work addObject:@[ root, @0 ]];
+    NSMutableArray<DUStorageObject *> *all = [NSMutableArray array];
+    for (DUStorageObject *root in self.storageManager.currentObjects) {
+        [all addObjectsFromArray:[root flattenObjects]];
     }
-    while (work.count > 0) {
-        NSArray<id> *entry = work.lastObject;
-        [work removeLastObject];
-        DUStorageObject *object = entry[0];
-        NSInteger depth = [entry[1] integerValue];
-        // Show Only Volumes collapses the tree to leaf volumes; whole disks
-        // and partitions are skipped so the outline reads as a flat volume
-        // list (View > Show Only Volumes).
-        if (self.showOnlyVolumes &&
-            object.type != DUStorageObjectTypeVolume) {
-            continue;
+    _flatRows = self.showOnlyVolumes;
+    if (_flatRows) {
+        // View > Show Only Volumes: disks, pools and partitions are only
+        // boxes around the volumes, so the volumes stand side by side.
+        NSMutableArray<DUStorageObject *> *volumes = [NSMutableArray array];
+        for (DUStorageObject *object in all) {
+            if (object.type == DUStorageObjectTypeVolume) {
+                [volumes addObject:object];
+            }
         }
-        [rows addObject:object];
-        [depths addObject:@(depth)];
-        for (DUStorageObject *child in object.children) {
-            [work addObject:@[ child, @(depth + 1) ]];
-        }
+        self.rootItems = volumes;
+        self.visibleObjects = volumes;
+        return;
     }
-    self.visibleObjects = rows;
-    self.rowDepths = depths;
+    self.rootItems = self.storageManager.currentObjects;
+    self.visibleObjects = all;
+}
+
+- (NSArray<DUStorageObject *> *)childrenOfItem:(id)item
+{
+    if (item == nil) {
+        return self.rootItems;
+    }
+    return _flatRows ? @[] : [(DUStorageObject *)item children];
 }
 
 - (DUStorageObject *)storageObjectForVisibleIdentifier:(NSString *)identifier
@@ -300,27 +345,39 @@ static NSString * const kColumnIdentifier = @"devices";
     return NO;
 }
 
-// Cell-based customization is unused; the view-based path above is the
-// only presentation channel.
 - (void)outlineView:(NSOutlineView *)outlineView
     willDisplayCell:(id)cell
      forTableColumn:(NSTableColumn *)tableColumn
                item:(id)item
 {
-    (void)outlineView;
-    (void)cell;
     (void)tableColumn;
-    (void)item;
+    DUDeviceCell *deviceCell = cell;
+    [deviceCell setTextColor:[self titleColorForObject:item]];
+    [deviceCell setIcon:[self iconForObject:item]];
+
+    // The toolkit indents a row by the width of its triangle, and by a third
+    // width where there is none, so rows of one level would not line up.
+    CGFloat open = [[NSImage imageNamed:@"common_ArrowDownH"] size].width;
+    CGFloat closed = [[NSImage imageNamed:@"common_ArrowRightH"] size].width;
+    CGFloat widest = MAX(open, closed);
+    if (![outlineView isExpandable:item]) {
+        deviceCell.indentation = widest + kTriangleGap;
+    } else {
+        deviceCell.indentation =
+            widest - ([outlineView isItemExpanded:item] ? open : closed);
+    }
 }
 
-- (NSCell *)outlineView:(NSOutlineView *)outlineView
-      dataCellForTableColumn:(NSTableColumn *)tableColumn
-                        item:(id)item
+- (void)outlineView:(NSOutlineView *)outlineView
+    willDisplayOutlineCell:(id)cell
+            forTableColumn:(NSTableColumn *)tableColumn
+                      item:(id)item
 {
-    (void)outlineView;
     (void)tableColumn;
-    (void)item;
-    return nil;
+    if (![outlineView isExpandable:item]) {
+        // Without an image the row gets no indentation but that of its level.
+        [(NSCell *)cell setImage:nil];
+    }
 }
 
 - (CGFloat)outlineView:(NSOutlineView *)outlineView
@@ -337,17 +394,6 @@ static NSString * const kColumnIdentifier = @"devices";
     (void)outlineView;
     (void)columnIndex;
     return 0.0;
-}
-
-- (void)outlineView:(NSOutlineView *)outlineView
-    willDisplayOutlineCell:(id)cell
-            forTableColumn:(NSTableColumn *)tableColumn
-                      item:(id)item
-{
-    (void)outlineView;
-    (void)cell;
-    (void)tableColumn;
-    (void)item;
 }
 
 - (BOOL)selectionShouldChangeInOutlineView:(NSOutlineView *)outlineView
@@ -440,7 +486,7 @@ static NSString * const kColumnIdentifier = @"devices";
     NSPoint point = [self.outlineView convertPoint:event.locationInWindow
                                           fromView:nil];
     NSInteger row = [self.outlineView rowAtPoint:point];
-    if (row < 0 || row >= (NSInteger)self.visibleObjects.count) {
+    if (row < 0) {
         return nil;
     }
     [self.outlineView selectRowIndexes:[NSIndexSet indexSetWithIndex:row]
@@ -474,6 +520,16 @@ static NSString * const kColumnIdentifier = @"devices";
     if (caps.canUnmount) {
         add(NSLocalizedString(@"Unmount", nil), @"unmount");
     }
+    if ([object isKindOfClass:[DUZFSVolume class]]) {
+        DUZFSVolume *volume = (DUZFSVolume *)object;
+        add(NSLocalizedString(@"Take Snapshot...", nil), @"snapshot");
+        if (volume.locked && volume.usesPassword) {
+            add(NSLocalizedString(@"Unlock...", nil), @"unlock");
+        } else if (volume.encrypted && !volume.locked &&
+                   !volume.systemVolume) {
+            add(NSLocalizedString(@"Lock", nil), @"lock");
+        }
+    }
     if (caps.canErase) {
         add(NSLocalizedString(@"Erase", nil), @"erase");
     }
@@ -483,7 +539,7 @@ static NSString * const kColumnIdentifier = @"devices";
     if (caps.canEject) {
         add(NSLocalizedString(@"Eject", nil), @"eject");
     }
-    return [menu numberOfItems] > 0 ? menu : nil;
+    return menu;
 }
 
 - (void)contextCommand:(NSMenuItem *)sender
@@ -501,10 +557,7 @@ static NSString * const kColumnIdentifier = @"devices";
               numberOfChildrenOfItem:(id)item
 {
     (void)outlineView;
-    if (item == nil) {
-        return self.storageManager.currentObjects.count;
-    }
-    return [(DUStorageObject *)item children].count;
+    return [self childrenOfItem:item].count;
 }
 
 - (id)outlineView:(NSOutlineView *)outlineView
@@ -512,9 +565,7 @@ static NSString * const kColumnIdentifier = @"devices";
             ofItem:(id)item
 {
     (void)outlineView;
-    return item == nil
-        ? self.storageManager.currentObjects[index]
-        : [(DUStorageObject *)item children][index];
+    return [self childrenOfItem:item][index];
 }
 
 // GNUstep declares these as required protocol members even though this
@@ -525,7 +576,7 @@ static NSString * const kColumnIdentifier = @"devices";
 {
     (void)outlineView;
     (void)tableColumn;
-    return [(DUStorageObject *)item displayName] ?: @"";
+    return [self titleForObject:item];
 }
 
 // Editing is not offered in the browser; refuse writes.
@@ -674,67 +725,62 @@ namesOfPromisedFilesDroppedAtDestination:(NSURL *)dropDestination
        isItemExpandable:(id)item
 {
     (void)outlineView;
-    return [(DUStorageObject *)item children].count > 0;
+    return [self childrenOfItem:item].count > 0;
 }
 
 #pragma mark - NSOutlineView delegate
 
-- (NSView *)outlineView:(NSOutlineView *)outlineView
-         viewForTableColumn:(NSTableColumn *)tableColumn
-                      item:(id)item
+- (NSString *)titleForObject:(DUStorageObject *)object
 {
-    (void)outlineView;
-    (void)tableColumn;
-    DUStorageObject *object = item;
-
-    // Icon + label cell built once and reconfigured on reuse.
-    // GNUstep returns a plain view here; the cast documents our contract
-    // that only cells we built ourselves are reused.
-    NSTableCellView *cell = (NSTableCellView *)
-        [self.outlineView makeViewWithIdentifier:kColumnIdentifier owner:self];
-    if (cell == nil) {
-        cell = [[NSTableCellView alloc] initWithFrame:NSZeroRect];
-        cell.identifier = kColumnIdentifier;
-
-        NSImageView *imageView = [[NSImageView alloc] initWithFrame:
-            NSMakeRect(2, 2, 16, 16)];
-        imageView.imageScaling = NSImageScaleProportionallyDown;
-        imageView.autoresizingMask = NSViewMinYMargin | NSViewMaxYMargin;
-        imageView.tag = 1;
-        [cell addSubview:imageView];
-        cell.imageView = imageView;
-
-        NSTextField *textField = [[NSTextField alloc] initWithFrame:
-            NSMakeRect(22, 3, 150, 14)];
-        textField.editable = NO;
-        textField.bezeled = NO;
-        textField.drawsBackground = NO;
-        textField.autoresizingMask =
-            NSViewWidthSizable | NSViewMinYMargin;
-        textField.font = [NSFont systemFontOfSize:11];
-        [(NSCell *)textField.cell
-            setLineBreakMode:NSLineBreakByTruncatingTail];
-        textField.tag = 2;
-        [cell addSubview:textField];
-        cell.textField = textField;
+    NSString *name = object.displayName ?: @"";
+    if ([object isKindOfClass:[DUZFSVolume class]] &&
+        ((DUZFSVolume *)object).locked) {
+        return [NSString
+            stringWithFormat:NSLocalizedString(@"%@ (Locked)", nil), name];
     }
-
-    cell.textField.stringValue = object.displayName ?: @"";
-    cell.imageView.image = [self iconForType:object.type];
-    return cell;
+    return name;
 }
 
-- (NSImage *)iconForType:(DUStorageObjectType)type
+// Gray for what is not mounted, as the disk tools of old did; red for a pool
+// that needs the user's attention.
+- (NSColor *)titleColorForObject:(DUStorageObject *)object
+{
+    BOOL partOfPool = object.type == DUStorageObjectTypePartition &&
+        object.pool != nil;
+    if (partOfPool || [object isKindOfClass:[DUZFSPool class]]) {
+        DUZFSPool *pool = [DUZFSPool poolBehindObject:object];
+        if (!pool.imported) {
+            return [NSColor disabledControlTextColor];
+        }
+        if (pool.health != DUZFSHealthOnline &&
+            pool.health != DUZFSHealthUnknown) {
+            return [NSColor redColor];
+        }
+    } else if ([object isKindOfClass:[DUStorageVolume class]] &&
+               !((DUStorageVolume *)object).mounted) {
+        // A virtual disk is never mounted, it is used like a disk.
+        BOOL virtualDisk = [object isKindOfClass:[DUZFSVolume class]] &&
+            ((DUZFSVolume *)object).virtualDisk;
+        if (!virtualDisk) {
+            return [NSColor disabledControlTextColor];
+        }
+    }
+    return [NSColor controlTextColor];
+}
+
+- (NSImage *)iconForObject:(DUStorageObject *)object
 {
     NSString *name = nil;
-    switch (type) {
+    switch (object.type) {
         case DUStorageObjectTypeDevice: {
             name = @"disk";
             break;
         }
         case DUStorageObjectTypePartition:
         case DUStorageObjectTypeVolume: {
-            name = @"volume";
+            BOOL virtualDisk = [object isKindOfClass:[DUZFSVolume class]] &&
+                ((DUZFSVolume *)object).virtualDisk;
+            name = virtualDisk ? @"disk" : @"volume";
             break;
         }
         case DUStorageObjectTypeOpticalMedia: {
@@ -745,7 +791,8 @@ namesOfPromisedFilesDroppedAtDestination:(NSURL *)dropDestination
             name = @"image";
             break;
         }
-        case DUStorageObjectTypeRAIDSet: {
+        case DUStorageObjectTypeRAIDSet:
+        case DUStorageObjectTypePool: {
             name = @"raid";
             break;
         }

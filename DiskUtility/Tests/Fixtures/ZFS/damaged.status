@@ -1,0 +1,17 @@
+  pool: dutestd
+ state: ONLINE
+status: One or more devices has experienced an error resulting in data
+	corruption.  Applications may be affected.
+action: Restore the file in question if possible.  Otherwise restore the
+	entire pool from backup.
+   see: https://openzfs.github.io/openzfs-docs/msg/ZFS-8000-8A
+  scan: scrub repaired 92K in 00:00:01 with 243 errors on Sat Jan  2 10:37:14 2027
+config:
+
+	NAME          STATE     READ WRITE CKSUM
+	dutestd       ONLINE       0     0     0
+	  /dev/loop5  ONLINE       0     0   527
+
+errors: Permanent errors have been detected in the following files:
+
+        /media/dutestd/broken

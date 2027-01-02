@@ -145,8 +145,8 @@ int main(void)
     pool = [NSAutoreleasePool new];
     DUStorageObject *data = Discover(kDataPartition, &first);
     [erase refreshForObject:data capabilities:data.capabilities];
-    PASS_EQUAL(erase.nameField.stringValue, data.displayName,
-               "a partition prefills its own name");
+    PASS_EQUAL(erase.nameField.stringValue, @"Data",
+               "a partition prefills its own name, without the size");
     DUStorageObject *renamed = Discover(kDataPartition, &second);
     renamed.displayName = @"Renamed";
     [erase refreshForObject:renamed capabilities:renamed.capabilities];

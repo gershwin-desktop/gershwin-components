@@ -11,9 +11,19 @@
 @class DUStorageObject;
 @class DUStorageCapabilities;
 
-// Coordinates the five-tab operation area (SPEC section 8). The controller
-// owns the shared operation log and decides tab availability from the
-// capabilities of the current selection; it never runs operations itself.
+// Identifiers of the tabs of the operation area.
+extern NSString *const DUTabFirstAid;
+extern NSString *const DUTabErase;
+extern NSString *const DUTabPartition;
+extern NSString *const DUTabVolumes;
+extern NSString *const DUTabSnapshots;
+extern NSString *const DUTabRAID;
+extern NSString *const DUTabRestore;
+
+// Coordinates the tabbed operation area (SPEC section 8). Which tabs exist
+// follows the kind of the selection (pools and their volumes have their own),
+// which are usable follows its capabilities. The controller owns the shared
+// operation log and never runs operations itself.
 @interface DUOperationController : NSObject
 
 @property (nonatomic, strong, readonly) NSTabView *tabView;
@@ -27,11 +37,16 @@
 - (void)refreshForObject:(DUStorageObject *)object
              capabilities:(DUStorageCapabilities *)capabilities;
 
+// Selects a tab if the current selection has it and it is usable.
+- (void)selectTabWithIdentifier:(NSString *)identifier;
+
 // The visible first aid / erase / restore panes, so the window controller
 // can fan out selection changes without knowing the tab layout.
 - (id)firstAidPane;
 - (id)erasePane;
 - (id)restorePane;
+// nil until a ZFS object was selected.
+- (id)snapshotsPane;
 
 // Selects the Restore tab and preloads its source from an image file
 // (Images > Scan Image for Restore).

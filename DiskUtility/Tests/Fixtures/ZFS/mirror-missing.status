@@ -1,0 +1,17 @@
+  pool: dutestmir
+ state: DEGRADED
+status: One or more devices could not be used because the label is missing or
+	invalid.  Sufficient replicas exist for the pool to continue
+	functioning in a degraded state.
+action: Replace the device using 'zpool replace'.
+   see: https://openzfs.github.io/openzfs-docs/msg/ZFS-8000-4J
+  scan: resilvered 81.3M in 00:00:01 with 0 errors on Sat Jan  2 10:37:01 2027
+config:
+
+	NAME                     STATE     READ WRITE CKSUM
+	dutestmir                DEGRADED     0     0     0
+	  mirror-0               DEGRADED     0     0     0
+	    /dev/loop0           ONLINE       0     0     0
+	    4782564106372760935  UNAVAIL      0     0     0  was /dev/loop2
+
+errors: No known data errors

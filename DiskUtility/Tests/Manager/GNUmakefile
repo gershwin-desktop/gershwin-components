@@ -20,9 +20,20 @@ t_StorageManager_OBJC_FILES = \
     ../TestStorageManager.m \
     ../TestControllableBackend.m \
     $(SOURCES)/Backend/DUBackendFactory.m \
+    $(SOURCES)/Backend/ZFS/DUZFSParser.m \
+    $(SOURCES)/Backend/ZFS/DUZFSStorageBackend.m \
+    $(SOURCES)/Backend/ZFS/DUZFSStorageBackend+Pools.m \
+    $(SOURCES)/Backend/ZFS/DUZFSStorageBackend+Volumes.m \
+    $(SOURCES)/Backend/ZFS/DUZFSStorageBackend+Actions.m \
+    $(SOURCES)/Backend/DUMountTable.m \
+    $(SOURCES)/Services/DUWorkspaceNotifier.m \
     $(SOURCES)/Backend/DUStorageBackend.m \
     $(SOURCES)/Backend/DUFATFormat.m \
     $(SOURCES)/Backend/DUMockStorageBackend.m \
+    $(SOURCES)/Backend/ZFS/DUZFSAction.m \
+    $(SOURCES)/Models/DUZFSPool.m \
+    $(SOURCES)/Models/DUZFSVolume.m \
+    $(SOURCES)/Operations/DUZFSOperation.m \
     $(SOURCES)/Backend/Parsers/DUFreeBSDGEOMParser.m \
     $(SOURCES)/Backend/Parsers/DUNetBKSDisklabelParser.m \
     $(SOURCES)/Backend/Parsers/DUOpenBSDDisklabelParser.m \
@@ -82,6 +93,7 @@ ADDITIONAL_INCLUDE_DIRS += \
     -I$(SOURCES)/Operations \
     -I$(SOURCES)/Utilities \
     -I$(SOURCES)/Backend \
-    -I$(SOURCES)/Backend/Parsers
+    -I$(SOURCES)/Backend/Parsers \
+    -I$(SOURCES)/Backend/ZFS
 
 include $(GNUSTEP_MAKEFILES)/test-tool.make

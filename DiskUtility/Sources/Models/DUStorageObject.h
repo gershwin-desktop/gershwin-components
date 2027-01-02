@@ -16,9 +16,11 @@ typedef NS_ENUM(NSInteger, DUStorageObjectType) {
     DUStorageObjectTypeOpticalMedia,
     DUStorageObjectTypeDiskImage,
     DUStorageObjectTypeRAIDSet,
+    DUStorageObjectTypePool,
 };
 
 @class DUStorageObject;
+@class DUZFSPool;
 
 // Abstract base of the storage domain model. identifier is stable across
 // rescans and must never be replaced by displayName in UI logic.
@@ -39,6 +41,10 @@ typedef NS_ENUM(NSInteger, DUStorageObjectType) {
 @property (nonatomic, copy) NSString *backendPath;
 
 @property (nonatomic, strong) DUStorageCapabilities *capabilities;
+
+// The pool this disk or partition is a part of, ejected ones included; nil
+// for all others. A disk whose partition is in a pool has none itself.
+@property (nonatomic, strong) DUZFSPool *pool;
 
 - (instancetype)initWithType:(DUStorageObjectType)type
                   identifier:(NSString *)identifier NS_DESIGNATED_INITIALIZER;

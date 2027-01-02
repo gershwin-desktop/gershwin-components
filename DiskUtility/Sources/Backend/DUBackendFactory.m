@@ -11,6 +11,7 @@
 #import "DUBackendCapabilities.h"
 #import "DUMockStorageBackend.h"
 #import "DUErrors.h"
+#import "DUZFSStorageBackend.h"
 
 // Hosted here because DUBackendCapabilities.h is pinned header-only in the
 // wave file set (see comment there).
@@ -89,7 +90,11 @@
     if (cls != Nil) {
         id<DUStorageBackend> backend = [[cls alloc] init];
         if (backend != nil) {
-            return backend;
+            // Where the ZFS tools are the same, ZFS is added on top.
+            return [className isEqualToString:@"DULinuxStorageBackend"] ||
+                    [className isEqualToString:@"DUFreeBSDStorageBackend"]
+                ? [[DUZFSStorageBackend alloc] initWithBackend:backend]
+                : backend;
         }
     }
 

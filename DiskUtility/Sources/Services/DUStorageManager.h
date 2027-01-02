@@ -10,6 +10,8 @@
 #import "DUStorageCapabilities.h"
 
 @class DUOperation;
+@class DUZFSAction;
+@protocol DUZFSManaging;
 @class DUOperationManager;
 
 // Central storage-domain service (ARCHITECTURE.md section 36): owns the
@@ -120,6 +122,18 @@
                   onProgress:(void (^)(double progress, NSString *message))progress
                 onCompletion:(void (^)(NSError *error))completion
                        error:(NSError **)error;
+
+// The backend when it manages ZFS and the tools are there, otherwise nil.
+- (id<DUZFSManaging>)zfs;
+
+// Runs a ZFS command under the lock of its target (of its first disk for a
+// new pool) and refreshes the snapshot afterwards, also after a failure.
+// Both callbacks arrive on the main thread, completion exactly once unless
+// nil is returned with *error set because the operation could not start.
+- (DUOperation *)performZFSAction:(DUZFSAction *)action
+                       onProgress:(void (^)(double progress, NSString *message))progress
+                     onCompletion:(void (^)(NSError *error))completion
+                            error:(NSError **)error;
 
 // Format descriptors for the erase popup; passthrough to the optional
 // backend method, empty array when the backend does not implement it.

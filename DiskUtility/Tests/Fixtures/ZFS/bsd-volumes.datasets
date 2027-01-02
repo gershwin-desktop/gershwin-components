@@ -1,0 +1,8 @@
+dutestone	filesystem	37400576	88428544	98304	/tmp/dutest/mnt/one	off	no	off	-	-	none	none	on	1.00	0	0	0	98304	-	-	off
+dutestone/Copy	filesystem	0	88428544	98304	/tmp/dutest/mnt/one/Copy	on	yes	off	-	-	none	none	on	1.00	0	0	0	0	dutestone/Photos@before	-	off
+dutestone/Disk	volume	36175872	124547072	57344	-	-	-	off	-	-	none	none	on	1.00	-	0	0	57344	-	33554432	off
+dutestone/Groups	filesystem	196608	88428544	98304	/tmp/dutest/mnt/one/Groups	off	no	off	-	-	none	none	on	1.00	0	0	0	98304	-	-	off
+dutestone/Groups/Music	filesystem	98304	88428544	98304	/tmp/dutest/mnt/one/Groups/Music	on	yes	off	-	-	none	none	on	1.00	0	0	0	98304	-	-	off
+dutestone/Locked	filesystem	204800	88428544	204800	/tmp/dutest/mnt/one/Locked	on	no	aes-256-gcm	unavailable	dutestone/Locked	passphrase	prompt	on	1.00	0	0	0	204800	-	-	off
+dutestone/Photos	filesystem	196608	88428544	98304	/tmp/dutest/mnt/one/Photos	on	yes	off	-	-	none	none	on	1.00	0	0	0	98304	-	-	off
+dutestone/Photos/Raw	filesystem	98304	88428544	98304	/tmp/dutest/mnt/one/Photos/Raw	on	yes	off	-	-	none	none	on	1.00	0	0	0	98304	-	-	off

@@ -7,6 +7,7 @@
 #import <Foundation/Foundation.h>
 
 #import "DUStorageBackend.h"
+#import "DUZFSAction.h"
 
 // Fully functional in-memory backend over the artificial hierarchy of
 // ARCHITECTURE.md section 56. Simulated delays are short (<=50 ms per step)
@@ -26,4 +27,13 @@
 
 - (void)restoreHierarchy;
 
+// Pools, their disks and blank disks for new ones, and ZFS formats. Off
+// unless the process was started with --mock-zfs. The password of every
+// encrypted volume is "password".
+@property (nonatomic) BOOL offersPools;
+
+@end
+
+// ZFS management of the pools above, in memory.
+@interface DUMockStorageBackend (ZFS) <DUZFSManaging>
 @end

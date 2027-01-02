@@ -129,6 +129,19 @@ static const int DUSudoCredentialFailure = 1;
                            timeout:(NSTimeInterval)timeout
                              error:(NSError **)error
 {
+    return [self runPrivileged:path
+                          args:args
+                 standardInput:nil
+                       timeout:timeout
+                         error:error];
+}
+
+- (DUProcessResult *)runPrivileged:(NSString *)path
+                              args:(NSArray<NSString *> *)args
+                     standardInput:(NSString *)standardInput
+                           timeout:(NSTimeInterval)timeout
+                             error:(NSError **)error
+{
     NSString *launchPath = nil;
     NSArray<NSString *> *arguments = nil;
     if (![self resolveLaunch:path
@@ -144,6 +157,7 @@ static const int DUSudoCredentialFailure = 1;
         [DUProcessRunner runExecutable:launchPath
                              arguments:arguments
                            environment:nil
+                         standardInput:standardInput
                                timeout:timeout
                                  error:&launchError];
     if (result == nil) {

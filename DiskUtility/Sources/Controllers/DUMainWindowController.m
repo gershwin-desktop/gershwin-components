@@ -16,6 +16,8 @@
 #import "DUImagePanelController.h"
 #import "DUInformationController.h"
 #import "DUOperationController.h"
+#import "DUSplitView.h"
+#import "DUSnapshotsViewController.h"
 #import "DUPreferencesController.h"
 #import "DUNewImageController.h"
 #import "DUNotifications.h"
@@ -28,6 +30,13 @@
 #import "DUStorageObject.h"
 #import "DUStorageDevice.h"
 #import "DUDiskImage.h"
+#import "DUFirstAidViewController.h"
+#import "DUPasswordPanel.h"
+#import "DURepairOperation.h"
+#import "DUVerifyOperation.h"
+#import "DUZFSAction.h"
+#import "DUZFSPool.h"
+#import "DUZFSVolume.h"
 #import "DUSHA256.h"
 #import "DUPreferencesController.h"
 
@@ -38,6 +47,12 @@ static const CGFloat kMinimumWindowWidth = 650.0;
 static const CGFloat kMinimumWindowHeight = 450.0;
 // Fits a disk name ("256.0 GB Virtual Disk") two levels deep.
 static const CGFloat kBrowserWidth = 210.0;
+static const CGFloat kMinimumBrowserWidth = 150.0;
+// What the panes get in the smallest window.
+static const CGFloat kMinimumOperationWidth = 439.0;
+// A line of one pixel is too thin to hit. Only the empty margin right of it
+// can take the clicks; left of it is the list.
+static const CGFloat kDividerGrabWidth = 8.0;
 static const CGFloat kToolbarHeight = 44.0;
 /* The information footer has to hold the widest row set the panel ever
  * produces - a disk reports 9 rows (Device, Connection, Connection Type,
@@ -60,9 +75,10 @@ static const CGFloat kStatusLineHeight = 20.0;
 
 // Defaults key per ARCHITECTURE.md section 67/68.
 static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
+static NSString * const kDefaultsSidebarWidth = @"DUSidebarWidth";
 
 @interface DUMainWindowController ()
-    <DUDeviceBrowserDelegate>
+    <DUDeviceBrowserDelegate, NSSplitViewDelegate>
 @property (nonatomic, strong) DUStorageManager *storageManager;
 @property (nonatomic, strong) DUDeviceBrowserController *browserController;
 @property (nonatomic, strong) DUOperationController *operationController;
@@ -71,9 +87,10 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
 // Kept so the View > Show Sidebar toggle can reflow the operation area.
 @property (nonatomic, strong) NSView *browserPaneView;
 @property (nonatomic, strong) NSView *operationAreaView;
-@property (nonatomic, strong) NSBox *verticalSeparatorView;
-// Remembered so toggling the sidebar back on restores the right width.
+@property (nonatomic, strong) DUSplitView *splitView;
 @property (nonatomic, assign) BOOL sidebarVisible;
+// The width the user wants; a small window may show the sidebar narrower.
+@property (nonatomic, assign) CGFloat sidebarWidth;
 
 @property (nonatomic, strong) NSArray<NSButton *> *toolbarButtons;
 @property (nonatomic, strong) NSView *toolbarArea;
@@ -239,16 +256,20 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     CGFloat middleHeight =
         height - kToolbarHeight - kSeparatorThickness - middleBottom;
 
-    // Browser column: fixed width per SPEC section 36.
+    DUSplitView *split = [[DUSplitView alloc]
+        initWithFrame:NSMakeRect(0, middleBottom, NSWidth(content.frame),
+                                 middleHeight)];
+    split.vertical = YES;
+    split.autoresizingMask = NSViewWidthSizable | NSViewHeightSizable;
+
     NSView *browserPane = _browserController.containerView;
-    browserPane.frame = NSMakeRect(0, middleBottom, kBrowserWidth, middleHeight);
-    browserPane.autoresizingMask = NSViewHeightSizable;
+    browserPane.frame = NSMakeRect(0, 0, kBrowserWidth, middleHeight);
 
     // Operation area takes all remaining width and height.
     NSView *operationArea =
         [[NSView alloc] initWithFrame:NSMakeRect(
                            kBrowserWidth + kSeparatorThickness,
-                           middleBottom,
+                           0,
                            NSWidth(content.frame) - kBrowserWidth -
                                kSeparatorThickness,
                            middleHeight)];
@@ -361,14 +382,6 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     self.completionLabel = completionLabel;
 
     // Thin separators between regions (SPEC sections 5 and 22).
-    NSBox *verticalSeparator =
-        [[NSBox alloc] initWithFrame:NSMakeRect(kBrowserWidth,
-                                                middleBottom,
-                                                kSeparatorThickness,
-                                                middleHeight)];
-    verticalSeparator.boxType = NSBoxSeparator;
-    verticalSeparator.autoresizingMask = NSViewHeightSizable;
-
     NSBox *horizontalSeparator =
         [[NSBox alloc] initWithFrame:NSMakeRect(0,
                                                 kStatusLineHeight +
@@ -390,19 +403,111 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     toolbarSeparator.autoresizingMask =
         NSViewWidthSizable | NSViewMinYMargin;
 
-    [content addSubview:browserPane];
-    [content addSubview:operationArea];
+    [split addSubview:browserPane];
+    [split addSubview:operationArea];
+    [content addSubview:split];
     [content addSubview:infoArea];
     [content addSubview:self.completionLabel];
     [content addSubview:self.operationStrip];
-    [content addSubview:verticalSeparator];
     [content addSubview:horizontalSeparator];
     [content addSubview:toolbarSeparator];
 
     self.browserPaneView = browserPane;
     self.operationAreaView = operationArea;
-    self.verticalSeparatorView = verticalSeparator;
+    self.splitView = split;
     self.sidebarVisible = YES;
+    double stored = [[NSUserDefaults standardUserDefaults]
+        doubleForKey:kDefaultsSidebarWidth];
+    self.sidebarWidth =
+        stored > 0.0 ? MAX(kMinimumBrowserWidth, stored) : kBrowserWidth;
+    split.delegate = self;
+    [self layoutPanes];
+}
+
+#pragma mark - Sidebar width
+
+- (CGFloat)widestSidebar
+{
+    return MAX(kMinimumBrowserWidth, NSWidth(self.splitView.bounds) -
+        self.splitView.dividerThickness - kMinimumOperationWidth);
+}
+
+- (void)layoutPanes
+{
+    NSRect bounds = self.splitView.bounds;
+    CGFloat width = 0.0;
+    CGFloat left = 0.0;
+    if (self.sidebarVisible) {
+        width = MIN(self.sidebarWidth, [self widestSidebar]);
+        left = width + self.splitView.dividerThickness;
+    }
+    self.browserPaneView.hidden = !self.sidebarVisible;
+    self.browserPaneView.frame =
+        NSMakeRect(0, 0, width, NSHeight(bounds));
+    self.operationAreaView.frame =
+        NSMakeRect(left, 0, NSWidth(bounds) - left, NSHeight(bounds));
+    [self.splitView setNeedsDisplay:YES];
+    [self.window invalidateCursorRectsForView:self.splitView];
+}
+
+- (void)splitView:(NSSplitView *)splitView
+    resizeSubviewsWithOldSize:(NSSize)oldSize
+{
+    (void)splitView;
+    (void)oldSize;
+    [self layoutPanes];
+}
+
+- (CGFloat)splitView:(NSSplitView *)splitView
+    constrainMinCoordinate:(CGFloat)proposed
+               ofSubviewAt:(NSInteger)index
+{
+    (void)splitView;
+    (void)proposed;
+    (void)index;
+    return kMinimumBrowserWidth;
+}
+
+- (CGFloat)splitView:(NSSplitView *)splitView
+    constrainMaxCoordinate:(CGFloat)proposed
+               ofSubviewAt:(NSInteger)index
+{
+    (void)splitView;
+    (void)proposed;
+    (void)index;
+    return [self widestSidebar];
+}
+
+- (NSRect)splitView:(NSSplitView *)splitView
+          effectiveRect:(NSRect)proposed
+           forDrawnRect:(NSRect)drawn
+    ofDividerAtIndex:(NSInteger)index
+{
+    (void)splitView;
+    (void)drawn;
+    (void)index;
+    if (!self.sidebarVisible) {
+        return NSZeroRect;
+    }
+    proposed.size.width = kDividerGrabWidth;
+    return proposed;
+}
+
+- (void)splitViewDidResizeSubviews:(NSNotification *)notification
+{
+    (void)notification;
+    CGFloat width = NSWidth(self.browserPaneView.frame);
+    // Any other width than the one laid out comes from dragging.
+    if (!self.sidebarVisible ||
+        width == MIN(self.sidebarWidth, [self widestSidebar])) {
+        return;
+    }
+    // The split view takes where the line was grabbed for its place, which
+    // can end a few pixels below the minimum.
+    width = MAX(kMinimumBrowserWidth, width);
+    self.sidebarWidth = width;
+    [[NSUserDefaults standardUserDefaults] setDouble:width
+                                              forKey:kDefaultsSidebarWidth];
 }
 
 - (void)embedSubview:(NSView *)subview inContainer:(NSView *)container
@@ -447,8 +552,13 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
         // "Konvertieren" are longer, so a button widens to its label
         // rather than clipping it.
         NSFont *font = METRICS_FONT_SYSTEM_REGULAR_11;
-        CGFloat buttonWidth =
-            MAX(64.0, ceil([font widthOfString:item[@"title"]]) + 8.0);
+        CGFloat titleWidth = [font widthOfString:item[@"title"]];
+        // The mount button changes its word and must not change its size.
+        if ([item[@"token"] isEqualToString:@"mount"]) {
+            titleWidth = MAX(titleWidth, [font widthOfString:
+                                 NSLocalizedString(@"Unmount", nil)]);
+        }
+        CGFloat buttonWidth = MAX(64.0, ceil(titleWidth) + 8.0);
         NSButton *button = [[NSButton alloc]
             initWithFrame:NSMakeRect(x, toolbarInset, buttonWidth,
                                      buttonHeight)];
@@ -476,11 +586,100 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     DUStorageCapabilities *caps = self.selectedObject.capabilities;
     // One button serves both directions (it is enabled for either): with
     // nothing left to mount it unmounts.
-    if ([token isEqualToString:@"mount"] && !caps.canMount &&
-        caps.canUnmount) {
+    if ([token isEqualToString:@"mount"] && [self mountButtonUnmounts:caps]) {
         token = @"unmount";
     }
     [self runCommand:token forObject:self.selectedObject];
+}
+
+- (BOOL)mountButtonUnmounts:(DUStorageCapabilities *)caps
+{
+    return !caps.canMount && caps.canUnmount &&
+        ![self isLockedVolume:self.selectedObject];
+}
+
+- (BOOL)isLockedVolume:(DUStorageObject *)object
+{
+    return [object isKindOfClass:[DUZFSVolume class]] &&
+        ((DUZFSVolume *)object).locked &&
+        ((DUZFSVolume *)object).usesPassword;
+}
+
+- (BOOL)canCreatePoolFrom:(DUStorageObject *)object
+{
+    return [self.storageManager zfs] != nil &&
+        (object.capabilities.canCreateRAID ||
+         [object isKindOfClass:[DUZFSPool class]]);
+}
+
+- (BOOL)canLockVolume:(DUStorageObject *)object
+{
+    if (![object isKindOfClass:[DUZFSVolume class]]) {
+        return NO;
+    }
+    DUZFSVolume *volume = (DUZFSVolume *)object;
+    return volume.encrypted && !volume.locked && !volume.systemVolume;
+}
+
+#pragma mark - Encryption
+
+// Asks until the password opens the volume or the user gives up.
+- (void)unlockVolume:(DUZFSVolume *)volume failed:(BOOL)failed
+{
+    NSString *password =
+        [DUPasswordPanel passwordForVolumeNamed:volume.displayName
+                                         failed:failed];
+    if (password == nil) {
+        return;
+    }
+    NSString *identifier = volume.identifier;
+    NSError *error = nil;
+    DUOperation *operation = [self.storageManager
+        performZFSAction:[DUZFSAction unlockVolume:volume password:password]
+              onProgress:nil
+            onCompletion:^(NSError *failure) {
+        if (failure == nil || failure.code == DUErrorCancelled) {
+            return;
+        }
+        DUStorageObject *fresh =
+            [self.storageManager objectForIdentifier:identifier];
+        if (failure.code == DUErrorPermissionDenied &&
+            [fresh isKindOfClass:[DUZFSVolume class]]) {
+            [self unlockVolume:(DUZFSVolume *)fresh failed:YES];
+        } else {
+            [self showFailure:failure
+                        title:NSLocalizedString(@"Unlock", nil)];
+        }
+    }
+                   error:&error];
+    if (operation == nil) {
+        [self showFailure:error title:NSLocalizedString(@"Unlock", nil)];
+    }
+}
+
+- (void)lockVolume:(DUZFSVolume *)volume
+{
+    NSError *error = nil;
+    DUOperation *operation = [self.storageManager
+        performZFSAction:[DUZFSAction lockVolume:volume]
+              onProgress:nil
+            onCompletion:^(NSError *failure) {
+        if (failure != nil && failure.code != DUErrorCancelled) {
+            [self showFailure:failure title:NSLocalizedString(@"Lock", nil)];
+        }
+    }
+                   error:&error];
+    if (operation == nil) {
+        [self showFailure:error title:NSLocalizedString(@"Lock", nil)];
+    }
+}
+
+- (void)showFailure:(NSError *)error title:(NSString *)title
+{
+    NSRunAlertPanel(title, @"%@", NSLocalizedString(@"OK", nil), nil, nil,
+                    error.localizedDescription.length > 0
+                        ? DUErrorAlertText(error)
+                        : NSLocalizedString(@"The operation failed.", nil));
 }
 
 #pragma mark - Commands
@@ -516,7 +715,8 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     }
 
     if ([token isEqualToString:@"verify"]) {
-        [self.storageManager verifyObject:object
+        NSError *startError = nil;
+        DUOperation *operation = [self.storageManager verifyObject:object
                                onProgress:nil
                              onCompletion:^(NSError *error) {
             // Backends invoke completions on worker threads; alerts are
@@ -527,7 +727,48 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
                                    withObject:error
                                 waitUntilDone:NO];
         }
-                                error:NULL];
+                                error:&startError];
+        if (operation == nil) {
+            [self showFailure:startError
+                        title:NSLocalizedString(@"Verify", nil)];
+        }
+        return;
+    }
+
+    if ([token isEqualToString:@"repair"]) {
+        [self.operationController selectTabWithIdentifier:DUTabFirstAid];
+        [self.operationController.firstAidPane repairDisk:nil];
+        return;
+    }
+
+    if ([token isEqualToString:@"unlock"]) {
+        [self unlockVolume:(DUZFSVolume *)object failed:NO];
+        return;
+    }
+
+    if ([token isEqualToString:@"lock"]) {
+        [self lockVolume:(DUZFSVolume *)object];
+        return;
+    }
+
+    if ([token isEqualToString:@"snapshot"]) {
+        [self.operationController selectTabWithIdentifier:DUTabSnapshots];
+        [[self.operationController snapshotsPane] takeSnapshot:nil];
+        return;
+    }
+
+    if ([token isEqualToString:@"newpool"]) {
+        [self.operationController selectTabWithIdentifier:DUTabRAID];
+        return;
+    }
+
+    if ([token isEqualToString:@"newvolume"]) {
+        [self.operationController selectTabWithIdentifier:DUTabVolumes];
+        return;
+    }
+
+    if ([token isEqualToString:@"mount"] && [self isLockedVolume:object]) {
+        [self unlockVolume:(DUZFSVolume *)object failed:NO];
         return;
     }
 
@@ -539,6 +780,7 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
             NSDictionary *result = @{
                 @"error" : error ?: [NSNull null],
                 @"mounting" : @(mounting),
+                @"object" : object,
             };
             [self performSelectorOnMainThread:
                 @selector(mountFinishedWithResult:)
@@ -570,7 +812,7 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
 
     // Erase routes to the Erase tab where the destructive form lives.
     if ([token isEqualToString:@"erase"]) {
-        [self.operationController.tabView selectTabViewItemAtIndex:1];
+        [self.operationController selectTabWithIdentifier:DUTabErase];
         return;
     }
 
@@ -691,6 +933,30 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
 {
     (void)sender;
     [self runCommand:@"info" forObject:self.selectedObject];
+}
+
+- (IBAction)commandNewPool:(id)sender
+{
+    (void)sender;
+    [self runCommand:@"newpool" forObject:self.selectedObject];
+}
+
+- (IBAction)commandNewVolume:(id)sender
+{
+    (void)sender;
+    [self runCommand:@"newvolume" forObject:self.selectedObject];
+}
+
+- (IBAction)commandUnlock:(id)sender
+{
+    (void)sender;
+    [self runCommand:@"unlock" forObject:self.selectedObject];
+}
+
+- (IBAction)commandLock:(id)sender
+{
+    (void)sender;
+    [self runCommand:@"lock" forObject:self.selectedObject];
 }
 
 - (IBAction)commandVerify:(id)sender
@@ -921,29 +1187,11 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     [worker start];
 }
 
-// The sidebar hosts the device tree; hiding it lets the operation area use
-// the full window width. The vertical divider tracks the sidebar so the
-// split never floats on its own.
 - (IBAction)commandToggleSidebar:(id)sender
 {
     (void)sender;
-    BOOL show = !self.sidebarVisible;
-    self.sidebarVisible = show;
-    self.browserPaneView.hidden = !show;
-    self.verticalSeparatorView.hidden = !show;
-
-    CGFloat browserWidth = kBrowserWidth + kSeparatorThickness;
-    NSView *contentView = self.window.contentView;
-    NSRect contentFrame = contentView.frame;
-    NSRect opFrame = self.operationAreaView.frame;
-    if (show) {
-        opFrame.origin.x = browserWidth;
-        opFrame.size.width = NSWidth(contentFrame) - browserWidth;
-    } else {
-        opFrame.origin.x = 0.0;
-        opFrame.size.width = NSWidth(contentFrame);
-    }
-    self.operationAreaView.frame = opFrame;
+    self.sidebarVisible = !self.sidebarVisible;
+    [self layoutPanes];
 }
 
 - (IBAction)commandClose:(id)sender
@@ -973,6 +1221,29 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
 {
     SEL action = menuItem.action;
     DUStorageObject *selection = self.selectedObject;
+    if (action == @selector(commandShowOnlyVolumes:)) {
+        menuItem.state = self.browserController.showOnlyVolumes
+            ? NSOnState : NSOffState;
+        return YES;
+    }
+    if (action == @selector(commandShowAllDevices:)) {
+        menuItem.state = self.browserController.showOnlyVolumes
+            ? NSOffState : NSOnState;
+        return YES;
+    }
+    if (action == @selector(commandNewPool:)) {
+        return [self canCreatePoolFrom:selection];
+    }
+    if (action == @selector(commandNewVolume:)) {
+        return [selection isKindOfClass:[DUZFSPool class]] &&
+            ((DUZFSPool *)selection).imported;
+    }
+    if (action == @selector(commandUnlock:)) {
+        return [self isLockedVolume:selection];
+    }
+    if (action == @selector(commandLock:)) {
+        return [self canLockVolume:selection];
+    }
     if (selection == nil) {
         if (action == @selector(commandNewImageFromDevice:) ||
             action == @selector(commandMount:) ||
@@ -1005,7 +1276,7 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
         return caps.canResizeImage;
     }
     if (action == @selector(commandMount:)) {
-        return caps.canMount;
+        return caps.canMount || [self isLockedVolume:selection];
     }
     if (action == @selector(commandUnmount:)) {
         return caps.canUnmount;
@@ -1013,10 +1284,14 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     if (action == @selector(commandEject:)) {
         return caps.canEject;
     }
-    if (action == @selector(commandGetInfo:) ||
-        action == @selector(commandVerify:) ||
-        action == @selector(commandNewImageFromDevice:)) {
+    if (action == @selector(commandGetInfo:)) {
         return YES;
+    }
+    if (action == @selector(commandVerify:)) {
+        return caps.canVerify;
+    }
+    if (action == @selector(commandNewImageFromDevice:)) {
+        return caps.canCreateImage;
     }
     // Image-creation verbs need a backend that implements them.
     if (action == @selector(commandBlankImage:) ||
@@ -1086,7 +1361,8 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
         @"verify" : @(caps.canVerify),
         @"info" : @(hasSelection),
         @"burn" : @(caps.canBurn),
-        @"mount" : @(caps.canMount || caps.canUnmount),
+        @"mount" : @(caps.canMount || caps.canUnmount ||
+                     [self isLockedVolume:self.selectedObject]),
         @"eject" : @(caps.canEject),
         @"journaling" : @(caps.canToggleJournaling),
         @"newimage" : @(caps.canCreateImage),
@@ -1096,6 +1372,11 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     for (NSButton *button in self.toolbarButtons) {
         NSString *token = objc_getAssociatedObject(button, "duToken");
         button.enabled = [availability[token] boolValue];
+        if ([token isEqualToString:@"mount"]) {
+            button.title = [self mountButtonUnmounts:caps]
+                ? NSLocalizedString(@"Unmount", nil)
+                : NSLocalizedString(@"Mount", nil);
+        }
     }
 }
 
@@ -1106,11 +1387,9 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
 - (void)verifyFinishedWithError:(NSError *)error
 {
     if (error != nil && error.code != DUErrorCancelled) {
-        NSRunAlertPanel(
-            NSLocalizedString(@"Verify", nil),
-            error.localizedDescription
-                ?: NSLocalizedString(@"Verification failed.", nil),
-            NSLocalizedString(@"OK", nil), nil, nil);
+        [_operationController.logView
+            appendLine:DUErrorAlertText(error)];
+        [self showFailure:error title:NSLocalizedString(@"Verify", nil)];
     }
 }
 
@@ -1132,17 +1411,54 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     NSError *error = result[@"error"] == [NSNull null]
         ? nil : result[@"error"];
     BOOL mounting = [result[@"mounting"] boolValue];
-    if (error != nil) {
-        NSRunAlertPanel(
-            mounting ? NSLocalizedString(@"Mount", nil)
-                     : NSLocalizedString(@"Unmount", nil),
-            error.localizedDescription.length > 0
-                ? DUErrorAlertText(error)
-                : NSLocalizedString(@"The operation failed.", nil),
-            NSLocalizedString(@"OK", nil), nil, nil);
+    DUStorageObject *object = result[@"object"];
+    if (mounting && error.userInfo[@"DUZFSLocked"] != nil &&
+        [object isKindOfClass:[DUZFSVolume class]]) {
+        [self unlockVolume:(DUZFSVolume *)object failed:NO];
+    } else if (mounting && error.userInfo[@"DUZFSNeedsForce"] != nil) {
+        [self takeOverAndMount:object];
+    } else if (error != nil) {
+        [self showFailure:error
+                    title:mounting ? NSLocalizedString(@"Mount", nil)
+                                   : NSLocalizedString(@"Unmount", nil)];
     }
     // A whole disk can fail on one volume after mounting the others.
     [self refreshMountState];
+}
+
+// A pool last used by another computer is only taken over after asking, and
+// only for this one attempt.
+- (void)takeOverAndMount:(DUStorageObject *)object
+{
+    id backend = self.storageManager.backend;
+    if (![backend respondsToSelector:NSSelectorFromString(
+             @"setTakeOverPools:")]) {
+        return;
+    }
+    NSInteger choice = NSRunAlertPanel(
+        NSLocalizedString(@"Mount", nil), @"%@",
+        NSLocalizedString(@"Cancel", nil),
+        NSLocalizedString(@"Mount", nil), nil,
+        NSLocalizedString(@"This pool was last used by another computer. "
+                          @"Mount it anyway?", nil));
+    if (choice != NSAlertAlternateReturn) {
+        return;
+    }
+    [backend setValue:@YES forKey:@"takeOverPools"];
+    [self.storageManager.backend
+        mountObject:object
+         completion:^(NSError *error, NSString *mountPoint) {
+        (void)mountPoint;
+        [backend setValue:@NO forKey:@"takeOverPools"];
+        NSDictionary *result = @{
+            @"error" : error ?: [NSNull null],
+            @"mounting" : @YES,
+            @"object" : object,
+        };
+        [self performSelectorOnMainThread:@selector(mountFinishedWithResult:)
+                               withObject:result
+                            waitUntilDone:NO];
+    }];
 }
 
 - (void)refreshMountState
@@ -1246,7 +1562,9 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
         message.length > 0
             ? message
             : NSLocalizedString(@"Working...", nil);
-    if (fraction >= 0.999 && message.length > 0) {
+    // The name of a step ("Checking...") says nothing once it is over.
+    if (fraction >= 0.999 && message.length > 0 &&
+        ![message hasSuffix:@"..."]) {
         // Park the final wording on the bottom edge where it survives the
         // strip folding away.
         self.completionLabel.stringValue = message;
@@ -1273,7 +1591,11 @@ static NSString * const kDefaultsWindowFrame = @"DUWindowFrame";
     if (error != nil && error.code != DUErrorCancelled) {
         NSString *why = error.localizedDescription ?:
             NSLocalizedString(@"Operation failed.", nil);
-        [_operationController.logView appendLine:why];
+        // Verify and repair report themselves, with the tool's own words.
+        if (![operation isKindOfClass:[DUVerifyOperation class]] &&
+            ![operation isKindOfClass:[DURepairOperation class]]) {
+            [_operationController.logView appendLine:why];
+        }
         self.completionLabel.stringValue = why;
     } else {
         self.completionLabel.stringValue =

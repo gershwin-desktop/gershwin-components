@@ -1,0 +1,14 @@
+  pool: dutestmir
+ state: ONLINE
+  scan: scrub in progress since Sat Jan  2 10:36:59 2027
+	0B / 80.7M scanned, 0B / 80.7M issued
+	0B repaired, 0.00% done, no estimated completion time
+config:
+
+	NAME            STATE     READ WRITE CKSUM
+	dutestmir       ONLINE       0     0     0
+	  mirror-0      ONLINE       0     0     0
+	    /dev/loop0  ONLINE       0     0     0
+	    /dev/loop1  ONLINE       0     0     0
+
+errors: No known data errors

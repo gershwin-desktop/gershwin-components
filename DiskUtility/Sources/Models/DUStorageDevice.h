@@ -65,6 +65,11 @@ typedef NS_ENUM(NSInteger, DUStorageSmartStatus) {
 // through -[DUStorageManager wakeObject:completion:].
 @property (nonatomic) BOOL mediumEjected;
 
+// YES for an external disk that shows nothing at all. It may be new, or it may
+// have been ejected by any program: a disk in an enclosure then keeps its size,
+// and only an administrator can tell the two apart. Waking it finds out.
+@property (nonatomic) BOOL mediumUnchecked;
+
 // Sidebar name of a whole disk: its size first, so it stays readable when
 // the row is cut off, then what the disk is, e.g. "256.0 GB Samsung SSD"
 // or "10.2 MB Virtual Disk". An ejected disk reads "<product> (Ejected)";

@@ -17,6 +17,7 @@
 #if defined(__linux__)
 
 #import "DULinuxDeviceDiscovery.h"
+#import "DULinuxEjectedDisks.h"
 #import "DULinuxUserMount.h"
 #import "DUWorkspaceNotifier.h"
 #import "DUErrors.h"
@@ -200,6 +201,57 @@ int main(void)
              !disk.capabilities.canPartition,
              "Eject, Unmount and Partition are off while ejected");
     END_SET("DataTraveler after Eject")
+
+    START_SET("disk in a USB enclosure after Eject")
+        /* It keeps its size. Which disks were ejected is remembered by what
+         * the kernel has in /sys/block, so this borrows the name of a real
+         * disk; nothing is done to it. */
+        NSString *name = [[[NSFileManager defaultManager]
+            contentsOfDirectoryAtPath:@"/sys/block" error:NULL] firstObject];
+        if (name == nil) {
+            SKIP("no disks in /sys/block");
+        }
+        NSString *node = [@"/dev/" stringByAppendingString:name];
+        NSString *pairs = [NSString stringWithFormat:
+            @"NAME=\"%@\" PKNAME=\"\" PATH=\"%@\" TYPE=\"disk\" "
+            @"SIZE=\"120034123776\" FSTYPE=\"\" MODEL=\"KINGSTON SA400S37120G\" "
+            @"RO=\"0\" RM=\"0\" HOTPLUG=\"1\" PTTYPE=\"\" TRAN=\"usb\"\n",
+            name, node];
+        DUStorageDevice *(^find)(NSString *) = ^(NSString *output) {
+            return (DUStorageDevice *)[[[[[DULinuxDeviceDiscovery alloc] init]
+                autorelease] discoverObjectsFromLsblkPairs:output
+                                               blkidOutput:@""] firstObject];
+        };
+        DUStorageDevice *silent = find(pairs);
+        PASS(![silent mediumEjected] && [silent mediumUnchecked] &&
+             [[silent capabilities] canMount] == haveEject &&
+             ![[silent capabilities] canPartition],
+             "one that shows nothing may be ejected or empty");
+        [DULinuxEjectedDisks noteEmpty:node];
+        PASS(![find(pairs) mediumUnchecked] &&
+             ![[find(pairs) capabilities] canMount],
+             "one that was read is known to be empty");
+        NSString *full = [pairs
+            stringByReplacingOccurrencesOfString:@"PTTYPE=\"\""
+                                      withString:@"PTTYPE=\"gpt\""];
+        PASS(![find(full) mediumUnchecked], "one with partitions is fine");
+        PASS([find(pairs) mediumUnchecked],
+             "and is asked about again when they are gone");
+        PASS_EQUAL([find(pairs) connectionType], @"USB", "connected by USB");
+        [DULinuxEjectedDisks noteEjected:node];
+        DUStorageDevice *disk = find(pairs);
+        PASS([disk mediumEjected] && [[disk displayName]
+                 rangeOfString:@"Ejected"].location != NSNotFound &&
+             [[disk capabilities] canMount] == haveEject &&
+             ![[disk capabilities] canPartition],
+             "an ejected one says so and offers Mount");
+        PASS(![find([pairs stringByReplacingOccurrencesOfString:@"PTTYPE=\"\""
+                                                     withString:
+                                                         @"PTTYPE=\"gpt\""])
+                 mediumEjected], "not once its partitions are back");
+        [DULinuxEjectedDisks noteStarted:node];
+        PASS(![find(pairs) mediumEjected], "nor after it was started");
+    END_SET("disk in a USB enclosure after Eject")
 
     START_SET("Unmount announcements")
         NSNotificationCenter *center =

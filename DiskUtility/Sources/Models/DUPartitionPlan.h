@@ -48,4 +48,9 @@
 // is written, because a refusal after the table was replaced loses the data.
 - (NSError *)formatSizeError;
 
+// The same plan with type in place of every entry whose filesystem is one of
+// replaced, for filesystems the platform's tools do not make themselves.
+- (DUPartitionPlan *)planWithFilesystem:(NSString *)type
+                           inPlaceOfAny:(NSArray<NSString *> *)replaced;
+
 @end

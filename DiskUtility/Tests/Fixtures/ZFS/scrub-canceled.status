@@ -1,0 +1,12 @@
+  pool: dutestmir
+ state: ONLINE
+  scan: scrub canceled on Sat Jan  2 10:37:00 2027
+config:
+
+	NAME            STATE     READ WRITE CKSUM
+	dutestmir       ONLINE       0     0     0
+	  mirror-0      ONLINE       0     0     0
+	    /dev/loop0  ONLINE       0     0     0
+	    /dev/loop1  ONLINE       0     0     0
+
+errors: No known data errors

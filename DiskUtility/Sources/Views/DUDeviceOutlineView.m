@@ -29,4 +29,14 @@
     return YES;
 }
 
+// The rows' commands are known to the controller, which is the delegate.
+- (NSMenu *)menuForEvent:(NSEvent *)event
+{
+    id delegate = [self delegate];
+    if ([delegate respondsToSelector:@selector(menuForEvent:)]) {
+        return [delegate menuForEvent:event];
+    }
+    return [super menuForEvent:event];
+}
+
 @end

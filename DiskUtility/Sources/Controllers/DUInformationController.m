@@ -8,6 +8,7 @@
 
 #import "AppearanceMetrics.h"
 #import "DUDiskImage.h"
+#import "DUFirstAidViewController.h"
 #import "DUIcons.h"
 #import "DUOpticalMedia.h"
 #import "DUPartition.h"
@@ -17,6 +18,8 @@
 #import "DUStorageDevice.h"
 #import "DUStorageObject.h"
 #import "DUStorageVolume.h"
+#import "DUZFSPool.h"
+#import "DUZFSVolume.h"
 
 // Unknown-value placeholder per ARCHITECTURE.md section 13.
 static NSString * const kUnknownValue = @"-";
@@ -140,11 +143,35 @@ static NSString * const kUnknownValue = @"-";
                     NSLocalizedString(@"SMART Status:", nil),
                     [DUStorageDevice localizedSmartStatus:device.smartStatus]
                 ]];
+                if (device.mediumUnchecked) {
+                    [rows addObject:@[
+                        NSLocalizedString(@"Status:", nil),
+                        NSLocalizedString(@"Empty or ejected, click Mount to "
+                                          @"find out", nil)
+                    ]];
+                }
+                for (DUStorageObject *row in [device flattenObjects]) {
+                    if (row.pool != nil) {
+                        [rows addObject:@[
+                            NSLocalizedString(@"Pool:", nil),
+                            row.pool.imported ? row.pool.poolName
+                                : [NSString stringWithFormat:
+                                      NSLocalizedString(@"%@ (Ejected)", nil),
+                                      row.pool.poolName]
+                        ]];
+                    }
+                }
             }
             break;
         }
         case DUStorageObjectTypeVolume:
         case DUStorageObjectTypePartition: {
+            if ([object isKindOfClass:[DUZFSVolume class]]) {
+                DUZFSVolume *zfsVolume = (DUZFSVolume *)object;
+                iconName = zfsVolume.virtualDisk ? @"disk" : @"volume";
+                [self addZFSVolumeRows:zfsVolume into:rows];
+                break;
+            }
             iconName = @"volume";
             DUStorageVolume *volume = nil;
             DUPartition *partition = nil;
@@ -156,6 +183,15 @@ static NSString * const kUnknownValue = @"-";
             } else {
                 partition = (DUPartition *)object;
                 volume = partition.volume;
+            }
+            if (partition.pool != nil && object.type == DUStorageObjectTypePartition) {
+                [rows addObject:@[
+                    NSLocalizedString(@"Filesystem:", nil),
+                    NSLocalizedString(@"ZFS", nil)
+                ]];
+                [self addPoolRows:partition.pool into:rows];
+                [self addPartitionRows:partition into:rows];
+                break;
             }
             if (volume == nil) {
                 [rows addObject:@[
@@ -171,10 +207,8 @@ static NSString * const kUnknownValue = @"-";
             ]];
             [rows addObject:@[
                 NSLocalizedString(@"Filesystem:", nil),
-                volume.filesystemVariant != nil
-                    ? [DUPartitionTableParser
-                          filesystemDisplayName:volume.filesystemVariant]
-                    : volume.filesystemType ?: kUnknownValue
+                [DUPartitionTableParser filesystemDisplayName:
+                    volume.filesystemVariant ?: volume.filesystemType]
             ]];
             [rows addObject:@[
                 NSLocalizedString(@"Ownership:", nil),
@@ -201,20 +235,21 @@ static NSString * const kUnknownValue = @"-";
                                        volume.usedBytes]
                     : kUnknownValue
             ]];
-            [rows addObject:@[
-                NSLocalizedString(@"Files:", nil),
-                volume.fileCount != NSNotFound
-                    ? [NSString stringWithFormat:@"%lu",
-                           (unsigned long)volume.fileCount]
-                    : kUnknownValue
-            ]];
-            [rows addObject:@[
-                NSLocalizedString(@"Folders:", nil),
-                volume.folderCount != NSNotFound
-                    ? [NSString stringWithFormat:@"%lu",
-                           (unsigned long)volume.folderCount]
-                    : kUnknownValue
-            ]];
+            // Few file systems can tell these without reading every folder.
+            if (volume.fileCount != NSNotFound && volume.fileCount > 0) {
+                [rows addObject:@[
+                    NSLocalizedString(@"Files:", nil),
+                    [NSString stringWithFormat:@"%lu",
+                        (unsigned long)volume.fileCount]
+                ]];
+            }
+            if (volume.folderCount != NSNotFound && volume.folderCount > 0) {
+                [rows addObject:@[
+                    NSLocalizedString(@"Folders:", nil),
+                    [NSString stringWithFormat:@"%lu",
+                        (unsigned long)volume.folderCount]
+                ]];
+            }
             [self addPartitionRows:partition into:rows];
             break;
         }
@@ -256,6 +291,11 @@ static NSString * const kUnknownValue = @"-";
             ]];
             break;
         }
+        case DUStorageObjectTypePool: {
+            iconName = @"raid";
+            [self addPoolRows:(DUZFSPool *)object into:rows];
+            break;
+        }
         case DUStorageObjectTypeRAIDSet: {
             iconName = @"raid";
             [rows addObject:@[
@@ -267,6 +307,130 @@ static NSString * const kUnknownValue = @"-";
     }
 
     [self renderRows:rows iconName:iconName];
+}
+
+- (void)addPoolRows:(DUZFSPool *)pool
+               into:(NSMutableArray<NSArray<NSString *> *> *)rows
+{
+    NSUInteger disks = 0;
+    for (DUZFSDisk *disk in [pool flattenedDisks]) {
+        if (![disk isGroup]) {
+            disks++;
+        }
+    }
+    [rows addObject:@[ NSLocalizedString(@"Pool:", nil),
+                       pool.poolName ?: kUnknownValue ]];
+    [rows addObject:@[ NSLocalizedString(@"Type:", nil),
+                       [pool localizedLayout] ]];
+    [rows addObject:@[ NSLocalizedString(@"Disks:", nil),
+                       [NSString stringWithFormat:@"%lu",
+                                                 (unsigned long)disks] ]];
+    // An ejected pool was not opened, so its space is not known.
+    if (pool.imported) {
+        [rows addObject:@[ NSLocalizedString(@"Capacity:", nil),
+                           [self sizeText:pool.capacityBytes] ]];
+        [rows addObject:@[ NSLocalizedString(@"Available:", nil),
+                           [self sizeText:pool.availableBytes] ]];
+        [rows addObject:@[ NSLocalizedString(@"Used:", nil),
+                           [self sizeText:pool.usedBytes] ]];
+    } else {
+        [rows addObject:@[ NSLocalizedString(@"Status:", nil),
+                           NSLocalizedString(@"Ejected, click Mount to use it",
+                                             nil) ]];
+        return;
+    }
+    [rows addObject:@[ NSLocalizedString(@"Health Status:", nil),
+                       [pool localizedHealth], pool.statusText ?: @"" ]];
+    if (pool.imported) {
+        [rows addObject:@[ NSLocalizedString(@"Last Verified:", nil),
+                           [self lastVerifiedOfPool:pool] ]];
+    }
+    NSArray<NSString *> *advice = [pool adviceAtDate:[NSDate date]];
+    if (advice.count > 0) {
+        [rows addObject:@[ NSLocalizedString(@"Advice:", nil),
+                           advice.firstObject,
+                           [advice componentsJoinedByString:@"\n"] ]];
+    }
+}
+
+- (NSString *)lastVerifiedOfPool:(DUZFSPool *)pool
+{
+    DUZFSScan *scan = pool.scan;
+    if (scan.running) {
+        return [NSString stringWithFormat:
+            scan.rebuilding ? NSLocalizedString(@"Rebuilding, %d %%", nil)
+                            : NSLocalizedString(@"Checking, %d %%", nil),
+            (int)(scan.fraction * 100.0)];
+    }
+    // A finished rebuild is not a check of all the data.
+    if (scan.finished == nil || scan.rebuilding || scan.canceled) {
+        return NSLocalizedString(@"Never", nil);
+    }
+    return [DUFirstAidViewController dateTextOfScan:scan];
+}
+
+- (void)addZFSVolumeRows:(DUZFSVolume *)volume
+                    into:(NSMutableArray<NSArray<NSString *> *> *)rows
+{
+    if (volume.virtualDisk) {
+        [rows addObject:@[ NSLocalizedString(@"Device:", nil),
+                           volume.backendPath ?: kUnknownValue ]];
+    } else {
+        [rows addObject:@[
+            NSLocalizedString(@"Mount Point:", nil),
+            volume.mountPoint ?: NSLocalizedString(@"Not mounted", nil)
+        ]];
+    }
+    [rows addObject:@[
+        NSLocalizedString(@"Format:", nil),
+        volume.encrypted ? NSLocalizedString(@"ZFS (Encrypted)", nil)
+                         : @"ZFS"
+    ]];
+    [rows addObject:@[ NSLocalizedString(@"Capacity:", nil),
+                       [self sizeText:volume.capacityBytes] ]];
+    [rows addObject:@[ NSLocalizedString(@"Available:", nil),
+                       [self sizeText:volume.availableBytes] ]];
+    [rows addObject:@[ NSLocalizedString(@"Used:", nil),
+                       [self sizeText:volume.usedBytes] ]];
+    [rows addObject:@[ NSLocalizedString(@"Snapshots:", nil),
+                       [self sizeText:volume.snapshotBytes] ]];
+    NSString *none = NSLocalizedString(@"None", nil);
+    [rows addObject:@[
+        NSLocalizedString(@"Quota:", nil),
+        volume.quotaBytes > 0 ? [self sizeText:volume.quotaBytes] : none
+    ]];
+    [rows addObject:@[
+        NSLocalizedString(@"Reserve:", nil),
+        volume.reserveBytes > 0 ? [self sizeText:volume.reserveBytes] : none
+    ]];
+    [rows addObject:@[
+        NSLocalizedString(@"Compression:", nil),
+        volume.compressed
+            ? [NSString stringWithFormat:NSLocalizedString(@"%.2f to 1", nil),
+                                         volume.compressionRatio]
+            : NSLocalizedString(@"Off", nil)
+    ]];
+    NSString *lock = volume.locked ? NSLocalizedString(@"Locked", nil)
+                                   : NSLocalizedString(@"Unlocked", nil);
+    if (volume.encrypted) {
+        [rows addObject:@[ NSLocalizedString(@"Status:", nil), lock ]];
+    }
+    if (volume.origin.length > 0) {
+        [rows addObject:@[ NSLocalizedString(@"Copied from:", nil),
+                           volume.origin, volume.origin ]];
+    }
+    // The panel has room for ten rows; the lock state can share the format's.
+    if (rows.count > 10 && volume.encrypted) {
+        rows[1] = @[ NSLocalizedString(@"Format:", nil),
+                     [NSString stringWithFormat:
+                         NSLocalizedString(@"ZFS (Encrypted), %@", nil), lock] ];
+        [rows removeObjectAtIndex:rows.count - 2];
+    }
+}
+
+- (NSString *)sizeText:(unsigned long long)bytes
+{
+    return [DUParsing humanReadableSizeFromBytes:bytes];
 }
 
 - (void)addOpticalRows:(DUOpticalMedia *)media
@@ -419,6 +583,7 @@ static NSString * const kUnknownValue = @"-";
         CGFloat valueX = x + labelWidth + METRICS_SPACE_8 - labelInset;
         value.frame =
             NSMakeRect(valueX, y, x + columnWidth - valueX, rowHeight);
+        value.toolTip = pair.count > 2 && pair[2].length > 0 ? pair[2] : nil;
         [_view addSubview:value];
     }
 }
@@ -458,7 +623,7 @@ static NSString * const kUnknownValue = @"-";
     label.stringValue = text.length > 0 ? text : kUnknownValue;
     label.font = bold ? METRICS_FONT_SYSTEM_BOLD_11
                       : METRICS_FONT_SYSTEM_REGULAR_11;
-    [(NSCell *)label.cell setLineBreakMode:NSLineBreakByTruncatingTail];
+    [(NSCell *)label.cell setLineBreakMode:NSLineBreakByTruncatingMiddle];
     return label;
 }
 

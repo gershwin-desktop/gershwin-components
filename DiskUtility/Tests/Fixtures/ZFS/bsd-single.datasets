@@ -1,0 +1,2 @@
+dutestone	filesystem	516096	125313024	98304	/tmp/dutest/mnt/one	off	no	off	-	-	none	none	on	1.00	0	0	0	98304	-	-	off
+dutestone/Photos	filesystem	98304	125313024	98304	/tmp/dutest/mnt/one/Photos	on	yes	off	-	-	none	none	on	1.00	0	0	0	98304	-	-	off

@@ -84,6 +84,14 @@
                            timeout:(NSTimeInterval)timeout
                              error:(NSError **)error;
 
+// The same with text for the child's standard input, which is closed after it.
++ (DUProcessResult *)runExecutable:(NSString *)path
+                         arguments:(NSArray<NSString *> *)arguments
+                       environment:(NSDictionary<NSString *, NSString *> *)overrides
+                     standardInput:(NSString *)standardInput
+                           timeout:(NSTimeInterval)timeout
+                             error:(NSError **)error;
+
 // Streaming variant: stdoutLine fires per complete line on a reader thread;
 // finish fires once with the final result. The handle allows cancellation.
 + (DUProcessHandle *)streamExecutable:(NSString *)path

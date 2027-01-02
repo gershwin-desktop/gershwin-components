@@ -8,6 +8,7 @@
 
 #import "DUFATFormat.h"
 #import "DULinuxDeviceDiscovery.h"
+#import "DULinuxEjectedDisks.h"
 #import "DULinuxUserMount.h"
 
 #import <sys/statvfs.h>
@@ -147,7 +148,7 @@ extern NSString * const kLsblkKeyFstype;
     DUProcessResult *result = [DUProcessRunner
         runExecutable:lsblk
             arguments:@[ @"-P", @"-b", @"-o",
-                         @"NAME,PKNAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINT,LABEL,PARTUUID,UUID,MODEL,RO,RM,HOTPLUG,MAJ:MIN,PTTYPE,PARTTYPE,PARTLABEL" ]
+                         @"NAME,PKNAME,PATH,TYPE,SIZE,FSTYPE,MOUNTPOINT,LABEL,PARTUUID,UUID,MODEL,RO,RM,HOTPLUG,MAJ:MIN,PTTYPE,PARTTYPE,PARTLABEL,TRAN" ]
                  error:&runError];
     if (result == nil || !result.exitedNormally ||
         result.terminationStatus > 1) {
@@ -494,6 +495,20 @@ extern NSString * const kLsblkKeyFstype;
     return roots;
 }
 
+- (BOOL)diskShowsContent:(NSDictionary *)disk
+{
+    if ([DUParsing trimmedString:disk[kLsblkKeyPartTableType]].length > 0 ||
+        [DUParsing trimmedString:disk[kLsblkKeyFstype]].length > 0) {
+        return YES;
+    }
+    for (NSDictionary *row in self.orderedRows) {
+        if ([row[kLsblkKeyParentName] isEqual:disk[kLsblkKeyName]]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
 - (DUStorageDevice *)deviceFromRow:(NSDictionary *)row
 {
     NSString *name = row[kLsblkKeyName];
@@ -507,7 +522,14 @@ extern NSString * const kLsblkKeyFstype;
             initWithIdentifier:[@"linux-disk-" stringByAppendingString:name]];
     // A removable disk the kernel keeps with no medium (size 0) was
     // ejected while still plugged in; its size would only read "0 B".
-    BOOL ejected = capacity == 0 && [self boolValue:row[kLsblkKeyRemovable]];
+    // Others keep their size; any content shows that it was started since.
+    BOOL showsContent = [self diskShowsContent:row];
+    if (showsContent) {
+        [DULinuxEjectedDisks noteContent:row[kLsblkKeyPath]];
+    }
+    BOOL ejected = capacity == 0
+        ? [self boolValue:row[kLsblkKeyRemovable]]
+        : [DULinuxEjectedDisks isEjected:row[kLsblkKeyPath]] && !showsContent;
     NSString *product = model.length > 0
         ? model
         : [DUStorageDevice
@@ -527,10 +549,13 @@ extern NSString * const kLsblkKeyFstype;
     device.connectionIsInternal =
         !device.removable && ![self boolValue:row[kLsblkKeyHotplug]];
     device.connectionType =
-        device.removable ? @"USB" : nil;
+        [self connectionNameForTransport:row[kLsblkKeyTransport]];
     device.optical = NO;
     device.mediaPresent = NO;
     device.mediumEjected = ejected;
+    device.mediumUnchecked = !ejected && !showsContent && capacity > 0 &&
+        !device.removable && !device.connectionIsInternal &&
+        ![DULinuxEjectedDisks isEmpty:row[kLsblkKeyPath]];
     device.partitionScheme = [self partitionSchemeForDeviceRow:row];
 
     // SMART is a whole-disk attribute; query it during discovery so the
@@ -540,6 +565,16 @@ extern NSString * const kLsblkKeyFstype;
 
     device.capabilities = [DUStorageCapabilities capabilitiesWithAll:NO];
     return device;
+}
+
+- (NSString *)connectionNameForTransport:(NSString *)transport
+{
+    NSString *token = [DUParsing trimmedString:transport];
+    if (token.length == 0) {
+        return nil;
+    }
+    return [token isEqualToString:@"nvme"] ? @"NVMe"
+                                           : token.uppercaseString;
 }
 
 // Whole-disk table scheme: libfdisk inspection first (LIBRARIES.md
@@ -889,8 +924,13 @@ extern NSString * const kLsblkKeyFstype;
         anyMountable = anyMountable || volume.capabilities.canMount;
         anyMounted = anyMounted || volume.mounted;
     }
-    device.capabilities.canMount = anyMountable;
+    device.capabilities.canMount = anyMountable ||
+        (device.mediumUnchecked && canEject);
     device.capabilities.canUnmount = anyMounted;
+    if (device.mediumUnchecked) {
+        // The map would be drawn as empty although it may not be.
+        device.capabilities.canPartition = NO;
+    }
     NSMutableArray<DUStorageObject *> *work =
         [NSMutableArray arrayWithObject:device];
     while (work.count > 0) {
