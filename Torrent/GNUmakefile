@@ -70,7 +70,7 @@ ADDITIONAL_GUI_LIBS += -lStatusBar
 Torrent_OBJC_LIBS += $(TRANSMISSION_LIBS) -lstdc++
 
 ADDITIONAL_OBJCFLAGS = -Wall -Wextra -fobjc-arc
-ADDITIONAL_OBJCCFLAGS = -std=c++20 -Wall -Wextra -fobjc-arc
+ADDITIONAL_OBJCCFLAGS = -std=c++23 -Wall -Wextra -fobjc-arc
 
 # Transmission's icons; Icons/SOURCES.md has their license.
 Torrent_RESOURCE_FILES = $(wildcard Icons/*.png) Icons/SOURCES.md

@@ -33,7 +33,7 @@ t_TorrentMaker_OBJC_FILES = t_TorrentMaker.m ../../TorrentMetainfo.m ../../Torre
 t_TorrentMaker_OBJCC_FILES = ../../TorrentMaker.mm
 t_TorrentMaker_TOOL_LIBS = $(TRANSMISSION_LIBS) -lstdc++
 ADDITIONAL_INCLUDE_DIRS += -Iobj/transmission-include
-ADDITIONAL_OBJCCFLAGS += -std=c++20 -fobjc-arc -Wall -Wextra -Wno-unused-parameter
+ADDITIONAL_OBJCCFLAGS += -std=c++23 -fobjc-arc -Wall -Wextra -Wno-unused-parameter
 
 t_TorrentEngine_OBJC_FILES = t_TorrentEngine.m
 t_TorrentEngine_OBJCC_FILES = ../../TorrentEngine.mm

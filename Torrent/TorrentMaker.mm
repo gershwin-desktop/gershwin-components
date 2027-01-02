@@ -81,9 +81,11 @@
   _builder->set_private(_isPrivate);
 
   [NSThread detachNewThreadWithBlock: ^{
-    tr_error error = _builder->make_checksums().get();
+    tr_metainfo_builder::Checksums checksums = _builder->make_checksums().get();
+    tr_error error = checksums.error;
     if (!error)
       {
+        _builder->set_piece_hashes(std::move(checksums.piece_hashes));
         _builder->save(std::string_view{ path.fileSystemRepresentation }, &error);
       }
     NSString *text = error ? [[NSString alloc] initWithBytes: error.message().data()

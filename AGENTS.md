@@ -272,8 +272,9 @@ to the SYSTEM domain unless noted.
   uitest tooling, which moved to gershwin-developer). Do not conflate them.
 
 - `Torrent/` is a BitTorrent client with the UI of Transmission-Qt on
-  libtransmission. It brings a pinned libtransmission of its own
-  (`./build-libtransmission.sh`, into `ThirdParty/`, ignored by git), so the
+  libtransmission. It brings a pinned libtransmission of its own, from the
+  Retransmission fork (`./build-libtransmission.sh`, into `ThirdParty/`,
+  ignored by git), so the
   top-level build skips it (`.DISABLED`). One client class
   (`TorrentRpcSession`) talks RPC to the engine in the program or to a
   daemon. Tests: `Torrent/README.md`.

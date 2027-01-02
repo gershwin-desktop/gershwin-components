@@ -4,26 +4,29 @@
 #
 # SPDX-License-Identifier: BSD-2-Clause OR GPL-2.0-only OR GPL-3.0-only
 #
-# Builds the libtransmission that Torrent links, from one pinned release.
-# Distributions ship no usable library of it (no package with all headers and
-# its bundled parts), so Torrent brings its own. Needs git, cmake, a C++17
-# compiler and the development files of curl, libevent, OpenSSL, libpsl and
-# libdeflate. Everything lands in ThirdParty/, which git ignores.
+# Builds the libtransmission that Torrent links, from one pinned commit of
+# Retransmission (https://retransmission.org/), which has no stable release yet.
+# Distributions ship no package of it, so Torrent brings its own. Needs git,
+# cmake 3.20, a C++23 compiler and the development files of curl, libarchive,
+# libevent, OpenSSL, zlib, libpsl and libdeflate. Everything lands in ThirdParty/,
+# which git ignores.
 #
 set -eu
 
-VERSION=4.1.5
-COMMIT=004527f8d1e96dd853a041fa56a88f699201ed79
-REPOSITORY=https://github.com/transmission/transmission.git
+COMMIT=b8dc74e2dfa4c518077e87629f2551e681ca1d84
+REPOSITORY=https://github.com/retransmission/retransmission.git
 
 HERE=$(cd "$(dirname "$0")" && pwd)
 TOP="$HERE/ThirdParty"
-SOURCE="$TOP/transmission-$VERSION"
-BUILD="$TOP/build-$VERSION"
+NAME=retransmission-$(echo "$COMMIT" | cut -c1-8)
+SOURCE="$TOP/$NAME"
+BUILD="$TOP/build-$NAME"
 
 if [ ! -d "$SOURCE" ]; then
-	git clone --depth 1 --branch "$VERSION" --recurse-submodules --shallow-submodules \
-		"$REPOSITORY" "$SOURCE"
+	git init -q "$SOURCE"
+	git -C "$SOURCE" fetch -q --depth 1 "$REPOSITORY" "$COMMIT"
+	git -C "$SOURCE" checkout -q FETCH_HEAD
+	git -C "$SOURCE" submodule update -q --init --recursive --depth 1
 fi
 FOUND=$(git -C "$SOURCE" rev-parse HEAD)
 if [ "$FOUND" != "$COMMIT" ]; then
@@ -31,22 +34,16 @@ if [ "$FOUND" != "$COMMIT" ]; then
 	exit 1
 fi
 
-# Fixes the release lacks. A patch already in place reverses cleanly.
-for PATCH in "$HERE"/patches/*.patch; do
-	if ! git -C "$SOURCE" apply --reverse --check "$PATCH" 2>/dev/null; then
-		git -C "$SOURCE" apply "$PATCH"
-	fi
-done
-
-# The parts Transmission carries itself are built in, so that the application
+# The parts Retransmission carries itself are built in, so that the application
 # needs nothing the systems do not all package.
+# clang-tidy is their linter; where it is installed it would multiply the time.
+# No link-time optimization: its objects are of one compiler only, and the
+# application is linked by another.
 cmake -S "$SOURCE" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release \
 	-DENABLE_CLI=OFF -DENABLE_DAEMON=OFF -DENABLE_GTK=OFF -DENABLE_QT=OFF -DENABLE_MAC=OFF \
 	-DENABLE_UTILS=OFF -DENABLE_TESTS=OFF -DENABLE_NLS=OFF -DINSTALL_WEB=OFF -DINSTALL_DOC=OFF \
 	-DUSE_SYSTEM_EVENT2=ON -DUSE_SYSTEM_PSL=ON -DUSE_SYSTEM_DEFLATE=ON \
-	-DUSE_SYSTEM_DHT=OFF -DUSE_SYSTEM_UTP=OFF -DUSE_SYSTEM_NATPMP=OFF \
-	-DUSE_SYSTEM_MINIUPNPC=OFF -DUSE_SYSTEM_B64=OFF \
-	-DWITH_CRYPTO=openssl -DWITH_SYSTEMD=OFF
+	-DWITH_CRYPTO=openssl -DWITH_SYSTEMD=OFF -DRUN_CLANG_TIDY=OFF -DENABLE_IPO=OFF
 cmake --build "$BUILD" --target transmission -j 2
 
 # libtransmission first: the static archives after it resolve what it uses.
@@ -57,6 +54,6 @@ done
 cat > "$TOP/transmission.make" <<MAKE
 # Written by build-libtransmission.sh.
 TRANSMISSION_HEADERS = $SOURCE/libtransmission
-TRANSMISSION_LIBS = $ARCHIVES -lpsl -ldeflate -lssl -lcrypto -lcurl -levent_core -levent_extra
+TRANSMISSION_LIBS = $ARCHIVES -lpsl -ldeflate -larchive -lz -lssl -lcrypto -lcurl -levent_core -levent_extra
 MAKE
-echo "libtransmission $VERSION is ready; now run gmake."
+echo "libtransmission (Retransmission $COMMIT) is ready; now run gmake."

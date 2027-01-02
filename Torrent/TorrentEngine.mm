@@ -6,12 +6,13 @@
 
 #import "TorrentEngine.h"
 
-#include <cstring>
 #include <libtransmission/quark.h>
 #include <libtransmission/rpcimpl.h>
+#include <libtransmission/torrent-builder.h>
 #include <libtransmission/transmission.h>
 #include <libtransmission/variant.h>
 
+#include <string>
 #include <string_view>
 
 /* Declared here rather than included from utils.h, whose "_" macro collides
@@ -49,25 +50,22 @@ static char const* const kDefaultBlocklist =
    * the settings dictionary holds empty values and no preference can be read. */
   tr_lib_init();
   /* Saved settings win over these, which only a first start needs. */
-  tr_variant appDefaults;
-  tr_variantInitDict(&appDefaults, 1);
-  tr_variantDictAddStr(&appDefaults, tr_quark_new("download_dir"),
-                       std::string_view{ downloadDirectory.fileSystemRepresentation });
-  tr_variant settings = tr_sessionLoadSettings(configDirectory.fileSystemRepresentation, &appDefaults);
+  tr::Settings appDefaults{ 1 };
+  appDefaults.try_emplace(TR_KEY_download_dir, std::string{ downloadDirectory.fileSystemRepresentation });
+  tr::Settings settings = tr_sessionLoadSettings(configDirectory.fileSystemRepresentation, appDefaults);
   _session = tr_sessionInit(configDirectory.fileSystemRepresentation, true, settings);
   if (_session == nullptr)
     {
       return nil;
     }
   _configDirectory = [configDirectory copy];
-  if (std::strcmp(tr_blocklistGetURL(_session), kPlaceholderBlocklist) == 0)
+  if (tr_blocklistGetURL(_session) == kPlaceholderBlocklist)
     {
       tr_blocklistSetURL(_session, kDefaultBlocklist);
       tr_blocklistSetEnabled(_session, true);
     }
-  tr_ctor *ctor = tr_ctorNew(_session);
-  tr_sessionLoadTorrents(_session, ctor);
-  tr_ctorFree(ctor);
+  tr_torrent_builder builder{ _session };
+  tr_sessionLoadTorrents(_session, &builder);
   return self;
 }
 
@@ -93,7 +91,7 @@ static char const* const kDefaultBlocklist =
 
   tr_rpc_request_exec(_session,
                       std::string_view{ static_cast<char const *>(json.bytes), json.length },
-                      [answered, answer](tr_session *, tr_variant &&response)
+                      [answered, answer](tr_variant &&response)
                       {
                         auto serde = tr_variant_serde::json();
                         serde.compact();
@@ -127,11 +125,11 @@ static char const* const kDefaultBlocklist =
     @"rpc-enabled": @(tr_sessionIsRPCEnabled(_session)),
     @"rpc-port": @(tr_sessionGetRPCPort(_session)),
     @"rpc-authentication-required": @(tr_sessionIsRPCPasswordEnabled(_session)),
-    @"rpc-username": @(tr_sessionGetRPCUsername(_session)),
+    @"rpc-username": @(tr_sessionGetRPCUsername(_session).c_str()),
     /* libtransmission only keeps the salted hash. */
-    @"rpc-password": @(tr_sessionGetRPCPassword(_session)),
+    @"rpc-password": @(tr_sessionGetRPCPassword(_session).c_str()),
     @"rpc-whitelist-enabled": @(tr_sessionGetRPCWhitelistEnabled(_session)),
-    @"rpc-whitelist": @(tr_sessionGetRPCWhitelist(_session))
+    @"rpc-whitelist": @(tr_sessionGetRPCWhitelist(_session).c_str())
   };
 }
 
@@ -181,9 +179,7 @@ static char const* const kDefaultBlocklist =
     {
       return;
     }
-  tr_variant client;
-  tr_variantInitDict(&client, 0);
-  tr_sessionSaveSettings(_session, _configDirectory.fileSystemRepresentation, client);
+  tr_sessionSaveSettings(_session, _configDirectory.fileSystemRepresentation, tr::Settings{});
   tr_sessionClose(_session, 15);
   _session = nullptr;
 }

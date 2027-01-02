@@ -7,16 +7,16 @@
     <key>Authors</key>
     <array>
         <string>Simon Peter</string>
-        <string>Engine: libtransmission by the Transmission authors</string>
+        <string>Engine: Retransmission, a fork of Transmission</string>
         <string>Icons: Hugo van Heuven (madebysofa),</string>
         <string>Dean Ostetto (turtle), Rick Patrick (images),</string>
         <string>Jonas Rask (globe) and the Transmission authors</string>
     </array>
     <key>Copyright</key>
-    <string>Copyright 2026 Simon Peter. libtransmission and icons Copyright 2005-2026 Transmission authors.</string>
+    <string>Copyright 2026 Simon Peter. libtransmission Copyright 2005-2027 its authors, icons Transmission authors.</string>
     <key>CopyrightDescription</key>
     <string>Distributed under the GNU General Public License, version 2.
-libtransmission under the GNU General Public License, version 2 or 3.
+libtransmission (Retransmission) under the GNU General Public License, version 2 or 3.
 Icons from Transmission under the MIT license.</string>
     <key>CFBundleName</key>
     <string>Torrent</string>
