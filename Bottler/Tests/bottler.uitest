@@ -49,7 +49,7 @@ else
     activate application "Bottler"
     wait 3s
     if button "Install" exists
-    click button "Install"
+        click button "Install"
     end
     wait until button "Done" timeout 300s
     shell "test -x $HOME/Applications/BottlerTest.app/BottlerTest"
