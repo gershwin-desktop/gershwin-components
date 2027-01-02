@@ -99,6 +99,20 @@ static NSArray *LabelTexts(NSView *view)
 }
 @end
 
+@interface FilerStandIn : NSObject
+@property (nonatomic, copy) NSString *path;
+@end
+
+@implementation FilerStandIn
+- (BOOL)openFile:(NSString *)path
+    withApplication:(NSString *)application
+      andDeactivate:(BOOL)deactivate
+{
+    self.path = path;
+    return YES;
+}
+@end
+
 // The user's stick as discovery builds it; every call returns new objects.
 static NSArray *FreshTree(void)
 {
@@ -188,6 +202,45 @@ static NSArray *PoolTree(void)
     return @[ tank, bad ];
 }
 
+// A disk with a pool on its second partition. The volume has the name the
+// pool has, unless it gets another one.
+static NSArray *NestedTree(BOOL imported, NSString *volumeName)
+{
+    DUStorageDevice *disk =
+        [[[DUStorageDevice alloc] initWithIdentifier:@"disk"] autorelease];
+    disk.displayName = @"KINGSTON";
+    DUPartition *boot =
+        [[[DUPartition alloc] initWithIdentifier:@"part1"] autorelease];
+    boot.displayName = @"EFISYS";
+    DUPartition *part =
+        [[[DUPartition alloc] initWithIdentifier:@"part2"] autorelease];
+    part.displayName = @"Pool \"isos\" (2.0 GB)";
+    part.sizeBytes = 2ULL << 30;
+    [disk addChild:boot];
+    [disk addChild:part];
+
+    DUZFSPool *pool =
+        [[[DUZFSPool alloc] initWithIdentifier:@"zfs-pool-isos"] autorelease];
+    pool.displayName = @"isos";
+    pool.poolName = @"isos";
+    pool.imported = imported;
+    pool.health = DUZFSHealthOnline;
+    pool.capacityBytes = (2ULL << 30) - (200ULL << 20);
+    DUZFSDisk *leaf = [[[DUZFSDisk alloc] init] autorelease];
+    leaf.devicePath = @"/dev/sdb2";
+    leaf.kind = @"disk";
+    pool.disks = @[ leaf ];
+    part.pool = pool;
+    if (imported) {
+        DUZFSVolume *volume =
+            [[[DUZFSVolume alloc] initWithIdentifier:@"vol"] autorelease];
+        volume.displayName = volumeName;
+        volume.mounted = YES;
+        [pool addChild:volume];
+    }
+    return @[ disk, pool ];
+}
+
 int main(void)
 {
     NSAutoreleasePool *arp = [NSAutoreleasePool new];
@@ -229,9 +282,39 @@ int main(void)
             [[manager.tree[1] children][0] children][0];
         PASS(browser.selectedObject == freshVolume,
              "the selection is the fresh volume, not the stale one");
-        PASS([outline isItemExpanded:[manager.tree[1] children][0]],
-             "the partition stays expanded");
+        PASS([outline isItemExpanded:manager.tree[1]],
+             "the disk stays expanded");
     END_SET("Volume selection survives a rescan")
+
+    START_SET("A partition and its volume have one row")
+        NSOutlineView *outline = browser.outlineView;
+        NSArray *tree = FreshTree();
+        DUPartition *partition = [tree[1] children][0];
+        manager.tree = tree;
+        [browser reloadWithPreferredSelection:@"linux-part-sdb1"];
+        PASS([outline rowForItem:partition] < 0 &&
+             [outline parentForItem:partition.volume] == tree[1],
+             "the volume stands in the disk, in the place of its partition");
+        PASS(browser.selectedObject == partition.volume,
+             "asking for the partition selects it");
+
+        // As during an erase: the file system is gone for a while.
+        tree = FreshTree();
+        partition = [tree[1] children][0];
+        [partition removeChild:partition.volume];
+        partition.volume = nil;
+        manager.tree = tree;
+        [browser reloadWithPreferredSelection:@"linux-vol-sdb1"];
+        PASS(browser.selectedObject == partition,
+             "without a volume the partition is the row, and is selected");
+
+        tree = FreshTree();
+        partition = [tree[1] children][0];
+        manager.tree = tree;
+        [browser reloadWithPreferredSelection:@"linux-part-sdb1"];
+        PASS(browser.selectedObject == partition.volume,
+             "and the new volume afterwards");
+    END_SET("A partition and its volume have one row")
 
     START_SET("A deep selection is revealed even when collapsed")
         NSOutlineView *outline = browser.outlineView;
@@ -294,6 +377,62 @@ int main(void)
         PASS_EQUAL(RowTitles(outline), @"tank,Photos,Secret (Locked),bad",
                    "and all devices come back");
     END_SET("Rows of a pool")
+
+    START_SET("A pool on one disk has one row")
+        NSOutlineView *outline = browser.outlineView;
+        manager.tree = NestedTree(YES, @"isos");
+        [browser reloadWithPreferredSelection:@"zfs-pool-isos"];
+        PASS_EQUAL(RowTitles(outline), @"KINGSTON,EFISYS,Pool (2.0 GB),isos",
+                   "inside its disk, and the name is there once");
+        PASS_EQUAL(browser.selectedObject.identifier, @"zfs-pool-isos",
+                   "the pool can be selected there");
+
+        manager.tree = NestedTree(NO, nil);
+        [browser reloadWithPreferredSelection:@"zfs-pool-isos"];
+        PASS_EQUAL(RowTitles(outline),
+                   @"KINGSTON,EFISYS,Pool \"isos\" (2.0 GB)",
+                   "after Eject its partition is the row");
+        PASS_EQUAL(browser.selectedObject.identifier, @"part2",
+                   "which stays selected");
+
+        manager.tree = NestedTree(YES, @"Movies");
+        [browser reloadWithPreferredSelection:@"part2"];
+        PASS_EQUAL(RowTitles(outline), @"KINGSTON,EFISYS,isos,Movies",
+                   "a pool with volumes of other names keeps its name");
+        PASS_EQUAL(browser.selectedObject.identifier, @"zfs-pool-isos",
+                   "and is selected after Mount");
+
+        [outline collapseItem:manager.tree[0]];
+        manager.tree = NestedTree(YES, @"Movies");
+        [browser reloadWithPreferredSelection:@"vol"];
+        PASS_EQUAL(browser.selectedObject.identifier, @"vol",
+                   "a volume in a closed disk is revealed");
+
+        NSArray *two = NestedTree(YES, @"isos");
+        [(DUStorageObject *)[two[0] children][0] setPool:two[1]];
+        DUZFSDisk *second = [[[DUZFSDisk alloc] init] autorelease];
+        second.devicePath = @"/dev/sdb1";
+        second.kind = @"disk";
+        [(DUZFSPool *)two[1] setDisks:
+            [[two[1] disks] arrayByAddingObject:second]];
+        manager.tree = two;
+        [browser reloadWithPreferredSelection:nil];
+        PASS([outline levelForItem:two[1]] == 0,
+             "a pool on several disks stands beside them");
+
+        NSArray *whole = NestedTree(YES, @"isos");
+        [(DUStorageObject *)whole[0] setPool:whole[1]];
+        manager.tree = whole;
+        [browser reloadWithPreferredSelection:nil];
+        PASS([outline levelForItem:whole[1]] == 1 &&
+             [outline rowForItem:[whole[0] children][1]] < 0 &&
+             [outline parentForItem:whole[1]] == whole[0],
+             "one that was given a whole disk is in there once");
+        [(DUStorageObject *)[whole[0] children][1] setPool:nil];
+        [browser reloadWithPreferredSelection:nil];
+        PASS([outline parentForItem:whole[1]] == whole[0],
+             "also where the disk has no partition for it");
+    END_SET("A pool on one disk has one row")
 
     START_SET("Context menu")
         manager.tree = PoolTree();
@@ -443,6 +582,29 @@ int main(void)
              [texts containsObject:@"Copied from:"],
              "the lock state shares the format's row then");
         secret.origin = nil;
+
+        photos.mountPoint = @"/media/Photos";
+        [info setObject:photos];
+        FilerStandIn *filer = [[[FilerStandIn alloc] init] autorelease];
+        NSConnection *service = [[[NSConnection alloc] init] autorelease];
+        [service setRootObject:filer];
+        // Alone on its name server host there is no Filer; where one runs,
+        // the test must not open windows in it.
+        if ([service registerName:@"Workspace"]) {
+            NSTextField *link = nil;
+            for (NSView *view in [info.view subviews]) {
+                if ([view isKindOfClass:[NSTextField class]] &&
+                    [[(NSTextField *)view stringValue]
+                        isEqualToString:@"/media/Photos"]) {
+                    link = (NSTextField *)view;
+                }
+            }
+            [link sendAction:[link action] to:[link target]];
+            PASS_EQUAL(filer.path, @"/media/Photos",
+                       "a click on the mount point opens it in Filer");
+            [service registerName:nil];
+        }
+        [service invalidate];
     END_SET("Information of pools and volumes")
 
     START_SET("Names the Erase pane offers")

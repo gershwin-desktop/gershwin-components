@@ -417,10 +417,11 @@ static BOOL IsSliceShapedChildName(NSString *childName, NSString *parentName)
 
         NSString *display = label.length > 0 ? label :
             [DUPartitionTableParser filesystemDisplayName:fstype];
+        // Not that of the file system, which is only known while mounted.
         volume.displayName =
             [NSString stringWithFormat:@"%@ (%@)",
                  display,
-                 [DUParsing humanReadableSizeFromBytes:volume.capacityBytes]];
+                 [DUParsing humanReadableSizeFromBytes:partition.sizeBytes]];
         volume.capabilities = [DUStorageCapabilities capabilitiesWithAll:NO];
         volume.capabilities.canRepairPermissions = YES;
         volume.capabilities.canVerify = [self canCheckFilesystem:fstype];

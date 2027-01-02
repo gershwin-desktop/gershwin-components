@@ -6,6 +6,8 @@
 
 #import "DUInformationController.h"
 
+#import "DUFiler.h"
+
 #import "AppearanceMetrics.h"
 #import "DUDiskImage.h"
 #import "DUFirstAidViewController.h"
@@ -44,6 +46,38 @@ static NSString * const kUnknownValue = @"-";
 @end
 
 @implementation DUInfoTextField
+@end
+
+// The place a volume is mounted at; a click opens it in Filer.
+@interface DUInfoPathLink : DUInfoTextField
+@property (nonatomic, copy) NSString *path;
+@end
+
+@implementation DUInfoPathLink
+
+- (void)resetCursorRects
+{
+    [self addCursorRect:self.bounds cursor:[NSCursor pointingHandCursor]];
+}
+
+// The first click already opens, also while another window is in front.
+- (BOOL)acceptsFirstMouse:(NSEvent *)event
+{
+    (void)event;
+    return YES;
+}
+
+- (void)mouseDown:(NSEvent *)event
+{
+    NSEvent *up = [self.window
+        nextEventMatchingMask:NSLeftMouseUpMask];
+    NSPoint point = [self convertPoint:up.locationInWindow fromView:nil];
+    (void)event;
+    if (NSPointInRect(point, self.bounds)) {
+        [self sendAction:self.action to:self.target];
+    }
+}
+
 @end
 
 @interface DUInformationController ()
@@ -579,11 +613,21 @@ static NSString * const kUnknownValue = @"-";
         label.frame = NSMakeRect(x, y, labelWidth, rowHeight);
         [_view addSubview:label];
 
-        NSTextField *value = [self textLabel:pair[1] bold:NO];
+        NSTextField *value = [pair[0] isEqualToString:
+                NSLocalizedString(@"Mount Point:", nil)] &&
+            pair[1].isAbsolutePath
+            ? [self linkToPath:pair[1]] : [self textLabel:pair[1] bold:NO];
         CGFloat valueX = x + labelWidth + METRICS_SPACE_8 - labelInset;
         value.frame =
             NSMakeRect(valueX, y, x + columnWidth - valueX, rowHeight);
         value.toolTip = pair.count > 2 && pair[2].length > 0 ? pair[2] : nil;
+        if ([value isKindOfClass:[DUInfoPathLink class]]) {
+            // Only the text is the link, not the empty space after it.
+            NSRect frame = value.frame;
+            frame.size.width = MIN(NSWidth(frame),
+                                   ceil([(NSCell *)value.cell cellSize].width));
+            value.frame = frame;
+        }
         [_view addSubview:value];
     }
 }
@@ -611,9 +655,47 @@ static NSString * const kUnknownValue = @"-";
     }
 }
 
+- (NSTextField *)linkToPath:(NSString *)path
+{
+    DUInfoPathLink *link = [[DUInfoPathLink alloc] initWithFrame:NSZeroRect];
+    [self styleLabel:link text:path bold:NO];
+    NSMutableParagraphStyle *style = [[NSMutableParagraphStyle alloc] init];
+    style.lineBreakMode = NSLineBreakByTruncatingMiddle;
+    link.attributedStringValue = [[NSAttributedString alloc]
+        initWithString:path
+            attributes:@{
+                NSFontAttributeName : link.font,
+                NSForegroundColorAttributeName : [NSColor blueColor],
+                NSUnderlineStyleAttributeName : @(NSUnderlineStyleSingle),
+                NSParagraphStyleAttributeName : style,
+            }];
+    link.path = path;
+    // A click would start a selection, and that shows the text unstyled.
+    link.selectable = NO;
+    link.target = self;
+    link.action = @selector(openPath:);
+    return link;
+}
+
+- (void)openPath:(DUInfoPathLink *)link
+{
+    NSError *error = nil;
+    if (![DUFiler openFolder:link.path error:&error]) {
+        NSRunAlertPanel(NSLocalizedString(@"Disk Utility", nil), @"%@",
+                        NSLocalizedString(@"OK", nil), nil, nil,
+                        error.localizedDescription);
+    }
+}
+
 - (NSTextField *)textLabel:(NSString *)text bold:(BOOL)bold
 {
     NSTextField *label = [[DUInfoTextField alloc] initWithFrame:NSZeroRect];
+    [self styleLabel:label text:text bold:bold];
+    return label;
+}
+
+- (void)styleLabel:(NSTextField *)label text:(NSString *)text bold:(BOOL)bold
+{
     label.editable = NO;
     label.bezeled = NO;
     // Transparent: the theme's window background shows through instead of a
@@ -624,7 +706,6 @@ static NSString * const kUnknownValue = @"-";
     label.font = bold ? METRICS_FONT_SYSTEM_BOLD_11
                       : METRICS_FONT_SYSTEM_REGULAR_11;
     [(NSCell *)label.cell setLineBreakMode:NSLineBreakByTruncatingMiddle];
-    return label;
 }
 
 @end

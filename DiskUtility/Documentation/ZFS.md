@@ -4,7 +4,7 @@
 
 | ZFS | In Disk Utility | Why |
 |---|---|---|
-| pool | **Pool**, a top-level row like a RAID set | like an APFS container: a box of space on one or more disks |
+| pool | **Pool**, inside its disk in the place of its partition; a top-level row like a RAID set when it spans several disks | like an APFS container: a box of space on one or more disks |
 | dataset (file system) | **Volume** below its pool | what people mount, name and erase |
 | dataset that only groups others (`canmount=off`, `mountpoint=none`) | not shown, its volumes move up | it holds no files, so it is no volume |
 | nested dataset | volume below its volume | deleting the outer one deletes it, so the nesting must be visible |
@@ -28,6 +28,14 @@ The pool, its partition and its disk are one thing to the user: mount,
 unmount, verify and repair do the same from each of these rows. Verify and
 repair of an ejected pool open it without mounting anything and eject it again.
 On a whole disk they treat every partition in turn, pools included.
+
+In the list of devices a pool on one disk has one row, never one for the
+partition and another for the pool: the pool while it is in use, its partition
+(which can be erased) after Eject. A pool that only repeats the name of its
+volume is titled "Pool" with its size, so that each name is there once. This is
+a matter of the list (`-[DUDeviceBrowserController arrangeRows]`); the
+model keeps both objects. A partition and its volume share a row in the same
+way, whatever the file system: the volume, or the partition while it has none.
 
 The words pool, volume, snapshot, disk are the only nouns in the user
 interface. dataset, vdev, zpool, scrub, resilver, export and import appear

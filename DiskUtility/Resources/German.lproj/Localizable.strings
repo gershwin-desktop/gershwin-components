@@ -800,6 +800,7 @@
 "Password:" = "Kennwort:";
 "Paused." = "Angehalten.";
 "Pool" = "Pool";
+"Pool (%@)" = "Pool (%@)";
 "Pool \"%@\" (%@)" = "Pool „%@“ (%@)";
 "Pool:" = "Pool:";
 "Pool…" = "Pool…";
@@ -1028,3 +1029,4 @@
 "This disk is empty. Erase it to use it." = "Diese Festplatte ist leer. Löschen Sie sie, um sie zu benutzen.";
 "Empty or ejected, click Mount to find out" = "Leer oder ausgeworfen, zum Prüfen „Aktivieren“ klicken";
 "This disk is not empty, it was only ejected. Its contents are shown now. Nothing was erased." = "Diese Festplatte ist nicht leer, sie war nur ausgeworfen. Ihr Inhalt wird jetzt angezeigt. Es wurde nichts gelöscht.";
+"Filer could not open \"%@\"." = "Filer konnte „%@“ nicht öffnen.";

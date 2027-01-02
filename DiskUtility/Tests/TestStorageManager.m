@@ -303,6 +303,35 @@ int main(void)
              "it can be locked again once released");
         [lockManager releaseLock:lockId];
 
+        // --- a volume offers what only its partition can do ---
+        {
+            DUControllableBackend *backend =
+                [[DUControllableBackend alloc] init];
+            DUStorageDevice *disk =
+                [[DUStorageDevice alloc] initWithIdentifier:@"disk"];
+            DUPartition *partition =
+                [[DUPartition alloc] initWithIdentifier:@"part"];
+            DUStorageVolume *volume =
+                [[DUStorageVolume alloc] initWithIdentifier:@"vol"];
+            partition.capabilities =
+                [DUStorageCapabilities capabilitiesWithAll:NO];
+            volume.capabilities =
+                [DUStorageCapabilities capabilitiesWithAll:NO];
+            partition.capabilities.canCreateImage = YES;
+            partition.capabilities.canCreateRAID = YES;
+            partition.volume = volume;
+            [partition addChild:volume];
+            [disk addChild:partition];
+            backend.nextDiscovery = @[ disk ];
+            [ManagerFor(backend) refreshWithError:NULL];
+            PASS(volume.capabilities.canCreateImage &&
+                 volume.capabilities.canCreateRAID,
+                 "a volume offers what its partition can do");
+            PASS(!volume.capabilities.canErase &&
+                 !volume.capabilities.canMount,
+                 "and nothing neither of them can");
+        }
+
         // --- an ejected disk is started, refreshed and re-resolved ---
         {
             DUControllableBackend *backend =

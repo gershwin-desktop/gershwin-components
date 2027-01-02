@@ -367,6 +367,27 @@
     return all;
 }
 
+// The window shows a partition and its volume as one row, the volume, so that
+// has to offer what the backends only say of the partition.
+- (void)shareCapabilitiesOfPartitionsIn:(NSArray<DUStorageObject *> *)roots
+{
+    for (DUStorageObject *root in roots) {
+        for (DUStorageObject *row in [root flattenObjects]) {
+            if (![row isKindOfClass:[DUPartition class]]) {
+                continue;
+            }
+            DUStorageCapabilities *from = row.capabilities;
+            DUStorageCapabilities *to =
+                ((DUPartition *)row).volume.capabilities;
+            to.canErase = to.canErase || from.canErase;
+            to.canResize = to.canResize || from.canResize;
+            to.canEject = to.canEject || from.canEject;
+            to.canCreateImage = to.canCreateImage || from.canCreateImage;
+            to.canCreateRAID = to.canCreateRAID || from.canCreateRAID;
+        }
+    }
+}
+
 - (BOOL)refreshWithError:(NSError **)error
 {
     NSError *discoveryError = nil;
@@ -379,6 +400,7 @@
         }
         return NO;
     }
+    [self shareCapabilitiesOfPartitionsIn:discovered];
 
     [_lock lock];
     /* Merge FIRST, then decide whether anything changed. Comparing against

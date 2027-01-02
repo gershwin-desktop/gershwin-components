@@ -42,6 +42,7 @@ PANE_SOURCES = \
     $(SOURCES)/Backend/ZFS/DUZFSStorageBackend+Volumes.m \
     $(SOURCES)/Backend/ZFS/DUZFSStorageBackend+Actions.m \
     $(SOURCES)/Backend/DUMountTable.m \
+    $(SOURCES)/Services/DUFiler.m \
     $(SOURCES)/Services/DUWorkspaceNotifier.m \
     $(SOURCES)/Backend/DUStorageBackend.m \
     $(SOURCES)/Backend/DUFATFormat.m \

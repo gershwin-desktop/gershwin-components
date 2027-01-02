@@ -12,6 +12,7 @@
 #import "DUDiskImage.h"
 #import "DUIcons.h"
 #import "DUOpticalMedia.h"
+#import "DUParsing.h"
 #import "DUPartition.h"
 #import "DURAIDSet.h"
 #import "DUStorageDevice.h"
@@ -55,6 +56,15 @@ static const CGFloat kTriangleGap = 5.0;
     NSMutableSet<NSString *> *_expandedIdentifiers;
     // Pools already shown; each is opened only when it first appears.
     NSMutableSet<NSString *> *_shownPools;
+    // A partition and the volume or pool that fills it are one thing to the
+    // user, so only one of them gets a row, inside the disk. These say where
+    // the rows differ from the model: rows below a disk, the row that one is
+    // shown in, and the row that stands for one that is left out.
+    NSMutableDictionary<NSString *, NSArray<DUStorageObject *> *> *_shownParts;
+    NSMutableDictionary<NSString *, DUStorageObject *> *_shownParents;
+    NSMutableDictionary<NSString *, DUStorageObject *> *_standIns;
+    // What a pool fills: its row keeps that size over Eject and Mount.
+    NSMutableDictionary<NSString *, DUPartition *> *_partitionsOfPools;
 }
 
 - (instancetype)initWithStorageManager:(DUStorageManager *)manager
@@ -69,6 +79,10 @@ static const CGFloat kTriangleGap = 5.0;
     _rootItems = @[];
     _expandedIdentifiers = [NSMutableSet set];
     _shownPools = [NSMutableSet set];
+    _shownParts = [NSMutableDictionary dictionary];
+    _shownParents = [NSMutableDictionary dictionary];
+    _standIns = [NSMutableDictionary dictionary];
+    _partitionsOfPools = [NSMutableDictionary dictionary];
 
     _outlineView =
         [[DUDeviceOutlineView alloc] initWithFrame:NSMakeRect(0, 0, 190, 300)];
@@ -128,7 +142,14 @@ static const CGFloat kTriangleGap = 5.0;
             }
         }
     }
-    NSString *selectedIdentifier = self.selectedObject.identifier;
+    DUStorageObject *selected = self.selectedObject;
+    NSString *selectedIdentifier = selected.identifier;
+    // A volume that is gone leaves its partition, not the first disk.
+    NSMutableArray<NSString *> *around = [NSMutableArray array];
+    for (DUStorageObject *above = selected.parent; above != nil;
+         above = above.parent) {
+        [around addObject:above.identifier];
+    }
     NSClipView *clip = self.scrollView.contentView;
     NSPoint scrolled = clip.bounds.origin;
 
@@ -144,6 +165,7 @@ static const CGFloat kTriangleGap = 5.0;
             object.children.count > 0 && !_flatRows &&
             ![_shownPools containsObject:object.identifier]) {
             [_shownPools addObject:object.identifier];
+            [self expandAncestorsOfObject:object];
             expand = YES;
         }
         if (expand) {
@@ -156,6 +178,10 @@ static const CGFloat kTriangleGap = 5.0;
     DUStorageObject *resolved = nil;
     if (target.length > 0) {
         resolved = [self storageObjectForVisibleIdentifier:target];
+    }
+    for (NSString *identifier in around) {
+        resolved = resolved ?:
+            [self storageObjectForVisibleIdentifier:identifier];
     }
     if (resolved == nil && self.visibleObjects.count > 0) {
         resolved = self.visibleObjects.firstObject;
@@ -189,12 +215,96 @@ static const CGFloat kTriangleGap = 5.0;
 - (void)expandAncestorsOfObject:(DUStorageObject *)object
 {
     NSMutableArray<DUStorageObject *> *ancestors = [NSMutableArray array];
-    for (DUStorageObject *parent = object.parent; parent != nil;
-         parent = parent.parent) {
+    for (DUStorageObject *parent = [self shownParentOfObject:object];
+         parent != nil; parent = [self shownParentOfObject:parent]) {
         [ancestors insertObject:parent atIndex:0];
     }
     for (DUStorageObject *ancestor in ancestors) {
         [self.outlineView expandItem:ancestor];
+    }
+}
+
+- (DUStorageObject *)shownParentOfObject:(DUStorageObject *)object
+{
+    return _shownParents[object.identifier] ?: object.parent;
+}
+
+- (void)showObject:(DUStorageObject *)object
+    inPlaceOfPartition:(DUStorageObject *)partition
+{
+    DUStorageObject *disk = partition.parent;
+    NSMutableArray<DUStorageObject *> *parts = [NSMutableArray
+        arrayWithArray:_shownParts[disk.identifier] ?: disk.children];
+    parts[[parts indexOfObjectIdenticalTo:partition]] = object;
+    _shownParts[disk.identifier] = parts;
+    _shownParents[object.identifier] = disk;
+    _standIns[partition.identifier] = object;
+}
+
+- (void)arrangeRows
+{
+    [_shownParts removeAllObjects];
+    [_shownParents removeAllObjects];
+    [_standIns removeAllObjects];
+    [_partitionsOfPools removeAllObjects];
+    NSMutableArray<DUStorageObject *> *roots = [NSMutableArray
+        arrayWithArray:self.storageManager.currentObjects];
+    for (DUStorageObject *root in self.storageManager.currentObjects) {
+        if (![root isKindOfClass:[DUZFSPool class]]) {
+            continue;
+        }
+        DUZFSPool *pool = (DUZFSPool *)root;
+        NSMutableArray<DUStorageObject *> *places = [NSMutableArray array];
+        for (DUStorageObject *other in self.storageManager.currentObjects) {
+            for (DUStorageObject *row in [other flattenObjects]) {
+                if ([row.pool.identifier isEqualToString:pool.identifier]) {
+                    // A pool given a whole disk counts for the disk and for
+                    // the partition made on it.
+                    if (row.parent != nil) {
+                        [places removeObjectIdenticalTo:row.parent];
+                    }
+                    [places addObject:row];
+                }
+            }
+        }
+        DUStorageObject *place = places.firstObject;
+        // One on several disks belongs to none of them.
+        if (places.count != 1 || pool.devicePaths.count != 1) {
+            continue;
+        }
+        if (place.parent == nil) {
+            _shownParts[place.identifier] =
+                [@[ pool ] arrayByAddingObjectsFromArray:place.children];
+            _shownParents[pool.identifier] = place;
+        } else if (pool.imported) {
+            [self showObject:pool inPlaceOfPartition:place];
+            if ([place isKindOfClass:[DUPartition class]]) {
+                _partitionsOfPools[pool.identifier] = (DUPartition *)place;
+            }
+        } else {
+            // Its partition can be erased as well, which the pool cannot.
+            _standIns[pool.identifier] = place;
+        }
+        [roots removeObjectIdenticalTo:pool];
+    }
+    for (DUStorageObject *root in roots) {
+        for (DUStorageObject *row in [root flattenObjects]) {
+            DUStorageVolume *volume = [row isKindOfClass:[DUPartition class]]
+                ? ((DUPartition *)row).volume : nil;
+            if (volume != nil && row.parent != nil &&
+                row.children.count == 1 && row.children[0] == volume) {
+                [self showObject:volume inPlaceOfPartition:row];
+            }
+        }
+    }
+    self.rootItems = roots;
+}
+
+- (void)addRowsOfItem:(id)item to:(NSMutableArray<DUStorageObject *> *)rows
+{
+    for (DUStorageObject *child in [self childrenOfItem:item]) {
+        [rows addObject:child];
+        [self addRowsOfItem:child to:rows];
     }
 }
 
@@ -218,8 +328,10 @@ static const CGFloat kTriangleGap = 5.0;
         self.visibleObjects = volumes;
         return;
     }
-    self.rootItems = self.storageManager.currentObjects;
-    self.visibleObjects = all;
+    [self arrangeRows];
+    NSMutableArray<DUStorageObject *> *rows = [NSMutableArray array];
+    [self addRowsOfItem:nil to:rows];
+    self.visibleObjects = rows;
 }
 
 - (NSArray<DUStorageObject *> *)childrenOfItem:(id)item
@@ -227,7 +339,10 @@ static const CGFloat kTriangleGap = 5.0;
     if (item == nil) {
         return self.rootItems;
     }
-    return _flatRows ? @[] : [(DUStorageObject *)item children];
+    if (_flatRows) {
+        return @[];
+    }
+    return _shownParts[[item identifier]] ?: [(DUStorageObject *)item children];
 }
 
 - (DUStorageObject *)storageObjectForVisibleIdentifier:(NSString *)identifier
@@ -237,7 +352,7 @@ static const CGFloat kTriangleGap = 5.0;
             return candidate;
         }
     }
-    return nil;
+    return _flatRows ? nil : _standIns[identifier];
 }
 
 - (DUStorageObject *)selectedObject
@@ -737,6 +852,20 @@ namesOfPromisedFilesDroppedAtDestination:(NSURL *)dropDestination
         ((DUZFSVolume *)object).locked) {
         return [NSString
             stringWithFormat:NSLocalizedString(@"%@ (Locked)", nil), name];
+    }
+    if ([object isKindOfClass:[DUZFSPool class]] &&
+        _shownParents[object.identifier] != nil) {
+        // The same name twice would leave open which row is which.
+        for (DUStorageObject *volume in object.children) {
+            if ([volume.displayName isEqualToString:name]) {
+                DUPartition *partition = _partitionsOfPools[object.identifier];
+                return [NSString stringWithFormat:
+                    NSLocalizedString(@"Pool (%@)", @"Size of a pool"),
+                    [DUParsing humanReadableSizeFromBytes:partition != nil
+                        ? partition.sizeBytes
+                        : ((DUZFSPool *)object).capacityBytes]];
+            }
+        }
     }
     return name;
 }

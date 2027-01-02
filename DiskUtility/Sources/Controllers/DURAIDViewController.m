@@ -318,6 +318,11 @@ static BOOL DataSurvivesWithout(DUZFSDisk *disk)
 - (void)refreshForObject:(DUStorageObject *)object
             capabilities:(DUStorageCapabilities *)capabilities
 {
+    if ([object isKindOfClass:[DUStorageVolume class]] &&
+        object.parent.type == DUStorageObjectTypePartition) {
+        // The list of devices shows the volume for both of them.
+        object = object.parent;
+    }
     BOOL same = object != nil &&
         [object.identifier isEqualToString:_shownIdentifier];
     _shownIdentifier = [object.identifier copy];

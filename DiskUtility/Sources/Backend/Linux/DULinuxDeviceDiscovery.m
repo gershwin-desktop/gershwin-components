@@ -819,11 +819,12 @@ extern NSString * const kLsblkKeyFstype;
                                  : [DUPartitionTableParser
                                        filesystemDisplayName:
                                            volume.filesystemVariant ?: fstype];
+            // Not that of the file system, which is only known while mounted.
             volume.displayName =
                 [NSString stringWithFormat:@"%@ (%@)",
                      display,
                      [DUParsing humanReadableSizeFromBytes:
-                                       volume.capacityBytes]];
+                                       partition.sizeBytes]];
             volume.readOnly = device.readOnly;
             volume.capabilities = [DUStorageCapabilities capabilitiesWithAll:NO];
             volume.capabilities.canVerify =

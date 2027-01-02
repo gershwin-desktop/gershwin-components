@@ -797,6 +797,7 @@
 "Password:" = "Password:";
 "Paused." = "Paused.";
 "Pool" = "Pool";
+"Pool (%@)" = "Pool (%@)";
 "Pool \"%@\" (%@)" = "Pool \"%@\" (%@)";
 "Pool:" = "Pool:";
 "Pool…" = "Pool…";
@@ -1025,3 +1026,4 @@
 "This disk is empty. Erase it to use it." = "This disk is empty. Erase it to use it.";
 "Empty or ejected, click Mount to find out" = "Empty or ejected, click Mount to find out";
 "This disk is not empty, it was only ejected. Its contents are shown now. Nothing was erased." = "This disk is not empty, it was only ejected. Its contents are shown now. Nothing was erased.";
+"Filer could not open \"%@\"." = "Filer could not open \"%@\".";

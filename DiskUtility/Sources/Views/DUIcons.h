@@ -12,9 +12,10 @@
 // uninstalled from the project directory.
 @interface DUIcons : NSObject
 
-// Returns the 16x16-scaled PNG for `name` ("verify", "disk", ...), or nil
+// Returns the icon `name` ("verify", "disk", ...) at 16x16 points, or nil
 // when no such icon exists; callers must cope with nil (capability-gated
-// buttons stay text-only rather than crashing).
+// buttons stay text-only rather than crashing). One image is shared by all
+// callers; only the toolbar, which has icons of its own, makes them larger.
 + (NSImage *)iconNamed:(NSString *)name;
 
 @end

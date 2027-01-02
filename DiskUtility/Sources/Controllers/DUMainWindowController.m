@@ -42,9 +42,9 @@
 
 // Window geometry per SPEC sections 2 and 37.
 static const CGFloat kDefaultWindowWidth = 800.0;
-static const CGFloat kDefaultWindowHeight = 535.0;
+static const CGFloat kDefaultWindowHeight = 543.0;
 static const CGFloat kMinimumWindowWidth = 650.0;
-static const CGFloat kMinimumWindowHeight = 450.0;
+static const CGFloat kMinimumWindowHeight = 458.0;
 // Fits a disk name ("256.0 GB Virtual Disk") two levels deep.
 static const CGFloat kBrowserWidth = 210.0;
 static const CGFloat kMinimumBrowserWidth = 150.0;
@@ -53,7 +53,8 @@ static const CGFloat kMinimumOperationWidth = 439.0;
 // A line of one pixel is too thin to hit. Only the empty margin right of it
 // can take the clicks; left of it is the list.
 static const CGFloat kDividerGrabWidth = 8.0;
-static const CGFloat kToolbarHeight = 44.0;
+static const CGFloat kToolbarHeight = 52.0;
+static const CGFloat kToolbarIconSize = 24.0;
 /* The information footer has to hold the widest row set the panel ever
  * produces - a disk reports 9 rows (Device, Connection, Connection Type,
  * Capacity, Partition Scheme, Read Status, Write Status, Health Status, SMART
@@ -522,7 +523,9 @@ static NSString * const kDefaultsSidebarWidth = @"DUSidebarWidth";
 
 - (NSImage *)toolbarIcon:(NSString *)name
 {
-    return [DUIcons iconNamed:name];
+    NSImage *icon = [DUIcons iconNamed:name];
+    icon.size = NSMakeSize(kToolbarIconSize, kToolbarIconSize);
+    return icon;
 }
 
 - (void)buildToolbarButtons
@@ -543,7 +546,7 @@ static NSString * const kDefaultsSidebarWidth = @"DUSidebarWidth";
     // Icon-over-label bevel buttons inside the top strip (SPEC section 4);
     // 8px spacing per the AppearanceMetrics toolbar guidance.
     CGFloat x = METRICS_CONTENT_SIDE_MARGIN;
-    // Symmetric 4px vertical insets inside the 44px strip; the metrics
+    // Symmetric 4px vertical insets inside the strip; the metrics
     // guidance allows any even spacing step.
     const CGFloat toolbarInset = 4.0;
     CGFloat buttonHeight = kToolbarHeight - 2 * toolbarInset;
