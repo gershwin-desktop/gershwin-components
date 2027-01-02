@@ -10,6 +10,9 @@
 # Leaves the computer as it was found, except for those two downloads.
 #
 # Run with: run_uitest Bottler/Tests/bottler.uitest
+#
+# The software for Windows programs takes minutes to download.
+# wall-clock limit: 600 s
 
 # Self-healing start: a run that stopped half way leaves these behind
 shell "pkill -x Bottler; rm -rf $HOME/Applications/BottlerTest.app /tmp/bottler-uitest-$(id -u); mkdir -p /tmp/bottler-uitest-$(id -u)"
@@ -24,30 +27,30 @@ wait until button "Install" timeout 60s
 press key "Cmd+Q"
 wait until not exists window "Windows Programs" timeout 10s
 
+# Where Windows programs cannot run, because of the kind of computer or for
+# want of Linux compatibility or its /proc, Bottler says so for any file, and
+# there is nothing else to try
 shell "openapp Bottler -GSFilePath /tmp/bottler-uitest-$(id -u)/Letter.exe >/dev/null 2>&1 &"
 wait until menu bar "Bottler" timeout 20s
 activate application "Bottler"
-wait until window "Letter" timeout 20s
-wait until button "OK" timeout 5s
-click button "OK"
-wait until not exists window "Letter" timeout 10s
-
-shell "openapp Bottler -GSFilePath /tmp/bottler-uitest-$(id -u)/BottlerTest.exe >/dev/null 2>&1 &"
-wait until menu bar "Bottler" timeout 20s
-activate application "Bottler"
-wait 3s
-if button "Install" exists
-    click button "Install"
-end
-# Where Windows programs cannot run, because of the kind of computer or for
-# want of Linux compatibility or its /proc, Bottler says so instead, and the
-# rest has nothing to try
 if text contains "cannot be used" exists timeout 5s
     click button "OK"
     wait 2s
     assert not exists application "Bottler"
     shell "test ! -e $HOME/Applications/BottlerTest.app"
 else
+    wait until window "Letter" timeout 20s
+    wait until button "OK" timeout 5s
+    click button "OK"
+    wait until not exists window "Letter" timeout 10s
+
+    shell "openapp Bottler -GSFilePath /tmp/bottler-uitest-$(id -u)/BottlerTest.exe >/dev/null 2>&1 &"
+    wait until menu bar "Bottler" timeout 20s
+    activate application "Bottler"
+    wait 3s
+    if button "Install" exists
+    click button "Install"
+    end
     wait until button "Done" timeout 300s
     shell "test -x $HOME/Applications/BottlerTest.app/BottlerTest"
     # An application that is gone cannot be opened: one message, no crash
