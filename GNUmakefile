@@ -127,6 +127,12 @@ install:
 		fi; \
 		$(MAKE) -C Libraries install; \
 	fi
+	@# Many panes link the PreferencePanes framework, and most sort before
+	@# SystemPreferences.
+	@if [ -d "SystemPreferences/PreferencePanes" ]; then \
+		echo "Installing PreferencePanes framework..."; \
+		$(MAKE) -C SystemPreferences/PreferencePanes install; \
+	fi
 	@if [ -d "PackageManager" ] && [ -f "PackageManager/GNUmakefile" ]; then \
 		echo "Installing PackageManager framework..."; \
 		$(MAKE) -C PackageManager install; \

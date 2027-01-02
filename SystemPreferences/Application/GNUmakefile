@@ -31,7 +31,14 @@ after-install::
 	rm -f $(DESTDIR)$(GNUSTEP_SYSTEM_TOOLS)/SystemPreferences
 	$(LN_S) ../../Applications/SystemPreferences.app/SystemPreferences \
 	  $(DESTDIR)$(GNUSTEP_SYSTEM_TOOLS)/SystemPreferences
-
 before-all::
 	$(MKDIRS) derived/PreferencePanes
 	cp ../PreferencePanes/*.h derived/PreferencePanes/
+
+# Its settings are in the Keyboard pane now; a copy left from an earlier
+# install would show them twice.
+after-install::
+	rm -rf $(DESTDIR)$(GNUSTEP_SYSTEM_LIBRARY)/Bundles/ModifierKeys.prefPane
+
+after-clean::
+	rm -rf derived

@@ -72,11 +72,14 @@ Build/Tests x
 Color/Tests/Unit x
 Console/Tests/Unit
 CrashReporter/Tests
+Defaults/Tests/Unit
+DesktopBackground/Tests
 DirectoryServices/Tests
 DirectoryServices/nss_gershwin check
 DiskUtility/Tests
 DiskUtility/Tests/Panes x
 Display/Tests/Unit
+Dock/Tests
 Energy/Tests
 GlobalShortcuts/Tests
 Help/Tests/Core
@@ -126,7 +129,10 @@ Stickies/Tests/Unit x
 Storage/Tests/Unit
 Storage/Tests/Window x
 SudoAskPass/Tests
+SystemPreferences/Tests x build=SystemPreferences
 SystemProfiler/Tests/Unit
+Themes/Tests
+TimeZone/Tests/Unit
 Todo/Tests/Model
 UIBridge/Server/Tests/Unit
 Whisper/Tests/Unit

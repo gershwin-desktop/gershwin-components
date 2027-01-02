@@ -38,11 +38,11 @@ env:
 
   # gershwin-filer is NOT skipped: it provides the GWCore framework
   # AppImageUpdate shows file icons with.
-  # gershwin-systempreferences is NOT skipped: it provides the PreferencePanes
-  # framework that several component prefPanes (Display, Network, Sound, ...)
-  # build against, so it is cloned and built before components.
+  # gershwin-systempreferences is replaced by SystemPreferences here, which
+  # "make systempreferences" builds before the panes that link its framework.
   SKIP_REPOS: >-
     gershwin-components
+    gershwin-systempreferences
     gershwin-eau-theme
     gershwin-terminal
     gershwin-textedit
@@ -186,7 +186,7 @@ jobs:
         working-directory: gershwin-developer
         run: make corelibs
 
-      - name: Build systempreferences (provides the PreferencePanes framework)
+      - name: Build System Preferences (provides the PreferencePanes framework)
         working-directory: gershwin-developer
         run: make systempreferences
 
@@ -319,7 +319,7 @@ jobs:
         working-directory: gershwin-developer
         run: make corelibs
 
-      - name: Build systempreferences (provides the PreferencePanes framework)
+      - name: Build System Preferences (provides the PreferencePanes framework)
         working-directory: gershwin-developer
         run: make systempreferences
 

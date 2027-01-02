@@ -55,6 +55,9 @@ to the SYSTEM domain unless noted.
   folder the user cannot change (`AUInstaller`), nothing else runs as root;
   `Helper/compat` stands in for cpr and libgcrypt. `Tests`: `gmake -C
   ../Helper`, then `gmake` and run `./obj/t_*`, headless.
+- `SystemPreferences/` is the preferences application and the
+  PreferencePanes framework the panes link (`SystemPreferences/SPEC.md`).
+  The install puts the framework in place before the other components.
 - `Libraries/` holds shared backends (`SoundBackend`, `NetworkBackend`) that
   `Menu`, `Network`, `Sound`, `Whisper` link against.
 - `MediaRemote/` is how the menu bar and programs steer media players over
