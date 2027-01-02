@@ -155,7 +155,7 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
     
     // Create tab view
     mainTabView = [[NSTabView alloc] initWithFrame:
-                   NSMakeRect(0, 0, kPaneWidth, kPaneHeight)];
+                   NSMakeRect(kMargin, 0, kPaneWidth - 2 * kMargin, kPaneHeight)];
     [mainTabView setTabViewType:NSTopTabsBezelBorder];
     
     // Create Output tab
@@ -193,11 +193,12 @@ static const CGFloat kJackBoxCollapsedHeight = 52.0;
 {
     if (mainTabView) {
         CGFloat w = width;
-        if ([mainView window]) {
-            w = [[[mainView window] contentView] frame].size.width;
+        if ([mainView superview]) {
+            w = NSWidth([[mainView superview] bounds]);
         }
         NSRect f = [mainTabView frame];
-        f.size.width = w;
+        f.origin.x = kMargin;
+        f.size.width = w - 2 * kMargin;
         f.size.height = [mainView bounds].size.height;
         [mainTabView setFrame:f];
     }

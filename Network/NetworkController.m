@@ -28,7 +28,8 @@
 
 // Layout constants following Eau Theme HIG (AppearanceMetrics.h)
 // Content area matches the 640x480 window.
-static const CGFloat kWindowWidth = 640;
+/* The width of the preferences window's content. */
+static const CGFloat kWindowWidth = 668;
 static const CGFloat kWindowHeight = 440;
 static const CGFloat kServiceListWidth = 180;
 
@@ -42,7 +43,7 @@ static const CGFloat kSpace12 = METRICS_SPACE_12;
 static const CGFloat kButtonHeight = METRICS_BUTTON_HEIGHT;
 static const CGFloat kFieldHeight = METRICS_TEXT_INPUT_FIELD_HEIGHT;
 static const CGFloat kLabelWidth = 110;
-static const CGFloat kStatusAreaHeight = 60;
+static const CGFloat kStatusAreaHeight = 60 + METRICS_SPACE_8;
 
 @class NetworkController;
 
@@ -418,12 +419,9 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
         [detailBox setFrame:f];
     }
     if (detailView) {
-        /* detailView is the detailBox contentView; keep it exactly filling
-           the box's content area and re-fit the status area (top-anchored)
+        /* detailView is the detailBox contentView, sized by the box; re-fit the status area (top-anchored)
            and the tab view (fills the rest) to the new height. */
         NSRect f = [detailView frame];
-        f.size.height = splitHeight;
-        [detailView setFrame:f];
 
         if (statusView) {
             NSRect sf = [statusView frame];
@@ -612,6 +610,9 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     
     detailView = [[NSView alloc] initWithFrame:NSMakeRect(0, 0, frame.size.width, frame.size.height)];
     [detailBox setContentView:detailView];
+    /* The box keeps its border for itself: what goes inside is laid out in
+       what is left, or it reaches under the border and is cut off. */
+    frame.size = [detailView frame].size;
     
     // Status area at top of detail view
     [self createStatusAreaWithFrame:NSMakeRect(0, frame.size.height - kStatusAreaHeight, 
@@ -1083,6 +1084,16 @@ static NSPanel *DialogPanel(NSString *title, NSSize contentSize)
     [disconnectButton setAction:@selector(disconnectWLAN:)];
     [disconnectButton setAutoresizingMask:NSViewMaxXMargin];
     [view addSubview:disconnectButton];
+
+    /* The titles differ in length from one language to the next. */
+    CGFloat buttonX = 10;
+    for (NSButton *button in @[joinNetworkButton, disconnectButton]) {
+        [button sizeToFit];
+        [button setFrame:NSMakeRect(buttonX, 5,
+                                    NSWidth([button frame]) + kSpace12,
+                                    kButtonHeight)];
+        buttonX = NSMaxX([button frame]) + kSpace8;
+    }
     
     // MAC Address cloning popup, right-aligned (aligned with the buttons)
     const CGFloat macPopupW = 135;

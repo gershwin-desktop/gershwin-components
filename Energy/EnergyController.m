@@ -154,7 +154,6 @@ static const int kDefaultChargeLimit = 80;
     const CGFloat winW = 560, winH = 440;
     const CGFloat sideMargin = METRICS_CONTENT_SIDE_MARGIN;      /* 24 */
     const CGFloat topMargin = METRICS_CONTENT_TOP_MARGIN;        /* 15 */
-    const CGFloat bottomMargin = METRICS_SPACE_12;               /* under status line */
     const CGFloat boxGap = METRICS_SPACE_8;                      /* between group boxes */
     const CGFloat rowH = METRICS_TEXT_INPUT_FIELD_HEIGHT;        /* 22 */
     const CGFloat infoRowH = 20;          /* read-only text line */
@@ -323,9 +322,11 @@ static const int kDefaultChargeLimit = 80;
         [powerFailCheckbox setTitle:PPLocalizedString(@"Start up automatically after a power failure")];
     }
 
-    /* Status label at the bottom, bottom-anchored */
+    /* Status label right under the last box: the host shows the pane down
+       to the margin below it, and an empty line takes no room. */
     statusLabel = [self labelWithText:@""
-                                frame:NSMakeRect(sideMargin, bottomMargin,
+                                frame:NSMakeRect(sideMargin,
+                                                NSMinY([powerMgmtBox frame]) - 18,
                                                 contentW, 18)
                               alignment:NSTextAlignmentLeft];
     [statusLabel setFont:[NSFont systemFontOfSize:10]];
