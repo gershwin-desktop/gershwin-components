@@ -25,6 +25,7 @@ typedef NS_ENUM(NSInteger, AUOutcome) {
 - (instancetype)initWithRequest:(AURequest *)request helper:(AUHelper *)helper;
 
 @property (nonatomic, copy) void (^statusChanged)(NSString *status);
+/* The fraction is 1 only once the new file and its name are on the disk. */
 @property (nonatomic, copy) void (^progressChanged)(double fraction, long long length);
 @property (nonatomic, copy) void (^log)(NSString *line);
 

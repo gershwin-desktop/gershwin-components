@@ -11,7 +11,8 @@
 #import "AUUpdateSource.h"
 #import "AUZsyncHeader.h"
 #include <errno.h>
-#include <stdlib.h>
+#include <fcntl.h>
+#include <string.h>
 #include <sys/stat.h>
 #include <sys/statvfs.h>
 #include <unistd.h>
@@ -57,6 +58,33 @@
     if (_statusChanged != nil) {
         _statusChanged(status);
     }
+}
+
+- (void)reportProgress:(double)fraction length:(long long)length
+{
+    if (_progressChanged != nil) {
+        _progressChanged(fraction, length);
+    }
+}
+
+/* Waits until the new file and its name are on the disk; NO also sets errno. */
+- (BOOL)syncResult
+{
+    NSString *folder = [_resultPath stringByDeletingLastPathComponent];
+    for (NSString *path in @[ _resultPath, folder ]) {
+        int descriptor = open([path fileSystemRepresentation], O_RDONLY);
+        if (descriptor < 0) {
+            return NO;
+        }
+        int failure = fsync(descriptor) == 0 ? 0 : errno;
+        close(descriptor);
+        /* Some file systems have nothing to sync for a folder and say so. */
+        if (failure != 0 && !(failure == EINVAL && path == folder)) {
+            errno = failure;
+            return NO;
+        }
+    }
+    return YES;
 }
 
 - (void)sayStage:(NSString *)stage
@@ -183,14 +211,10 @@
         mode |= S_IXUSR | S_IXGRP | S_IXOTH;
     }
 
-    /* Built in a folder of the user when root has to put it in place, so that
-       nothing from the network is handled as root. */
-    NSString *staging = nil;
+    /* When root has to put it in place, root only makes the file; the download
+       fills it as the user, so that nothing from the network is handled as
+       root and nothing has to be copied afterwards. */
     if (needsRoot) {
-        staging = [self stagingFolderForLength:[header length]];
-        if (staging == nil) {
-            return AUOutcomeFailed;
-        }
         [self say:NSLocalizedString(@"Waiting for permission...", @"")];
         _installer = [[AUInstaller alloc] initWithHelper:_helper
                                                     path:target
@@ -199,7 +223,7 @@
                                                     mode:mode];
         [_installer setLog:_log];
         if (![_installer requestPermission:&error]) {
-            [fm removeItemAtPath:staging error:NULL];
+            _installer = nil;
             return [self failWith:error];
         }
     }
@@ -208,7 +232,7 @@
         [NSString stringWithFormat:@"AppImageUpdate-%@.zsync",
                                    [[NSProcessInfo processInfo] globallyUniqueString]]];
     if (![control writeToFile:controlFile atomically:NO]) {
-        [self discardStaging:staging];
+        [self giveUpPermission];
         return [self failWith:AUMakeError(
             AUErrorNotWritable,
             NSLocalizedString(@"A temporary file could not be written.", @""),
@@ -218,14 +242,23 @@
     BOOL targetExisted = [fm fileExistsAtPath:target];
     NSString *result = [_helper updateWithControlFile:controlFile
                                             URLString:url
-                                            directory:staging != nil ? staging : directory
+                                            directory:directory
+                                                 file:[_installer file]
                                                  seed:seed
                                                 stage:^(NSString *stage) {
                                                     [self sayStage:stage];
+                                                    /* All reused parts are there when the
+                                                       download begins, and all others when
+                                                       the check does. */
+                                                    if ([stage isEqualToString:@"downloading"]
+                                                        || [stage isEqualToString:@"verifying"]) {
+                                                        [self->_installer flush];
+                                                    }
                                                 }
-                                             progress:_progressChanged != nil
-                                                 ? _progressChanged
-                                                 : ^(double f, long long l) {}
+                                             progress:^(double fraction, long long length) {
+                                                 [self reportProgress:MIN(fraction, 0.99)
+                                                               length:length];
+                                             }
                                                   log:_log != nil ? _log : ^(NSString *line) {}
                                                 error:&error];
     [fm removeItemAtPath:controlFile error:NULL];
@@ -235,15 +268,13 @@
         if ([error code] == AUErrorCanceled) {
             [fm removeItemAtPath:[target stringByAppendingString:@".part"] error:NULL];
         }
-        [self discardStaging:staging];
+        [self giveUpPermission];
         return [self failWith:error];
     }
 
-    if (staging != nil) {
-        [self say:NSLocalizedString(@"Replacing...", @"")];
-        BOOL installed = [_installer installFile:result error:&error];
-        [fm removeItemAtPath:staging error:NULL];
-        if (!installed) {
+    [self say:NSLocalizedString(@"Replacing...", @"")];
+    if (_installer != nil) {
+        if (![_installer install:&error]) {
             _installer = nil;
             return [self failWith:error];
         }
@@ -260,9 +291,23 @@
     }
     if (_installer == nil) {
         chmod([result fileSystemRepresentation], mode);
+        if (![self syncResult]) {
+            int reason = errno;
+            [self revert];
+            return [self failWith:AUMakeError(
+                AUErrorDownload,
+                NSLocalizedString(@"The update could not be completed.", @""),
+                [NSString stringWithFormat:NSLocalizedString(
+                     @"Your current version was not changed. Try again later.\n\n%@", @""),
+                                           [NSString stringWithUTF8String:strerror(reason)]])];
+        }
     }
 
     AUOutcome outcome = [self judge:old];
+    if (outcome != AUOutcomeFailed) {
+        /* Only now is the new file, and its name, safe on the disk. */
+        [self reportProgress:1.0 length:[header length]];
+    }
     if (outcome == AUOutcomeUpdated) {
         /* Nothing is left to ask the user, so nothing can be reverted. */
         [_installer close];
@@ -288,34 +333,11 @@
     return NO;
 }
 
-/* A new private folder; nil also sets the error. Not in the temporary folder,
-   which can be in memory and too small for the image of a disk. */
-- (NSString *)stagingFolderForLength:(long long)length
-{
-    char folder[] = "/var/tmp/AppImageUpdate.XXXXXXXXXX";
-    if (mkdtemp(folder) == NULL) {
-        [self failWith:AUMakeError(
-            AUErrorNotWritable,
-            NSLocalizedString(@"A temporary file could not be written.", @""),
-            NSLocalizedString(@"Check the free space on the disk.", @""))];
-        return nil;
-    }
-    NSString *staging = [NSString stringWithUTF8String:folder];
-    if (![self folder:staging hasRoomFor:length]) {
-        [[NSFileManager defaultManager] removeItemAtPath:staging error:NULL];
-        return nil;
-    }
-    return staging;
-}
-
 /* After a failure; does nothing when there is none. */
-- (void)discardStaging:(NSString *)staging
+- (void)giveUpPermission
 {
-    if (staging != nil) {
-        [_installer close];
-        _installer = nil;
-        [[NSFileManager defaultManager] removeItemAtPath:staging error:NULL];
-    }
+    [_installer close];
+    _installer = nil;
 }
 
 - (AUOutcome)judge:(AUAppImage *)old

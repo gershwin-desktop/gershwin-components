@@ -23,6 +23,7 @@
 #include <string>
 #include <sys/stat.h>
 #include <thread>
+#include <unistd.h>
 #include <vector>
 
 #include <gcrypt.h>
@@ -155,11 +156,14 @@ static void forward(zsync2::ZSyncClient &client, std::string &stage)
     }
 }
 
+/* Without a directory the new file is the one open as standard input. */
 static int update(const std::string &zsync, const std::string &url, const std::string &directory,
                   const std::string &seed)
 {
     zsync2::ZSyncClient client(zsync);
-    if (!client.setCwd(directory)) {
+    if (directory.empty()) {
+        client.setTargetFile(STDIN_FILENO);
+    } else if (!client.setCwd(directory)) {
         line("error cannot use the folder " + directory);
         return 1;
     }
@@ -197,7 +201,7 @@ static int update(const std::string &zsync, const std::string &url, const std::s
         return 1;
     }
     struct stat written;
-    if (stat(path.c_str(), &written) == 0) {
+    if ((directory.empty() ? fstat(STDIN_FILENO, &written) : stat(path.c_str(), &written)) == 0) {
         /* A small update can finish before the first report. */
         char text[96];
         std::snprintf(text, sizeof(text), "progress 1.0000 %lld", static_cast<long long>(written.st_size));
@@ -230,8 +234,11 @@ int main(int argc, char **argv)
     if (command == "update" && argc == 6) {
         return update(argv[2], argv[3], argv[4], argv[5]);
     }
+    if (command == "fill" && argc == 5) {
+        return update(argv[2], argv[3], "", argv[4]);
+    }
     std::fputs("usage: zsync2-update get URL | sha1 FILE | sha256 FILE [OFFSET LENGTH]... |\n"
-               "       update ZSYNC URL DIRECTORY SEED |\n"
+               "       update ZSYNC URL DIRECTORY SEED | fill ZSYNC URL SEED |\n"
                "       install DIRECTORY NAME PREVIOUS LENGTH MODE\n",
                stderr);
     return 64;

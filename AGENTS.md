@@ -51,8 +51,11 @@ to the SYSTEM domain unless noted.
   Filer keeps (GWCore framework, gershwin-filer). `ThirdParty/zsync2` is linked into the
   helper `Helper/zsync2-update` (a process of its own: zsync2 calls `exit()`
   and can only be canceled by killing it), which needs libcurl and OpenSSL;
-  the same program, started through `sudo -A`, puts the finished file into a
-  folder the user cannot change (`AUInstaller`), nothing else runs as root;
+  the same program, started through `sudo -A`, makes the new file in a folder
+  the user cannot change, hands it over open (`SCM_RIGHTS`) to be filled by
+  the download, and renames it at the end (`AUInstaller`): nothing else runs
+  as root and nothing is copied. Progress reaches 100% only once the file and
+  its folder are synced;
   `Helper/compat` stands in for cpr and libgcrypt. `Tests`: `gmake -C
   ../Helper`, then `gmake` and run `./obj/t_*`, headless.
 - `SystemPreferences/` is the preferences application and the

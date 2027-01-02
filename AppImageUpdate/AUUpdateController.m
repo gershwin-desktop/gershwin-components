@@ -125,10 +125,7 @@
                                                     startTime:[NSDate timeIntervalSinceReferenceDate]];
         [row setMaxValue:(double)length];
     }
-    /* The bar stops short of full until the helper reports the new file in
-       place and synced; the window closes then, so the bar never reads done
-       while the disk still has work to do. */
-    double done = MIN(fraction, 0.99) * (double)length;
+    double done = fraction * (double)length;
     [_estimate setDone:done atTime:[NSDate timeIntervalSinceReferenceDate]];
     [row setDoubleValue:done];
     [row setStatus:[AUUpdateController statusOfBytes:(long long)done

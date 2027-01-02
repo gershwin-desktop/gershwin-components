@@ -58,6 +58,23 @@ static BOOL becomesReadOnly(NSString *folder)
     return NO;
 }
 
+static ino_t inodeOf(NSString *path)
+{
+    struct stat s;
+    return path != nil && stat([path fileSystemRepresentation], &s) == 0 ? s.st_ino : 0;
+}
+
+/* The new file while it is not complete yet. */
+static NSString *partIn(NSString *folder)
+{
+    for (NSString *name in [[NSFileManager defaultManager] contentsOfDirectoryAtPath:folder error:NULL]) {
+        if ([name rangeOfString:@".part-"].location != NSNotFound) {
+            return [folder stringByAppendingPathComponent:name];
+        }
+    }
+    return nil;
+}
+
 static NSUInteger timesAsked(NSString *d)
 {
     NSString *asked = [NSString stringWithContentsOfFile:[d stringByAppendingPathComponent:@"asked"]
@@ -180,16 +197,56 @@ int main(int argc, char **argv)
         }
         [fm removeItemAtPath:hang error:NULL];
 
+        /* Stopped during the download. */
+        u = updaterFor(file);
+        stopped = u;
+        [u setStatusChanged:^(NSString *status) {
+            if ([status isEqualToString:NSLocalizedString(@"Downloading...", @"")]) {
+                [stopped cancel];
+            }
+        }];
+        PASS([u update] == AUOutcomeFailed && [[u error] code] == AUErrorCanceled,
+             "it can be stopped during the download");
+        [u setStatusChanged:nil];
+        PASS(becomesReadOnly(locked), "the permission is given back then");
+        PASS_EQUAL(entries(), before, "and the folder is as it was");
+        PASS_EQUAL([NSData dataWithContentsOfFile:file], plain, "with the old file untouched");
+
         /* The update. */
         NSUInteger asked = timesAsked(d);
         u = updaterFor(file);
+        __block ino_t built = 0;
+        __block mode_t builtMode = 0;
+        __block BOOL complete = NO;
+        [u setStatusChanged:^(NSString *status) {
+            if ([status isEqualToString:NSLocalizedString(@"Downloading...", @"")]) {
+                built = inodeOf(partIn(locked));
+                builtMode = modeOf(partIn(locked));
+            } else if ([status isEqualToString:NSLocalizedString(@"Verifying...", @"")]) {
+                /* Its last block is cut to length only after that. */
+                NSData *part = [NSData dataWithContentsOfFile:partIn(locked)];
+                complete = [part length] >= [new length]
+                    && [[part subdataWithRange:NSMakeRange(0, [new length])] isEqualToData:new];
+            }
+        }];
+        __block double reached = 0;
+        __block BOOL early = NO;
+        [u setProgressChanged:^(double fraction, long long length) {
+            reached = fraction;
+            early = early || (fraction >= 1 && (partIn(locked) != nil || inodeOf(file) != built));
+        }];
         AUOutcome outcome = [u update];
+        [u setStatusChanged:nil];
         PASS(outcome == AUOutcomeUpdated, "the file is updated");
         if (outcome != AUOutcomeUpdated) {
             NSLog(@"%@ %@", [u error], [[u error] userInfo]);
         }
         PASS(timesAsked(d) == asked + 1, "with one password");
         PASS_EQUAL([NSData dataWithContentsOfFile:file], new, "to the new contents");
+        PASS(reached == 1 && !early, "the progress ends only when the file is in place");
+        PASS(complete, "nothing is left to copy once it is downloaded");
+        PASS(built != 0 && built == inodeOf(file), "the file built during the download is the one in place");
+        PASS(builtMode == 0600, "which nobody else could open until it was complete");
         PASS(modeOf(file) == 0640, "with the mode of the old one, but not its set-user-ID bit");
         PASS_EQUAL([u previousPath], backup, "the old one is kept");
         PASS_EQUAL([NSData dataWithContentsOfFile:backup], plain, "unchanged");
@@ -221,6 +278,14 @@ int main(int argc, char **argv)
         [i close];
         PASS(becomesReadOnly(locked), "the program ends with its input");
         PASS_EQUAL(entries(), updated, "and removes what it had");
+
+        i = installer(file, (long long)[new length] + 1);
+        PASS([i requestPermission:&error] && ![i installFile:source error:&error]
+                 && [error code] == AUErrorNotWritable,
+             "a file that is too short is not installed");
+        PASS(becomesReadOnly(locked), "the program ends");
+        PASS_EQUAL(entries(), updated, "and removes it");
+        PASS_EQUAL([NSData dataWithContentsOfFile:file], new, "the one there stays");
 
         i = installer(other, (long long)[new length]);
         PASS([i requestPermission:&error] && [i installFile:source error:&error],

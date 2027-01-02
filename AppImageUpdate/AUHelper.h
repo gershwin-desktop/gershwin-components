@@ -23,11 +23,14 @@
 - (NSString *)sha256OfFile:(NSString *)path zeroing:(NSArray *)ranges error:(NSError **)error;
 
 /* Builds the new file in the directory from the control file, the data at
-   url and the seed (nil for none). Answers the path of the new file. stage
+   url and the seed (nil for none). Answers the path of the new file. With a
+   file, which has to be open for reading and writing, it fills that one
+   instead, and the answer is only its name. stage
    is told as "reading", "downloading" and "verifying" are reached. */
 - (NSString *)updateWithControlFile:(NSString *)zsyncPath
                           URLString:(NSString *)url
                           directory:(NSString *)directory
+                               file:(NSFileHandle *)file
                                seed:(NSString *)seed
                               stage:(void (^)(NSString *stage))stage
                            progress:(void (^)(double fraction, long long length))progress

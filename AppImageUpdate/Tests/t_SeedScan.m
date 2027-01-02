@@ -24,7 +24,7 @@ static void fill(unsigned char *p, size_t n, uint64_t seed)
 static struct rcksum_state *stateFor(const unsigned char *target, NSString *folder)
 {
     struct rcksum_state *z = rcksum_init(BLOCKS, BLOCK, 4, 16, 2,
-                                         (char *)[folder fileSystemRepresentation]);
+                                         (char *)[folder fileSystemRepresentation], -1);
     for (int i = 0; z != NULL && i < BLOCKS; i++) {
         unsigned char sum[CHECKSUM_SIZE];
         rcksum_calc_checksum(sum, target + (size_t)i * BLOCK, BLOCK);

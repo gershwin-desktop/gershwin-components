@@ -11,6 +11,7 @@
 #import "AURequest.h"
 #import "AUUpdater.h"
 #import "TestELF.h"
+#include <errno.h>
 #include <sys/stat.h>
 
 /* The port the fixtures' update information names. */
@@ -35,6 +36,27 @@ static unsigned modeOf(NSString *path)
 {
     struct stat s;
     return stat([path fileSystemRepresentation], &s) == 0 ? (s.st_mode & 0777) : 0;
+}
+
+/* Stands in for that of the system in AUUpdater: what was synced, in turn. */
+static ino_t synced[8];
+static int syncs = 0;
+static int syncError = 0;
+
+int fsync(int descriptor)
+{
+    struct stat s;
+    if (fstat(descriptor, &s) == 0 && syncs < 8) {
+        synced[syncs++] = s.st_ino;
+    }
+    errno = syncError;
+    return syncError == 0 ? 0 : -1;
+}
+
+static ino_t inodeOf(NSString *path)
+{
+    struct stat s;
+    return stat([path fileSystemRepresentation], &s) == 0 ? s.st_ino : 0;
 }
 
 int main(void)
@@ -77,7 +99,11 @@ int main(void)
 
         __block double reached = 0;
         AUUpdater *u = updater(app);
+        __block int syncsWhenFull = -1;
         [u setProgressChanged:^(double fraction, long long length) {
+            if (fraction >= 1 && syncsWhenFull < 0) {
+                syncsWhenFull = syncs;
+            }
             reached = fraction;
         }];
         NSMutableArray *said = [NSMutableArray array];
@@ -89,7 +115,9 @@ int main(void)
         if (outcome != AUOutcomeUpdated) {
             NSLog(@"%@ %@", [u error], [[u error] userInfo]);
         }
-        PASS(reached > 0.5, "progress is reported");
+        PASS(reached == 1, "progress is reported to the end");
+        PASS(syncsWhenFull == 2 && synced[0] == inodeOf(updated) && synced[1] == inodeOf(local),
+             "which is reached only when the new file and then its folder are on the disk");
         NSUInteger reading = [said indexOfObject:@"Identifying reusable parts..."];
         NSUInteger loading = [said indexOfObject:@"Downloading..."];
         NSUInteger verifying = [said indexOfObject:@"Verifying..."];
@@ -101,6 +129,20 @@ int main(void)
         PASS((modeOf(updated) & 0111) != 0, "and can be run");
         PASS_EQUAL([u previousPath], app, "the old one is still there");
         PASS_EQUAL([NSData dataWithContentsOfFile:app], old, "unchanged");
+
+        [[NSFileManager defaultManager] removeItemAtPath:updated error:NULL];
+        syncError = EIO;
+        u = updater(app);
+        __block BOOL full = NO;
+        [u setProgressChanged:^(double fraction, long long length) {
+            full = full || fraction >= 1;
+        }];
+        PASS([u update] == AUOutcomeFailed && [[u error] code] == AUErrorDownload && !full,
+             "a disk that fails to sync fails the update, short of the end");
+        PASS(inodeOf(updated) == 0 && [[NSData dataWithContentsOfFile:app] isEqualToData:old],
+             "and only the old version is there");
+        syncError = 0;
+        PASS([updater(app) update] == AUOutcomeUpdated, "trying again works");
 
         u = updater(updated);
         PASS([u update] == AUOutcomeUpToDate, "the newest version is up to date");

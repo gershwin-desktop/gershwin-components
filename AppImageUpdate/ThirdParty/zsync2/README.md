@@ -17,6 +17,9 @@ Local changes:
   parallel.c, `rcksum_set_threads`); the loop that moves the window keeps the
   rolling checksums in registers, and the bit table takes all bits of both
   checksums, so large files no longer let most windows through.
+- `setTargetFile` of the client (and a parameter of `zsync_begin` and
+  `rcksum_init`) fills a file that is already open instead of making one and
+  renaming it, for a folder the helper cannot change.
 - src/zsclient.cpp: the status messages are guarded by a mutex, as the helper
   reads them while the update runs.
 

@@ -26,7 +26,15 @@
 
 /* Asks for the password when sudo needs one, and waits for it. */
 - (BOOL)requestPermission:(NSError **)error;
-/* Afterwards: puts the contents of the file in place. */
+/* Afterwards: the new file, open and empty, already in its folder but not
+   under its name. Filled there, it needs no copying. */
+@property (nonatomic, readonly) NSFileHandle *file;
+/* Lets what is in the file so far go to the disk; does not wait. */
+- (void)flush;
+/* Puts the filled file in place, on the disk when this returns YES. No other
+   program may still have it open. */
+- (BOOL)install:(NSError **)error;
+/* Fills it with the contents of another file first. */
 - (BOOL)installFile:(NSString *)file error:(NSError **)error;
 /* Afterwards: undoes that, without another password. */
 - (BOOL)revert;

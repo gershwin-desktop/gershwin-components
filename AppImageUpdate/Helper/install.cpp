@@ -8,15 +8,19 @@
    through sudo before the download, so that the password is asked for while
    the user is there, and then talks to it:
 
-     prints "ready"      it may change the folder
-     reads LENGTH bytes  the new file
+     prints "ready"      it made the new file, and sends it, open, over the
+                         socket that is its standard input
+     reads "f"           what is in the file so far can go to the disk
+     reads "i"           the file is complete and nobody writes to it anymore
      prints "installed"  the file is in place, a replaced one is .zs-old
      reads "r"           the user does not want the new version
      prints "reverted"   everything is as it was
 
-   The end of the input ends it at any time; a file that did not arrive whole
-   is removed. It gets the contents and not a path, so that it never opens a
-   file of the user's choice as root. */
+   The end of the input ends it at any time; a file that is not complete by
+   then is removed. The new file is filled by a program of the user, so that
+   nothing from the network is handled as root and nothing is copied. It is
+   private to root until it is complete, and no path comes from the user that
+   would be opened as root. */
 
 #include "install.h"
 
@@ -25,9 +29,10 @@
 #include <cstring>
 #include <fcntl.h>
 #include <string>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/uio.h>
 #include <unistd.h>
-#include <vector>
 
 static int failed(const char *what)
 {
@@ -47,36 +52,73 @@ static bool isPlainName(const char *name)
         && std::strcmp(name, "..") != 0;
 }
 
-/* Copies exactly the given number of bytes from standard input. */
-static bool receive(int file, long long length)
+/* Gives the other side of standard input the open file. */
+static bool sendFile(int file)
 {
-    std::vector<char> buffer(1 << 16);
-    while (length > 0) {
-        size_t wanted = length < static_cast<long long>(buffer.size())
-            ? static_cast<size_t>(length) : buffer.size();
-        ssize_t got = read(STDIN_FILENO, buffer.data(), wanted);
-        if (got < 0 && errno == EINTR) {
-            continue;
-        }
-        if (got <= 0) {
-            if (got == 0) {
-                errno = ECANCELED;
-            }
-            return false;
-        }
-        for (ssize_t done = 0; done < got;) {
-            ssize_t n = write(file, buffer.data() + done, static_cast<size_t>(got - done));
-            if (n < 0 && errno == EINTR) {
-                continue;
-            }
-            if (n < 0) {
+    char byte = 0;
+    struct iovec data = { &byte, 1 };
+    union {
+        struct cmsghdr header;
+        char space[CMSG_SPACE(sizeof(int))];
+    } control;
+    std::memset(&control, 0, sizeof(control));
+    struct msghdr message;
+    std::memset(&message, 0, sizeof(message));
+    message.msg_iov = &data;
+    message.msg_iovlen = 1;
+    message.msg_control = control.space;
+    message.msg_controllen = sizeof(control.space);
+    struct cmsghdr *header = CMSG_FIRSTHDR(&message);
+    header->cmsg_level = SOL_SOCKET;
+    header->cmsg_type = SCM_RIGHTS;
+    header->cmsg_len = CMSG_LEN(sizeof(int));
+    std::memcpy(CMSG_DATA(header), &file, sizeof(int));
+    ssize_t sent;
+    do {
+        sent = sendmsg(STDIN_FILENO, &message, 0);
+    } while (sent < 0 && errno == EINTR);
+    return sent == 1;
+}
+
+/* The next order, 0 at the end of the input. */
+static char nextOrder()
+{
+    char order = 0;
+    ssize_t got;
+    do {
+        got = read(STDIN_FILENO, &order, 1);
+    } while (got < 0 && errno == EINTR);
+    return got == 1 ? order : 0;
+}
+
+/* Waits until the user's program has filled the file. */
+static bool waitUntilComplete(int file, long long length)
+{
+    for (;;) {
+        switch (nextOrder()) {
+        case 'f':
+            /* Done while the rest arrives, so that little is left for the
+               end, when the user waits for nothing else. */
+            if (fsync(file) != 0) {
                 return false;
             }
-            done += n;
+            break;
+        case 'i': {
+            struct stat written;
+            if (fstat(file, &written) != 0) {
+                return false;
+            }
+            if (written.st_size != length) {
+                errno = EIO;
+                return false;
+            }
+            return true;
         }
-        length -= got;
+        default:
+            errno = ECANCELED;
+            return false;
+        }
     }
-    return true;
 }
 
 int install(const char *directory, const char *name, const char *previous, long long length,
@@ -95,14 +137,17 @@ int install(const char *directory, const char *name, const char *previous, long 
     if (faccessat(folder, ".", W_OK, AT_EACCESS) != 0) {
         return failed(directory);
     }
-    say("ready");
 
     const std::string part = std::string(name) + ".part-" + std::to_string(getpid());
-    int file = openat(folder, part.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
+    int file = openat(folder, part.c_str(), O_RDWR | O_CREAT | O_EXCL | O_NOFOLLOW, 0600);
     if (file < 0) {
         return failed(part.c_str());
     }
-    bool complete = receive(file, length);
+    bool complete = sendFile(file);
+    if (complete) {
+        say("ready");
+        complete = waitUntilComplete(file, length);
+    }
     /* The new file belongs to whom the previous one did. No set-user-ID bit
        is carried over to contents that came from the network. */
     struct stat old;
@@ -150,12 +195,7 @@ int install(const char *directory, const char *name, const char *previous, long 
     }
     say("installed");
 
-    char answer = 0;
-    ssize_t got;
-    do {
-        got = read(STDIN_FILENO, &answer, 1);
-    } while (got < 0 && errno == EINTR);
-    if (got != 1 || answer != 'r') {
+    if (nextOrder() != 'r') {
         return 0;
     }
     if (replaced ? renameat(folder, backup.c_str(), folder, name) != 0

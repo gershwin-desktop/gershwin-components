@@ -11,7 +11,10 @@
 #include <fcntl.h>
 #include <poll.h>
 #include <signal.h>
+#include <string.h>
+#include <sys/socket.h>
 #include <sys/stat.h>
+#include <sys/uio.h>
 #include <unistd.h>
 
 /* The password dialog of Gershwin, for a session that names none. */
@@ -29,6 +32,7 @@ static const int AUCancelInterval = 200;
     unsigned _mode;
     NSTask *_task;
     NSFileHandle *_input;
+    NSFileHandle *_file;
     NSFileHandle *_output;
     NSMutableData *_pending;
     NSString *_lastMessage;
@@ -36,6 +40,7 @@ static const int AUCancelInterval = 200;
 }
 
 @synthesize log = _log;
+@synthesize file = _file;
 
 + (BOOL)canReplaceFileAtPath:(NSString *)path
 {
@@ -132,6 +137,37 @@ static const int AUCancelInterval = 200;
     }
 }
 
+/* The open file the program sends; nil when there is none. */
+- (NSFileHandle *)receiveFile
+{
+    char byte = 0;
+    struct iovec data = { &byte, 1 };
+    union {
+        struct cmsghdr header;
+        char space[CMSG_SPACE(sizeof(int))];
+    } control;
+    struct msghdr message;
+    memset(&message, 0, sizeof(message));
+    message.msg_iov = &data;
+    message.msg_iovlen = 1;
+    message.msg_control = control.space;
+    message.msg_controllen = sizeof(control.space);
+    ssize_t got;
+    do {
+        got = recvmsg([_input fileDescriptor], &message, 0);
+    } while (got < 0 && errno == EINTR);
+    struct cmsghdr *header = got == 1 ? CMSG_FIRSTHDR(&message) : NULL;
+    if (header == NULL || header->cmsg_level != SOL_SOCKET || header->cmsg_type != SCM_RIGHTS
+        || header->cmsg_len != CMSG_LEN(sizeof(int))) {
+        return nil;
+    }
+    int file = -1;
+    memcpy(&file, CMSG_DATA(header), sizeof(int));
+    /* Only the program that fills it gets it, by name. */
+    fcntl(file, F_SETFD, FD_CLOEXEC);
+    return [[NSFileHandle alloc] initWithFileDescriptor:file closeOnDealloc:YES];
+}
+
 - (BOOL)requestPermission:(NSError **)error
 {
     NSString *title = [NSString stringWithFormat:
@@ -153,12 +189,20 @@ static const int AUCancelInterval = 200;
     if ([environment objectForKey:@"SUDO_ASKPASS"] == nil) {
         [environment setObject:AUAskPass forKey:@"SUDO_ASKPASS"];
     }
-    NSPipe *input = [NSPipe pipe];
-    NSPipe *output = [NSPipe pipe];
-    _input = [input fileHandleForWriting];
-    _output = [output fileHandleForReading];
+    /* A socket, as an open file cannot be sent over a pipe. */
+    int ends[2];
+    if (socketpair(AF_UNIX, SOCK_STREAM, 0, ends) != 0) {
+        return [self failWithTitle:title
+                       explanation:[NSString stringWithUTF8String:strerror(errno)]
+                             error:error];
+    }
     /* A program another update starts must not keep this one's input open. */
-    fcntl([_input fileDescriptor], F_SETFD, FD_CLOEXEC);
+    fcntl(ends[0], F_SETFD, FD_CLOEXEC);
+    fcntl(ends[1], F_SETFD, FD_CLOEXEC);
+    _input = [[NSFileHandle alloc] initWithFileDescriptor:ends[0] closeOnDealloc:YES];
+    NSFileHandle *input = [[NSFileHandle alloc] initWithFileDescriptor:ends[1] closeOnDealloc:YES];
+    NSPipe *output = [NSPipe pipe];
+    _output = [output fileHandleForReading];
 
     _task = [[NSTask alloc] init];
     [_task setLaunchPath:sudo];
@@ -172,50 +216,76 @@ static const int AUCancelInterval = 200;
     [_task setStandardOutput:output];
     [_task setStandardError:output];
     [_task launch];
+    [input closeFile];
 
-    if (![self waitForWord:@"ready" canStop:YES]) {
+    if ([self waitForWord:@"ready" canStop:YES]) {
+        _file = [self receiveFile];
+    }
+    if (_file == nil) {
         return [self failWithTitle:title explanation:explanation error:error];
     }
     return YES;
 }
 
-/* Writes the whole file to the program. */
-- (BOOL)sendFile:(NSString *)file
+- (BOOL)fillWithFile:(NSString *)file
 {
     int from = open([file fileSystemRepresentation], O_RDONLY);
     if (from < 0) {
         return NO;
     }
-    int to = [_input fileDescriptor];
+    int to = [_file fileDescriptor];
     NSMutableData *buffer = [NSMutableData dataWithLength:1 << 16];
-    BOOL sent = YES;
+    BOOL filled = YES;
     ssize_t got = 0;
-    while (sent && (got = read(from, [buffer mutableBytes], [buffer length])) > 0) {
-        for (ssize_t done = 0; sent && done < got;) {
+    while (filled && (got = read(from, [buffer mutableBytes], [buffer length])) > 0) {
+        for (ssize_t done = 0; filled && done < got;) {
             ssize_t n = write(to, (const char *)[buffer bytes] + done, (size_t)(got - done));
             if (n >= 0) {
                 done += n;
             } else if (errno != EINTR) {
-                sent = NO;
+                filled = NO;
             }
         }
-        sent = sent && ![_helper isCanceled];
+        filled = filled && ![_helper isCanceled];
     }
     close(from);
-    return sent && got == 0;
+    return filled && got == 0;
 }
 
 - (BOOL)installFile:(NSString *)file error:(NSError **)error
 {
-    /* The program says why it stopped reading, so that is read either way.
-       Once it has the whole file it is too late to stop. */
-    if (![self sendFile:file]) {
-        [_input closeFile];
-        _input = nil;
+    if (![self fillWithFile:file]) {
+        _lastMessage = [NSString stringWithUTF8String:strerror(errno)];
+        return [self failToInstall:error];
     }
+    return [self install:error];
+}
+
+- (BOOL)tell:(const char *)order
+{
+    return _input != nil && write([_input fileDescriptor], order, 1) == 1;
+}
+
+- (void)flush
+{
+    [self tell:"f"];
+}
+
+- (BOOL)install:(NSError **)error
+{
+    [_file closeFile];
+    _file = nil;
+    /* The program says why it ended, so that is read either way. From here on
+       it is too late to stop. */
+    [self tell:"i"];
     if ([self waitForWord:@"installed" canStop:NO]) {
         return YES;
     }
+    return [self failToInstall:error];
+}
+
+- (BOOL)failToInstall:(NSError **)error
+{
     return [self failWithTitle:NSLocalizedString(@"The update could not be completed.", @"")
                    explanation:[NSString stringWithFormat:NSLocalizedString(
                        @"Your current version was not changed. Try again later.\n\n%@", @""),
@@ -225,14 +295,15 @@ static const int AUCancelInterval = 200;
 
 - (BOOL)revert
 {
-    BOOL reverted = _input != nil && write([_input fileDescriptor], "r", 1) == 1
-        && [self waitForWord:@"reverted" canStop:NO];
+    BOOL reverted = [self tell:"r"] && [self waitForWord:@"reverted" canStop:NO];
     [self close];
     return reverted;
 }
 
 - (void)close
 {
+    [_file closeFile];
+    _file = nil;
     [_input closeFile];
     _input = nil;
     [_output closeFile];

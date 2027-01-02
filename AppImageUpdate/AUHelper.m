@@ -31,8 +31,8 @@ static NSError *canceledError(void)
 }
 
 /* Launches unless canceled; the task stays reachable for -cancel. */
-- (NSTask *)launch:(NSArray *)arguments output:(NSPipe *)output errors:(NSPipe *)errors
-             error:(NSError **)error
+- (NSTask *)launch:(NSArray *)arguments input:(NSFileHandle *)input output:(NSPipe *)output
+            errors:(NSPipe *)errors error:(NSError **)error
 {
     @synchronized(self) {
         if (_canceled) {
@@ -53,6 +53,9 @@ static NSError *canceledError(void)
         NSTask *task = [[NSTask alloc] init];
         [task setLaunchPath:_path];
         [task setArguments:arguments];
+        if (input != nil) {
+            [task setStandardInput:input];
+        }
         [task setStandardOutput:output];
         [task setStandardError:errors];
         [task launch];
@@ -91,7 +94,7 @@ static NSError *canceledError(void)
 {
     NSPipe *output = [NSPipe pipe];
     NSPipe *errors = [NSPipe pipe];
-    NSTask *task = [self launch:arguments output:output errors:errors error:error];
+    NSTask *task = [self launch:arguments input:nil output:output errors:errors error:error];
     if (task == nil) {
         return nil;
     }
@@ -182,6 +185,7 @@ static NSError *canceledError(void)
 - (NSString *)updateWithControlFile:(NSString *)zsyncPath
                           URLString:(NSString *)url
                           directory:(NSString *)directory
+                               file:(NSFileHandle *)file
                                seed:(NSString *)seed
                               stage:(void (^)(NSString *stage))stage
                            progress:(void (^)(double, long long))progress
@@ -190,7 +194,10 @@ static NSError *canceledError(void)
 {
     /* One pipe for both, so neither fills while the other is read. */
     NSPipe *output = [NSPipe pipe];
-    NSTask *task = [self launch:@[ @"update", zsyncPath, url, directory, seed != nil ? seed : @"" ]
+    NSString *from = seed != nil ? seed : @"";
+    NSTask *task = [self launch:file != nil ? @[ @"fill", zsyncPath, url, from ]
+                                            : @[ @"update", zsyncPath, url, directory, from ]
+                          input:file
                          output:output
                          errors:output
                           error:error];
