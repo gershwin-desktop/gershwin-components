@@ -119,15 +119,16 @@ int main(void)
     @" echo \"${LOADER_FROM#$PWD/}\"; };", dir];
 
   PASS_EQUAL(Run([loader stringByAppendingString:
-    @"tar -czf new.tgz boot; fetch() { cp new.tgz dl1/loader.tgz; }; get dl1"],
-    &status), @"dl1/boot", "the newest one, downloaded");
+    @"fetch() { echo downloading; }; get dl1"], &status), @"boot",
+    "the first here that starts ISO files, without a download");
   PASS_EQUAL(Run([loader stringByAppendingString:
-    @"fetch() { return 1; }; get dl2"], &status), @"boot",
-    "without a network, the first of this computer that starts ISO files");
-  PASS_EQUAL(Run([loader stringByAppendingString:
-    @"fetch() { echo garbage > dl2/loader.tgz; };"
-    @"tar() { command tar \"$@\" 2>/dev/null; }; get dl2"], &status), @"boot",
-    "a download that is not an archive is not used");
+    @"tar -czf new.tgz boot; fetch() { cp new.tgz dl1/loader.tgz; };"
+    @"LOADER_DIRS=$PWD/old; get dl1"], &status), @"dl1/boot",
+    "downloaded if none is here");
+  Run([loader stringByAppendingString:
+    @"fetch() { echo garbage > dl2/loader.tgz; }; LOADER_DIRS=$PWD/old;"
+    @"get dl2"], &status);
+  PASS(status != 0, "a download that is not an archive: fails");
   Run([loader stringByAppendingString:
     @"fetch() { return 1; }; LOADER_DIRS=$PWD/old; get dl2"], &status);
   PASS(status != 0, "none at all: fails");

@@ -24,10 +24,11 @@ OS_RELEASE=/etc/os-release
 NEXTBSD_VERSION=/bin/nextbsd-version
 MEDIA_LABEL=iso9660/GERSHWIN
 
-# The newest loader that starts ISO files, as in make-iso-disk.sh.  Without a
-# network it comes from this system or the disk this system was started from.
-LOADER=${LOADER:-https://github.com/probonopd/nextbsd-freebsd-compat/releases/download/isoboot-test/nextbsd-loader-amd64.tar.gz}
+# The new disk gets this system's loader, if it is one that starts ISO files.
 LOADER_DIRS="$BOOT_DIR /Local/boot"
+# FIXME: Remove once the isoboot loader is upstreamed: then every system has it.
+# Until then it is downloaded if it is in none of these.
+LOADER=${LOADER:-https://github.com/probonopd/nextbsd-freebsd-compat/releases/download/isoboot-test/nextbsd-loader-amd64.tar.gz}
 
 # The system started from the disk mounts its partition on /Local.
 IMAGES=/Library/Boot/Images
@@ -73,15 +74,16 @@ has_iso_loader() {
 
 # Set LOADER_FROM to a folder with such a loader; $1 is for what is downloaded.
 get_loader() {
+	for LOADER_FROM in $LOADER_DIRS; do
+		! has_iso_loader "$LOADER_FROM" || return 0
+	done
+	# FIXME: Remove once the isoboot loader is upstreamed, see LOADER.
 	LOADER_FROM=$1/boot
 	if fetch -q -T 30 -o "$1/loader.tgz" "$LOADER" &&
 	    tar -C "$1" -xzf "$1/loader.tgz" boot &&
 	    has_iso_loader "$LOADER_FROM"; then
 		return 0
 	fi
-	for LOADER_FROM in $LOADER_DIRS; do
-		! has_iso_loader "$LOADER_FROM" || return 0
-	done
 	die "cannot get the boot loader that starts ISO files: connect to the Internet and try again. The disk was not changed"
 }
 
